@@ -1,0 +1,292 @@
+/**
+ * 特效内核（M11b 第一段，Unity Fx 的网页版）：预设 JSON + 粒子运行时、闪光灯池、地面预警、贴花、冲击环光墙。
+ *
+ *   const fx = fxEngine(ctx);                                   // 没有（测试桩）时为 null，调用方用 ?. 跳过
+ *   fx?.play('ShieldShatter', pos, null, fx.color('Fx.ShieldColor'), radius);   // 按预设播（Unity Fx.Play）
+ *   fx?.telegraph.sector(center, yawDeg, halfDeg, range, seconds, DANGER);      // 预警（Unity Telegraph.*）
+ *   fx?.decals.scorch(point, normal, 2.4);                                      // 贴花（Unity FxDecals.*）
+ *   fx?.lights.flash(pos, color, 4, 6, 0.2);                                    // 闪光灯（Unity FxLightPool.Flash）
+ *   fx?.burst(pos, color, 12, 4, 0.5, 0.12, 0);                                 // 参数化爆发（Unity Fx.Burst）
+ * 颜色一律 sRGB 的 FxRgba（fromHex(0xff8a3a) / unityColor('Fx.ExplosionColor')）。返回的 FxHandle 可以取消 / 挪位置。
+ * ctx.fx（IFx）的旧方法是这里的适配层（src/fx/Fx.ts）。
+ */
+import * as THREE from 'three';
+import type { GameContext } from '../../core/types';
+import { FxDecals } from './decals';
+import { FxHandle } from './handle';
+import { FxLightPool } from './lights';
+import {
+  type BlastTheme, type DamageLayer, type FxRgba, type SurfaceKind, BAND_MAX_RADIUS, BAND_MIN_RADIUS, blastThemeOf, explosionId, fromHex, getPreset,
+  impactId, unityColor, unityColors,
+} from './presets';
+import { type FxHost, FxRuntime } from './runtime';
+import { Telegraph, TelegraphPalette } from './telegraph';
+
+export { FxHandle } from './handle';
+export { fromHex, rgba, unityColor, elementColor, layerColor, shotColor, toHex, type FxRgba } from './presets';
+export { TelegraphPalette, type TelegraphHandle, type TelegraphSpec, telegraphContains } from './telegraph';
+
+/** Fx.Shot：暴击星芒的去重窗口 / 上限 */
+export const CRIT_WINDOW = 0.22, CRIT_FLARE_CAP = 2;
+
+const _p = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+const _toCam = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _lat = new THREE.Vector3();
+
+export class FxEngine {
+  readonly group = new THREE.Group();
+  readonly runtime: FxRuntime;
+  readonly lights: FxLightPool;
+  readonly telegraph: Telegraph;
+  readonly decals: FxDecals;
+  /** 雷爆的折线电弧（Unity Lightning.Chain；网页闪电在 Trails.ts，由 Fx.ts 接上） */
+  arc: ((from: THREE.Vector3, to: THREE.Vector3, color: FxRgba) => void) | null = null;
+  private readonly critTimes = new Float32Array(8).fill(-10);
+  private critHead = 0;
+  private lastCritAccent = -10;
+  private critSide = 1;
+  readonly stats = { critFlares: 0, critCapped: 0, weakHits: 0 };
+
+  constructor(readonly host: FxHost, surfaceY: (x: number, z: number, refY: number) => number) {
+    this.group.name = 'fx.engine';
+    this.runtime = new FxRuntime(host);
+    this.lights = new FxLightPool(host.quality().fxLights);
+    this.telegraph = new Telegraph({ surfaceY, levelId: () => host.levelId() });
+    this.decals = new FxDecals(this.runtime, () => host.quality().decalCap, surfaceY);
+    this.runtime.links = {
+      lights: this.lights,
+      ring: (c, r, col, d, band) => this.ring(c, r, col, d, band),
+      decal: (kind, point, normal, size, heat, life) => this.decals.sprite(kind, point, normal, size, heat, life, kind === 'Splat' ? 2 : 0, 0, kind === 'Scorch' ? 0.8 : 1.5),
+    };
+    this.group.add(this.runtime.group, this.lights.group, this.telegraph.group, this.decals.group);
+  }
+
+  /** Unity 的颜色常量（Fx.ImpactColor、FrostPalette.Ice…） */
+  color(name: string): FxRgba {
+    return unityColor(name);
+  }
+
+  get now(): number {
+    return this.runtime.now;
+  }
+
+  // ───────────── 按预设播放（Fx.Play） ─────────────
+
+  play(id: string, pos: THREE.Vector3, normal?: THREE.Vector3 | null, color?: FxRgba | null, scale = 1): FxHandle {
+    const p = getPreset(id);
+    if (!p) {
+      console.warn(`[Fx] 没有特效预设「${id}」`);
+      return FxHandle.NONE;
+    }
+    return this.runtime.play(p, pos, normal ?? _up, color ?? p.defaultColor, scale);
+  }
+
+  // ───────────── 组合特效 ─────────────
+
+  /** Fx.Impact / ImpactHit：按地表选弹着点预设；hole = 打弹孔（size ≤ 1.6 时） */
+  impact(point: THREE.Vector3, normal: THREE.Vector3 | null, color: FxRgba, size = 1, surface: SurfaceKind = 'Stone', hole = true): FxHandle {
+    const h = this.play(impactId(surface), point, normal, color, size);
+    if (hole && normal && size <= 1.6) this.decals.hole(point, normal, 0.28 * Math.min(1.6, Math.max(0.3, size)) + 0.12, surface, surface === 'Metal' ? 1 : 0.8);
+    return h;
+  }
+
+  /** Fx.EnemyHitOn：按受击层选命中预设，弱点另加一下，暴击走 CritHit */
+  enemyHit(point: THREE.Vector3, color: FxRgba, crit: boolean, layer: DamageLayer = 'Health', weak = false, scale = 1, center?: THREE.Vector3, radius = 0.35): FxHandle {
+    const h = layer === 'Shield' ? this.play('EnemyHitShield', point, _up, color, scale * (crit ? 0.8 : 1))
+      : layer === 'Armor' ? this.play('EnemyHitArmor', point, _up, color, scale * (crit ? 0.8 : 1))
+        : this.play('EnemyHit', point, _up, color, scale);
+    if (weak) {
+      this.stats.weakHits++;
+      this.play('EnemyHitWeak', point, this.toCamera(point, _toCam), color, scale);
+    }
+    if (crit) this.critHit(point, color, scale, center, radius);
+    return h;
+  }
+
+  private toCamera(point: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
+    const cam = this.host.camera();
+    if (!cam) return out.set(0, 1, 0);
+    cam.getWorldPosition(out).sub(point);
+    return out.lengthSq() > 1e-8 ? out.normalize() : out.set(0, 1, 0);
+  }
+
+  /** Fx.CritHit：命中点一团 + 轮廓外一颗金色星芒（0.22 s 内最多两颗，之后只出小金星）+ 隔一会儿的第一下加金环和一闪灯 */
+  critHit(point: THREE.Vector3, color: FxRgba, scale = 1, center?: THREE.Vector3, radius = 0.35): FxHandle {
+    if (!Number.isFinite(point.x + point.y + point.z)) return FxHandle.NONE;
+    const now = this.runtime.now;
+    const h = this.play('EnemyHitCrit', point, _up, color, scale);
+    let recent = 0;
+    for (const t of this.critTimes) if (now - t < CRIT_WINDOW) recent++;
+    const toCam = this.toCamera(point, _toCam);
+    const cam = this.host.camera();
+    if (cam) _right.setFromMatrixColumn(cam.matrixWorld, 0);
+    else _right.set(1, 0, 0);
+    const c = center ?? point;
+    _lat.copy(point).sub(c);
+    _lat.addScaledVector(toCam, -_lat.dot(toCam));
+    _lat.y *= 0.35;
+    if (_lat.lengthSq() < 0.01) {
+      this.critSide = -this.critSide;
+      _lat.copy(_right).multiplyScalar(this.critSide);
+    }
+    _lat.normalize();
+    _p.set(c.x, point.y, c.z).addScaledVector(_lat, radius + 0.22).addScaledVector(toCam, Math.min(0.6, radius * 0.6 + 0.15));
+    _p.y += 0.06;
+    const gold = unityColor('Fx.CritGold');
+    if (recent >= CRIT_FLARE_CAP) {
+      this.stats.critCapped++;
+      this.play('CritPip', _p, _up, gold, 1);
+      return h;
+    }
+    this.critTimes[this.critHead] = now;
+    this.critHead = (this.critHead + 1) % this.critTimes.length;
+    this.stats.critFlares++;
+    this.play('CritFlare', _p, toCam, gold, scale * (recent === 0 ? 1 : 0.78));
+    if (now - this.lastCritAccent > 0.6) {
+      this.lastCritAccent = now;
+      this.play('CritRing', _p, toCam, gold, 1);
+      this.lights.flash(_p, gold, 3.5, 3.5, 0.07);
+    }
+    return h;
+  }
+
+  /** Fx.Explosion（ExplosionThemed）：按颜色认元素，冰分流到冰爆，雷另劈几道折线电弧 */
+  explosion(center: THREE.Vector3, radius: number, color: FxRgba): FxHandle {
+    const theme = blastThemeOf(color);
+    if (theme === 'Ice') return this.frostNova(center, Math.min(8, Math.max(0.6, Number.isFinite(radius) ? radius : 1)), color);
+    const h = this.play(explosionId(radius, theme), center, _up, color, radius);
+    if (theme === 'Shock' && h.alive) this.shockArcs(center, radius, color);
+    return h;
+  }
+
+  /** 冰爆（Fx.FrostNova 的预设部分；冰晶碎块网格 FrostBurst ⬜ 第二段） */
+  frostNova(center: THREE.Vector3, radius: number, color: FxRgba): FxHandle {
+    return this.play('FrostNova', center, _up, color, radius);
+  }
+
+  private shockArcs(center: THREE.Vector3, radius: number, color: FxRgba): void {
+    if (!this.arc || !(radius > 0)) return;
+    const r = Math.min(8, Math.max(0.4, radius));
+    const n = Math.min(5, Math.max(2, Math.round((2 + r * 0.5) * this.runtime.density)));
+    const hot = { r: color.r + (1 - color.r) * 0.35, g: color.g + (1 - color.g) * 0.35, b: color.b + (1 - color.b) * 0.35, a: 1 };
+    const a0 = Math.random() * Math.PI * 2;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (i * Math.PI * 2) / n + (Math.random() - 0.5) * 0.8;
+      const dir = new THREE.Vector3(Math.cos(a), -0.1 + Math.random() * 0.8, Math.sin(a)).normalize();
+      const len = r * (1.1 + Math.random() * 0.35);
+      this.arc(_p.copy(center).addScaledVector(dir, r * 0.15), new THREE.Vector3().copy(center).addScaledVector(dir, len), hot);
+    }
+  }
+
+  /** 反应（Fx.Reaction）：0 焚雷 / 1 熔毁 / 2 脉封（归墟另有 abyss） */
+  reaction(index: number, center: THREE.Vector3, scale = 1): FxHandle {
+    const id = index === 1 ? 'RxMeltdown' : index === 0 ? 'RxThunderfire' : index === 2 ? 'RxVeinseal' : null;
+    if (!id) return FxHandle.NONE;
+    return this.play(id, center, _up, unityColors('CombatTuning.ReactionColors')[index], scale);
+  }
+
+  collapse(center: THREE.Vector3, color: FxRgba, scale = 1): FxHandle {
+    return this.play('RxCollapse', center, _up, color, scale);
+  }
+
+  shieldShatter(center: THREE.Vector3, radius: number): FxHandle {
+    return this.play('ShieldShatter', center, _up, unityColor('Fx.ShieldColor'), radius);
+  }
+
+  armorBreak(center: THREE.Vector3, radius: number): FxHandle {
+    return this.play('ArmorChip', center, _up, unityColor('Fx.ArmorColor'), radius);
+  }
+
+  /** 击杀迸散（Fx.Death）；元素击杀再叠一层元素色（DeathElementPreset） */
+  death(center: THREE.Vector3, color: FxRgba, size: number, element: 'None' | 'Fire' | 'Shock' | 'Corrode' = 'None'): FxHandle {
+    const h = this.play('Death', center, _up, color, size);
+    if (element !== 'None') this.play(`Death${element}`, center, _up, unityColor(`Fx.ElementColor(${element})`), size);
+    return h;
+  }
+
+  /** 熔池（反应熔毁的地面）：贴花；没有贴花时退回持续区域预警 */
+  meltdownPool(center: THREE.Vector3, radius: number, duration: number): FxHandle {
+    const h = this.decals.pool(center, radius, duration);
+    return h.alive ? h : this.telegraph.zone(center, radius, duration, { r: 1, g: 0.48, b: 0.1, a: 0.55 });
+  }
+
+  /** 归墟蓄势：原色圆形预警 + 涡旋贴花 */
+  abyssWindup(ground: THREE.Vector3, radius: number, seconds: number): FxHandle {
+    this.telegraph.circle(ground, radius, seconds, unityColor('Fx.AbyssColor'), 'Own');
+    return this.decals.vortex(_p.copy(ground).setY(ground.y + 0.02), radius, seconds + 0.1);
+  }
+
+  abyss(center: THREE.Vector3, radius: number): FxHandle {
+    return this.play('Abyss', center, _up, unityColor('Fx.AbyssColor'), radius);
+  }
+
+  /** Fx.Burst */
+  burst(pos: THREE.Vector3, color: FxRgba, count = 12, speed = 4, life = 0.5, size = 0.12, gravity = 0): FxHandle {
+    return this.runtime.burst(pos, color, count, speed, life, size, gravity);
+  }
+
+  /** Fx.Ring：缓出扩散的冲击环（预警系统）+ 中小型环（2–8 m）的竖直光墙 */
+  ring(center: THREE.Vector3, radius: number, color: FxRgba, duration = 0.5, band = true): FxHandle {
+    if (!Number.isFinite(center.x + center.y + center.z) || !(radius > 0) || !Number.isFinite(radius)) return FxHandle.NONE;
+    radius = Math.min(60, radius);
+    duration = Math.min(5, Number.isFinite(duration) && duration > 0 ? duration : 0.5);
+    const ring = this.telegraph.ring(center, radius, duration, color);
+    const extra = band && radius >= BAND_MIN_RADIUS && radius <= BAND_MAX_RADIUS
+      ? this.runtime.wall(center, radius, Math.min(0.42, Math.max(0.15, radius * 0.055)), color, duration, true)
+      : FxHandle.NONE;
+    return this.runtime.holdJob(duration, ring, extra);
+  }
+
+  /** Fx.Flash：闪一盏灯 */
+  flash(position: THREE.Vector3, color: FxRgba, intensity = 6, range = 6, life = 0.12, follow: THREE.Object3D | null = null): FxHandle {
+    return this.lights.flash(position, color, intensity, range, life, follow);
+  }
+
+  /** 爆炸主题（测试 / 调用方判断用） */
+  themeOf(color: FxRgba): BlastTheme {
+    return blastThemeOf(color);
+  }
+
+  // ───────────── 推进 / 清场 ─────────────
+
+  update(dt: number): void {
+    this.runtime.update(dt);
+    this.lights.update(dt);
+    this.telegraph.update(dt);
+    this.decals.update(dt);
+  }
+
+  /** 换关：画质档可能变了（风格上限、灯的盏数、贴花上限） */
+  onStageLoaded(): void {
+    this.runtime.applyQuality();
+    this.lights.setCapacity(this.host.quality().fxLights);
+    this.decals.trim();
+  }
+
+  clear(): void {
+    this.runtime.clear();
+    this.lights.clear();
+    this.telegraph.clear();
+    this.decals.clear();
+  }
+
+  warmUp(): void {
+    this.runtime.warmUp();
+  }
+
+  /** 当前关卡的危险色（第三章品红，其余正红） */
+  dangerColor(): FxRgba {
+    return TelegraphPalette.danger(this.host.levelId());
+  }
+}
+
+/** 取特效内核（ctx.fx 是测试桩 / 别的实现时为 null） */
+export function fxEngine(ctx: GameContext | null | undefined): FxEngine | null {
+  const e = (ctx?.fx as unknown as { engine?: FxEngine } | undefined)?.engine;
+  return e instanceof FxEngine ? e : null;
+}
+
+/** 0xRRGGBB → FxRgba（调用方颜色多半是 hex） */
+export const hexColor = (hex: number, a = 1): FxRgba => fromHex(hex, a);

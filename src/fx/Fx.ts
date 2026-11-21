@@ -1,10 +1,11 @@
 /**
  * 特效系统（IFx 实现）：把粒子、火花拖尾、线状特效、贴地特效、闪光组合成玩法需要的各种反馈（伤害数字转交 UI 的 HUD 部件）。
  *
- * 结构：
- *  - glow（加法粒子，4000）/ smoke（普通混合粒子：烟、尘、碎屑，1500）
- *  - sparks（拉丝火花）+ trails（tracer / beam / lightning）→ 共用一个 RibbonBatch
- *  - ground（冲击波环、预警圈、法阵、光柱、弹孔）、flashes（闪光球 + ≤3 点光源）
+ * 结构（M11b 起换成 Unity 的特效内核 src/fx/engine/，这里是 IFx 的适配层）：
+ *  - engine：预设粒子（Unity FxPreset 导出的 124 条）、闪光灯池、地面预警、贴花、冲击环光墙；
+ *    impact / enemyHit / explosion / burst / ring / groundWarning / deathEffect 的本体都按 Unity 预设走
+ *  - glow / smoke / sparks：网页特效分层（余韵、魂火、法印收拢、火舌…，fx-style 第五节）的发射接口，粒子也发进同一个内核
+ *  - trails（tracer / beam / lightning）→ RibbonBatch；ground（出生法阵）；seals（法印）
  * 所有特效物体挂在常驻的 fx 根节点（直接在 ctx.scene 下，不在 stageGroup），换关由 clear() 统一清掉。
  * 暂停 / 模态框期间特效冻结（与玩法时间同步，预警圈不会「偷跑」）。
  * 所有入口都丢弃非有限的向量 / 参数（NaN 写进点光源会让整个场景的受光材质出错）。
@@ -12,8 +13,12 @@
 import * as THREE from 'three';
 import type { DamageNumberOpts, GameContext, IFx } from '../core/types';
 import { clamp01 } from '../core/math';
+import { FxEngine, fromHex, toHex } from './engine';
+import { qualityProfile } from '../core/QualityTiers';
+import type { DamageLayer, SurfaceKind } from './engine/presets';
+import type { FxHost } from './engine/runtime';
 import {
-  ParticlePool, particleScaleUniform,
+  ParticlePool,
   STYLE_CHUNK, STYLE_DUST, STYLE_EMBER, STYLE_FIREBALL, STYLE_FLAME, STYLE_GLINT, STYLE_GLOW, STYLE_GLYPH, STYLE_LINGER, STYLE_MOTE, STYLE_SKITTER,
   STYLE_BLAST_SMOKE, STYLE_SMOKE, STYLE_SPARK, SHAPE_GLOW, SHAPE_SMOKE, FADE_SMOKE, type ParticleStyle,
 } from './Particles';
@@ -22,7 +27,6 @@ import { SparkStreaks } from './Sparks';
 import { RibbonBatch } from './Ribbons';
 import { TrailEffects } from './Trails';
 import { GroundEffects } from './Ground';
-import { FlashEffects } from './Flash';
 import {
   ORDER_GLOW, ORDER_SMOKE, WARM_WHITE, WHITE, finite3, hexToColor, isDustColor, jitter, mixColor, posOr, rand, randomDir,
 } from './shared';
@@ -114,13 +118,14 @@ interface Emitter {
 
 export class FxSystem implements IFx {
   private readonly root = new THREE.Group();
-  private readonly glow = new ParticlePool(4000, true);
-  private readonly smoke = new ParticlePool(1500, false);
-  private readonly sparks = new SparkStreaks(1400);
+  /** 特效内核（engine/index.ts）：别的模块经 fxEngine(ctx) 取 */
+  readonly engine: FxEngine;
+  private readonly glow: ParticlePool;
+  private readonly smoke: ParticlePool;
+  private readonly sparks: SparkStreaks;
   private readonly ribbons = new RibbonBatch(2600);
   private readonly trails: TrailEffects;
   private readonly ground = new GroundEffects();
-  private readonly flashes = new FlashEffects();
   private readonly emitters: Emitter[] = [];
   private emitterStamp = 0;
   private time = 0;
@@ -145,10 +150,33 @@ export class FxSystem implements IFx {
 
   constructor(readonly ctx: GameContext) {
     this.root.name = 'fx';
+    const host: FxHost = {
+      camera: () => ctx.camera ?? null,
+      groundY: (x, y, z, maxDrop) => {
+        const g = ctx.world?.groundHeight(x, z, y);
+        return g !== undefined && Number.isFinite(g) && y - g <= maxDrop ? g : -Infinity;
+      },
+      quality: () => qualityProfile(ctx.settings?.quality),
+      chapter: () => (ctx.run?.stage?.chapter ?? ctx.run?.chapter ?? 0) + 1,
+      levelId: () => {
+        const st = ctx.run?.stage;
+        return st ? st.map ?? `${st.chapter + 1}-${st.index + 1}` : '';
+      },
+      frame: () => ctx.time?.frame ?? 0,
+      shake: (strength, duration) => this.shake(strength, duration),
+    };
+    // 预警 / 地面贴花铺网格用的地面高度：从 refY + 4 往下 12 m（Unity Telegraph.SurfaceAt）
+    const surfaceY = (x: number, z: number, refY: number): number => {
+      const g = ctx.world?.groundHeight(x, z, refY + 4);
+      return g !== undefined && Number.isFinite(g) && refY + 4 - g <= 12 ? g : Number.NaN;
+    };
+    this.engine = new FxEngine(host, surfaceY);
+    this.glow = new ParticlePool(this.engine.runtime, true);
+    this.smoke = new ParticlePool(this.engine.runtime, false);
+    this.sparks = new SparkStreaks(this.engine.runtime);
     this.trails = new TrailEffects(this.glow, this.sparks);
-    this.glow.points.renderOrder = ORDER_GLOW;
-    this.smoke.points.renderOrder = ORDER_SMOKE;
-    this.root.add(this.smoke.points, this.glow.points, this.ribbons.mesh, this.ground.group, this.flashes.group, this.seals.group);
+    this.engine.arc = (a, b, c) => this.trails.lightning(a, b, toHex(c));
+    this.root.add(this.engine.group, this.ribbons.mesh, this.ground.group, this.seals.group);
     for (let i = 0; i < LATERS; i++) this.laters.push({ t: -1, kind: LaterKind.Dust, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, color: 0, s: 1 });
     for (let i = 0; i < SOULS; i++) {
       this.souls.push({
@@ -173,15 +201,13 @@ export class FxSystem implements IFx {
   init(): void {
     const ctx = this.ctx;
     ctx.scene.add(this.root);
-    this.flashes.attachLights(ctx.scene);
-    // 换关时（黑幕中）预编译全部特效着色器，避免第一次爆炸卡顿
+    // 换关时（黑幕中）按画质档重设灯的盏数 / 风格上限、预编译全部特效着色器，避免第一次爆炸卡顿
     ctx.events.on('stage:loaded', () => this.warmUp());
   }
 
   private warmUp(): void {
-    // 低画质：把爆炸点光源整体移出光照计算。只在换关时切换——世界模块的灯光数量此时本来就会变、
-    // 受光材质本来就要重编译；玩法中切换画质要到下一关才生效（与阴影、粒子数一致）。
-    this.flashes.setLightsEnabled(this.ctx.settings.quality !== 'low');
+    this.engine.onStageLoaded();
+    this.engine.warmUp();
     const fog = this.ctx.scene.fog;
     const key = !fog ? 0 : (fog as THREE.FogExp2).isFogExp2 ? 2 : 1;
     if (key === this.compiledFog) return;
@@ -218,90 +244,32 @@ export class FxSystem implements IFx {
   impact(point: THREE.Vector3, normal: THREE.Vector3 | null, color = DEFAULT_IMPACT, size = 1): void {
     if (!finite3(point)) return;
     const s = Math.min(4, Math.max(0.2, posOr(size, 1)));
-    // 弹孔朝向用 setFromUnitVectors，必须是单位向量；调用方传来的法线不保证归一化
     const nLen = finite3(normal) ? normal.length() : 0;
     const hasNormal = nLen > 1e-6;
     const n = hasNormal ? _n.copy(normal!).multiplyScalar(1 / nLen) : _n.set(0, 1, 0);
-    hexToColor(color, _c);
-    mixColor(_c, WHITE, 0.45, _hot);
+    // 本体：Unity 弹着点预设（按地表：石 / 沙 / 冰 / 金属）+ 弹孔贴花
+    this.engine.impact(point, hasNormal ? n : null, fromHex(color), s, this.surfaceAt(n));
+    // 余韵（fx-style 第五节）：还在蹦的火星、余温、慢半拍的尘；元素弹各留后果
     const px = point.x + n.x * 0.03, py = point.y + n.y * 0.03, pz = point.z + n.z * 0.03;
-
-    // 反射火花
-    const sparks = this.count(5 + 4 * s);
-    for (let i = 0; i < sparks; i++) {
-      randomDir(_dir);
-      if (hasNormal) {
-        const d = _dir.dot(n);
-        if (d < 0) _dir.addScaledVector(n, -2 * d);
-        _dir.addScaledVector(n, 0.7).normalize();
-      }
-      const sp = rand(4, 12) * Math.sqrt(s);
-      this.sparks.spawn(px, py, pz, _dir.x * sp, _dir.y * sp, _dir.z * sp, i & 1 ? _c : _hot, rand(0.12, 0.34), 0.02 * Math.sqrt(s), 14);
-    }
-    // 命中闪光
-    this.glow.spawn(STYLE_GLOW, px + n.x * 0.03, py + n.y * 0.03, pz + n.z * 0.03, 0, 0, 0, _hot, 0.42 * s, 0.07);
-    this.glow.spawn(STYLE_GLOW, px, py, pz, 0, 0, 0, _c, 0.22 * s, 0.14);
-    // 尘土
-    hexToColor(DUST, _c2);
-    const puffs = this.count(2 * Math.min(2, s));
-    for (let i = 0; i < puffs; i++) {
-      const sp = rand(0.6, 1.8);
-      this.smoke.spawn(STYLE_DUST, px, py, pz, n.x * sp + jitter(0.5), n.y * sp + jitter(0.5) + 0.2, n.z * sp + jitter(0.5), _c2, rand(0.18, 0.3) * s, rand(0.45, 0.8));
-    }
-    // 小碎屑
-    hexToColor(CHUNK_DARK, _c3);
-    const chunks = this.count(2 * s);
-    for (let i = 0; i < chunks; i++) {
-      randomDir(_dir).addScaledVector(n, 1.2).normalize();
-      const sp = rand(2.5, 6);
-      this.smoke.spawn(STYLE_CHUNK, px, py, pz, _dir.x * sp, _dir.y * sp + 1, _dir.z * sp, _c3, rand(0.035, 0.07) * s, rand(0.5, 0.9));
-    }
-    // 弹孔（只有打在几何表面且是小型命中时）
-    if (hasNormal && s <= 1.6) this.ground.hole(point, n, 0.11 * s + 0.04, 0.8);
     this.impactAfter(px, py, pz, n, color, s);
   }
 
-  enemyHit(point: THREE.Vector3, color = DEFAULT_HIT, crit = false): void {
+  /**
+   * 弹着点的地表（Unity Surfaces.Classify）：网页的碰撞体没有材质名 / 地形层，按朝向和章节认——
+   * 朝上的地面：第一 / 三 / 四章是沙土（灰烬、高原土也走沙），第二章是冰雪；墙、柱、坡壁是石
+   */
+  private surfaceAt(n: THREE.Vector3): SurfaceKind {
+    if (n.y < 0.7) return 'Stone';
+    const chapter = (this.ctx.run?.stage?.chapter ?? this.ctx.run?.chapter ?? 0) + 1;
+    return chapter === 2 ? 'Ice' : 'Sand';
+  }
+
+  enemyHit(point: THREE.Vector3, color = DEFAULT_HIT, crit = false, layer: DamageLayer = 'Health', weak = false): void {
     if (!finite3(point)) return;
-    hexToColor(color, _c);
-    mixColor(_c, WHITE, 0.55, _hot);
-    const px = point.x, py = point.y, pz = point.z;
-    const k = crit ? 1.7 : 1;
-    // 闪光
-    this.glow.spawn(STYLE_GLOW, px, py, pz, 0, 0, 0, _hot, 0.36 * k, crit ? 0.1 : 0.07);
-    // 能量溅射（带重力的发光粒）
-    const motes = this.count(crit ? 9 : 4);
-    for (let i = 0; i < motes; i++) {
-      randomDir(_dir);
-      const sp = rand(1.5, 4.5) * k;
-      this.glow.spawn(STYLE_SPARK, px, py, pz, _dir.x * sp, _dir.y * sp + 1.5, _dir.z * sp, _c, rand(0.06, 0.11), rand(0.2, 0.4), 9);
-    }
-    // 碎块（敌人色）
-    _c2.copy(_c).multiplyScalar(0.7);
-    const chunks = this.count(crit ? 5 : 2);
-    for (let i = 0; i < chunks; i++) {
-      randomDir(_dir);
-      const sp = rand(2, 5);
-      this.smoke.spawn(STYLE_CHUNK, px, py, pz, _dir.x * sp, _dir.y * sp + 2, _dir.z * sp, _c2, rand(0.04, 0.08), rand(0.4, 0.8));
-    }
-    const sparks = this.count(crit ? 10 : 4);
-    for (let i = 0; i < sparks; i++) {
-      randomDir(_dir);
-      const sp = rand(5, 11) * k;
-      this.sparks.spawn(px, py, pz, _dir.x * sp, _dir.y * sp, _dir.z * sp, crit ? WARM_WHITE : _c, rand(0.08, 0.2), 0.018, 8);
-    }
-    if (crit) {
-      // 暴击：金色星芒 + 白色核心
-      hexToColor(0xffd24a, _c3);
-      this.glow.spawn(STYLE_GLOW, px, py, pz, 0, 0, 0, _c3, 1.0, 0.12);
-      this.glow.spawn(STYLE_GLOW, px, py, pz, 0, 0, 0, WHITE, 0.45, 0.06);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + Math.random() * 0.3;
-        const sp = rand(9, 13);
-        this.sparks.spawn(px, py, pz, Math.cos(a) * sp, jitter(3) + 1, Math.sin(a) * sp, _c3, rand(0.1, 0.16), 0.026, 3);
-      }
-    }
-    this.hitThrough(px, py, pz, crit);
+    // 本体：Unity 命中预设（护盾 / 护甲 / 血肉三种）；暴击另在轮廓外放金色星芒（Fx.CritHit）
+    this.engine.enemyHit(point, fromHex(color), crit, layer, weak);
+    // 余韵：沿子弹方向从背后带出去的一束
+    this.hitThrough(point.x, point.y, point.z, crit);
   }
 
   tracer(from: THREE.Vector3, to: THREE.Vector3, color = DEFAULT_TRACER, width = 0.05): void {
@@ -315,96 +283,8 @@ export class FxSystem implements IFx {
   explosion(center: THREE.Vector3, radius: number, color = DEFAULT_EXPLOSION): void {
     if (!finite3(center)) return;
     const r = Math.min(12, Math.max(0.4, posOr(radius, 1)));
-    const d = this.density();
-    const cx = center.x, cy = center.y, cz = center.z;
-    hexToColor(color, _c);
-    hexToColor(HOT_YELLOW, _hot);
-
-    // 闪光：白热亮芯第一帧到峰值、0.07 秒就没（fx-style 5.6「越亮的越短」）；闪光球收到 0.6r、0.22 秒
-    this.flashes.sphere(center, r * 0.2, r * 0.6, color, 0.22);
-    this.flashes.sphere(center, r * 0.12, r * 0.4, HOT_YELLOW, 0.12);
-    this.glow.spawn(STYLE_GLOW, cx, cy, cz, 0, 0, 0, WHITE, r * 0.9, 0.07);
-
-    // 火团：加法的光团只留一小簇亮芯，火的形状和颜色交给火舌（火舌遮住身后一部分，亮地面上也是橙色、有轮廓）。
-    // 原来是 12 + 6r 团加法光团（4.5 米的爆炸 39 团、每团长到 4.7 米、往外甩 5–14 m/s），叠起来是没有形状的一整团白：
-    // 检视页雪地上，爆点正后方的敌人从 0.05 到 0.3 秒完全看不见
-    const fire = Math.min(24, Math.round((6 + r * 2.5) * d));
-    for (let i = 0; i < fire; i++) {
-      randomDir(_dir);
-      const off = r * 0.2 * Math.random();
-      const sp = r * rand(0.6, 1.6);
-      mixColor(_hot, _c, Math.random(), _c2);
-      this.glow.spawn(
-        STYLE_FIREBALL,
-        cx + _dir.x * off, cy + _dir.y * off, cz + _dir.z * off,
-        _dir.x * sp, _dir.y * sp + 1.2, _dir.z * sp,
-        _c2, r * rand(0.22, 0.4), rand(0.18, 0.35),
-      );
-    }
-    const tongues = Math.min(16, Math.round((5 + r * 1.5) * d));
-    for (let i = 0; i < tongues; i++) {
-      randomDir(_dir);
-      if (_dir.y < 0) _dir.y = -_dir.y * 0.4;
-      const off = r * 0.25 * Math.random();
-      const sp = r * rand(0.4, 1.1);
-      this.glow.spawn(
-        STYLE_FLAME,
-        cx + _dir.x * off, cy + _dir.y * off * 0.5, cz + _dir.z * off,
-        _dir.x * sp, _dir.y * sp + 1.0, _dir.z * sp,
-        _c, Math.min(1.8, r * rand(0.22, 0.36)), rand(0.25, 0.4),
-      );
-    }
-    // 火花
-    const sparks = Math.min(90, Math.round((22 + r * 8) * d));
-    const spMul = 0.7 + Math.min(1.2, r * 0.12);
-    for (let i = 0; i < sparks; i++) {
-      randomDir(_dir);
-      if (_dir.y < -0.2) _dir.y = -_dir.y * 0.5;
-      const sp = rand(8, 22) * spMul;
-      this.sparks.spawn(cx, cy, cz, _dir.x * sp, _dir.y * sp + 2, _dir.z * sp, i % 3 === 0 ? _hot : _c, rand(0.3, 0.9), 0.03, 14);
-    }
-    // 余烬
-    const embers = Math.min(30, Math.round((8 + r * 3) * d));
-    for (let i = 0; i < embers; i++) {
-      randomDir(_dir);
-      const sp = rand(2, 6);
-      this.glow.spawn(STYLE_EMBER, cx + _dir.x * r * 0.4, cy + _dir.y * r * 0.3, cz + _dir.z * r * 0.4, _dir.x * sp, Math.abs(_dir.y) * sp + 1, _dir.z * sp, _c, rand(0.06, 0.12), rand(0.9, 1.7));
-    }
-    // 烟：等闪光过去（0.06 秒）再出，往上冒而不是往四周铺（见 updateLaters 的 BlastSmoke）。
-    // 原来是 7 + 2.5r 团（4.5 米的爆炸 18 团）、每团直径 0.4–0.7r 再长到 2.2 倍、横着甩出去 0.4–1.1r m/s、活 2 秒，
-    // 在爆点后面立起一堵六七米宽的墙：检视页里 4.5 米爆炸后 0.6 秒，正后方敌人的剪影还有一半被盖着
-    this.later(LaterKind.BlastSmoke, 0.06, cx, cy, cz, null, color, r);
-    // 碎石
-    hexToColor(CHUNK_DARK, _c3);
-    const chunks = Math.min(22, Math.round((5 + r * 1.5) * d));
-    for (let i = 0; i < chunks; i++) {
-      randomDir(_dir);
-      const sp = rand(5, 13);
-      this.smoke.spawn(STYLE_CHUNK, cx, cy, cz, _dir.x * sp, Math.abs(_dir.y) * sp + 3, _dir.z * sp, _c3, rand(0.07, 0.17), rand(0.8, 1.4));
-    }
-
-    // 贴地：冲击波环 + 焦痕
-    const gy = this.groundBelow(center);
-    const height = cy - gy;
-    if (height < r * 0.9) {
-      _p.set(cx, gy, cz);
-      this.ground.ring(_p, r * 1.5, color, 0.42, false);
-      _n.set(0, 1, 0);
-      this.ground.hole(_p, _n, r * 1.3, 1, 16);
-    }
-
-    // 点光源（低画质时光源在换关时已整体关闭；中途切到低画质也不再点亮）
-    if (this.ctx.settings.quality !== 'low') {
-      this.flashes.light(center, color, Math.min(90, 20 + r * 15), r * 5 + 4, 0.38);
-    }
-
-    // 按距离屏震（基线）。很多调用方（Combat 的 explosionShake、Boss 招式）还会自己再震一次，
-    // shake 取 max：这里用平方衰减，贴脸的爆炸够有力，远处的（包括玩家自己打出去的榴弹）只是轻微一颤，
-    // 不会盖过调用方有意给的强度。没有自己震屏的爆炸（爆骸虫、爆裂词缀）也有反馈。
-    const cam = this.ctx.camera.position;
-    const dist = Math.sqrt((cam.x - cx) ** 2 + (cam.y - cy) ** 2 + (cam.z - cz) ** 2);
-    const k = clamp01(1 - dist / (r * 4 + 10));
-    if (k > 0.05) this.shake(Math.min(0.85, (0.15 + 0.1 * r) * k * k), 0.22 + 0.2 * k + Math.min(0.15, r * 0.03));
+    // Unity 卡通爆炸（三档 × 元素主题：火 / 雷 / 蚀 / 金 / 紫，冰分流到冰爆）：火团序列帧、烟、碎石、焦痕、冲击环、闪光灯、按距离震屏
+    this.engine.explosion(center, r, fromHex(color));
   }
 
   /** 伤害数字是界面的 HUD 部件（ui/hud/DamageNumbers，M11c）：这里只转交给 UI（旧的 DOM 数字 fx/DamageNumbers 不再挂） */
@@ -415,84 +295,25 @@ export class FxSystem implements IFx {
 
   burst(pos: THREE.Vector3, color: number, count = 12, speed = 4, life = 0.5, size = 0.12, gravity = 0): void {
     if (!finite3(pos) || !(count >= 1)) return;
-    speed = Number.isFinite(speed) ? Math.max(0, speed) : 4;
-    life = Math.min(5, posOr(life, 0.5));
-    size = Math.min(3, posOr(size, 0.12));
-    gravity = Number.isFinite(gravity) ? gravity : 0;
-    const n = Math.min(240, this.count(count));
-    if (isDustColor(color)) {
-      this.dustBurst(pos, color, n, speed, life, size, gravity);
-      return;
-    }
-    hexToColor(color, _c);
-    mixColor(_c, WHITE, 0.5, _hot);
-    for (let i = 0; i < n; i++) {
-      randomDir(_dir);
-      const sp = speed * rand(0.35, 1);
-      this.glow.spawn(
-        STYLE_GLOW, pos.x, pos.y, pos.z,
-        _dir.x * sp, _dir.y * sp, _dir.z * sp,
-        i % 4 === 0 ? _hot : _c, size * rand(0.7, 1.35), life * rand(0.7, 1.2), gravity,
-      );
-    }
-    if (speed >= 5) {
-      const s = Math.min(60, Math.round(n / 3));
-      for (let i = 0; i < s; i++) {
-        randomDir(_dir);
-        const sp = speed * rand(0.8, 1.6);
-        this.sparks.spawn(pos.x, pos.y, pos.z, _dir.x * sp, _dir.y * sp, _dir.z * sp, _c, life * rand(0.4, 0.8), 0.02, gravity > 0 ? gravity : 6);
-      }
-    }
-    // 中心闪光：只给一下子迸出的爆发；按数量从小到大，不再固定 size×4（火箭烟迹每 0.05 秒一次时会变成一串发光球）
-    if (count >= BURST_FLASH_MIN_COUNT) {
-      this.glow.spawn(STYLE_GLOW, pos.x, pos.y, pos.z, 0, 0, 0, _hot, size * (2 + Math.min(2, count / 15)) + 0.12, Math.min(0.12, life * 0.3));
-    }
-  }
-
-  /**
-   * 沙尘 / 烟类 burst：普通混合的烟尘粒子（会膨胀、受阻力停住），速度快时带几块碎屑；不发光、不加闪光。
-   * 参数含义与 burst 相同（size 视为尘团直径的基准）。
-   */
-  private dustBurst(pos: THREE.Vector3, color: number, n: number, speed: number, life: number, size: number, gravity: number): void {
-    hexToColor(color, _c);
-    // 尘土粒子受阻力很快减速：重力减半，避免「扬起来立刻砸回地面」
-    const g = gravity * 0.5;
-    for (let i = 0; i < n; i++) {
-      randomDir(_dir);
-      const sp = speed * rand(0.3, 1);
-      const shade = rand(0.82, 1.12);
-      _c2.setRGB(_c.r * shade, _c.g * shade, _c.b * shade);
-      this.smoke.spawn(
-        STYLE_DUST, pos.x, pos.y, pos.z,
-        _dir.x * sp, Math.abs(_dir.y) * sp * 0.7 + speed * 0.12, _dir.z * sp,
-        _c2, size * rand(1.3, 2.1), life * rand(0.9, 1.5), g,
-      );
-    }
-    if (speed >= 5) {
-      _c3.copy(_c).multiplyScalar(0.55);
-      const chunks = Math.min(16, Math.round(n / 3));
-      for (let i = 0; i < chunks; i++) {
-        randomDir(_dir);
-        const sp = speed * rand(0.6, 1.2);
-        this.smoke.spawn(STYLE_CHUNK, pos.x, pos.y, pos.z, _dir.x * sp, Math.abs(_dir.y) * sp + 2, _dir.z * sp, _c3, Math.min(0.2, size * rand(0.25, 0.5)), rand(0.6, 1.1));
-      }
-    }
+    // Unity Fx.Burst（发光粒按重力选风格 + 快的带拉丝火花 + 中心一闪；尘土色走烟尘粒子）
+    this.engine.burst(pos, fromHex(color), count, speed, life, size, gravity);
   }
 
   ring(center: THREE.Vector3, radius: number, color = DEFAULT_RING, duration = 0.5): void {
     if (!finite3(center) || !(radius > 0) || !Number.isFinite(radius)) return;
-    // 竖直光墙只给中小型环（见 Ground.ring）
-    this.ground.ring(center, Math.min(60, radius), color, Math.min(5, posOr(duration, 0.5)), true);
+    // Unity Fx.Ring：预警系统的缓出冲击环 + 中小型环（2–8 m）的竖直光墙
+    this.engine.ring(center, Math.min(60, radius), fromHex(color), Math.min(5, posOr(duration, 0.5)), true);
   }
 
   /**
-   * 返回取消函数（攻击被打断时调用）：预警圈停止填充，约 0.1 秒内淡出并回收到池。
+   * 返回取消函数（攻击被打断时调用）：预警停止填充，约 0.1 秒内淡出；只撤还没填满的（填满即视为已兑现）。
    * 取消函数只认这一次生成的预警：槽位被新预警复用、换关 clear 之后调用都无效；重复调用安全。
+   * 走 Unity Telegraph.Circle：伤害预警一律统一危险色（第三章品红、其余正红）+ 暗衬边 + 地面乘色，传进来的颜色只看透明度。
    */
   groundWarning(center: THREE.Vector3, radius: number, duration: number, color = DEFAULT_WARNING): () => void {
     if (!finite3(center) || !(radius > 0) || !Number.isFinite(radius)) return NOOP;
-    // 时长非法时仍然给一个短预警，而不是一个永远填不满的圈
-    return this.ground.warning(center, Math.min(60, radius), Math.min(30, posOr(duration, 0.5)), color);
+    const h = this.engine.telegraph.circle(center, Math.min(60, radius), Math.min(30, posOr(duration, 0.5)), fromHex(color));
+    return () => h.cancel();
   }
 
   /** 返回取消函数（提前结束光束，约 0.1 秒淡出）；规则同 groundWarning。每帧连续调用合并成的同一条光束共用一个取消函数。 */
@@ -529,7 +350,7 @@ export class FxSystem implements IFx {
     // 飞行单位在空中出生：法阵画在它脚下的空中
     _p.set(pos.x, pos.y - gy > 1.2 ? pos.y : gy, pos.z);
     this.ground.circle(_p, 1.35, color, SPAWN_DURATION + 0.25);
-    this.ground.band(_p, 0.6, 2.8, color, SPAWN_DURATION + 0.1, false);
+    this.engine.runtime.wall(_p, 0.6, 2.8, fromHex(color), SPAWN_DURATION + 0.1, false);
     const e = this.takeEmitter();
     e.active = true;
     e.x = _p.x;
@@ -545,61 +366,11 @@ export class FxSystem implements IFx {
   deathEffect(pos: THREE.Vector3, color = DEFAULT_ENEMY, size = 1.2): void {
     if (!finite3(pos)) return;
     const s = Math.min(6, Math.max(0.5, posOr(size, 1.2)));
-    const d = this.density();
-    hexToColor(color, _c);
-    mixColor(_c, WHITE, 0.5, _hot);
-    const px = pos.x, py = pos.y, pz = pos.z;
-
-    this.glow.spawn(STYLE_GLOW, px, py, pz, 0, 0, 0, _hot, s * 1.5, 0.14);
-    this.flashes.sphere(pos, s * 0.2, s * 0.7, color, 0.2);
-
-    // 碎块
-    const chunks = Math.min(50, Math.round((9 + 6 * s) * d));
-    for (let i = 0; i < chunks; i++) {
-      randomDir(_dir);
-      const off = s * 0.25 * Math.random();
-      const sp = rand(2.5, 7.5) * (0.8 + s * 0.15);
-      const shade = rand(0.45, 1);
-      _c2.setRGB(_c.r * shade, _c.g * shade, _c.b * shade);
-      this.smoke.spawn(
-        STYLE_CHUNK,
-        px + _dir.x * off, py + _dir.y * off, pz + _dir.z * off,
-        _dir.x * sp, Math.abs(_dir.y) * sp + rand(2, 5), _dir.z * sp,
-        _c2, rand(0.07, 0.17) * Math.pow(s, 0.6), rand(0.9, 1.6),
-      );
-    }
-    // 发光碎屑
-    const motes = Math.min(50, Math.round((12 + 6 * s) * d));
-    for (let i = 0; i < motes; i++) {
-      randomDir(_dir);
-      const sp = rand(1.5, 5.5);
-      this.glow.spawn(STYLE_SPARK, px, py, pz, _dir.x * sp, _dir.y * sp + 1.5, _dir.z * sp, i & 1 ? _c : _hot, rand(0.07, 0.14), rand(0.35, 0.8), 7);
-    }
-    const sparks = Math.min(40, Math.round((8 + 4 * s) * d));
-    for (let i = 0; i < sparks; i++) {
-      randomDir(_dir);
-      const sp = rand(6, 13);
-      this.sparks.spawn(px, py, pz, _dir.x * sp, _dir.y * sp + 2, _dir.z * sp, _c, rand(0.2, 0.5), 0.022, 12);
-    }
-    // 烟
-    hexToColor(SMOKE_DARK, _c3);
-    mixColor(_c3, _c, 0.3, _c3);
-    const smoke = Math.min(16, Math.round((4 + 2 * s) * d));
-    for (let i = 0; i < smoke; i++) {
-      randomDir(_dir);
-      const sp = rand(0.5, 1.6);
-      this.smoke.spawn(STYLE_SMOKE, px + _dir.x * s * 0.3, py + _dir.y * s * 0.2, pz + _dir.z * s * 0.3, _dir.x * sp, Math.abs(_dir.y) * sp + 0.6, _dir.z * sp, _c3, s * rand(0.5, 0.85), rand(0.9, 1.6));
-    }
-    // 魂火：几颗慢慢升起的光点
-    const souls = s > 2 ? 4 : 2;
-    for (let i = 0; i < souls; i++) {
-      this.glow.spawn(STYLE_MOTE, px + jitter(s * 0.3), py, pz + jitter(s * 0.3), jitter(0.4), rand(0.5, 1.4), jitter(0.4), _hot, rand(0.12, 0.2), rand(0.9, 1.4), -1.5);
-    }
-    // 地面小冲击环
-    _p.set(px, this.groundBelow(pos), pz);
-    const grounded = py - _p.y < s * 1.5;
-    if (grounded) this.ground.ring(_p, s * 1.2, color, 0.38, false);
-    this.deathAfter(pos, _p.y, grounded, color, s);
+    // 本体：Unity 击杀迸散（Death 预设：闪光、敌人色碎块、光点、烟、地面小环）
+    this.engine.death(pos, fromHex(color), s);
+    // 余韵：敌人色短灯、慢 0.09 s 的第二响、魂火归身、脚下焦痕
+    const gy = this.groundBelow(pos);
+    this.deathAfter(pos, gy, pos.y - gy < s * 1.5, color, s);
   }
 
   // ───────────── 余韵与世界回应（docs/art/fx-style.md 第五节） ─────────────
@@ -617,9 +388,10 @@ export class FxSystem implements IFx {
 
   /** 一盏短灯（照亮周围）：全场只有三盏，0.06 秒内不重复点 */
   private afterLight(x: number, y: number, z: number, color: number, peak: number, distance: number, life: number): void {
-    if (this.ctx.settings.quality === 'low' || this.time - this.lightAt < 0.06) return;
+    if (this.time - this.lightAt < 0.06) return;
     this.lightAt = this.time;
-    this.flashes.light(_t2.set(x, y, z), color, peak, distance, life);
+    // 原来的强度是坎德拉（网页 Flash.ts）；换成 Unity 的灯强度单位（灯池里再乘 π）
+    this.engine.lights.flash(_t2.set(x, y, z), fromHex(color), peak / Math.PI, distance, life);
   }
 
   /**
@@ -855,7 +627,7 @@ export class FxSystem implements IFx {
       this.markAt = this.time;
       _t2.set(pos.x, groundY, pos.z);
       _n.set(0, 1, 0);
-      this.ground.hole(_t2, _n, Math.min(3.2, s * 0.9), 0.35, 8);
+      this.engine.decals.scorch(_t2, _n, Math.min(3.2, s * 0.9) * 2, 0.35, 8);
     }
   }
 
@@ -1259,40 +1031,31 @@ export class FxSystem implements IFx {
     const cam = ctx.camera;
     cam.updateMatrixWorld();
     _camPos.setFromMatrixPosition(cam.matrixWorld);
-    ctx.renderer.getDrawingBufferSize(_buf);
-    particleScaleUniform.value = _buf.y / (2 * Math.tan((cam.fov * Math.PI) / 360));
 
-    const floorY = this.floorY();
-    this.glow.update(d, floorY);
-    this.smoke.update(d, floorY);
-    this.sparks.update(d, floorY);
     if (d > 0) {
       this.updateEmitters(d);
       this.updateLaters(d);
       this.updateSouls(d);
     }
     this.afterN = this.wakeN = this.throughN = this.deathN = 0;
+    // 内核（粒子、灯、预警、贴花）在网页分层发射之后推进，同一帧发的粒子同一帧上传
+    this.engine.update(d);
 
-    // 线状特效先占批次容量，火花拖尾在后（容量不足时先丢火花）
+    // 线状特效（曳光、光束、闪电）
     this.ribbons.begin(_camPos, this.time);
     this.trails.update(d, this.ribbons);
-    this.sparks.render(this.ribbons);
     this.ribbons.end();
 
     this.ground.update(d);
-    this.flashes.update(d);
     this.seals.update(d);
   }
 
   clear(): void {
-    this.glow.clear();
-    this.smoke.clear();
-    this.sparks.clear();
+    this.engine.clear();
     this.trails.clear();
     this.ribbons.begin(_camPos, this.time);
     this.ribbons.end();
     this.ground.clear();
-    this.flashes.clear();
     this.seals.clear();
     for (const e of this.emitters) e.active = false;
     for (const l of this.laters) l.t = -1;
@@ -1342,7 +1105,7 @@ export class FxSystem implements IFx {
           this.glow.spawn(STYLE_SPARK, e.x, e.y + rand(0.3, 1.5), e.z, Math.cos(a) * sp, rand(-0.5, 1.5), Math.sin(a) * sp, e.color, rand(0.08, 0.13), rand(0.3, 0.5), 2);
         }
         _p.set(e.x, e.y, e.z);
-        this.ground.ring(_p, 2, e.color.getHex(), 0.35, false);
+        this.engine.ring(_p, 2, fromHex(e.color.getHex()), 0.35, false);
       }
       if (e.age >= SPAWN_DURATION + 0.05) e.active = false;
     }
