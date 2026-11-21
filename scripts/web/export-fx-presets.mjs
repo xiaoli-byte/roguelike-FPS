@@ -361,7 +361,10 @@ function toolchain() {
 }
 
 function runUnityPresets(tc) {
-  const dir = mkdtempSync(join(tmpdir(), 'fx-presets-'));
+  // 编译产物放仓库里被忽略的 tests/.cache（系统临时目录所在的盘可能是满的）
+  const cache = join(ROOT, 'tests/.cache');
+  mkdirSync(cache, { recursive: true });
+  const dir = mkdtempSync(join(existsSync(cache) ? cache : tmpdir(), 'fx-presets-'));
   try {
     writeFileSync(join(dir, 'UnityStub.cs'), UNITY_STUB);
     writeFileSync(join(dir, 'Lifted.cs'), liftAll());
