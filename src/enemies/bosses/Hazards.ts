@@ -29,7 +29,21 @@ const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
 const _d = new THREE.Vector3();
 const _imp = new THREE.Vector3();
+const _t = new THREE.Vector3();
 const NOOP = (): void => {};
+
+/** 特效内核（src/fx/engine，M11b）的预警接口：只按能力取，不 import（测试按模块名给本文件打桩，ctx.fx 是桩时为 null） */
+interface CoreTelegraph {
+  lane(from: THREE.Vector3, to: THREE.Vector3, width: number, duration: number, color: Rgba, hold?: number): { cancel(): void };
+  sector(center: THREE.Vector3, yawDeg: number, halfAngleDeg: number, radius: number, duration: number, color: Rgba): { cancel(): void };
+  annulus(center: THREE.Vector3, inner: number, outer: number, duration: number, color: Rgba): { cancel(): void };
+}
+interface Rgba { r: number; g: number; b: number; a: number }
+function coreTelegraph(ctx: GameContext): CoreTelegraph | null {
+  const t = (ctx.fx as unknown as { engine?: { telegraph?: CoreTelegraph } } | undefined)?.engine?.telegraph;
+  return t && typeof t.lane === 'function' ? t : null;
+}
+const rgbOf = (hex: number): Rgba => ({ r: ((hex >> 16) & 255) / 255, g: ((hex >> 8) & 255) / 255, b: (hex & 255) / 255, a: 1 });
 /** 被撤回的贴花预警淡出时长 */
 const CANCEL_FADE = 0.1;
 
@@ -364,6 +378,12 @@ export class HazardSet {
     x: number, y: number, z: number, yaw: number, length: number, halfWidth: number, duration: number, color: number,
     hold = 0, scope: WarnScope = 'move',
   ): () => void {
+    // M11b：走特效内核的 Unity Telegraph.Lane（贴地、统一危险色）；ctx.fx 是测试桩时退回自画的贴地片
+    const tele = coreTelegraph(this.ctx);
+    if (tele) {
+      const to = _t.set(x + Math.sin(yaw) * length, y, z + Math.cos(yaw) * length);
+      return this.trackCore(tele.lane(_c.set(x, y, z), to, halfWidth * 2, duration, rgbOf(color), hold), duration + Math.max(0, hold), scope);
+    }
     const decal = GroundDecal.acquire(this.parent, color).rect(x, y, z, yaw, length, halfWidth);
     return this.addTele(decal, duration, hold, scope);
   }
@@ -373,14 +393,25 @@ export class HazardSet {
     x: number, y: number, z: number, yaw: number, halfAngle: number, radius: number, duration: number, color: number,
     scope: WarnScope = 'move',
   ): () => void {
+    const tele = coreTelegraph(this.ctx);
+    if (tele) return this.trackCore(tele.sector(_c.set(x, y, z), (yaw * 180) / Math.PI, (halfAngle * 180) / Math.PI, radius, duration, rgbOf(color)), duration, scope);
     const decal = GroundDecal.acquire(this.parent, color).circle(x, y, z, radius, 0, yaw, halfAngle);
     return this.addTele(decal, duration, 0, scope);
   }
 
   /** 环带预警（inner 以内安全，Unity BossHazards.AnnulusWarning）。返回取消函数（同 groundWarning） */
   annulusWarning(x: number, y: number, z: number, inner: number, outer: number, duration: number, color: number, scope: WarnScope = 'move'): () => void {
+    const tele = coreTelegraph(this.ctx);
+    if (tele) return this.trackCore(tele.annulus(_c.set(x, y, z), Math.max(0, Math.min(inner, outer - 0.1)), outer, duration, rgbOf(color)), duration, scope);
     const decal = GroundDecal.acquire(this.parent, color).circle(x, y, z, outer, Math.max(0, Math.min(inner, outer - 0.1)));
     return this.addTele(decal, duration, 0, scope);
+  }
+
+  /** 内核预警的句柄按 groundWarning 同样的规则记账（撤回只撤 'move' 的、填满即兑现） */
+  private trackCore(h: { cancel(): void }, duration: number, scope: WarnScope): () => void {
+    const w: FxWarning = { cancel: () => h.cancel(), endAt: this.clock + Math.max(0, duration), scope, done: false };
+    this.fxWarnings.push(w);
+    return () => this.cancelFx(w);
   }
 
   private addTele(decal: GroundDecal, duration: number, hold: number, scope: WarnScope): () => void {

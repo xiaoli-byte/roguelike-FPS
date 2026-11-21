@@ -68,7 +68,9 @@ export class PlateauCombatRuntime implements PlayCtx {
   constructor(readonly ctx: GameContext) {
     this.scene = ctx.scene;
     this.fx = new CombatFx(ctx.scene, this.terrain = this.makeTerrain(), this.world = this.makeWorld());
-    this.kit = { stacks: (id: string) => ctx.scrolls.stacks(id) } as unknown as Kit;
+    // 预警走特效内核（Unity Telegraph，M11b）；ctx.fx 是测试桩时没有，CombatFx 照旧自己画
+    this.fx.core = (ctx.fx as unknown as { engine?: { telegraph?: CombatFx['core'] } } | undefined)?.engine?.telegraph ?? null;
+    this.kit ={ stacks: (id: string) => ctx.scrolls.stacks(id) } as unknown as Kit;
     this.nav = { next: (x: number, z: number) => this.current?.nextNavPoint(x, z) ?? null } as unknown as NavField;
     this.elements = {
       apply: (actor: Actor, elem: Elem, power: number): ReactionId | null => {

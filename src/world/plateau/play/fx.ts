@@ -21,6 +21,21 @@ interface Projectile {
 
 export interface WarnHandle { cancel(): void; readonly done: boolean }
 
+/**
+ * 特效内核的预警（src/fx/engine/telegraph.ts，Unity Telegraph）：游戏里（PlateauFoeAdapter）接上之后，圈 / 线 / 扇形预警都画成
+ * Unity 的贴地危险预警（统一危险色 + 暗衬边 + 乘色），这里只留计时和回调；检视页（plateau-lab）没有内核，照旧自己画
+ */
+export interface CoreTelegraph {
+  circle(center: THREE.Vector3, radius: number, duration: number, color: CoreRgba): { cancel(): void };
+  lane(from: THREE.Vector3, to: THREE.Vector3, width: number, duration: number, color: CoreRgba): { cancel(): void };
+  sector(center: THREE.Vector3, yawDeg: number, halfAngleDeg: number, radius: number, duration: number, color: CoreRgba): { cancel(): void };
+}
+interface CoreRgba { r: number; g: number; b: number; a: number }
+const coreColor = (c: THREE.ColorRepresentation): CoreRgba => {
+  const k = new THREE.Color(c).convertLinearToSRGB();
+  return { r: k.r, g: k.g, b: k.b, a: 1 };
+};
+
 const MAX_PARTICLES = 2400;
 
 export class CombatFx {
@@ -41,6 +56,8 @@ export class CombatFx {
   private readonly pGrav = new Float32Array(MAX_PARTICLES);
   private pNext = 0;
   private readonly points: THREE.Points;
+  /** 特效内核的预警（见 CoreTelegraph）；null = 自己画 */
+  core: CoreTelegraph | null = null;
 
   constructor(scene: THREE.Scene, private readonly terrain: HeightGrid, private readonly world: CollisionWorld) {
     this.group.name = 'combat-fx';
@@ -81,6 +98,12 @@ export class CombatFx {
     return { cancel: () => { T.dead = true; T.done = undefined; }, get done() { return T.dead === true || T.t >= T.life; } };
   }
 
+  /** 内核画预警、这里只计时：到点 onFire，撤回时连内核的预警一起撤 */
+  private coreWarn(h: { cancel(): void }, delay: number, onFire?: () => void): WarnHandle {
+    const T = this.add(new THREE.Group(), delay, () => {}, onFire);
+    return { cancel: () => { T.dead = true; T.done = undefined; h.cancel(); }, get done() { return T.dead === true || T.t >= T.life; } };
+  }
+
   private additive(color: THREE.ColorRepresentation, opacity = 1): THREE.MeshBasicMaterial {
     return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   }
@@ -101,6 +124,7 @@ export class CombatFx {
 
   /** 地面预警圈：外圈先出现，里面的实心圆在 delay 秒内涨满，然后 onFire() */
   telegraph(x: number, z: number, r: number, delay: number, onFire: () => void, color: THREE.ColorRepresentation = MAGENTA): WarnHandle {
+    if (this.core) return this.coreWarn(this.core.circle(new THREE.Vector3(x, this.ground(x, z), z), r, delay, coreColor(color)), delay, onFire);
     const y = this.ground(x, z) + 0.12;
     const g = new THREE.Group();
     g.position.set(x, y, z);
@@ -131,6 +155,10 @@ export class CombatFx {
 
   /** 地面上的一条预警带（冲撞线、扫线）：从 a 到 b、宽 w，delay 秒内从 a 填到 b */
   lineWarn(ax: number, az: number, bx: number, bz: number, w: number, delay: number, color: THREE.ColorRepresentation = '#ffb347', onFire?: () => void): WarnHandle {
+    if (this.core) {
+      const a = new THREE.Vector3(ax, this.ground(ax, az), az), b = new THREE.Vector3(bx, this.ground(bx, bz), bz);
+      return this.coreWarn(this.core.lane(a, b, w, delay, coreColor(color)), delay, onFire);
+    }
     const len = Math.hypot(bx - ax, bz - az);
     const n = Math.max(2, Math.ceil(len / 2));
     const ux = (bx - ax) / Math.max(1e-3, len), uz = (bz - az) / Math.max(1e-3, len);
@@ -164,6 +192,10 @@ export class CombatFx {
 
   /** 扇形预警（狂风锥、雷掌、横扫）：朝 yaw（0 = +Z）张 angle 弧度、半径 r */
   coneWarn(x: number, z: number, yaw: number, angle: number, r: number, delay: number, color: THREE.ColorRepresentation = '#d8f4ff', onFire?: () => void): WarnHandle {
+    if (this.core) {
+      const h = this.core.sector(new THREE.Vector3(x, this.ground(x, z), z), (yaw * 180) / Math.PI, (angle * 90) / Math.PI, r, delay, coreColor(color));
+      return this.coreWarn(h, delay, onFire);
+    }
     // CircleGeometry 在 XY 平面、0 弧度在 +X；绕 X 转 −90° 后 θ = −π/2 落在 +Z（朝前）
     const geo = new THREE.CircleGeometry(1, 32, -Math.PI / 2 - angle / 2, angle).rotateX(-Math.PI / 2);
     const g = new THREE.Group();

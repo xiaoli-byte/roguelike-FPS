@@ -28,6 +28,12 @@ export class Telegraphs {
   lane(a: THREE.Vector3, b: THREE.Vector3, width: number, duration: number, color: number): void {
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     if (len < 0.05) return;
+    // M11b：特效内核在时走 Unity Telegraph.Lane（贴地网格、危险色、乘色）；只按能力取，不 import（ctx.fx 是测试桩时退回下面的条带）
+    const core = (this.ctx.fx as unknown as { engine?: { telegraph?: { lane?: (...a: unknown[]) => unknown } } } | undefined)?.engine?.telegraph;
+    if (core && typeof core.lane === 'function') {
+      core.lane(a, b, width, duration, { r: ((color >> 16) & 255) / 255, g: ((color >> 8) & 255) / 255, b: (color & 255) / 255, a: 1 });
+      return;
+    }
     const yaw = Math.atan2(b.x - a.x, b.z - a.z);
     const make = (opacity: number): THREE.Mesh => {
       const m = new THREE.Mesh(this.geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: false }));
