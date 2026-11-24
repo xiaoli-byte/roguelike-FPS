@@ -19,6 +19,9 @@ for (let k = 0; k < 4 && !b; k++) {
   try { b = await launch({ width: 1280, height: 720 }); } catch { log('Chromium 没起来，重试', k + 1); }
 }
 if (!b) throw new Error('Chromium 起不来');
+// 中途出错也要关掉浏览器（同一时间只开一个无头浏览器）
+process.on('uncaughtException', async (e) => { console.error(e); try { await b.close(); } catch { /* 已关 */ } process.exit(1); });
+process.on('unhandledRejection', async (e) => { console.error(e); try { await b.close(); } catch { /* 已关 */ } process.exit(1); });
 
 const step = s => b.eval(`window.__step(${s})`);
 const errorsSince = start => b.logs.slice(start).filter(l => /error|Error|TypeError|undefined is not/.test(l) && !/favicon|DevTools|\[assets\]|net::ERR|load texture blob:/.test(l));
@@ -85,6 +88,25 @@ const level = () => b.eval(`(() => {
   window.__step(0.1);
   return true;
 })()`);
+// 准星对到离准星方向最近、3 m 外的那只敌人的胸口
+const aim = () => b.eval(`(() => {
+  const c = window.__ctx, p = c.player, cam = c.fx.engine.host.camera(), V = p.position.constructor;
+  if (!cam) return false;
+  const eye = cam.getWorldPosition(new V()), f = p.getForward(new V());
+  let best = null, bestDot = -2;
+  for (const e of c.enemies.list) {
+    if (!e.alive) continue;
+    const dx = e.position.x - eye.x, dz = e.position.z - eye.z, d = Math.hypot(dx, dz);
+    if (d < 3) continue;
+    const dot = (dx * f.x + dz * f.z) / d;
+    if (dot > bestDot) { bestDot = dot; best = e; }
+  }
+  if (!best) return false;
+  const dx = best.position.x - eye.x, dz = best.position.z - eye.z, dy = best.position.y + 0.7 - eye.y;
+  p.yaw = Math.atan2(-dx, -dz);
+  p.pitch = Math.atan2(dy, Math.hypot(dx, dz));
+  return true;
+})()`);
 const stats = () => b.eval(`(() => { const e = window.__ctx.fx.engine; return { ...e.runtime.stats(), tele: e.telegraph.activeCount, decals: e.decals.activeCount, lights: e.lights.lit }; })()`);
 
 let shotNo = 0;
@@ -97,16 +119,35 @@ for (const hero of heroes) {
   if (hero === heroes[0]) {
     // ── 预警：会预警的敌人（炮手的落点圈、自爆鼠的扑击、巫祝）+ 一组内核预警形状 ──
     await foes('mortar', 2, 16, -3);
-    await foes('bomber', 2, 9, 3);
+    await foes('bomber', 2, 13, 4);
     await foes('shaman', 1, 13);
-    let maxTele = 0;
-    for (let k = 0; k < 40; k++) {
+    // 只数伤害预警（Warning 样式、没在撤回）：出生光环 / 冲击环也是 Telegraph，但不算出手前的预警
+    const warnings = () => b.eval(`window.__ctx.fx.engine.telegraph.slots.filter(s => s.active && s.fade < 0 && s.spec.style === 'Warning').length`);
+    let maxWarn = 0;
+    for (let k = 0; k < 60; k++) {
       await step(0.1);
-      const s = await stats();
-      if (s.tele > maxTele) maxTele = s.tele;
-      if (s.tele >= 2) break;
+      const n = await warnings();
+      if (n > maxWarn) maxWarn = n;
+      if (n >= 2) break;
     }
-    check('敌人出手前有地面预警（走新内核 Telegraph）', maxTele >= 1, `同时 ${maxTele} 个`);
+    check('敌人出手前有地面预警（走新内核 Telegraph）', maxWarn >= 1, `同时 ${maxWarn} 个`);
+    // 自爆鼠冲到 2–3 m 内才起爆炸圈、炮手的落点圈在脚下：退后 7 m 再拍，圈和敌人都在画面里（不退就贴在镜头上）
+    await step(0.1);
+    await b.eval(`(() => {
+      const c = window.__ctx, p = c.player, V = p.position.constructor;
+      const f = p.getForward(new V()); f.y = 0; f.normalize();
+      const to = p.position.clone().addScaledVector(f, -7);
+      to.y = c.world.groundHeight(to.x, to.z, p.position.y + 3, 0.3) + 0.05;
+      p.teleport(to);
+      p.pitch = -0.22; p.velocity.set(0, 0, 0);
+      return true;
+    })()`);
+    await step(0.05);
+    await b.shot(`${out}/m11b-core-telegraph-foes.jpg`);
+    shotNo++;
+    await clearFoes();
+    await step(1.5);
+    await level();
     // 内核形状对照：圆、扇、长条、环、辐条、多边形（危险色 + 暗衬边 + 乘色）
     await b.eval(`(() => {
       const c = window.__ctx, e = c.fx.engine, p = c.player, V = p.position.constructor;
@@ -136,14 +177,29 @@ for (const hero of heroes) {
   await foes('jerboa_blade', 3, 7);
   await step(0.5);
   await god();
+  await aim();
   await hold('fire');
   await step(0.45);
+  // 霰弹 / 左轮射得慢：等下一发打出去（弹匣数变了）再过 0.05 s 拍，命中层和弹孔才在画面里；半自动的枪隔一会儿重按一下。
+  // 跳鼠会横着走位，每帧把准星对回离准星最近的那只（不然慢枪这一发常打在空地上）
+  const mag = () => b.eval('window.__ctx.weapons.active?.mag ?? -1');
+  const m0 = await mag();
+  let fired = false;
+  for (let k = 0; k < 150 && !fired; k++) {
+    if (k % 30 === 29) { await hold('fire', false); await step(1 / 60); await tap('fire'); await hold('fire'); }
+    await aim();
+    await step(1 / 60);
+    fired = (await mag()) !== m0;
+  }
+  await step(0.05);
   await b.shot(`${out}/m11b-core-hits-${hero}.jpg`);
   shotNo++;
+  check(`${hero} 开枪截图卡在一发刚打出之后`, fired);
   await step(0.4);
   await hold('fire', false);
   const s1 = await stats();
-  check(`${hero} 开枪：粒子发进内核、打出弹孔`, s1.live > 20 && s1.decals >= 1, JSON.stringify(s1));
+  // 三位英雄的初始武器射速不同（数量按同屏峰值看）
+  check(`${hero} 开枪：粒子发进内核、打出弹孔`, s1.peak > 50 && s1.decals >= 1, JSON.stringify(s1));
   await clearFoes();
   await step(1);
 
