@@ -1,5 +1,7 @@
 /**
- * 投射物的程序化外观：7 种造型（orb / bolt / rocket / arrow / grenade / shard / flame）+ 带状拖尾。
+ * 投射物的程序化外观（Unity Combat/Projectiles/ProjectileVisuals.cs / ProjectileView.cs 的内置配方，M11b 第二段补齐）：
+ * 12 种造型（orb / bolt / rocket / arrow / grenade / shard / flame，Unity 新增的 lantern 蛊灯 / feather 冰羽 / quill 冰刺 / spear 骨矛 / chunk 岩块）+ 带状拖尾。
+ * 我方大个的慢速弹（蛊灯，配方的 nearFade）离镜头 0.5 → 2.6 m 从小、淡长到全尺寸、光晕从 0.2 倍长回来，出膛时不罩住屏幕下方。
  *
  * - 几何体、共享的受光材质、发光贴图全部模块级缓存，永不释放。
  * - 每个 ProjectileView 自带一套发光材质（换色 / 淡出不影响别人），由 ProjectileSystem 对象池复用。
@@ -77,7 +79,14 @@ const G = {
   cross: lazy(crossQuads),
 };
 
+/** Unity 配方里的受光件颜色（sRGB）：灯笼漆框、岩块暗 / 亮面 */
+const srgbStd = (r: number, g: number, b: number, rough = 0.7): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace), roughness: rough });
+
 const M = {
+  lacquer: lazy(() => srgbStd(0.32, 0.12, 0.08, 0.55)),
+  rockDark: lazy(() => srgbStd(0.3, 0.26, 0.21, 0.9)),
+  rockLight: lazy(() => srgbStd(0.42, 0.35, 0.27, 0.9)),
   metal: lazy(() => new THREE.MeshStandardMaterial({ color: 0x2c2f36, metalness: 0.55, roughness: 0.42 })),
   wood: lazy(() => new THREE.MeshStandardMaterial({ color: 0x6b5238, roughness: 0.8 })),
   bone: lazy(() => new THREE.MeshStandardMaterial({ color: 0xd9cdb0, roughness: 0.7 })),
@@ -110,6 +119,10 @@ export function viewSize(kind: ProjectileVisual, radius: number, scale: number):
       return scale * clamp(radius / 0.14, 0.6, 2);
     case 'grenade':
       return scale * clamp(radius / 0.12, 0.7, 2.2);
+    case 'feather':
+      return scale * clamp(radius / 0.12, 0.6, 2.5);
+    case 'spear':
+      return scale * clamp(radius / 0.14, 0.7, 1.8);
     default:
       return Math.max(0.04, radius) * scale;
   }
@@ -117,11 +130,28 @@ export function viewSize(kind: ProjectileVisual, radius: number, scale: number):
 
 /** 拖尾挂点相对中心向后的距离（× size） */
 export function tailOffset(kind: ProjectileVisual): number {
-  return kind === 'rocket' ? 0.42 : kind === 'arrow' ? 0.45 : 0;
+  return kind === 'rocket' ? 0.42 : kind === 'arrow' ? 0.45 : kind === 'feather' ? 0.3 : kind === 'spear' ? 0.6 : 0;
+}
+
+/** 根节点朝飞行方向（光球、榴弹、蛊灯、岩块不转，靠自转层翻滚）：ProjectileVisualRecipe.orient */
+export function orients(kind: ProjectileVisual): boolean {
+  return kind !== 'orb' && kind !== 'grenade' && kind !== 'lantern' && kind !== 'chunk';
+}
+
+/** 我方弹离镜头多远（米）才长到全尺寸、光层全亮（ProjectileVisualRecipe.nearFade；0 = 不处理） */
+export function nearFadeOf(kind: ProjectileVisual): number {
+  return kind === 'lantern' ? 2.6 : 0;
+}
+
+/** 离镜头的远近：0.5 m 内 = 0，nearFade 外 = 1（ProjectileView.NearK：SmoothStep(0, 1, InverseLerp(0.5, nearFade, d))） */
+export function nearK(distance: number, nearFade: number): number {
+  if (!(nearFade > 0)) return 1;
+  const t = clamp01((distance - 0.5) / (nearFade - 0.5));
+  return t * t * (3 - 2 * t);
 }
 
 /** 全部造型（换关时逐一预热；新增造型记得加进来） */
-export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame'];
+export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame', 'lantern', 'feather', 'quill', 'spear', 'chunk'];
 
 // ───────────────────────────── 投射物外观 ─────────────────────────────
 
@@ -147,6 +177,10 @@ export class ProjectileView {
   private size = 1;
   private hostile = false;
   private phase = 0;
+  /** 光层的基准缩放（蛊灯的光层是扁球，脉动按它乘） */
+  private readonly glowBase = new THREE.Vector3(1, 1, 1);
+  /** 上次刷到光层 / 光晕上的「近处」系数（ProjectileView.nearK） */
+  private nearK = 1;
 
   constructor(readonly kind: ProjectileVisual) {
     this.coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
@@ -275,7 +309,100 @@ export class ProjectileView {
         this.haloScale = 0.55;
         break;
       }
+      case 'quill': {
+        // Unity 新增：冰刺（狰 / 冰刺新星），比 shard 更细长、带一层冷光，自转
+        this.coreWhiten = 0.55;
+        this.mesh(G.octa(), this.coreMat).scale.set(0.4, 0.4, 2.6);
+        this.glow = this.mesh(G.octa(), this.glowMat);
+        this.glow.scale.set(0.7, 0.7, 3.2);
+        this.glowOpacity = 0.4;
+        this.haloScale = 2.6;
+        break;
+      }
+      case 'lantern': {
+        // Unity 新增：蚀蛊灯的蛊灯（以半径为单位）：漆框灯笼（上下漆圈 + 两道贴着灯身的竖向漆环拼出四根骨 + 顶上提纽，暗边）
+        // + 浅绿灯身（亮）+ 一层鲜绿的光（主色），慢转、摇摆、上下浮动；光晕 2.2 倍，离镜头 2.6 m 内从小、淡长到全尺寸
+        this.coreWhiten = 0.3;
+        this.mesh(G.sphere(), this.coreMat).scale.set(0.5, 0.62, 0.5);
+        for (const y of [0.56, -0.56]) {
+          const ring = this.mesh(G.torus(), M.lacquer());
+          ring.scale.setScalar(0.4);
+          ring.position.y = y;
+          ring.rotation.x = Math.PI / 2;
+        }
+        for (const yaw of [45, 135]) {
+          const rib = this.mesh(G.torus(), M.lacquer());
+          rib.scale.set(0.5, 0.62, 0.2);
+          rib.rotation.y = (yaw * Math.PI) / 180;
+        }
+        const knob = this.mesh(G.cylZ(), M.lacquer());
+        knob.scale.set(0.14, 0.14, 0.12);
+        knob.position.y = 0.68;
+        knob.rotation.x = Math.PI / 2;
+        this.glow = this.mesh(G.sphereLow(), this.glowMat);
+        this.glow.scale.set(0.7, 0.82, 0.7);
+        this.glowOpacity = 0.28;
+        this.haloScale = 2.2;
+        break;
+      }
+      case 'feather': {
+        // Unity 新增：冰羽（青鸟）：羽杆 + 两片带夹角的羽面（侧面看也有厚度）+ 羽尖冰晶亮点 + 一层冷光；羽面保留发射方的冰蓝（不往白里混），沿飞行轴摆动
+        this.coreWhiten = 0;
+        const shaft = this.mesh(G.cylZThin(), M.wood());
+        shaft.scale.set(0.012, 0.012, 0.62);
+        this.shaft = shaft;
+        for (const side of [-1, 1]) {
+          const vane = this.mesh(G.octa(), this.coreMat);
+          vane.scale.set(0.06, 0.022, 0.3);
+          vane.position.set(0.03 * side, 0.008, 0.04);
+          vane.rotation.z = (22 * side * Math.PI) / 180;
+        }
+        this.accent = this.mesh(G.octa(), this.accentMat);
+        this.accent.scale.set(0.035, 0.035, 0.11);
+        this.accent.position.z = 0.27;
+        this.glow = this.mesh(G.octa(), this.glowMat);
+        this.glow.scale.set(0.17, 0.06, 0.4);
+        this.glow.position.z = 0.05;
+        this.glowOpacity = 0.55;
+        this.halo.position.z = 0.25;
+        this.haloScale = 0.8;
+        break;
+      }
+      case 'spear': {
+        // Unity 新增：投矛（鲛人骨矛）：长杆 + 扁矛头 + 矛头冷光
+        this.coreWhiten = 0.5;
+        const shaft = this.mesh(G.cylZThin(), M.wood());
+        shaft.scale.set(0.028, 0.028, 1.3);
+        shaft.position.z = -0.25;
+        this.shaft = shaft;
+        const head = this.mesh(G.octa(), this.coreMat);
+        head.scale.set(0.06, 0.03, 0.24);
+        head.position.z = 0.58;
+        this.accent = this.mesh(G.octa(), this.accentMat);
+        this.accent.scale.set(0.04, 0.04, 0.5);
+        this.accent.position.z = 0.4;
+        this.accentLen = 0.5;
+        this.halo.position.z = 0.55;
+        this.haloScale = 0.6;
+        break;
+      }
+      case 'chunk': {
+        // Unity 新增：岩块（首领 / 镇墓兽抛石）：两块错开的受光岩体 + 一层炽热光，翻滚（Unity 欧拉角的 ZXY 顺序 = 三的 'YXZ'）
+        this.coreWhiten = 0.2;
+        const a = this.mesh(G.box(), M.rockDark());
+        a.scale.set(1.5, 1.25, 1.4);
+        a.rotation.set((12 * Math.PI) / 180, (30 * Math.PI) / 180, (8 * Math.PI) / 180, 'YXZ');
+        const b = this.mesh(G.box(), M.rockLight());
+        b.position.set(0.35, 0.3, -0.2);
+        b.rotation.set((40 * Math.PI) / 180, (10 * Math.PI) / 180, (25 * Math.PI) / 180, 'YXZ');
+        this.glow = this.mesh(G.sphereLow(), this.glowMat);
+        this.glow.scale.setScalar(1.6);
+        this.glowOpacity = 0.25;
+        this.haloScale = 2.4;
+        break;
+      }
     }
+    if (this.glow) this.glowBase.copy(this.glow.scale);
   }
 
   /** 激活时配置：颜色、是否敌方（敌方更亮更大）、整体缩放 */
@@ -290,24 +417,27 @@ export class ProjectileView {
     this.haloMat.color.copy(_col);
     this.haloMat.opacity = hostile ? 1 : 0.85;
     if (this.kind === 'rocket' || this.kind === 'flame') this.accentMat.color.copy(_col).lerp(WARM, 0.55);
-    else if (this.kind === 'grenade') this.accentMat.color.copy(_col).lerp(WHITE, 0.35);
+    else if (this.kind === 'grenade' || this.kind === 'feather') this.accentMat.color.copy(_col).lerp(WHITE, 0.35);
     else this.accentMat.color.copy(_col);
     this.accentMat.opacity = 0.9;
     this.halo.scale.setScalar(this.haloScale * (hostile ? 1.35 : 1));
     // 敌方弩矢用骨白箭杆，更容易与玩家的区分
     if (this.shaft) this.shaft.material = hostile ? M.bone() : M.wood();
     this.spin.rotation.set(0, 0, 0);
+    this.spin.position.set(0, 0, 0);
+    if (this.glow) this.glow.scale.copy(this.glowBase);
+    this.nearK = 1;
     this.root.quaternion.identity();
     this.root.scale.setScalar(size);
     this.root.visible = true;
   }
 
   /**
-   * 每帧动画。dir 为单位速度方向；fade ∈ [0,1] 为到期淡出（1 = 正常）。
+   * 每帧动画。dir 为单位速度方向；fade ∈ [0,1] 为到期淡出（1 = 正常）；eye = 镜头位置（我方蛊灯出膛时按离镜头的远近收小、变淡）。
    */
-  animate(dir: THREE.Vector3, age: number, lifetime: number, dt: number, fade: number): void {
+  animate(dir: THREE.Vector3, age: number, lifetime: number, dt: number, fade: number, eye: THREE.Vector3 | null = null): void {
     const kind = this.kind;
-    if (kind !== 'orb' && kind !== 'grenade') this.root.quaternion.setFromUnitVectors(Z_AXIS, dir);
+    if (orients(kind)) this.root.quaternion.setFromUnitVectors(Z_AXIS, dir);
     const hs = this.haloScale * (this.hostile ? 1.35 : 1);
     const pulseAmp = this.hostile ? 0.18 : 0.1;
     let grow = 1;
@@ -321,10 +451,29 @@ export class ProjectileView {
       }
       case 'bolt':
       case 'arrow':
+      case 'spear':
         this.halo.scale.setScalar(hs * (1 + pulseAmp * Math.sin(age * 14 + this.phase)));
         if (this.accent) this.accent.scale.z = this.accentLen * (0.85 + 0.3 * Math.random());
         break;
+      case 'lantern': {
+        // Euler(0, 40° × age, 12° × sin)（Unity ZXY 顺序 = 三的 'YXZ'），上下浮 0.08
+        this.spin.rotation.set(0, (age * 40 * Math.PI) / 180, (Math.sin(age * 3 + this.phase) * 12 * Math.PI) / 180, 'YXZ');
+        this.spin.position.y = Math.sin(age * 5 + this.phase) * 0.08;
+        this.glow!.scale.copy(this.glowBase).multiplyScalar(1 + 0.15 * Math.sin(age * 7 + this.phase));
+        this.halo.scale.setScalar(hs * (1 + pulseAmp * Math.sin(age * 7 + this.phase)));
+        break;
+      }
+      case 'feather':
+        this.spin.rotation.z = (Math.sin(age * 9 + this.phase) * 35 * Math.PI) / 180;
+        this.halo.scale.setScalar(hs * (1 + pulseAmp * Math.sin(age * 10 + this.phase)));
+        break;
+      case 'chunk':
+        this.spin.rotation.x += dt * 7;
+        this.spin.rotation.y += dt * 3;
+        this.halo.scale.setScalar(hs * (1 + pulseAmp * Math.sin(age * 6 + this.phase)));
+        break;
       case 'shard':
+      case 'quill':
         this.spin.rotation.z += dt * 9;
         this.halo.scale.setScalar(hs * (1 + pulseAmp * Math.sin(age * 12 + this.phase)));
         break;
@@ -356,6 +505,18 @@ export class ProjectileView {
         this.haloMat.opacity = (this.hostile ? 1 : 0.85) * out;
         this.halo.scale.setScalar(hs * flick);
         break;
+      }
+    }
+    const nf = nearFadeOf(kind);
+    if (nf > 0 && !this.hostile && eye) {
+      const k = nearK(eye.distanceTo(this.root.position), nf);
+      grow *= 0.45 + 0.55 * k;
+      this.halo.scale.multiplyScalar(0.2 + 0.8 * k);
+      // 颜色只在变化够大时重刷（飞远后不再每帧刷）
+      if (!(Math.abs(k - this.nearK) < 0.03 && (k < 1 || this.nearK >= 1))) {
+        this.nearK = k;
+        this.glowMat.opacity = Math.min(1, this.glowOpacity) * k;
+        this.haloMat.opacity = 0.85 * k;
       }
     }
     this.root.scale.setScalar(this.size * grow * fade);

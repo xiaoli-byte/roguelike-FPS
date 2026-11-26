@@ -383,10 +383,6 @@ export const EXCEPTIONS = [
     reason: 'Unity 步枪第一人称换成 Gunfire 1001 原作模型（提把机瞄，开镜高 0.055）；GunfireOriginal 不迁，网页仍是自家 SK_Weapon_Rifle + 程序红点（准心高 0.1），开镜位置跟自家瞄具走',
   },
   {
-    table: 'weapons', id: 'lantern', key: 'projectile.visual',
-    reason: 'Unity 给蚀蛊灯新做了 lantern 弹体外观（ProjectileVisuals 的 Lantern 飘行 + 光晕）；网页 ProjectileVisual 还没有这一种，随 M11b 特效核心迁，之前沿用 orb',
-  },
-  {
     table: 'enemies', id: 'huodou', key: 'WeakHeight',
     reason: 'Unity weakHeight 0.56 是肋下熔火（弱点）中心，只给缺 Prefab 的占位体用；网页 headY 0.92 是头心（视线 / 血条 / 身体胶囊上沿），弱点由 Huodou 的逐骨命中球给出（肋下 r 0.11，同 Unity weakBone chest / weakRadius）',
   },

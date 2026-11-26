@@ -522,7 +522,7 @@ export const WEAPON_DEFS: readonly WeaponDef[] = [
     spreadTs: { hip: 0.01, aim: 0.004, perShot: 0.006, max: 0.02, recovery: 0.1 },
     recoil: { pitch: 0.012, yaw: 0.004, bias: 0, climb: 0 },
     critMult: 1.8, range: 60, pierce: 6,
-    projectile: { speed: 14, gravity: -0.3, radius: 0.38, lifetime: 3.2, visual: 'orb', scale: 1.5, homing: 2.2, color: 0x9dff4a },
+    projectile: { speed: 14, gravity: -0.3, radius: 0.38, lifetime: 3.2, visual: 'lantern', scale: 1.5, homing: 2.2, color: 0x9dff4a },
     element: 'corrode', elementChance: 0.6,
     innate: [{ id: 'seed', value: 0.5 }],
     aimFov: -8, sfx: 'shot_launcher', sfxVolume: 0.4, knockback: 0.6,

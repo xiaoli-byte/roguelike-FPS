@@ -335,7 +335,7 @@ export class ProjectileSystem implements IProjectileSystem {
     const view = this.acquireView(p.visual);
     view.setup(p.color, p.owner === 'enemy', p.size);
     view.root.position.copy(p.pos);
-    view.animate(p.heading, 0, p.lifetime, 0, 1);
+    view.animate(p.heading, 0, p.lifetime, 0, 1, this.eyeAt());
     p.view = view;
 
     p.trail = null;
@@ -373,6 +373,13 @@ export class ProjectileSystem implements IProjectileSystem {
   }
 
   // ───────────── 每帧 ─────────────
+
+  /** 镜头位置（我方蛊灯出膛时按离镜头的远近收小、变淡；M11b）；测试桩没有相机时 null */
+  private readonly eye = new THREE.Vector3();
+  private eyeAt(): THREE.Vector3 | null {
+    const cam = this.ctx.camera;
+    return cam && cam.matrixWorld ? this.eye.setFromMatrixPosition(cam.matrixWorld) : null;
+  }
 
   update(dt: number): void {
     this.floorY = this.ctx.stage.arena?.floorY ?? 0;
@@ -553,7 +560,7 @@ export class ProjectileSystem implements IProjectileSystem {
     const view = p.view!;
     view.root.position.copy(p.pos);
     const fade = p.explodeOnExpire ? 1 : clamp01((p.lifetime - p.age) / EXPIRE_FADE);
-    view.animate(p.heading, p.age, p.lifetime, dt, fade);
+    view.animate(p.heading, p.age, p.lifetime, dt, fade, this.eyeAt());
     if (p.trail || p.visual === 'rocket') this.tailPoint(p, _tail);
     if (p.trail) p.trail.push(_tail);
     if (p.visual === 'rocket') {

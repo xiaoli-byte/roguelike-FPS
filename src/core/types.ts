@@ -770,7 +770,8 @@ export interface ICombat extends System {
   previewMultiplier?(enemy: IEnemy, req: DamageRequest): number;
 }
 
-export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame';
+/** 投射物外观（combat/ProjectileVisuals.ts；lantern / feather / quill / spear / chunk 是 Unity 新增的五种，M11b 第二段迁入） */
+export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame' | 'lantern' | 'feather' | 'quill' | 'spear' | 'chunk';
 
 export interface ProjectileSpec {
   owner: 'player' | 'enemy';
