@@ -237,6 +237,56 @@ for (const hero of heroes) {
     await step(1.2);
     const s3 = await stats();
     check('爆炸：焦痕贴花、闪光灯、粒子都在', s3.decals >= 1, JSON.stringify(s3));
+
+    // ── 线状特效（FxLines + Lightning）：普通 / 火 / 雷 / 蚀四种曳光、持续光束、锯齿闪电 ──
+    await level();
+    const linesBefore = await b.eval('JSON.stringify(window.__ctx.fx.engine.lines.stats)');
+    await b.eval(`(() => {
+      const c = window.__ctx, p = c.player, V = p.position.constructor, cam = c.fx.engine.host.camera();
+      const eye = cam.getWorldPosition(new V()), f = p.getForward(new V()), r = new V(f.z, 0, -f.x);
+      const at = (d, s, h) => { const x = eye.x + f.x * d + r.x * s, z = eye.z + f.z * d + r.z * s; return new V(x, c.world.groundHeight(x, z, p.position.y + 3) + h, z); };
+      window.__linesDemo = () => {
+        const muzzle = eye.clone().addScaledVector(r, 0.25).add(new V(0, -0.2, 0)).addScaledVector(f, 0.6);
+        c.fx.tracer(muzzle, at(26, -6, 1.2), 0xffd9a0, 0.05);
+        c.fx.tracer(muzzle, at(26, -2, 1.4), 0xff6a1f, 0.05);
+        c.fx.tracer(muzzle, at(26, 2, 1.4), 0x6fd8ff, 0.05);
+        c.fx.tracer(muzzle, at(26, 6, 1.2), 0x9dff4a, 0.05);
+      };
+      window.__linesDemo();
+      c.fx.beam(at(10, -7, 1.6), at(18, -3, 0.2), 0xff5a3a, 0.18, 0.6);
+      c.fx.lightning(at(12, 5, 3.2), at(14, 8, 0), 0x6fd8ff);
+      return true;
+    })()`);
+    await step(1 / 60);
+    await b.eval('window.__linesDemo(), true');
+    await step(2 / 60);
+    await b.shot(`${out}/m11b-core-lines.jpg`);
+    shotNo++;
+    const linesAfter = await b.eval('JSON.parse(JSON.stringify(window.__ctx.fx.engine.lines.stats))');
+    const l0 = JSON.parse(linesBefore);
+    check('线状特效：四种曳光 + 光束 + 闪电都走内核 FxLines',
+      ['Plain', 'Fire', 'Shock', 'Corrode'].every(k => linesAfter[k] > l0[k]) && linesAfter.beams > l0.beams && linesAfter.bolts > l0.bolts, JSON.stringify(linesAfter));
+    await step(1);
+
+    // ── 手绘弹孔 / 焦痕（SF_FxHole + T_Fx_Holes）：清掉前面叠在出生点的焦痕，低头看脚前的地面（同 Unity S9 的近景） ──
+    await level();
+    await b.eval(`(() => {
+      const c = window.__ctx, p = c.player, V = p.position.constructor, e = c.fx.engine;
+      e.decals.clear();
+      const f = p.getForward(new V()), r = new V(f.z, 0, -f.x);
+      const at = (d, s) => { const x = p.position.x + f.x * d + r.x * s, z = p.position.z + f.z * d + r.z * s; return new V(x, c.world.groundHeight(x, z, p.position.y + 3) + 0.01, z); };
+      const up = new V(0, 1, 0);
+      p.pitch = -0.7;
+      for (let i = 0; i < 4; i++) e.decals.hole(at(2.6 + i * 0.4, 0.9 + (i % 2) * 0.3), up, 0.22, 'Sand', 0.8);
+      for (let i = 0; i < 4; i++) e.decals.hole(at(2.4 + i * 0.45, 1.9 + (i % 2) * 0.25), up, 0.22, 'Stone', 0.8);
+      e.decals.scorch(at(4.2, -1.2), up, 3.2, 1);
+      return true;
+    })()`);
+    await step(1.5);
+    await b.shot(`${out}/m11b-core-holes.jpg`);
+    shotNo++;
+    const holeArt = await b.eval('window.__ctx.fx.engine.decals.sprites.filter(s => s.active && s.hole).length');
+    check('弹孔 / 焦痕走手绘图集（T_Fx_Holes）', holeArt >= 9, String(holeArt));
   }
 
   const errs = errorsSince(start);
