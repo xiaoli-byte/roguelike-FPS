@@ -1,4 +1,4 @@
-// 由 scripts/web/export-fx-presets.mjs 从 Unity Fx/FxPreset.cs + Fx/Presets/*.cs 生成，不要手改（改 Unity 源码后重跑；--check 核对）。
+// 特效预设数据（124 条 + 颜色常量）：2026-11 M11b 从 Unity Fx/FxPreset.cs + Fx/Presets/*.cs 一次性转出，转换脚本已删——这份文件现在就是源头，改特效直接改这里。
 // 每层只写和 FxLayer 默认值不同的字段（默认值在 defaults.layer）；FxScale = [c, k, p, min, max]（null = 没写，按常数 1）；颜色是 sRGB [r, g, b, a]。
 /* eslint-disable */
 import type { FxPresetData } from './types';

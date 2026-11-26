@@ -1,9 +1,9 @@
 // M11b 第一段 · 特效内核（docs/threejs-migration.md 4.8）：照 Unity EditMode 的 FxTests / FxShotTests / FxStyleTests 改写，
-// 另加预设导出器、预警几何 / 节奏、预算、闪光灯池、粒子运行时的对照。观感由 scripts/web/m11b-core-shots.mjs 实机截图验收。
+// 另加预设数据、预警几何 / 节奏、预算、闪光灯池、粒子运行时、线状特效、手绘弹孔的对照。观感由 scripts/web/m11b-core-shots.mjs 实机截图验收。
+// 不读 unity/：期望值照 Unity C# 抄成常量，旁边注明出自哪个文件哪一行（unity/ 以后整个删掉）。
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, existsSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { importTs } from './hanba-load.mjs';
 
 const P = await importTs('../src/fx/engine/presets.ts');
@@ -233,26 +233,161 @@ test('FxScale 求值同 Unity：c + k·s^p 钳在 [min, max]，没写按 1', () 
   assert.equal(imp.scaleMax, 4);
 });
 
-test('Impact 预设逐字段对 Unity Presets/Impact.cs（导出器没漏层、没改数）', () => {
-  const cs = readFileSync(new URL('../unity/Assets/Game/Scripts/Fx/Presets/Impact.cs', import.meta.url), 'utf8');
-  if (cs.startsWith('%TSD-Header')) return;
+test('Impact 预设逐字段同 Unity Presets/Impact.cs（期望值照 C# 抄成常量）', () => {
   const p = get('Impact');
-  const styles = [...cs.matchAll(/style = "(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(p.layers.map(l => l.style), styles);
+  // Impact.cs 第 25 / 32 / 38 / 43 / 49 / 57 行的 style：反射火花、命中闪光、星芒、贴面闪光、尘土、碎屑
+  assert.deepEqual(p.layers.map(l => l.style), ['Streak', 'Glow', 'Flare', 'Glow', 'Dust', 'Chunk']);
+  // Impact.cs 第 18–19 行 ScaleMin / ScaleMax
+  assert.deepEqual([p.scaleMin, p.scaleMax], [0.2, 4]);
+  // Impact.cs 第 49–52 行：尘土 FxScale(0, 2, 1, 0, 4)、Cone 45°、life 0.45–0.8、Ground + 0xb4967a
   const dust = p.layers[4];
   assert.equal(dust.coneAngle, 45);
   assert.equal(dust.shape, 'Cone');
   eqColor(dust.fixedColor, hex(0xb4967a), '尘写沙寺的暖色');
   assert.equal(dust.color, 'Ground');
   assert.deepEqual(dust.life, [0.45, 0.8]);
+  assert.equal(dust.count.eval(1), 2);
+  assert.equal(dust.count.eval(9), 4, '钳在 max 4');
+  // Impact.cs 第 59 行：碎屑 0x6e4c34
+  eqColor(p.layers[5].fixedColor, hex(0x6e4c34), '碎屑');
 });
 
-test('预设导出器 --check：生成文件与 Unity 源码一致（没有 Unity 编辑器时跳过）', (t) => {
-  const unity = process.env.UNITY_EDITOR_DATA ?? 'S:/Unity Hub/Editor/6000.5.4f1/Editor/Data';
-  if (!existsSync(`${unity}/NetCoreRuntime/dotnet.exe`)) return t.skip('没有 Unity 自带的 dotnet');
-  const out = execFileSync(process.execPath, ['scripts/web/export-fx-presets.mjs', '--check'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
-  assert.match(out, /预设一致：\d+ 条/);
-  assert.match(out, /贴图一致/);
+test('预设数据入库（不再从 Unity 转）：124 条、抽查 Death / EnemyHitCrit 与颜色常量同 C#', () => {
+  // 2026-11 从 Unity Registry<FxPreset>（Fx/Presets/*.cs 35 份）转出时共 124 条
+  assert.equal(P.allPresets().length, 124);
+  const death = get('Death');
+  // Death.cs 第 25–74 行九层、第 19–20 行 ScaleMin / ScaleMax、第 36 行碎块 FxScale.Lin(9, 6, 50) + maxCount 50
+  assert.deepEqual(death.layers.map(l => l.style), ['Glow', 'Flash', 'Chunk', 'GlowFall', 'Streak', 'ToonSmoke', 'Mote', 'ToonPop', 'ToonBurst']);
+  assert.deepEqual([death.scaleMin, death.scaleMax], [0.5, 6]);
+  assert.equal(death.layers[2].count.eval(1), 15);
+  assert.equal(death.layers[2].count.eval(10), 50, '钳在 50');
+  assert.equal(death.layers[2].maxCount, 50);
+  const crit = get('EnemyHitCrit');
+  // EnemyHitCrit.cs 第 26–51 行五层、第 19–20 行 0.3 / 5
+  assert.deepEqual(crit.layers.map(l => l.style), ['Glow', 'Spark', 'Streak', 'Chunk', 'StreakLight']);
+  assert.deepEqual([crit.scaleMin, crit.scaleMax], [0.3, 5]);
+  // Fx.cs 第 21 行 ImpactColor、第 34 行 ShieldColor / ArmorColor；Fx.Shot.cs 第 200 行 CritGold
+  eqColor(P.unityColor('Fx.ImpactColor'), hex(0xffc98a), 'ImpactColor');
+  eqColor(P.unityColor('Fx.ShieldColor'), hex(0x7cc8ff), 'ShieldColor');
+  eqColor(P.unityColor('Fx.ArmorColor'), hex(0xffd060), 'ArmorColor');
+  eqColor(P.unityColor('Fx.CritGold'), hex(0xffd24a), 'CritGold');
+  // 特效贴图入库在 public/assets/fx（网页只读这里）
+  for (const n of ['T_FxAtlas', 'T_Fx_DecalAtlas', 'T_Fx_Blast', 'T_Fx_Glow', 'T_Fx_Line', 'T_Fx_Band', 'T_Fx_BeamFade', 'T_Fx_Muzzle', 'T_Fx_Holes', 'T_Fx_Holes_N', 'T_Fx_MuzzleSet'])
+    assert.ok(existsSync(new URL(`../public/assets/fx/${n}.png`, import.meta.url)), `缺 public/assets/fx/${n}.png`);
+});
+
+test('src/fx 运行时不读 unity/ 或 unity-levels（用户 2026-11-26：不能有任何依赖 Unity 的代码）', () => {
+  const dir = new URL('../src/fx/', import.meta.url);
+  const files = readdirSync(dir, { recursive: true }).filter(f => /\.ts$/.test(f));
+  assert.ok(files.length > 10);
+  for (const f of files) {
+    const src = readFileSync(new URL(f.replace(/\\/g, '/'), dir), 'utf8');
+    assert.ok(!/['"`][^'"`]*(unity-levels|unity\/Assets)[^'"`]*['"`]/.test(src), `${f} 在运行时引用了 Unity 路径`);
+  }
+});
+
+// ───────────── 线状特效（FxLines / Lightning） ─────────────
+
+const LN = await importTs('../src/fx/engine/lines.ts');
+const linesRig = () => {
+  let frame = 1;
+  const host = { camera: () => null, groundY: () => -Infinity, quality: () => Q.QUALITY_HIGH, chapter: () => 1, levelId: () => '1-1', frame: () => frame, shake: () => {} };
+  const rt = new R.FxRuntime(host);
+  const lights = new L.FxLightPool(4);
+  return { rt, lights, lines: new LN.FxLines(rt, lights, host), next: () => frame++ };
+};
+
+test('FxLines 常量同 Unity：池 96 / 24 / 40、锯齿 8 点每 0.025 s、蚀拖尾 0.35 s、光束取消淡出 0.1 s', () => {
+  // FxLines.cs 第 34 / 36 / 38–41 行；Lightning.cs 第 15 行 MaxBolts 40
+  assert.deepEqual([LN.MAX_TRACERS, LN.MAX_BEAMS, LN.MAX_BOLTS], [96, 24, 40]);
+  assert.deepEqual([LN.JAG_POINTS, LN.JAG_INTERVAL, LN.CORRODE_LINGER, LN.BEAM_CANCEL_FADE], [8, 0.025, 0.35, 0.1]);
+});
+
+test('FxLines.Tracer 三段寿命同 Unity（FxLines.cs 第 135–143 行）', () => {
+  const base = d => Math.min(0.1, 0.06 + d * 0.0008);
+  for (const d of [5, 30, 80]) {
+    const b = base(d);
+    const near = (a, x, m) => assert.ok(Math.abs(a - x) < 1e-9, `${m}：${a} ≠ ${x}`);
+    const p = LN.tracerTiming(d, 'Plain'), f = LN.tracerTiming(d, 'Fire'), s = LN.tracerTiming(d, 'Shock'), c = LN.tracerTiming(d, 'Corrode');
+    near(p.fly, b * 0.55, '弹头 55% 飞完');
+    near(p.life, b, '普通');
+    near(f.life, b * 1.5, '火 ×1.5');
+    near(s.life, b * 1.8, '雷 ×1.8');
+    near(s.headLife, b * 1.6, '雷弹头 ×1.6');
+    near(c.life, Math.max(0.35, b), '蚀留 0.35 s');
+  }
+});
+
+test('FxLines：弹道色认元素形状、曳光池满了挤进度最靠后的、光束同源同色每帧合并', () => {
+  // Fx.TracerKindOf；网页弹道色 = 元素色（Fx.cs ElementColor：火 0xff6a1f / 雷 0x6fd8ff / 蚀 0x9dff4a）
+  assert.equal(LN.tracerKindOfColor(hex(0xff6a1f)), 'Fire');
+  assert.equal(LN.tracerKindOfColor(hex(0x6fd8ff)), 'Shock');
+  assert.equal(LN.tracerKindOfColor(hex(0x9dff4a)), 'Corrode');
+  assert.equal(LN.tracerKindOfColor(hex(0xffd9a0)), 'Plain');
+  assert.equal(LN.tracerKindOf('Fire'), 'Fire');
+  assert.equal(LN.tracerKindOf('None'), 'Plain');
+  const { lines, next } = linesRig();
+  const a = new THREE.Vector3(0, 1, 0), b = new THREE.Vector3(0, 1, 30);
+  for (let i = 0; i < 120; i++) lines.tracer(a, b, hex(0xffd9a0), 0.05);
+  assert.equal(lines.activeCount, 96, '曳光池上限 96');
+  assert.equal(lines.tracer(a, a, hex(0xffd9a0), 0.05), lines.tracer(a, new THREE.Vector3(0, 1, 0.01), hex(0xffd9a0), 0.05), '太短的弹道不画');
+  lines.clear();
+  // FxLines.cs 第 401–412 行：同一发射点（0.35 m 内）、同色、上一两帧刷新过的光束合并成同一条
+  const red = hex(0xff4040);
+  lines.beam(a, b, red, 0.18, 0.1);
+  lines.update(1 / 60);
+  next();
+  lines.beam(new THREE.Vector3(0.1, 1, 0), b, red, 0.18, 0.1);
+  assert.equal(lines.activeCount, 1, '每帧连续调用合并');
+  lines.update(1 / 60);
+  next();
+  lines.beam(new THREE.Vector3(2, 1, 0), b, red, 0.18, 0.1);
+  assert.equal(lines.activeCount, 2, '换了发射点是另一条');
+  const h = lines.beam(new THREE.Vector3(5, 1, 0), b, hex(0x40ff40), 0.18, 5);
+  h.cancel();
+  for (let i = 0; i < 6; i++) lines.update(0.02);
+  assert.equal(lines.activeCount, 0, '取消后 0.1 s 淡完');
+  // 闪电寿命 0.15–0.19 s（Lightning.cs 第 8 行）
+  lines.lightning(a, b, hex(0x6fd8ff));
+  lines.update(0.14);
+  assert.equal(lines.activeCount, 1);
+  lines.update(0.06);
+  assert.equal(lines.activeCount, 0);
+});
+
+// ───────────── 手绘弹孔（FxDecals.HoleArt + SF_FxHole） ─────────────
+
+const DC = await importTs('../src/fx/engine/decals.ts');
+
+test('FxDecals 手绘弹孔：按地表取行、同一地表连着两发不用同一种变体、焦痕走 16–19 格、冰上没有余热', () => {
+  const host = { camera: () => null, groundY: () => 0, quality: () => Q.QUALITY_HIGH, chapter: () => 1, levelId: () => '1-1', frame: () => 0, shake: () => {} };
+  const rt = new R.FxRuntime(host);
+  const d = new DC.FxDecals(rt, () => 140, () => 0);
+  const up = new THREE.Vector3(0, 1, 0);
+  const slots = () => d.sprites.filter(s => s.active).sort((x, y) => x.stamp - y.stamp);
+  // FxDecals.cs 第 146–156 行：行 = 石 0 / 沙 1 / 冰 2 / 金属 3，格 = 行 × 4 + 变体；第 214–217 行 NextVariant
+  let prev = -1;
+  for (let i = 0; i < 40; i++) {
+    d.hole(new THREE.Vector3(i, 0, 0), up, 0.2, 'Sand', 0.8);
+    const s = slots().at(-1);
+    assert.ok(s.hole && s.cell >= 4 && s.cell < 8, `沙地弹孔在第 1 行：${s.cell}`);
+    assert.notEqual(s.cell, prev, '同一地表连着两发换变体');
+    prev = s.cell;
+  }
+  d.hole(new THREE.Vector3(0, 0, 5), up, 0.2, 'Ice', 0.8);
+  const ice = slots().at(-1);
+  assert.ok(ice.cell >= 8 && ice.cell < 12);
+  assert.equal(ice.heat0, 0, '冰上没有余热');
+  // 第 179–180 行：焦痕 = 16 + 变体，尺寸 × 1.12，冷却 × 0.55
+  d.sprite('Scorch', new THREE.Vector3(0, 0, 9), up, 1, 0.8, 16, 0, 0, 0.8);
+  const sc = slots().at(-1);
+  assert.ok(sc.hole && sc.cell >= 16 && sc.cell < 20, `焦痕格 ${sc.cell}`);
+  assert.ok(Math.abs(sc.coolRate - 0.8 * 0.55) < 1e-9);
+  assert.equal(sc.glow, 4, '焦痕的地表号 4');
+  // 测试 / 没有手绘资产时退回图集格（ShadeSprite）
+  d.holeArt = false;
+  d.hole(new THREE.Vector3(0, 0, 12), up, 0.2, 'Stone', 0.8);
+  assert.equal(slots().at(-1).hole, false);
 });
 
 test('风格的透明度曲线 / 大小随寿命同 FxSetup（关键帧插值）', () => {

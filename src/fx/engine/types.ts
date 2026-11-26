@@ -1,6 +1,6 @@
 /**
  * 特效预设的数据形状（Unity Fx/FxPreset.cs 的 FxParticle / FxLayer / FxLightSpec / FxRingSpec / FxShakeSpec / FxDecalSpec）。
- * 数据由 scripts/web/export-fx-presets.mjs 从 Unity 源码编译运行后导出到 presetData.ts；运行时在 presets.ts 里补默认值、换成可求值的对象。
+ * 数据在 presetData.ts（2026-11 从 Unity 预设一次性转出，现在是网页自己的数据）；运行时在 presets.ts 里补默认值、换成可求值的对象。
  */
 
 /** 粒子混合方式：加法（发光类）/ 普通透明（烟、尘、碎屑） */
@@ -30,7 +30,7 @@ export const FX_DECAL_CELL: Readonly<Record<FxDecalKind, number>> = {
   HoleStone: 0, HoleSand: 1, HoleIce: 2, HoleMetal: 3, Scorch: 4, Splat: 5, Crack: 6, Frost: 7,
 };
 
-/** 数字或导出器写的 ±Infinity 字符串 */
+/** 数字或 ±Infinity 字符串（JSON 写不了 Infinity） */
 export type FxNum = number | 'Infinity' | '-Infinity';
 /** FxScale：[c, k, p, min, max]，value(s) = clamp(c + k·s^p, min, max)；null = 定义里没写，按常数 1 */
 export type FxScaleData = [number, number, number, FxNum, FxNum] | null;
