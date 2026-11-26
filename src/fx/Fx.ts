@@ -25,6 +25,7 @@ import {
 import { SealEffects, type SealHandle, type SealOptions } from './Seal';
 import { SparkStreaks } from './Sparks';
 import { GroundEffects } from './Ground';
+import { stylizedShared } from '../world/UnityStylizedLit';
 import {
   ORDER_GLOW, ORDER_SMOKE, WARM_WHITE, WHITE, finite3, hexToColor, isDustColor, jitter, mixColor, posOr, rand, randomDir,
 } from './shared';
@@ -101,6 +102,7 @@ const _camPos = new THREE.Vector3();
 const _buf = new THREE.Vector2();
 const _t1 = new THREE.Vector3();
 const _t2 = new THREE.Vector3();
+const _t3 = new THREE.Vector3();
 const _c4 = new THREE.Color();
 
 /** 出生特效的持续发射器 */
@@ -215,28 +217,48 @@ export class FxSystem implements IFx {
   }
 
   /**
-   * 手绘弹孔的受光（SF_FxHole 用 URP 主光 + 球谐环境光）：从关卡场景里取最亮的平行光和半球光，
-   * 换成 three 物理光照下的「漫反射照度」（颜色 × 强度 ÷ π，线性），弹孔的凹凸明暗和周围地面对得上
+   * 手绘弹孔的受光（SF_FxHole 用 URP 主光 + SampleSH）：和脚下地面材质用同一套光，弹孔的凹凸明暗、焦痕的焦黑 / 提亮才和地面对得上。
+   *   场景是风格化材质（UnityStylizedLit：漫反射 = 底色 ×（三色环境光球谐 + 阶梯(N·L) × 主光颜色 × 强度），同 Unity，没有 1/π）：
+   *     主光 = 颜色 × 强度，环境光 = 风格化材质共用的那组球谐；
+   *   否则（three 物理材质：直射、半球光都 ÷ π）：主光 = 颜色 × 强度 ÷ π，半球光 + 环境光换成同样的带状球谐。
+   * 取最亮的那盏平行光 / 半球光
    */
   private syncSceneLight(): void {
-    let sun: THREE.DirectionalLight | null = null, hemi: THREE.HemisphereLight | null = null;
+    let sun: THREE.DirectionalLight | null = null, hemi: THREE.HemisphereLight | null = null, stylized = false;
+    const amb = _t3.set(0, 0, 0);
     this.ctx.scene.traverseVisible((o) => {
-      const d = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight;
+      const d = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight, a = o as THREE.AmbientLight, m = o as THREE.Mesh;
       if (d.isDirectionalLight && (!sun || d.intensity > sun.intensity)) sun = d;
       else if (h.isHemisphereLight && (!hemi || h.intensity > hemi.intensity)) hemi = h;
+      else if (a.isAmbientLight) amb.x += a.color.r * a.intensity, amb.y += a.color.g * a.intensity, amb.z += a.color.b * a.intensity;
+      else if (!stylized && m.isMesh) {
+        const mat = m.material as THREE.Material | THREE.Material[];
+        stylized = Array.isArray(mat) ? mat.some(x => !!x?.userData?.sflKind) : !!mat?.userData?.sflKind;
+      }
     });
+    stylized &&= stylizedShared.uSflAmbientMode.value > 0.5;
     const L = this.engine.decals.light;
+    const k = stylized ? 1 : 1 / Math.PI;
     const s = sun as THREE.DirectionalLight | null, hm = hemi as THREE.HemisphereLight | null;
     if (s) {
       s.updateMatrixWorld();
       s.target.updateMatrixWorld();
       _t1.setFromMatrixPosition(s.matrixWorld).sub(_t2.setFromMatrixPosition(s.target.matrixWorld));
       if (_t1.lengthSq() > 1e-8) L.dir.copy(_t1.normalize());
-      L.color.set(s.color.r, s.color.g, s.color.b).multiplyScalar(s.intensity / Math.PI);
+      L.color.set(s.color.r, s.color.g, s.color.b).multiplyScalar(s.intensity * k);
     }
-    if (hm) {
-      L.sky.set(hm.color.r, hm.color.g, hm.color.b).multiplyScalar(hm.intensity / Math.PI);
-      L.ground.set(hm.groundColor.r, hm.groundColor.g, hm.groundColor.b).multiplyScalar(hm.intensity / Math.PI);
+    if (stylized) {
+      L.sh0.copy(stylizedShared.uSflAmbient0.value);
+      L.sh1.copy(stylizedShared.uSflAmbient1.value);
+      L.sh2.copy(stylizedShared.uSflAmbient2.value);
+    } else if (hm || amb.lengthSq() > 0) {
+      // 半球光 mix(地, 天, 0.5y + 0.5) = (天 + 地) / 2 + (天 − 地) / 2 · y
+      const hi = hm ? hm.intensity : 0;
+      const sky = _t1.set(hm?.color.r ?? 0, hm?.color.g ?? 0, hm?.color.b ?? 0).multiplyScalar(hi);
+      const gnd = _t2.set(hm?.groundColor.r ?? 0, hm?.groundColor.g ?? 0, hm?.groundColor.b ?? 0).multiplyScalar(hi);
+      L.sh0.copy(sky).add(gnd).multiplyScalar(0.5).add(amb).multiplyScalar(k);
+      L.sh1.copy(sky).sub(gnd).multiplyScalar(0.5 * k);
+      L.sh2.set(0, 0, 0);
     }
   }
 

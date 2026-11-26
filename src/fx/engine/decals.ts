@@ -59,8 +59,9 @@ uniform sampler2D uHoleMap;
 uniform sampler2D uHoleNormal;
 uniform vec3 uLightDir;
 uniform vec3 uLightCol;
-uniform vec3 uSky;
-uniform vec3 uGround;
+uniform vec3 uSh0;
+uniform vec3 uSh1;
+uniform vec3 uSh2;
 uniform float uTime;
 varying vec2 vUv;
 varying vec4 vP;
@@ -102,7 +103,8 @@ vec4 shadeHole(vec2 uv, vec4 P) {
   vec3 Nd = normalize(T * nts.x + B * nts.y + N0 * max(nts.z, 0.05));
   vec3 L = normalize(uLightDir);
   float lum = luma(uLightCol);
-  vec3 amb = mix(uGround, uSky, 0.5 * N0.y + 0.5);
+  // SampleSH(N0)：带状球谐（只随世界 y 变），同场景材质的环境光
+  vec3 amb = max(uSh0 + uSh1 * N0.y + uSh2 * (1.5 * N0.y * N0.y - 0.5), vec3(0.0));
   float ambL = luma(amb);
   float d0 = clamp(dot(N0, L), 0.0, 1.0), d1 = clamp(dot(Nd, L), 0.0, 1.0);
   float base = ambL + d0 * lum;
@@ -396,10 +398,13 @@ export class FxDecals {
   private time = 0;
   /** 打过的弹孔数（统计） */
   holesMade = 0;
-  /** 手绘弹孔的受光（场景主光 / 半球光，线性、已按 three 的 1/π 换算；FxSystem 换关时从场景里取，没有时用缺省的白天光） */
+  /**
+   * 手绘弹孔的受光（SF_FxHole：URP 主光 + SampleSH）：主光颜色（线性、含强度）和环境光的带状球谐 E(y) = sh0 + sh1·y + sh2·(1.5y² − 0.5)，
+   * 和脚下地面材质用的是同一套光（FxSystem.syncSceneLight 换关时从场景里取）；没有时用缺省的白天光
+   */
   readonly light = {
-    dir: new THREE.Vector3(0.4, 0.8, 0.3).normalize(), color: new THREE.Vector3(0.9, 0.85, 0.78), sky: new THREE.Vector3(0.35, 0.37, 0.4),
-    ground: new THREE.Vector3(0.2, 0.18, 0.16),
+    dir: new THREE.Vector3(0.4, 0.8, 0.3).normalize(), color: new THREE.Vector3(0.9, 0.85, 0.78),
+    sh0: new THREE.Vector3(0.275, 0.275, 0.28), sh1: new THREE.Vector3(0.075, 0.095, 0.12), sh2: new THREE.Vector3(0, 0, 0),
   };
   /** 手绘弹孔资产可用（网页总是发布了 T_Fx_Holes；测试可以关掉退回图集格） */
   holeArt = true;
@@ -415,7 +420,7 @@ export class FxDecals {
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         uMap: { value: fxTexture('T_Fx_DecalAtlas') }, uHoleMap: { value: fxTexture('T_Fx_Holes') }, uHoleNormal: { value: fxTexture('T_Fx_Holes_N') },
-        uLightDir: { value: this.light.dir }, uLightCol: { value: this.light.color }, uSky: { value: this.light.sky }, uGround: { value: this.light.ground },
+        uLightDir: { value: this.light.dir }, uLightCol: { value: this.light.color }, uSh0: { value: this.light.sh0 }, uSh1: { value: this.light.sh1 }, uSh2: { value: this.light.sh2 },
         uTime: { value: 0 },
       },
       vertexShader: SPRITE_VERT, fragmentShader: SPRITE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
