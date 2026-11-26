@@ -54,7 +54,9 @@ const standardUrl = await tsModule('../src/enemies/StandardEnemy.ts', {
   './Levels': levelsUrl, './Models': modelsUrl, '../assets/EnemyArt': enemyArtUrl,
 });
 const visualsUrl = await tsModule('../src/enemies/bosses/Visuals.ts');
-const flameUrl = await tsModule('../src/enemies/fx/FlameFx.ts', { '../bosses/Visuals': visualsUrl });
+// FlameFx 的火舌片本体在特效内核（src/fx/engine/flame.ts，M11b 第二段）
+const fxFlameUrl = await tsModule('../src/fx/engine/flame.ts', { './budget': await tsModule('../src/fx/engine/budget.ts'), './handle': await tsModule('../src/fx/engine/handle.ts') });
+const flameUrl = await tsModule('../src/enemies/fx/FlameFx.ts', { '../bosses/Visuals': visualsUrl, '../../fx/engine/flame': fxFlameUrl });
 const frostFxUrl = await tsModule('../src/enemies/fx/FrostSkirmishFx.ts', { '../../core/math': mathUrl, '../bosses/Visuals': visualsUrl });
 const fireFeedUrl = await tsModule('../src/enemies/inferno/FireFeed.ts');
 const blastFxUrl = await tsModule('../src/enemies/fx/InfernoBlastFx.ts', {

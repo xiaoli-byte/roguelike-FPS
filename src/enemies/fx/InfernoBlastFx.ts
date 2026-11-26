@@ -20,9 +20,15 @@ import * as THREE from 'three';
 import type { GameContext, IEnemy } from '../../core/types';
 import { clamp01 } from '../../core/math';
 import { GroundDecal } from '../bosses/Visuals';
+import type { FxEngine, FxRgba } from '../../fx/engine';
 import { blastPlayer, zonePlayer } from '../Hazards';
 import { FLAME_FX_TIME, createFlameTongue, spawnFlamePillar, spawnScorch, type FlameTongue } from './FlameFx';
 import { registerFloorFire, type FloorFireHandle } from '../inferno/FireFeed';
+
+/** 特效内核（按能力从 ctx.fx.engine 取，同 Hazards / 预警的做法：不 import 内核，检视页 / 测试桩没有时退回原来的粒子） */
+const fxEngine = (ctx: GameContext): FxEngine | null => (ctx.fx as unknown as { engine?: FxEngine } | undefined)?.engine ?? null;
+/** 0xRRGGBB → 内核的 sRGB 颜色 */
+const fromHex = (hex: number): FxRgba => ({ r: ((hex >> 16) & 255) / 255, g: ((hex >> 8) & 255) / 255, b: (hex & 255) / 255, a: 1 });
 
 export const INFERNO = {
   /** 预警：饱和的朱红偏洋红（暗玄武岩 / 亮橙熔岩上都看得见） */
@@ -277,8 +283,19 @@ function rocketImpact(ctx: GameContext, c: THREE.Vector3, s: RocketVolleySpec, k
 
 // ───────────────────────────── 火药爆炸（外观） ─────────────────────────────
 
-/** 火药爆炸：火球、火柱、红纸屑、金色火星、焦痕。只有外观（伤害由调用方结算） */
+/**
+ * 火药爆炸：火球、火柱、红纸屑、金色火星、焦痕。只有外观（伤害由调用方结算）。
+ * 有特效内核时走 Unity 的火药爆预设（FirecrackerAI → Fx.Gunpowder：规模 = max(0.6, 半径) × Lerp(0.85, 1.1, InverseLerp(0.5, 1.2, size))，
+ * 离地近时一圈火舌火柱）；没有内核（检视页 / 测试桩）退回原来的几层粒子
+ */
 export function gunpowderBlast(ctx: GameContext, center: THREE.Vector3, radius: number, size = 1): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    const k = 0.85 + 0.25 * clamp01((size - 0.5) / 0.7);
+    engine.gunpowder(center, Math.max(0.6, radius) * k, fromHex(INFERNO.fire));
+    ctx.audio.play('explosion', { position: center, volume: Math.min(1, 0.55 + 0.1 * radius), pitch: 1.15 });
+    return;
+  }
   ctx.fx.explosion(center, radius, INFERNO.fire);
   const gy = groundAt(ctx, center.x, center.z, center.y + 0.5, center.y - 1);
   _b.set(center.x, gy, center.z);

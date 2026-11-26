@@ -13,6 +13,12 @@ import * as THREE from 'three';
 import type { GameContext } from '../../core/types';
 import { clamp01, raySphere } from '../../core/math';
 import { GroundDecal } from '../bosses/Visuals';
+import type { FxEngine, FxRgba } from '../../fx/engine';
+
+/** 特效内核（按能力从 ctx.fx.engine 取，同 Hazards / 预警的做法：不 import 内核，检视页 / 测试桩没有时退回原来的粒子） */
+const fxEngine = (ctx: GameContext): FxEngine | null => (ctx.fx as unknown as { engine?: FxEngine } | undefined)?.engine ?? null;
+/** 0xRRGGBB → 内核的 sRGB 颜色 */
+const fromHex = (hex: number): FxRgba => ({ r: ((hex >> 16) & 255) / 255, g: ((hex >> 8) & 255) / 255, b: (hex & 255) / 255, a: 1 });
 
 /** 冰光噪声的时间（每帧由敌人写入 ctx.time.now） */
 export const FROST_FX_TIME = { value: 0 };
@@ -409,8 +415,14 @@ export function spawnQuillField(ctx: GameContext, ground: THREE.Vector3, inner: 
   });
 }
 
-/** 冰块碎裂：大块冰屑 + 细霜 + 一圈地面冲击环 */
+/** 冰块碎裂：大块冰屑 + 细霜 + 一圈地面冲击环；有特效内核时走 Unity 碎冰预设（FrostKit.Shatter，14 颗 / 速度 5.5 折算规模） */
 export function iceShatter(ctx: GameContext, center: THREE.Vector3, size: number, color = 0xcff2ff): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    const k = (0.85 + 0.45 * ((14 - 8) / 22)) * (0.9 + 0.25 * Math.min(1, Math.max(0, (5.5 * size - 3) / 6)));
+    engine.frostShatter(center, Math.max(0.3, size) * k, fromHex(color));
+    return;
+  }
   ctx.fx.burst(center, color, 14, 5.5 * size, 0.7, 0.12 * size, 9);
   ctx.fx.burst(center, 0xffffff, 18, 3 * size, 0.9, 0.05 * size, 1.5);
   ctx.fx.burst(center, 0x9fe6ff, 6, 1.4 * size, 0.6, 0.45 * size, -0.5);

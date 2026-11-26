@@ -11,6 +11,12 @@
 import * as THREE from 'three';
 import type { GameContext } from '../../core/types';
 import { GroundDecal } from '../bosses/Visuals';
+import type { FxEngine, FxRgba } from '../../fx/engine';
+
+/** 特效内核（按能力从 ctx.fx.engine 取，同 Hazards / 预警的做法：不 import 内核，检视页 / 测试桩没有时退回原来的粒子） */
+const fxEngine = (ctx: GameContext): FxEngine | null => (ctx.fx as unknown as { engine?: FxEngine } | undefined)?.engine ?? null;
+/** 0xRRGGBB → 内核的 sRGB 颜色 */
+const fromHex = (hex: number): FxRgba => ({ r: ((hex >> 16) & 255) / 255, g: ((hex >> 8) & 255) / 255, b: (hex & 255) / 255, a: 1 });
 
 export const FROST = {
   ice: 0xbfe8ff, iceDeep: 0x6fb8e8, snow: 0xf2f8ff, violet: 0xb08cff, cyan: 0x7ff6ff, aqua: 0x5fe8e0,
@@ -115,15 +121,34 @@ export function dropIcePatch(ctx: GameContext, ground: THREE.Vector3, radius: nu
 
 // ───────────── 碎冰 / 霜气 / 冰裂 ─────────────
 
-/** 一把碎冰（冰蓝、雪白、深冰三色），scale = 体型 */
+/**
+ * 一把碎冰（冰蓝、雪白、深冰三色），scale = 体型。有特效内核时走 Unity 碎冰预设（FrostKit.Shatter → Fx.FrostShatter：
+ * 规模 = max(0.3, scale) × Lerp(0.85, 1.3, InverseLerp(8, 30, count)) × Lerp(0.9, 1.15, InverseLerp(3, 9, speed))）
+ */
 export function iceShards(ctx: GameContext, at: THREE.Vector3, scale: number, count = 14, speed = 6): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    engine.frostShatter(at, frostShatterSize(scale, count, speed), fromHex(FROST.ice));
+    return;
+  }
   ctx.fx.burst(at, FROST.ice, count, speed, 0.9, 0.1 * scale, 16);
   ctx.fx.burst(at, FROST.snow, Math.ceil(count * 0.6), speed * 0.8, 0.7, 0.08 * scale, 14);
   ctx.fx.burst(at, FROST.iceDeep, Math.ceil(count * 0.4), speed * 0.9, 0.8, 0.12 * scale, 18);
 }
 
-/** 青紫霜气：慢慢往上飘的一团雾（gravity 为负 = 上飘） */
+/** FrostKit.Shatter 的规模换算（旧接口的粒子数 / 速度折算成规模：多、快 = 碎得更大一蓬） */
+export function frostShatterSize(size: number, count = 12, speed = 5): number {
+  const c = Math.min(1, Math.max(0, (count - 8) / 22)), v = Math.min(1, Math.max(0, (speed - 3) / 6));
+  return Math.max(0.3, size) * (0.85 + 0.45 * c) * (0.9 + 0.25 * v);
+}
+
+/** 青紫霜气：慢慢往上飘的一团雾（gravity 为负 = 上飘）；有特效内核时走 Unity 霜气预设（FrostKit.Vapour：规模 × Lerp(0.8, 1.3, InverseLerp(3, 8, count))） */
 export function frostVapour(ctx: GameContext, at: THREE.Vector3, scale: number, count = 6, color: number = FROST.violet): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    engine.frostVapour(at, Math.max(0.3, scale) * (0.8 + 0.5 * Math.min(1, Math.max(0, (count - 3) / 5))), fromHex(color));
+    return;
+  }
   ctx.fx.burst(at, color, count, 1.6, 0.9, 0.32 * scale, -2.4);
   ctx.fx.burst(at, FROST.snow, Math.ceil(count * 0.5), 1.0, 0.7, 0.24 * scale, -1.6);
 }

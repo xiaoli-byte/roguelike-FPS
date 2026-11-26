@@ -10,7 +10,13 @@
 import * as THREE from 'three';
 import type { GameContext } from '../../core/types';
 import { screenFlash } from './HanbaFx';
+import type { FxEngine, FxRgba } from '../../fx/engine';
 import { EMBERS, FIRE, LAVA, WarlordPalette as Pal } from './WarlordDef';
+
+/** 特效内核（按能力从 ctx.fx.engine 取，同 Hazards / 预警的做法：不 import 内核，检视页 / 测试桩没有时退回原来的粒子） */
+const fxEngine = (ctx: GameContext): FxEngine | null => (ctx.fx as unknown as { engine?: FxEngine } | undefined)?.engine ?? null;
+/** 0xRRGGBB → 内核的 sRGB 颜色 */
+const fromHex = (hex: number): FxRgba => ({ r: ((hex >> 16) & 255) / 255, g: ((hex >> 8) & 255) / 255, b: (hex & 255) / 255, a: 1 });
 
 export { screenFlash };
 
@@ -419,8 +425,13 @@ export function crossFlare(ctx: GameContext, at: THREE.Vector3, dir: THREE.Vecto
   ctx.fx.burst(at, Pal.hotAt(f), 24, 6, 0.45, 0.16, 2);
 }
 
-/** 熔铜溅（Fx.MoltenSplash）：一小团熔铜往上溅再落回去 */
+/** 熔铜溅（Fx.MoltenSplash）：一小团熔铜往上溅再落回去；有特效内核时走 Unity 的熔铜飞溅预设 */
 export function moltenSplash(ctx: GameContext, at: THREE.Vector3, size: number, color: number = Pal.Copper): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    engine.moltenSplash(at, Math.min(3, Math.max(0.3, size)), fromHex(color));
+    return;
+  }
   ctx.fx.burst(at, color, Math.round(6 + size * 6), 3 + size * 2, 0.55, 0.12 + size * 0.05, 14);
 }
 
@@ -430,8 +441,13 @@ export function moltenBurst(ctx: GameContext, at: THREE.Vector3, size: number, c
   ctx.fx.burst(at, Pal.hotAt(0), Math.round(4 + size * 4), 2 + size, 0.4, 0.2 + size * 0.06, 2);
 }
 
-/** 火柱（Fx.FlamePillar） */
+/** 火柱（Fx.FlamePillar）：有特效内核时是一圈卡通火舌蹿起再收回 + 上冲的火星 + 一盏火光（at 是火柱底） */
 export function flamePillar(ctx: GameContext, at: THREE.Vector3, radius: number, height: number): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    engine.flamePillar(at, radius, height);
+    return;
+  }
   // 一串细小的火舌往上窜（粒子小、数量多：大颗粒会叠成一串白球）
   const n = Math.max(3, Math.round(height / 0.45));
   for (let i = 0; i < n; i++) {
@@ -440,8 +456,13 @@ export function flamePillar(ctx: GameContext, at: THREE.Vector3, radius: number,
   ctx.fx.burst(_a.copy(at).setY(at.y + height), EMBERS, 6, 2.5, 0.7, 0.06, -4);
 }
 
-/** 地面残火（FlameTongues.Ground）：一圈小火苗 */
+/** 地面残火（FlameTongues.Ground）：一圈小火苗；有特效内核时是贴地、一跳一跳的卡通火舌 */
 export function groundFlames(ctx: GameContext, at: THREE.Vector3, radius: number, count: number, seconds: number): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    engine.groundFlames(at, radius, count, seconds);
+    return;
+  }
   let t = 0, acc = 0;
   ctx.tasks.add((dt) => {
     t += dt;

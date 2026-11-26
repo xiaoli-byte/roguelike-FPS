@@ -46,7 +46,9 @@ const standardUrl = await ts('../src/enemies/StandardEnemy.ts', {
   './Levels': levelsUrl, './Models': modelsUrl, '../assets/EnemyArt': artUrl,
 });
 const visualsUrl = await ts('../src/enemies/bosses/Visuals.ts');
-const flameUrl = await ts('../src/enemies/fx/FlameFx.ts', { '../bosses/Visuals': visualsUrl });
+// FlameFx 的火舌片本体在特效内核（src/fx/engine/flame.ts，M11b 第二段）
+const fxFlameUrl = await ts('../src/fx/engine/flame.ts', { './budget': await ts('../src/fx/engine/budget.ts'), './handle': await ts('../src/fx/engine/handle.ts') });
+const flameUrl = await ts('../src/enemies/fx/FlameFx.ts', { '../bosses/Visuals': visualsUrl, '../../fx/engine/flame': fxFlameUrl });
 const feedUrl = await ts('../src/enemies/inferno/FireFeed.ts');
 const feed = await import(feedUrl);
 const fxUrl = await ts('../src/enemies/fx/InfernoPackFx.ts', {

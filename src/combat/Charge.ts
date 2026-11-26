@@ -5,7 +5,8 @@
  *     带电本身不挂雷殛状态，不吃雷殛的 3 层眩晕、弹射，也不吃雷殛标记的 ×1.15；
  *   · 电会传：带电的怪被打死时，把电放给 8 m 内最近的 2 个同伴（它们带电 6 秒、挨 6 点雷伤，深度 1、不再附着、不弹射），
  *     连锁有上限：每次传电跳数 +1，到 4 就不再往下传。首领不接电、首领倒下也不放电（有自己的死亡演出）；
- *   · 视觉：身上噼啪（Unity 是边缘光换成紫红雷光 + 贴身短电弧；网页换成贴身的紫红小电火花，全场每秒限 14 下，边缘光随 M11b）。
+ *   · 视觉：身上噼啪（Unity ChargeState.Crackle）：轮廓光换成紫红雷光、不规则短脉冲（特效内核 fx/engine/chargeRim.ts 叠一层同骨架的轮廓壳），
+ *     每次脉冲全场令牌够时（每秒 14 下）沿一根骨头往上 2–3 节父骨跳一道短电弧；没有骨架的程序化模型退回贴身一撮紫红电火花。
  * 第四章的高原敌（world/plateau/play 的 Foe）自己有一份 charge()：适配层（PlateauFoeAdapter）把它的 charged() 挂到 `foeCharged`，这里一并读。
  * 所有入口对已死 / 不可选中的目标都是空操作。纯逻辑部分（ChargeBook）不碰场景，node --test 直接测。
  */
@@ -28,6 +29,14 @@ export const CHARGE = {
 
 /** 紫红雷光（邪火紫红，C4-4）：传电电弧与噼啪 */
 export const CHARGE_COLOR = 0xff59e6;
+/** 贴身电弧的线色（Unity ChargeState.ArcColor = (1, 0.35, 0.9)，sRGB）与宽度 */
+const BODY_ARC_COLOR = { r: 1, g: 0.35, b: 0.9, a: 1 }, BODY_ARC_WIDTH = 0.035;
+
+/** 特效内核里带电要用的两样（按能力取，测试桩 / 检视页没有时退回电火花；不 import 内核，免得纯逻辑测试要打桩） */
+interface ChargeFxEngine {
+  chargeRim: { crackle(root: THREE.Object3D, dt: number, frame: number): boolean; bodyArcPoints(root: THREE.Object3D, out: THREE.Vector3[]): number };
+  lightningChain(points: readonly THREE.Vector3[], count: number, color: { r: number; g: number; b: number; a: number }, width?: number): unknown;
+}
 
 /** 一只单位的带电状态（Unity ChargeState 的数据部分） */
 export class ChargeState {
@@ -241,9 +250,30 @@ export class ChargeSystem {
     return this.book.hold(e, source);
   }
 
+  private readonly chain = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+
   update(dt: number): void {
     this.tokens = Math.min(3, this.tokens + dt * CHARGE.ArcsPerSecond);
+    const eng = (this.ctx.fx as unknown as { engine?: Partial<ChargeFxEngine> } | undefined)?.engine;
+    const frame = this.ctx.time?.frame ?? 0;
     this.book.tick(dt, (e, s) => {
+      if (eng?.chargeRim && eng.lightningChain && e.root) {
+        // Unity ChargeState.Crackle：轮廓光的不规则短脉冲；起脉冲且全场令牌够时，沿一根骨头往上跳一道贴身电弧（BodyArc → Lightning.Chain）
+        if (!eng.chargeRim.crackle(e.root, dt, frame) || this.tokens < 1) return;
+        this.tokens -= 1;
+        const n = eng.chargeRim.bodyArcPoints(e.root, this.chain);
+        if (n >= 2) {
+          eng.lightningChain(this.chain, Math.min(n, 3), BODY_ARC_COLOR, BODY_ARC_WIDTH);
+          return;
+        }
+        // 没有骨架（程序化模型）：贴身一撮紫红电火花
+        e.getBodyCenter(_p);
+        _p.x += (Math.random() - 0.5) * e.radius;
+        _p.y += (Math.random() - 0.3) * e.height * 0.5;
+        _p.z += (Math.random() - 0.5) * e.radius;
+        this.ctx.fx.burst(_p, CHARGE_COLOR, 3, 2.2, 0.16, 0.05, 0);
+        return;
+      }
       s.nextPulse -= dt;
       if (s.nextPulse > 0) return;
       s.nextPulse = 0.08 + Math.random() * 0.22;

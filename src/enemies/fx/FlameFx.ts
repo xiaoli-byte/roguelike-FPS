@@ -11,8 +11,13 @@
 import * as THREE from 'three';
 import type { GameContext } from '../../core/types';
 import { GroundDecal } from '../bosses/Visuals';
+import { FLAME_TIME, createFlameTongue as createTongue, groundPose, pillarPose, type FlameTongueMesh, type FlameTongues } from '../../fx/engine/flame';
 
-export const FLAME_FX_TIME = { value: 0 };
+/** 特效内核的火舌组（按能力从 ctx.fx.engine 取：不 import 内核目录，检视页 / 测试桩没有时退回任务队列） */
+const flamesOf = (ctx: GameContext): FlameTongues | null => (ctx.fx as unknown as { engine?: { flames?: FlameTongues } } | undefined)?.engine?.flames ?? null;
+
+/** 全场火舌共用的时间（同内核 flame.ts 的 FLAME_TIME，是同一个对象） */
+export const FLAME_FX_TIME = FLAME_TIME;
 
 const NOISE = /* glsl */ `
 float ffHash(vec3 p) { return fract(sin(dot(p, vec3(17.1, 113.7, 51.3))) * 43758.5453); }
@@ -65,64 +70,18 @@ export function applyFlameFur(material: THREE.MeshStandardMaterial, color = 0xff
 
 // ───────────── 火舌片 ─────────────
 
-const TONGUE_VERT = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  // 朝镜头的面片：底边中点在原点，按模型矩阵的缩放放大（跟着骨骼与整体缩放）
-  vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  float sx = length(modelViewMatrix[0].xyz), sy = length(modelViewMatrix[1].xyz);
-  mv.xy += position.xy * vec2(sx, sy);
-  gl_Position = projectionMatrix * mv;
-}`;
-const TONGUE_FRAG = /* glsl */ `
-uniform float uTime; uniform float uSeed; uniform float uAlpha; uniform vec3 uHot; uniform vec3 uMid; uniform vec3 uTip;
-varying vec2 vUv;
-${NOISE}
-void main() {
-  float h = vUv.y;
-  float t = uTime * 2.4 + uSeed * 13.0;
-  float n = ffNoise(vec3(vUv.x * 3.0 + uSeed * 7.0, h * 2.6 - t, uSeed));
-  float n2 = ffNoise(vec3(vUv.x * 7.0, h * 5.0 - t * 1.7, uSeed + 3.0));
-  // 越往上摆得越厉害；水滴形轮廓：底部圆、顶部收尖，顶端被噪声啃出火苗边
-  float x = (vUv.x - 0.5) * 2.0 + (n - 0.5) * 0.9 * h;
-  float width = 1.05 * sqrt(max(h, 0.0)) * (1.0 - h * 0.85) + 0.04;
-  float body = smoothstep(width, width * 0.55, abs(x));
-  body *= smoothstep(1.0, 0.55 + 0.3 * n2, h) * smoothstep(0.0, 0.08, h);
-  float core = smoothstep(width * 0.55, 0.0, abs(x)) * smoothstep(0.75, 0.1, h);
-  vec3 col = mix(uMid, uTip, smoothstep(0.35, 1.0, h));
-  col = mix(col, uHot, core);
-  float a = body * uAlpha;
-  if (a < 0.01) discard;
-  gl_FragColor = vec4(col * (1.2 + core), a);
-}`;
+// 火舌片本体在特效内核里（src/fx/engine/flame.ts：Unity SF_FxFlame 的卡通翻卷火 + 半加法，M11b 第二段）；这里保留原来的导出名
 
-let tongueGeo: THREE.BufferGeometry | null = null;
-
-export type FlameTongue = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+export type FlameTongue = FlameTongueMesh;
 
 /** 一片火舌（底边中点为原点、高 1、宽 0.6，用 scale 定大小）。材质由调用方持有（dispose） */
 export function createFlameTongue(seed = Math.random(), hot = 0xfff1c0, mid = 0xffa030, tip = 0xd8401a): FlameTongue {
-  if (!tongueGeo) {
-    tongueGeo = new THREE.PlaneGeometry(0.6, 1, 1, 1);
-    tongueGeo.translate(0, 0.5, 0);
-  }
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: TONGUE_VERT, fragmentShader: TONGUE_FRAG, transparent: true, depthWrite: false, toneMapped: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uTime: FLAME_FX_TIME, uSeed: { value: seed }, uAlpha: { value: 1 },
-      uHot: { value: new THREE.Color(hot) }, uMid: { value: new THREE.Color(mid) }, uTip: { value: new THREE.Color(tip) },
-    },
-  });
-  const m = new THREE.Mesh(tongueGeo, mat);
-  m.frustumCulled = false;
+  const m = createTongue(seed, hot, mid, tip);
   m.renderOrder = 4;
-  m.castShadow = false;
   return m;
 }
 
-// ───────────── 瞬时火舌（对象池） ─────────────
+// ───────────── 瞬时火舌（内核的 FlameTongues；没有内核的检视页退回任务队列） ─────────────
 
 const pool: FlameTongue[] = [];
 
@@ -142,9 +101,14 @@ function release(t: FlameTongue): void {
 
 /**
  * 一组在地面上跳动的火舌：count 片撒在 radius 内，持续 duration 秒（最后 0.6 秒收小熄灭）。
- * 用于火浣鼠死后的余火、爆炸后的残焰。
+ * 用于火浣鼠死后的余火、爆炸后的残焰。走内核的 FlameTongues.Ground（贴地、池化、片数随画质）。
  */
 export function spawnGroundFlames(ctx: GameContext, center: THREE.Vector3, radius: number, count: number, duration: number, size = 0.5): void {
+  const flames = flamesOf(ctx);
+  if (flames) {
+    flames.ground(center, radius, count, duration, size);
+    return;
+  }
   const items: { t: FlameTongue; base: number; phase: number }[] = [];
   for (let i = 0; i < count; i++) {
     const t = acquire(ctx.stageGroup);
@@ -156,14 +120,10 @@ export function spawnGroundFlames(ctx: GameContext, center: THREE.Vector3, radiu
   ctx.tasks.add((dt) => {
     age += dt;
     FLAME_FX_TIME.value = ctx.time.now;
-    const fadeIn = Math.min(1, age / 0.2);
-    const fadeOut = Math.min(1, Math.max(0, (duration - age) / 0.6));
     for (const it of items) {
-      // 一跳一跳地蹿高：高度随时间起伏
-      const pulse = 0.75 + 0.35 * Math.sin(age * 9 + it.phase) + 0.15 * Math.sin(age * 23 + it.phase * 2);
-      const s = it.base * fadeIn * fadeOut;
-      it.t.scale.set(s * 0.9, s * pulse * 1.4, s);
-      it.t.material.uniforms.uAlpha.value = 0.9 * fadeOut;
+      const [x, y, z, a] = groundPose(age, duration, it.base, it.phase);
+      it.t.scale.set(Math.max(1e-3, x), Math.max(1e-3, y), Math.max(1e-3, z));
+      it.t.material.uniforms.uAlpha.value = a;
     }
     if (age >= duration) {
       for (const it of items) release(it.t);
@@ -173,8 +133,13 @@ export function spawnGroundFlames(ctx: GameContext, center: THREE.Vector3, radiu
   });
 }
 
-/** 爆炸火柱：一圈火舌从爆心猛地蹿起再收回（约 0.7 秒） */
+/** 爆炸火柱：一圈火舌从爆心猛地蹿起再收回（约 0.7 秒）；走内核的 FlameTongues.Pillar */
 export function spawnFlamePillar(ctx: GameContext, ground: THREE.Vector3, radius: number, height: number): void {
+  const flames = flamesOf(ctx);
+  if (flames) {
+    flames.pillar(ground, radius, height);
+    return;
+  }
   const items: { t: FlameTongue; delay: number; h: number }[] = [];
   const n = 7;
   for (let i = 0; i < n; i++) {
@@ -189,12 +154,9 @@ export function spawnFlamePillar(ctx: GameContext, ground: THREE.Vector3, radius
     age += dt;
     FLAME_FX_TIME.value = ctx.time.now;
     for (const it of items) {
-      const u = Math.max(0, age - it.delay) / life;
-      // 0.12 秒内蹿到最高，随后收矮、变细、淡出
-      const rise = u < 0.17 ? u / 0.17 : 1 - (u - 0.17) / 0.83 * 0.6;
-      const w = it.h * 0.55 * (1 - u * 0.5);
-      it.t.scale.set(w, Math.max(0.01, it.h * rise), w);
-      it.t.material.uniforms.uAlpha.value = Math.max(0, 1 - u * u);
+      const [w, h, a] = pillarPose(Math.max(0, age - it.delay) / life, it.h);
+      it.t.scale.set(w, h, w);
+      it.t.material.uniforms.uAlpha.value = a;
     }
     if (age >= life + 0.1) {
       for (const it of items) release(it.t);

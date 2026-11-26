@@ -18,6 +18,12 @@ import * as THREE from 'three';
 import type { GameContext } from '../../core/types';
 import type { StaticBox } from '../../world/Collision';
 import { GroundDecal } from '../bosses/Visuals';
+import type { FxEngine, FxRgba } from '../../fx/engine';
+
+/** 特效内核（按能力从 ctx.fx.engine 取，同 Hazards / 预警的做法：不 import 内核，检视页 / 测试桩没有时退回原来的粒子） */
+const fxEngine = (ctx: GameContext): FxEngine | null => (ctx.fx as unknown as { engine?: FxEngine } | undefined)?.engine ?? null;
+/** 0xRRGGBB → 内核的 sRGB 颜色 */
+const fromHex = (hex: number): FxRgba => ({ r: ((hex >> 16) & 255) / 255, g: ((hex >> 8) & 255) / 255, b: (hex & 255) / 255, a: 1 });
 
 export const INFERNO = {
   lava: 0xff6a1a, ember: 0xffa040, hot: 0xffe08a, white: 0xfff4d8, basalt: 0x2a2220, basaltLite: 0x4a3d36,
@@ -298,15 +304,25 @@ export function fireSpot(ctx: GameContext, ground: THREE.Vector3, radius: number
 
 // ───────────── 碎岩 / 飞溅 / 黑烟 / 鼓泡 ─────────────
 
-/** 碎玄武岩甲：黑岩块 + 熔岩火星，scale = 体型 */
+/** 碎玄武岩甲：黑岩块 + 熔岩火星，scale = 体型；有特效内核时走 Unity 碎岩甲预设（Fx.Basalt：玄武岩块、红炭渣、熔滴、灰，规模 0.3–3） */
 export function basaltShards(ctx: GameContext, at: THREE.Vector3, scale: number, count = 14, speed = 6): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    engine.basalt(at, Math.min(3, Math.max(0.3, scale * (0.85 + 0.3 * Math.min(1, Math.max(0, (count - 8) / 16))))), fromHex(INFERNO.basalt));
+    return;
+  }
   ctx.fx.burst(at, INFERNO.basalt, count, speed, 0.9, 0.12 * scale, 16);
   ctx.fx.burst(at, INFERNO.basaltLite, Math.ceil(count * 0.5), speed * 0.8, 0.8, 0.09 * scale, 14);
   ctx.fx.burst(at, INFERNO.ember, Math.ceil(count * 0.7), speed * 1.1, 0.6, 0.06 * scale, 6);
 }
 
-/** 熔岩 / 熔铁飞溅 */
+/** 熔岩 / 熔铁飞溅；有特效内核时走 Unity 熔铜飞溅预设（Fx.MoltenSplash：熔滴、炭渣、火星、黑烟，规模 0.3–3） */
 export function moltenSplash(ctx: GameContext, at: THREE.Vector3, scale: number, count = 10): void {
+  const engine = fxEngine(ctx);
+  if (engine) {
+    engine.moltenSplash(at, Math.min(3, Math.max(0.3, scale * (0.85 + 0.3 * Math.min(1, Math.max(0, (count - 6) / 12))))), fromHex(INFERNO.lava));
+    return;
+  }
   ctx.fx.burst(at, INFERNO.lava, count, 4.5, 0.7, 0.1 * scale, 12);
   ctx.fx.burst(at, INFERNO.hot, Math.ceil(count * 0.5), 3.5, 0.45, 0.07 * scale, 10);
 }
