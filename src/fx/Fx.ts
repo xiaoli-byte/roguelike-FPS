@@ -11,16 +11,18 @@
  * 所有入口都丢弃非有限的向量 / 参数（NaN 写进点光源会让整个场景的受光材质出错）。
  */
 import * as THREE from 'three';
-import type { DamageNumberOpts, GameContext, IFx } from '../core/types';
+import type { DamageNumberOpts, GameContext, IFx, SfxId, WeaponInstance } from '../core/types';
 import { clamp01 } from '../core/math';
-import { FxEngine, fromHex } from './engine';
+import { FxEngine, fromHex, muzzleRequestFor, shellFor, unityElement } from './engine';
+import { viewmodelToMainLocal } from './engine/presets';
+import { getWeaponDef, hasWeaponDef } from '../weapons/WeaponDefs';
 import { qualityProfile } from '../core/QualityTiers';
 import type { DamageLayer, SurfaceKind } from './engine/presets';
 import type { FxHost } from './engine/runtime';
 import {
   ParticlePool,
   STYLE_CHUNK, STYLE_DUST, STYLE_EMBER, STYLE_FIREBALL, STYLE_FLAME, STYLE_GLINT, STYLE_GLOW, STYLE_GLYPH, STYLE_LINGER, STYLE_MOTE, STYLE_SKITTER,
-  STYLE_BLAST_SMOKE, STYLE_SMOKE, STYLE_SPARK, SHAPE_GLOW, SHAPE_SMOKE, FADE_SMOKE, type ParticleStyle,
+  STYLE_BLAST_SMOKE, STYLE_SMOKE, STYLE_SPARK, SHAPE_GLOW, SHAPE_FLAME, SHAPE_SMOKE, FADE_SMOKE, type ParticleStyle,
 } from './Particles';
 import { SealEffects, type SealHandle, type SealOptions } from './Seal';
 import { SparkStreaks } from './Sparks';
@@ -85,8 +87,12 @@ const SHAKE_MAX_TIME = 3;
 const BURST_FLASH_MIN_COUNT = 6;
 /** 参数非法、什么都没生成时返回的取消函数 */
 const NOOP = (): void => {};
-/** 喷火器火舌（Unity FlameCone Flames：Glow 贴图、加法、上浮 3、阻尼 1.2、长到 5.5 倍、烟式淡出） */
-const STYLE_JET: ParticleStyle = { gravity: -3, drag: 1.2, grow: 5.5, alpha: 0.95, shape: SHAPE_GLOW, fade: FADE_SMOKE, bounce: false };
+/**
+ * 喷火器火舌（Unity FlameCone Flames：上浮 3、阻尼 1.2、长到 5.5 倍、烟式淡出）。Unity 是 Glow 贴图纯加法——枪口到锥中段的小火团在亮沙地上
+ * 被洗成一片淡黄白、几乎看不见（只有锥末堆起的白热团）；M11b 第二段照 SF_FxFlame 的做法改成火舌形状 + 半加法（白热芯压暗身后 70%，暗红描边），
+ * 亮地面前也读得出橙红的一条火舌
+ */
+const STYLE_JET: ParticleStyle = { gravity: -3, drag: 1.2, grow: 5.5, alpha: 0.95, shape: SHAPE_FLAME, fade: FADE_SMOKE, bounce: false };
 /** 喷火器的烟（Unity FlameCone Smoke：透明、上浮 2.2、阻尼 1.8、长到 3.2 倍、不透明度 0.32） */
 const STYLE_JET_SMOKE: ParticleStyle = { gravity: -2.2, drag: 1.8, grow: 3.2, alpha: 0.32, shape: SHAPE_SMOKE, fade: FADE_SMOKE, bounce: false };
 
@@ -162,6 +168,13 @@ export class FxSystem implements IFx {
       },
       frame: () => ctx.time?.frame ?? 0,
       shake: (strength, duration) => this.shake(strength, duration),
+      viewCamera: () => ctx.viewCamera ?? null,
+      viewScene: () => ctx.viewScene ?? null,
+      playerVelocity: (out) => {
+        const v = ctx.player?.velocity;
+        return v ? out.copy(v) : out;
+      },
+      sound: (id, at, volume, pitch) => ctx.audio?.play(id as SfxId, { position: at, volume, pitch }),
     };
     // 预警 / 地面贴花铺网格用的地面高度：从 refY + 4 往下 12 m（Unity Telegraph.SurfaceAt）
     const surfaceY = (x: number, z: number, refY: number): number => {
@@ -199,6 +212,57 @@ export class FxSystem implements IFx {
     ctx.scene.add(this.root);
     // 换关时（黑幕中）按画质档重设灯的盏数 / 风格上限、预编译全部特效着色器，避免第一次爆炸卡顿
     ctx.events.on('stage:loaded', () => this.warmUp());
+    // 开枪：第一人称枪口火焰 + 抛壳（Unity WeaponController.Feedback → Fx.MuzzleFlash、MuzzleFlashes.OnWeaponFired、ShellCasings.OnFired）
+    ctx.events.on('weapon:fired', ({ weapon }) => this.onWeaponFired(weapon));
+  }
+
+  /**
+   * 开一枪的枪口火焰与抛壳（只认当前手上的那把）。火焰挂在枪模的枪口挂点上：网页 Viewmodel（M10 的文件）没有导出挂点，
+   * 这里从枪模场景里认——它原来的枪口闪光精灵就挂在当前枪的枪口挂点下；认不出时用主相机里的常数腰射枪口（Unity 没有挂点时的退路）。
+   * 灯 / 世界里的火星烟尘放在挂点投到主相机前 0.9 m 的那一点（Unity WeaponController.Muzzle：Fx.ViewmodelToMain(…, 0.9)）
+   */
+  private onWeaponFired(inst: WeaponInstance): void {
+    const ctx = this.ctx;
+    if (!inst || ctx.weapons?.active !== inst || !hasWeaponDef(inst.defId)) return;
+    const def = getWeaponDef(inst.defId);
+    const charge = ctx.weapons.chargeProgress ?? 0;
+    const req = muzzleRequestFor(def, unityElement(inst.element), charge > 0 ? charge : 1);
+    const cam = ctx.camera;
+    if (req && cam) {
+      cam.updateMatrixWorld();
+      const socket = this.viewmodelMuzzle();
+      const fallback = new THREE.Vector3(), dir = new THREE.Vector3();
+      const vc = ctx.viewCamera;
+      if (socket && vc) {
+        vc.updateMatrixWorld();
+        socket.updateWorldMatrix(true, false);
+        const l = vc.worldToLocal(_t1.setFromMatrixPosition(socket.matrixWorld));
+        const m = viewmodelToMainLocal({ x: l.x, y: l.y, z: -l.z }, cam.fov, 0.9);
+        fallback.set(m.x, m.y, -m.z).applyMatrix4(cam.matrixWorld);
+        // 枪管方向：挂点的 −z（枪模场景）→ 枪模相机局部 → 主相机朝向
+        dir.setFromMatrixColumn(socket.matrixWorld, 2).negate().transformDirection(vc.matrixWorldInverse);
+        dir.transformDirection(cam.matrixWorld);
+      } else {
+        fallback.set(0.2, -0.13, -0.75).applyMatrix4(cam.matrixWorld);
+        dir.setFromMatrixColumn(cam.matrixWorld, 2).negate().normalize();
+      }
+      this.engine.muzzleFlash({ style: req.style, socket, fallback, dir, color: req.color, strength: req.strength, light: req.light });
+    }
+    const shell = shellFor(def);
+    if (shell !== 'None') this.engine.shells.eject(shell, def.id);
+  }
+
+  /** 当前枪的枪口挂点（枪模场景里，−z 是枪管）：枪模原来的枪口闪光精灵的父物体；枪模没显示 / 认不出时 null */
+  private viewmodelMuzzle(): THREE.Object3D | null {
+    const vm = this.ctx.viewScene?.getObjectByName('viewmodel');
+    if (!vm || !vm.visible) return null;
+    let found: THREE.Object3D | null = null;
+    vm.traverse((o) => {
+      if (found || !(o as THREE.Sprite).isSprite || !o.parent) return;
+      for (let p: THREE.Object3D | null = o.parent; p && p !== vm; p = p.parent) if (!p.visible) return;
+      found = o.parent;
+    });
+    return found;
   }
 
   private warmUp(): void {

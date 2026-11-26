@@ -12,8 +12,13 @@
  */
 import * as THREE from 'three';
 import type { GameContext } from '../../core/types';
+import { ChargeRims } from './chargeRim';
 import { FxDecals } from './decals';
+import { FLAME_HOT, FLAME_MID, FLAME_TIP, FlameTongues } from './flame';
+import { FrostBurst } from './frostBurst';
 import { FxHandle } from './handle';
+import { MuzzleFlashes, type MuzzleRequest } from './muzzle';
+import { ShellCasings } from './shells';
 import { FxLightPool } from './lights';
 import { FxLines, type TracerKind, tracerKindOfColor } from './lines';
 import {
@@ -27,6 +32,9 @@ export { FxHandle } from './handle';
 export { fromHex, rgba, unityColor, elementColor, layerColor, shotColor, toHex, type FxRgba } from './presets';
 export { TelegraphPalette, type TelegraphHandle, type TelegraphSpec, telegraphContains } from './telegraph';
 export { type TracerKind, tracerKindOf, tracerKindOfColor } from './lines';
+export { type MuzzleRequest, muzzleColorOf } from './muzzle';
+export { muzzleRequestFor, shellFor, unityElement, type ShotWeapon, type ShotFxRequest } from './shot';
+export { CHARGE_ARC_COLOR } from './chargeRim';
 
 /** Fx.Shot：暴击星芒的去重窗口 / 上限 */
 export const CRIT_WINDOW = 0.22, CRIT_FLARE_CAP = 2;
@@ -45,6 +53,16 @@ export class FxEngine {
   readonly decals: FxDecals;
   /** 线状特效（Unity FxLines + Lightning）：曳光、光束、闪电 */
   readonly lines: FxLines;
+  /** 第一人称枪口火焰（Unity MuzzleFlashes，画进枪模场景） */
+  readonly muzzle: MuzzleFlashes;
+  /** 抛壳（Unity ShellCasings） */
+  readonly shells: ShellCasings;
+  /** 一次性火舌组（Unity FlameTongues：地火 / 火柱） */
+  readonly flames: FlameTongues;
+  /** 冰爆的冰晶（Unity FrostBurst） */
+  readonly frost: FrostBurst;
+  /** 带电的紫红轮廓光（Unity ChargeState 的 Crackle） */
+  readonly chargeRim: ChargeRims;
   private readonly critTimes = new Float32Array(8).fill(-10);
   private critHead = 0;
   private lastCritAccent = -10;
@@ -58,12 +76,26 @@ export class FxEngine {
     this.telegraph = new Telegraph({ surfaceY, levelId: () => host.levelId() });
     this.decals = new FxDecals(this.runtime, () => host.quality().decalCap, surfaceY);
     this.lines = new FxLines(this.runtime, this.lights, host);
+    this.muzzle = new MuzzleFlashes(this.runtime, this.lights, {
+      camera: () => host.camera(), viewCamera: () => host.viewCamera?.() ?? null, viewScene: () => host.viewScene?.() ?? null,
+    });
+    this.shells = new ShellCasings({
+      camera: () => host.camera(),
+      groundY: (x, y, z, maxDrop) => host.groundY(x, y, z, maxDrop),
+      styleCapScale: () => this.runtime.budget.styleCapScale,
+      playerVelocity: out => host.playerVelocity?.(out) ?? out,
+      clink: (at, volume, pitch) => host.sound?.('pickup_coin', at, volume, pitch),
+      now: () => this.runtime.now,
+    });
+    this.flames = new FlameTongues({ groundY: (x, y, z, maxDrop) => host.groundY(x, y, z, maxDrop), density: () => this.runtime.density });
+    this.frost = new FrostBurst(this.runtime, this.decals.light);
+    this.chargeRim = new ChargeRims();
     this.runtime.links = {
       lights: this.lights,
       ring: (c, r, col, d, band) => this.ring(c, r, col, d, band),
       decal: (kind, point, normal, size, heat, life) => this.decals.sprite(kind, point, normal, size, heat, life, kind === 'Splat' ? 2 : 0, 0, kind === 'Scorch' ? 0.8 : 1.5),
     };
-    this.group.add(this.runtime.group, this.lights.group, this.telegraph.group, this.decals.group, this.lines.group);
+    this.group.add(this.runtime.group, this.lights.group, this.telegraph.group, this.decals.group, this.lines.group, this.shells.group, this.flames.group, this.frost.group);
   }
 
   /** Unity 的颜色常量（Fx.ImpactColor、FrostPalette.Ice…） */
@@ -164,9 +196,101 @@ export class FxEngine {
     return h;
   }
 
-  /** 冰爆（Fx.FrostNova 的预设部分；冰晶碎块网格 FrostBurst ⬜ 第二段） */
-  frostNova(center: THREE.Vector3, radius: number, color: FxRgba): FxHandle {
-    return this.play('FrostNova', center, _up, color, radius);
+  /** 冰爆（Fx.FrostNova）：预设（冰晶星芒、冰蓝粗环 + 实心底、冷白雾团、冰碴、冷光、震屏）+ 一簇低多边形冰晶长出来再崩开（FrostBurst） */
+  frostNova(center: THREE.Vector3, radius: number, color: FxRgba = unityColor('FrostPalette.Ice')): FxHandle {
+    const h = this.play('FrostNova', center, _up, color, radius);
+    if (h.alive) this.frost.spawn(center, radius);
+    return h;
+  }
+
+  // ───────────── 冰霜（Fx.Frost.cs） ─────────────
+
+  /** 碎冰：冰块 + 冰碴 + 粉雾 + 闪粒 + 星芒（size 0.3–4） */
+  frostShatter(at: THREE.Vector3, size = 1, color: FxRgba = unityColor('FrostPalette.Ice')): FxHandle {
+    return this.play('FrostShatter', at, _up, color, size);
+  }
+
+  /** 霜气：几团往上飘的冷雾 + 闪粒（size 0.3–3） */
+  frostVapour(at: THREE.Vector3, size: number, color: FxRgba): FxHandle {
+    return this.play('FrostVapour', at, _up, color, size);
+  }
+
+  /** 星芒（一次性的「叮」：六芒冰晶星芒 + 小光核 + 闪粒；size 0.2–3） */
+  frostGlint(at: THREE.Vector3, size = 1, color: FxRgba = unityColor('FrostPalette.IceHot')): FxHandle {
+    return this.play('FrostGlint', at, _up, color, size);
+  }
+
+  /**
+   * 冰环（雪狌狌跳砸落地、冰棘豪彘蓄刺爆开）：两道贴地冲击环（雾白大环 + 冰白小环）、圈上翻起雪雾 / 雪花 / 冰碴、中心一记星芒（FrostRingBurst）。
+   * 🔶 一圈冰刺（IceSpikes）和霜斑贴花随冰系场地一起做
+   */
+  iceRing(ground: THREE.Vector3, radius: number): FxHandle {
+    if (!Number.isFinite(ground.x + ground.y + ground.z) || !(radius > 0)) return FxHandle.NONE;
+    _p.copy(ground).setY(ground.y + 0.06);
+    this.ring(_p, radius, unityColor('FrostPalette.Mist'), 0.4);
+    this.ring(_p, radius * 0.55, unityColor('FrostPalette.IceHot'), 0.25, false);
+    return this.play('FrostRingBurst', ground, _up, unityColor('FrostPalette.Ice'), radius);
+  }
+
+  // ───────────── 火狱（Fx.Inferno.cs） ─────────────
+
+  /** 火药爆（火团、金色火星、红纸屑、黑烟、金环、焦痕）；爆心离地不到 2.5 m 时地上再蹿一圈火柱（radius × 0.35 散布、× 0.8 高）。radius 0.6–6 m */
+  gunpowder(center: THREE.Vector3, radius: number, color: FxRgba = unityColor('InfernoPalette.Fire')): FxHandle {
+    const h = this.play('InfernoGunpowder', center, _up, color, radius);
+    const gy = this.host.groundY(center.x, center.y + 0.5, center.z, 3.5);
+    if (Number.isFinite(gy) && center.y - gy < 2.5) this.flames.pillar(_p.set(center.x, gy, center.z), radius * 0.35, radius * 0.8);
+    return h;
+  }
+
+  /** 熔铜 / 熔岩飞溅（熔滴、炭渣、火星、黑烟；size 0.3–3） */
+  moltenSplash(at: THREE.Vector3, size = 1, color: FxRgba = unityColor('InfernoPalette.Molten')): FxHandle {
+    return this.play('InfernoMoltenSplash', at, _up, color, size);
+  }
+
+  /** 碎岩甲 / 渣墙崩碎（玄武岩块、红炭渣、熔滴、灰；size 0.3–3） */
+  basalt(at: THREE.Vector3, size = 1, color: FxRgba = unityColor('InfernoPalette.Basalt')): FxHandle {
+    return this.play('InfernoBasalt', at, _up, color, size);
+  }
+
+  /** 断链的崩断一瞬（铁环崩飞、断口火花、烧红的铁渣） */
+  chainBreak(at: THREE.Vector3, size = 1, color: FxRgba = unityColor('InfernoPalette.Iron')): FxHandle {
+    return this.play('InfernoChainBreak', at, _up, color, size);
+  }
+
+  /** 火柱（一圈火舌从 ground 猛地蹿起再收回，约 0.7 s）+ 上冲的火星 + 一盏火光；颜色缺省白热 → 橙 → 暗红 */
+  flamePillar(ground: THREE.Vector3, radius: number, height: number, hot = FLAME_HOT, mid = FLAME_MID, tip = FLAME_TIP): FxHandle {
+    if (!Number.isFinite(ground.x + ground.y + ground.z) || !(height > 0)) return FxHandle.NONE;
+    const h = this.flames.pillar(ground, radius, height, hot, mid, tip);
+    const c = fromHex(mid);
+    _p.copy(ground).setY(ground.y + height * 0.5);
+    this.play('Ember', _p, _up, c, Math.min(3, Math.max(0.5, height * 0.6)));
+    this.flash(_p, c, 5, Math.max(4, height * 2.5), 0.25);
+    return h;
+  }
+
+  /** 地上一簇跳动的火苗（余火、残焰）：count 片撒在 radius 内，duration 秒，size ≈ 火苗高（米） */
+  groundFlames(center: THREE.Vector3, radius: number, count: number, duration: number, size = 0.5, hot = FLAME_HOT, mid = FLAME_MID, tip = FLAME_TIP): FxHandle {
+    return this.flames.ground(center, radius, count, duration, size, hot, mid, tip);
+  }
+
+  /** 喷火的一团（祸斗 / 傩巫 / 铁牛吐火：沿喷射方向冲出去、边飞边往上卷的火舌团，FlameBurst 风格）：size = 直径 */
+  flameJet(from: THREE.Vector3, dir: THREE.Vector3, speed: number, size: number, color: FxRgba, life = 0.45): void {
+    if (!Number.isFinite(from.x + from.y + from.z + dir.x + dir.y + dir.z)) return;
+    if (this.runtime.budget.allow(1, false, this.host.frame()) <= 0) return;
+    const e = this.runtime.emitter('FlameBurst');
+    if (!e) return;
+    const v = _lat.copy(dir);
+    if (v.lengthSq() > 1e-6) v.normalize().multiplyScalar(speed);
+    else v.set(0, 0, 0);
+    v.y += 0.6;
+    this.runtime.emitOne(e, from, v, Math.max(0.05, size), Math.max(0.05, life), color);
+  }
+
+  // ───────────── 射击（Fx.MuzzleFlash / ShellCasings） ─────────────
+
+  /** 第一人称枪口火焰：同一帧的请求合成一次（挂点优先、显式颜色优先、强度取大） */
+  muzzleFlash(r: MuzzleRequest): void {
+    this.muzzle.request(r, this.host.frame());
   }
 
   private shockArcs(center: THREE.Vector3, radius: number, color: FxRgba): void {
@@ -277,11 +401,17 @@ export class FxEngine {
   // ───────────── 推进 / 清场 ─────────────
 
   update(dt: number): void {
+    const frame = this.host.frame();
     this.runtime.update(dt);
     this.lights.update(dt);
     this.telegraph.update(dt);
     this.decals.update(dt);
     this.lines.update(dt);
+    this.muzzle.update(dt, frame);
+    this.shells.update(dt);
+    this.flames.update(dt, this.runtime.now);
+    this.frost.update(dt);
+    this.chargeRim.update(dt, frame);
   }
 
   /** 换关：画质档可能变了（风格上限、灯的盏数、贴花上限） */
@@ -297,6 +427,11 @@ export class FxEngine {
     this.telegraph.clear();
     this.decals.clear();
     this.lines.clear();
+    this.muzzle.clear();
+    this.shells.clear();
+    this.flames.clear();
+    this.frost.clear();
+    this.chargeRim.clear();
   }
 
   warmUp(): void {

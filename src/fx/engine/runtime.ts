@@ -36,6 +36,13 @@ export interface FxHost {
   frame(): number;
   /** 震屏（已按距离衰减过的强度、时长） */
   shake(strength: number, duration: number): void;
+  /** 枪模相机 / 场景（第一人称枪口火焰画进去；M11b 第二段）。检视页 / 测试桩没有 */
+  viewCamera?(): THREE.PerspectiveCamera | null;
+  viewScene?(): THREE.Scene | null;
+  /** 玩家速度（抛壳带上，跑动时弹壳不往后飞） */
+  playerVelocity?(out: THREE.Vector3): THREE.Vector3;
+  /** 在世界里播一个音效（抛壳落地的叮当） */
+  sound?(id: string, at: THREE.Vector3, volume: number, pitch: number): void;
 }
 
 /** 运行时要调用的兄弟模块（engine 组装时接上） */
