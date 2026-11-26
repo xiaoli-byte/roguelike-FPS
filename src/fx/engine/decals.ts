@@ -5,8 +5,12 @@
  *   地面（模式 1 熔池 / 2 出生法阵 / 3 归墟涡旋）：程序纹理，句柄可取消（0.15 s 淡出），熔池 / 涡旋自己往外冒粒子。
  * 预乘输出（One, OneMinusSrcAlpha）：压暗、提亮、发光一次画完。
  *
+ *   手绘弹孔 / 焦痕（Unity SF_FxHole + FxShotAssets，M11b 第二段）：T_Fx_Holes 8 × 4 图集（0–15 弹孔：行 = 地表 石 / 沙 / 冰 / 金属，列 = 变体；
+ *     16–19 焦痕变体）+ 切线空间法线；凹凸按「主光照在凹凸法线上 ÷ 照在原表面法线上」的比值改底色（暗的走预乘乘法、亮的按地表底色加上去），
+ *     再叠坑底焦黑、提亮（崩白 / 翻沙 / 擦亮金属带高光）、余热由里往外熄（暗红 → 橙 → 黄白，焦痕的余热闪烁）。同一地表连着两发不用同一种变体。
+ *     弹孔、焦痕都走这条（同 Unity：手绘资产在时 Hole / Scorch / Sprite(弹孔格) 一律改走手绘），和图集格贴花共用上限与槽位。
  * 网页投射：图集格贴花是贴着命中面法线放的小方片（弹孔、焦痕本来就小，平面足够）；地面贴花铺贴地网格（drape.ts，同预警）。
- * 手绘弹孔（Unity SF_FxHole + FxShotAssets）和霜纹 / 地火两种地面模式不在这一段：⬜ 随第二段（射击 / 元素特效）。
+ * 霜纹 / 地火两种地面模式：⬜（霜纹随冰系场地、地火随首领 M6）。
  */
 import * as THREE from 'three';
 import { linear } from './color';
@@ -24,28 +28,126 @@ const MAX_GROUND = 24;
 
 const SPRITE_VERT = /* glsl */ `
 attribute vec4 iParams;
-attribute float iFade;
+attribute vec2 iFade;
 varying vec2 vUv;
 varying vec4 vP;
 varying float vFade;
+varying float vHole;
+varying vec3 vWorld;
+varying vec3 vT;
+varying vec3 vB;
+varying vec3 vN;
 void main() {
   vUv = uv;
   vP = iParams;
-  vFade = iFade;
-  vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * mv;
-  if (iFade <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  vFade = iFade.x;
+  vHole = iFade.y;
+  mat4 m = modelMatrix * instanceMatrix;
+  vec4 wp = m * vec4(position, 1.0);
+  vWorld = wp.xyz;
+  vT = normalize(mat3(m) * vec3(1.0, 0.0, 0.0));
+  vB = normalize(mat3(m) * vec3(0.0, 1.0, 0.0));
+  vN = normalize(mat3(m) * vec3(0.0, 0.0, 1.0));
+  gl_Position = projectionMatrix * viewMatrix * wp;
+  if (iFade.x <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
 
 const SPRITE_FRAG = /* glsl */ `
 uniform sampler2D uMap;
+uniform sampler2D uHoleMap;
+uniform sampler2D uHoleNormal;
+uniform vec3 uLightDir;
+uniform vec3 uLightCol;
+uniform vec3 uSky;
+uniform vec3 uGround;
+uniform float uTime;
 varying vec2 vUv;
 varying vec4 vP;
 varying float vFade;
+varying float vHole;
+varying vec3 vWorld;
+varying vec3 vT;
+varying vec3 vB;
+varying vec3 vN;
+vec4 cellRect(float cell) {
+  if (cell < 15.5) {
+    float col = mod(cell, 4.0), row = floor(cell / 4.0);
+    return vec4(col / 8.0, 1.0 - (row + 1.0) / 4.0, 1.0 / 8.0, 1.0 / 4.0);
+  }
+  float k = cell - 16.0;
+  float col = 4.0 + 2.0 * mod(k, 2.0), row = 2.0 * floor(k / 2.0);
+  return vec4(col / 8.0, 1.0 - (row + 2.0) / 4.0, 2.0 / 8.0, 2.0 / 4.0);
+}
+vec3 heatRamp(float t) {
+  vec3 c = mix(vec3(0.45, 0.03, 0.01), vec3(1.0, 0.32, 0.04), clamp(t * 2.0, 0.0, 1.0));
+  c = mix(c, vec3(1.0, 0.82, 0.45), clamp(t * 2.0 - 1.0, 0.0, 1.0));
+  return c * (0.8 + 2.6 * t * t);
+}
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+// Unity SF_FxHole.FragHole（贴着命中面的方片：原表面法线 = 方片法线，T / B = 方片的 x / y 轴 = 贴图 u / v）
+vec4 shadeHole(vec2 uv, vec4 P) {
+  vec4 rect = cellRect(clamp(floor(P.x + 0.5), 0.0, 19.0));
+  vec2 auv = rect.xy + clamp(uv, 0.0, 1.0) * rect.zw;
+  vec4 m = texture2D(uHoleMap, auv);
+  vec3 nts = texture2D(uHoleNormal, auv).xyz * 2.0 - 1.0;
+  float surf = floor(P.z + 0.5);
+  vec3 V = cameraPosition - vWorld;
+  vec3 N0 = normalize(vN);
+  if (dot(N0, V) < 0.0) N0 = -N0;
+  vec3 T = normalize(vT - N0 * dot(vT, N0) + 1e-5);
+  vec3 B = normalize(vB - N0 * dot(vB, N0) - T * dot(vB, T) + 1e-5);
+  float reliefK = surf > 3.5 ? 0.7 : (surf > 1.5 && surf < 2.5 ? 0.8 : 1.0);
+  nts.xy *= reliefK;
+  vec3 Nd = normalize(T * nts.x + B * nts.y + N0 * max(nts.z, 0.05));
+  vec3 L = normalize(uLightDir);
+  float lum = luma(uLightCol);
+  vec3 amb = mix(uGround, uSky, 0.5 * N0.y + 0.5);
+  float ambL = luma(amb);
+  float d0 = clamp(dot(N0, L), 0.0, 1.0), d1 = clamp(dot(Nd, L), 0.0, 1.0);
+  float base = ambL + d0 * lum;
+  float relief = (ambL + d1 * lum) / max(1e-3, base);
+  float ao = 1.0 - clamp((0.5 - m.a) * 2.4, 0.0, 1.0) * 0.5;
+  float mul = clamp(relief * ao, 0.0, 2.0);
+  vec3 tint = surf < 0.5 ? vec3(0.55, 0.5, 0.45) : surf < 1.5 ? vec3(0.85, 0.68, 0.48) : surf < 2.5 ? vec3(0.78, 0.88, 0.98)
+            : surf < 3.5 ? vec3(0.62, 0.64, 0.68) : vec3(0.5, 0.42, 0.34);
+  vec3 lightCol = surf < 0.5 ? vec3(0.85, 0.8, 0.72) : surf < 1.5 ? vec3(0.98, 0.87, 0.66) : surf < 2.5 ? vec3(0.93, 0.97, 1.0)
+                : surf < 3.5 ? vec3(1.0, 0.97, 0.92) : vec3(0.62, 0.6, 0.58);
+  vec3 soot = (surf > 1.5 && surf < 2.5) ? vec3(0.05, 0.08, 0.12) : vec3(0.03, 0.024, 0.02);
+  vec3 lit1 = amb + d1 * uLightCol;
+  float spec = 0.0;
+  if (surf > 2.5 && surf < 3.5) {
+    vec3 H = normalize(L + normalize(V));
+    spec = pow(clamp(dot(Nd, H), 0.0, 1.0), 24.0) * 1.5;
+  }
+  vec3 rgb = vec3(0.0);
+  float a = 0.0;
+  if (mul < 1.0) a = 1.0 - mul;
+  else rgb = tint * base * (mul - 1.0);
+  float k = clamp(m.r, 0.0, 1.0) * 0.92;
+  rgb = rgb * (1.0 - k) + soot * lit1 * k;
+  a = a * (1.0 - k) + k;
+  float k2 = clamp(m.b, 0.0, 1.0) * 0.85;
+  rgb = rgb * (1.0 - k2) + lightCol * (lit1 + spec * uLightCol) * k2;
+  a = a * (1.0 - k2) + k2;
+  float heat = clamp(P.y, 0.0, 1.0);
+  if (heat > 0.001 && !(surf > 1.5 && surf < 2.5)) {
+    float on = clamp((m.g - (1.0 - heat)) / 0.3, 0.0, 1.0);
+    float t = clamp(m.g * heat * 1.25, 0.0, 1.0);
+    float flick = surf > 3.5 ? 0.82 + 0.18 * sin(uTime * 7.0 + m.g * 23.0 + P.w * 6.3) : 1.0;
+    rgb += heatRamp(t) * on * flick * 1.6;
+  }
+  return vec4(rgb, clamp(a, 0.0, 1.0));
+}
 void main() {
   vec2 uv = vUv;
   vec4 P = vP;
+  if (vHole > 0.5) {
+    vec4 h = shadeHole(uv, P) * vFade;
+    if (h.a < 0.003 && max(h.r, max(h.g, h.b)) < 0.003) discard;
+    gl_FragColor = h;
+    return;
+  }
   float cell = clamp(floor(P.x + 0.5), 0.0, 7.0);
   float col = mod(cell, ${DECAL_COLUMNS}.0), row = floor(cell / ${DECAL_COLUMNS}.0);
   vec2 cuv = vec2((col + uv.x) / ${DECAL_COLUMNS}.0, 1.0 - (row + 1.0 - uv.y) / ${DECAL_ROWS}.0);
@@ -76,6 +178,8 @@ class SpriteSlot extends FxSlot {
   fadeOut = 1;
   stamp = 0;
   logical: FxDecalKind = 'HoleStone';
+  /** 走手绘弹孔（SF_FxHole）：cell = 手绘图集格 0–19、glow = 地表 0–4、sandMix = 闪烁种子 */
+  hole = false;
 
   constructor(private readonly owner: FxDecals) {
     super();
@@ -271,6 +375,7 @@ class GroundSlot extends FxSlot {
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _z = new THREE.Vector3(0, 0, 1);
 const _n = new THREE.Vector3();
@@ -291,16 +396,28 @@ export class FxDecals {
   private time = 0;
   /** 打过的弹孔数（统计） */
   holesMade = 0;
+  /** 手绘弹孔的受光（场景主光 / 半球光，线性、已按 three 的 1/π 换算；FxSystem 换关时从场景里取，没有时用缺省的白天光） */
+  readonly light = {
+    dir: new THREE.Vector3(0.4, 0.8, 0.3).normalize(), color: new THREE.Vector3(0.9, 0.85, 0.78), sky: new THREE.Vector3(0.35, 0.37, 0.4),
+    ground: new THREE.Vector3(0.2, 0.18, 0.16),
+  };
+  /** 手绘弹孔资产可用（网页总是发布了 T_Fx_Holes；测试可以关掉退回图集格） */
+  holeArt = true;
+  private readonly lastVariant = [-1, -1, -1, -1, -1];
 
   constructor(private readonly rt: FxRuntime, private readonly cap: () => number, private readonly surface: SurfaceFn, private readonly maxSprites = 160) {
     this.group.name = 'fx.decals';
     const geo = new THREE.PlaneGeometry(1, 1);
     this.aParams = new THREE.InstancedBufferAttribute(new Float32Array(maxSprites * 4), 4).setUsage(THREE.DynamicDrawUsage);
-    this.aFade = new THREE.InstancedBufferAttribute(new Float32Array(maxSprites), 1).setUsage(THREE.DynamicDrawUsage);
+    this.aFade = new THREE.InstancedBufferAttribute(new Float32Array(maxSprites * 2), 2).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('iParams', this.aParams);
     geo.setAttribute('iFade', this.aFade);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: fxTexture('T_Fx_DecalAtlas') } },
+      uniforms: {
+        uMap: { value: fxTexture('T_Fx_DecalAtlas') }, uHoleMap: { value: fxTexture('T_Fx_Holes') }, uHoleNormal: { value: fxTexture('T_Fx_Holes_N') },
+        uLightDir: { value: this.light.dir }, uLightCol: { value: this.light.color }, uSky: { value: this.light.sky }, uGround: { value: this.light.ground },
+        uTime: { value: 0 },
+      },
       vertexShader: SPRITE_VERT, fragmentShader: SPRITE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor,
@@ -331,6 +448,11 @@ export class FxDecals {
   /** 弹孔：按地表换格（沙坑翻边、冰裂纹、金属擦痕），冰上没有余热 */
   hole(point: THREE.Vector3, normal: THREE.Vector3, size: number, surface: SurfaceKind, heat = 0.8): FxHandle {
     this.holesMade++;
+    if (this.holeArt) {
+      const row = surface === 'Sand' ? 1 : surface === 'Ice' ? 2 : surface === 'Metal' ? 3 : 0;
+      const logical: FxDecalKind = surface === 'Sand' ? 'HoleSand' : surface === 'Ice' ? 'HoleIce' : surface === 'Metal' ? 'HoleMetal' : 'HoleStone';
+      return this.holeArtAt(logical, row * 4 + this.nextVariant(row), row, point, normal, size * 1.05, surface === 'Ice' ? 0 : heat, HOLE_LIFE, 1.6);
+    }
     const [cell, glow, sand]: [FxDecalKind, number, number] =
       surface === 'Sand' ? ['HoleSand', 0, 1] : surface === 'Ice' ? ['HoleIce', 1, 0] : surface === 'Metal' ? ['HoleMetal', 0, 0] : ['HoleStone', 0, 0.35];
     return this.sprite(cell, point, normal, size, surface === 'Ice' ? 0 : heat, HOLE_LIFE, glow, sand, 2.5);
@@ -344,9 +466,16 @@ export class FxDecals {
   /** 图集格贴花（FxDecals.Sprite）：glow = 余热色（0 橙红 / 1 冰蓝 / 2 蚀绿），sandMix = 提亮色往沙色混 */
   sprite(cell: FxDecalKind, point: THREE.Vector3, normal: THREE.Vector3, size: number, heat: number, life: number, glow = 0, sandMix = 0,
     coolRate = 1): FxHandle {
+    // 焦痕走手绘图集（4 种变体，龟裂缝里的余热慢慢熄：冷却慢一半）；弹孔的格子同样改走手绘（按格对应地表）
+    if (this.holeArt && cell === 'Scorch') return this.holeArtAt(cell, 16 + this.nextVariant(4), 4, point, normal, size * 1.12, heat, life, coolRate * 0.55);
+    if (this.holeArt && (cell === 'HoleStone' || cell === 'HoleSand' || cell === 'HoleIce' || cell === 'HoleMetal')) {
+      const row = cell === 'HoleSand' ? 1 : cell === 'HoleIce' ? 2 : cell === 'HoleMetal' ? 3 : 0;
+      return this.holeArtAt(cell, row * 4 + this.nextVariant(row), row, point, normal, size, heat, life, coolRate);
+    }
     if (!Number.isFinite(point.x + point.y + point.z) || !(size > 0.01)) return FxHandle.NONE;
     const s = this.takeSprite();
     s.claim();
+    s.hole = false;
     s.stamp = ++this.stamp;
     s.cell = FX_DECAL_CELL[cell];
     s.logical = cell;
@@ -357,16 +486,48 @@ export class FxDecals {
     s.age = 0;
     s.life = life;
     s.fadeOut = Math.min(FADE_OUT_TIME, life * 0.3);
-    const sz = size * (0.88 + Math.random() * 0.24);
+    this.place(s, point, normal, size * (0.88 + Math.random() * 0.24));
+    this.write(s);
+    return FxHandle.of(s);
+  }
+
+  /** 同一地表连着两发不用同一种变体 */
+  private nextVariant(row: number): number {
+    const v = (this.lastVariant[row] + 1 + Math.floor(Math.random() * 3)) % 4;
+    this.lastVariant[row] = v;
+    return v;
+  }
+
+  /** 手绘弹孔 / 焦痕（SF_FxHole）：atlasCell 0–19、surface 0 石 / 1 沙 / 2 冰 / 3 金属 / 4 焦痕；共用弹孔的上限和槽位 */
+  private holeArtAt(logical: FxDecalKind, atlasCell: number, surface: number, point: THREE.Vector3, normal: THREE.Vector3, size: number, heat: number,
+    life: number, coolRate: number): FxHandle {
+    if (!Number.isFinite(point.x + point.y + point.z) || !(size > 0.01)) return FxHandle.NONE;
+    const s = this.takeSprite();
+    s.claim();
+    s.hole = true;
+    s.stamp = ++this.stamp;
+    s.cell = atlasCell;
+    s.logical = logical;
+    s.glow = surface;
+    s.sandMix = Math.random() * 10;
+    s.heat0 = Math.min(1, Math.max(0, heat));
+    s.coolRate = coolRate;
+    s.age = 0;
+    s.life = life;
+    s.fadeOut = Math.min(FADE_OUT_TIME, life * 0.3);
+    this.place(s, point, normal, size * (0.9 + Math.random() * 0.2));
+    this.write(s);
+    return FxHandle.of(s);
+  }
+
+  private place(s: SpriteSlot, point: THREE.Vector3, normal: THREE.Vector3, sz: number): void {
     if (normal.lengthSq() > 1e-6) _n.copy(normal).normalize();
     else _n.set(0, 1, 0);
     _q.setFromUnitVectors(_z, _n);
-    _q.multiply(new THREE.Quaternion().setFromAxisAngle(_z, Math.random() * Math.PI * 2));
+    _q.multiply(_q2.setFromAxisAngle(_z, Math.random() * Math.PI * 2));
     _v.copy(point).addScaledVector(_n, 0.012 + (s.stamp % 5) * 0.002);
     this.spriteMesh.setMatrixAt(s.index, _m.compose(_v, _q, _s.set(sz, sz, 1)));
     this.spriteMesh.instanceMatrix.needsUpdate = true;
-    this.write(s);
-    return FxHandle.of(s);
   }
 
   /** 熔池（反应「熔毁」）：熔铜流纹 + 蚀绿边与泡，冒余烬和蚀泡 */
@@ -468,14 +629,15 @@ export class FxDecals {
     P[i * 4 + 1] = s.heat0 * Math.exp(-s.age * s.coolRate);
     P[i * 4 + 2] = s.glow;
     P[i * 4 + 3] = s.sandMix;
-    F[i] = s.fadeOut > 0 ? Math.min(1, Math.max(0, (s.life - s.age) / s.fadeOut)) : 1;
+    F[i * 2] = s.fadeOut > 0 ? Math.min(1, Math.max(0, (s.life - s.age) / s.fadeOut)) : 1;
+    F[i * 2 + 1] = s.hole ? 1 : 0;
     this.aParams.needsUpdate = true;
     this.aFade.needsUpdate = true;
   }
 
   private release(s: SpriteSlot): void {
     s.active = false;
-    (this.aFade.array as Float32Array)[s.index] = 0;
+    (this.aFade.array as Float32Array)[s.index * 2] = 0;
     this.aFade.needsUpdate = true;
   }
 
@@ -496,6 +658,7 @@ export class FxDecals {
   update(dt: number): void {
     if (dt <= 0) return;
     this.time += dt;
+    (this.spriteMesh.material as THREE.ShaderMaterial).uniforms.uTime.value = this.time;
     for (const s of this.sprites) {
       if (!s.active) continue;
       s.age += dt;

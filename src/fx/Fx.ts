@@ -5,7 +5,7 @@
  *  - engine：预设粒子（Unity FxPreset 导出的 124 条）、闪光灯池、地面预警、贴花、冲击环光墙；
  *    impact / enemyHit / explosion / burst / ring / groundWarning / deathEffect 的本体都按 Unity 预设走
  *  - glow / smoke / sparks：网页特效分层（余韵、魂火、法印收拢、火舌…，fx-style 第五节）的发射接口，粒子也发进同一个内核
- *  - trails（tracer / beam / lightning）→ RibbonBatch；ground（出生法阵）；seals（法印）
+ *  - tracer / beam / lightning → 内核的线状特效（engine/lines.ts，Unity FxLines + Lightning）；ground（出生法阵）；seals（法印）
  * 所有特效物体挂在常驻的 fx 根节点（直接在 ctx.scene 下，不在 stageGroup），换关由 clear() 统一清掉。
  * 暂停 / 模态框期间特效冻结（与玩法时间同步，预警圈不会「偷跑」）。
  * 所有入口都丢弃非有限的向量 / 参数（NaN 写进点光源会让整个场景的受光材质出错）。
@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import type { DamageNumberOpts, GameContext, IFx } from '../core/types';
 import { clamp01 } from '../core/math';
-import { FxEngine, fromHex, toHex } from './engine';
+import { FxEngine, fromHex } from './engine';
 import { qualityProfile } from '../core/QualityTiers';
 import type { DamageLayer, SurfaceKind } from './engine/presets';
 import type { FxHost } from './engine/runtime';
@@ -24,8 +24,6 @@ import {
 } from './Particles';
 import { SealEffects, type SealHandle, type SealOptions } from './Seal';
 import { SparkStreaks } from './Sparks';
-import { RibbonBatch } from './Ribbons';
-import { TrailEffects } from './Trails';
 import { GroundEffects } from './Ground';
 import {
   ORDER_GLOW, ORDER_SMOKE, WARM_WHITE, WHITE, finite3, hexToColor, isDustColor, jitter, mixColor, posOr, rand, randomDir,
@@ -123,8 +121,6 @@ export class FxSystem implements IFx {
   private readonly glow: ParticlePool;
   private readonly smoke: ParticlePool;
   private readonly sparks: SparkStreaks;
-  private readonly ribbons = new RibbonBatch(2600);
-  private readonly trails: TrailEffects;
   private readonly ground = new GroundEffects();
   private readonly emitters: Emitter[] = [];
   private emitterStamp = 0;
@@ -174,9 +170,7 @@ export class FxSystem implements IFx {
     this.glow = new ParticlePool(this.engine.runtime, true);
     this.smoke = new ParticlePool(this.engine.runtime, false);
     this.sparks = new SparkStreaks(this.engine.runtime);
-    this.trails = new TrailEffects(this.glow, this.sparks);
-    this.engine.arc = (a, b, c) => this.trails.lightning(a, b, toHex(c));
-    this.root.add(this.engine.group, this.ribbons.mesh, this.ground.group, this.seals.group);
+    this.root.add(this.engine.group, this.ground.group, this.seals.group);
     for (let i = 0; i < LATERS; i++) this.laters.push({ t: -1, kind: LaterKind.Dust, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, color: 0, s: 1 });
     for (let i = 0; i < SOULS; i++) {
       this.souls.push({
@@ -208,6 +202,7 @@ export class FxSystem implements IFx {
   private warmUp(): void {
     this.engine.onStageLoaded();
     this.engine.warmUp();
+    this.syncSceneLight();
     const fog = this.ctx.scene.fog;
     const key = !fog ? 0 : (fog as THREE.FogExp2).isFogExp2 ? 2 : 1;
     if (key === this.compiledFog) return;
@@ -216,6 +211,32 @@ export class FxSystem implements IFx {
       this.ctx.renderer.compile(this.root, this.ctx.camera, this.ctx.scene);
     } catch (err) {
       console.warn('[Fx] 预编译失败（不影响运行）', err);
+    }
+  }
+
+  /**
+   * 手绘弹孔的受光（SF_FxHole 用 URP 主光 + 球谐环境光）：从关卡场景里取最亮的平行光和半球光，
+   * 换成 three 物理光照下的「漫反射照度」（颜色 × 强度 ÷ π，线性），弹孔的凹凸明暗和周围地面对得上
+   */
+  private syncSceneLight(): void {
+    let sun: THREE.DirectionalLight | null = null, hemi: THREE.HemisphereLight | null = null;
+    this.ctx.scene.traverseVisible((o) => {
+      const d = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight;
+      if (d.isDirectionalLight && (!sun || d.intensity > sun.intensity)) sun = d;
+      else if (h.isHemisphereLight && (!hemi || h.intensity > hemi.intensity)) hemi = h;
+    });
+    const L = this.engine.decals.light;
+    const s = sun as THREE.DirectionalLight | null, hm = hemi as THREE.HemisphereLight | null;
+    if (s) {
+      s.updateMatrixWorld();
+      s.target.updateMatrixWorld();
+      _t1.setFromMatrixPosition(s.matrixWorld).sub(_t2.setFromMatrixPosition(s.target.matrixWorld));
+      if (_t1.lengthSq() > 1e-8) L.dir.copy(_t1.normalize());
+      L.color.set(s.color.r, s.color.g, s.color.b).multiplyScalar(s.intensity / Math.PI);
+    }
+    if (hm) {
+      L.sky.set(hm.color.r, hm.color.g, hm.color.b).multiplyScalar(hm.intensity / Math.PI);
+      L.ground.set(hm.groundColor.r, hm.groundColor.g, hm.groundColor.b).multiplyScalar(hm.intensity / Math.PI);
     }
   }
 
@@ -275,7 +296,8 @@ export class FxSystem implements IFx {
   tracer(from: THREE.Vector3, to: THREE.Vector3, color = DEFAULT_TRACER, width = 0.05): void {
     if (!finite3(from) || !finite3(to)) return;
     const w = Math.min(0.5, posOr(width, 0.05));
-    this.trails.tracer(from, to, color, w);
+    // 本体：Unity FxLines 的曳光（按弹道色认元素：火 / 雷 / 蚀各自的形状，其余普通曳光）
+    this.engine.tracer(from, to, fromHex(color), w);
     this.tracerWake(from, to, color, w);
     this.shotWorld(from, to, color, w);
   }
@@ -319,12 +341,12 @@ export class FxSystem implements IFx {
   /** 返回取消函数（提前结束光束，约 0.1 秒淡出）；规则同 groundWarning。每帧连续调用合并成的同一条光束共用一个取消函数。 */
   beam(from: THREE.Vector3, to: THREE.Vector3, color = DEFAULT_BEAM, width = 0.18, duration = 0.1): () => void {
     if (!finite3(from) || !finite3(to)) return NOOP;
-    return this.trails.beam(from, to, color, Math.min(2, posOr(width, 0.18)), Math.min(10, posOr(duration, 0.1)), this.ctx.time.frame);
+    return this.engine.beam(from, to, fromHex(color), Math.min(2, posOr(width, 0.18)), Math.min(10, posOr(duration, 0.1))).canceller();
   }
 
   lightning(from: THREE.Vector3, to: THREE.Vector3, color = DEFAULT_LIGHTNING): void {
     if (!finite3(from) || !finite3(to)) return;
-    this.trails.lightning(from, to, color);
+    this.engine.lightning(from, to, fromHex(color));
   }
 
   shake(intensity: number, duration = 0.2): void {
@@ -469,7 +491,7 @@ export class FxSystem implements IFx {
       const len = reach * rand(0.7, 1.6);
       _t1.set(px + n.x * 0.04, py + n.y * 0.04, pz + n.z * 0.04);
       _t2.copy(_t1).addScaledVector(_dir, len).addScaledVector(n, rand(0, 0.08));
-      this.trails.lightning(_t1, _t2, color);
+      this.engine.lightning(_t1, _t2, fromHex(color), 0.07, false);
     }
   }
 
@@ -1041,20 +1063,12 @@ export class FxSystem implements IFx {
     // 内核（粒子、灯、预警、贴花）在网页分层发射之后推进，同一帧发的粒子同一帧上传
     this.engine.update(d);
 
-    // 线状特效（曳光、光束、闪电）
-    this.ribbons.begin(_camPos, this.time);
-    this.trails.update(d, this.ribbons);
-    this.ribbons.end();
-
     this.ground.update(d);
     this.seals.update(d);
   }
 
   clear(): void {
     this.engine.clear();
-    this.trails.clear();
-    this.ribbons.begin(_camPos, this.time);
-    this.ribbons.end();
     this.ground.clear();
     this.seals.clear();
     for (const e of this.emitters) e.active = false;

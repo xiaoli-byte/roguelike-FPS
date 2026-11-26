@@ -1,5 +1,5 @@
 /**
- * 特效贴图（Unity FxTextures / FxToon 的图集；PNG 由 scripts/web/export-fx-presets.mjs 从 unity/Assets/Art/Fx 原样发布到 public/assets/fx/）。
+ * 特效贴图（Unity FxTextures / FxToon 的图集、FxShotAssets 的手绘弹孔 / 枪口形状集；2026-11 原样拷进 public/assets/fx/ 入库，网页只读这里）。
  * 全部按线性读（RGB 存亮度 / 数据，A 存形状；Unity 导入时也关了 sRGB），带 mip。
  */
 import * as THREE from 'three';
@@ -13,7 +13,9 @@ export const BLAST_COLUMNS = 8, BLAST_ROWS = 8;
 /** FxToon 的帧号 */
 export const TOON_FRAMES = { FireFirst: 0, SmokeFirst: 16, FlameFirst: 48, SeqFrames: 16, RingFrame: 32, BurstFrame: 33, DustRingFrame: 34, SealFrame: 35, CracksFrame: 36, CrownFrame: 37 } as const;
 
-export type FxTextureFile = 'T_FxAtlas' | 'T_Fx_DecalAtlas' | 'T_Fx_Blast' | 'T_Fx_Glow' | 'T_Fx_Line' | 'T_Fx_Band' | 'T_Fx_BeamFade' | 'T_Fx_Muzzle';
+export type FxTextureFile = 'T_FxAtlas' | 'T_Fx_DecalAtlas' | 'T_Fx_Blast' | 'T_Fx_Glow' | 'T_Fx_Line' | 'T_Fx_Band' | 'T_Fx_BeamFade' | 'T_Fx_Muzzle'
+  /** FxShotAssets（Resources/Fx/Shot）：手绘弹孔 / 焦痕 8 × 4 图集（R 压暗 / G 余热 / B 提亮 / A 高度）、它的切线空间法线、枪口火焰形状集 4 × 4 */
+  | 'T_Fx_Holes' | 'T_Fx_Holes_N' | 'T_Fx_MuzzleSet';
 
 const cache = new Map<FxTextureFile, THREE.Texture>();
 

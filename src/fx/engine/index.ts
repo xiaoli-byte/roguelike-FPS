@@ -15,6 +15,7 @@ import type { GameContext } from '../../core/types';
 import { FxDecals } from './decals';
 import { FxHandle } from './handle';
 import { FxLightPool } from './lights';
+import { FxLines, type TracerKind, tracerKindOfColor } from './lines';
 import {
   type BlastTheme, type DamageLayer, type FxRgba, type SurfaceKind, BAND_MAX_RADIUS, BAND_MIN_RADIUS, blastThemeOf, explosionId, fromHex, getPreset,
   impactId, unityColor, unityColors,
@@ -25,6 +26,7 @@ import { Telegraph, TelegraphPalette } from './telegraph';
 export { FxHandle } from './handle';
 export { fromHex, rgba, unityColor, elementColor, layerColor, shotColor, toHex, type FxRgba } from './presets';
 export { TelegraphPalette, type TelegraphHandle, type TelegraphSpec, telegraphContains } from './telegraph';
+export { type TracerKind, tracerKindOf, tracerKindOfColor } from './lines';
 
 /** Fx.Shot：暴击星芒的去重窗口 / 上限 */
 export const CRIT_WINDOW = 0.22, CRIT_FLARE_CAP = 2;
@@ -41,8 +43,8 @@ export class FxEngine {
   readonly lights: FxLightPool;
   readonly telegraph: Telegraph;
   readonly decals: FxDecals;
-  /** 雷爆的折线电弧（Unity Lightning.Chain；网页闪电在 Trails.ts，由 Fx.ts 接上） */
-  arc: ((from: THREE.Vector3, to: THREE.Vector3, color: FxRgba) => void) | null = null;
+  /** 线状特效（Unity FxLines + Lightning）：曳光、光束、闪电 */
+  readonly lines: FxLines;
   private readonly critTimes = new Float32Array(8).fill(-10);
   private critHead = 0;
   private lastCritAccent = -10;
@@ -55,12 +57,13 @@ export class FxEngine {
     this.lights = new FxLightPool(host.quality().fxLights);
     this.telegraph = new Telegraph({ surfaceY, levelId: () => host.levelId() });
     this.decals = new FxDecals(this.runtime, () => host.quality().decalCap, surfaceY);
+    this.lines = new FxLines(this.runtime, this.lights, host);
     this.runtime.links = {
       lights: this.lights,
       ring: (c, r, col, d, band) => this.ring(c, r, col, d, band),
       decal: (kind, point, normal, size, heat, life) => this.decals.sprite(kind, point, normal, size, heat, life, kind === 'Splat' ? 2 : 0, 0, kind === 'Scorch' ? 0.8 : 1.5),
     };
-    this.group.add(this.runtime.group, this.lights.group, this.telegraph.group, this.decals.group);
+    this.group.add(this.runtime.group, this.lights.group, this.telegraph.group, this.decals.group, this.lines.group);
   }
 
   /** Unity 的颜色常量（Fx.ImpactColor、FrostPalette.Ice…） */
@@ -167,7 +170,7 @@ export class FxEngine {
   }
 
   private shockArcs(center: THREE.Vector3, radius: number, color: FxRgba): void {
-    if (!this.arc || !(radius > 0)) return;
+    if (!(radius > 0)) return;
     const r = Math.min(8, Math.max(0.4, radius));
     const n = Math.min(5, Math.max(2, Math.round((2 + r * 0.5) * this.runtime.density)));
     const hot = { r: color.r + (1 - color.r) * 0.35, g: color.g + (1 - color.g) * 0.35, b: color.b + (1 - color.b) * 0.35, a: 1 };
@@ -176,7 +179,7 @@ export class FxEngine {
       const a = a0 + (i * Math.PI * 2) / n + (Math.random() - 0.5) * 0.8;
       const dir = new THREE.Vector3(Math.cos(a), -0.1 + Math.random() * 0.8, Math.sin(a)).normalize();
       const len = r * (1.1 + Math.random() * 0.35);
-      this.arc(_p.copy(center).addScaledVector(dir, r * 0.15), new THREE.Vector3().copy(center).addScaledVector(dir, len), hot);
+      this.lines.lightning(_p.copy(center).addScaledVector(dir, r * 0.15), new THREE.Vector3().copy(center).addScaledVector(dir, len), hot);
     }
   }
 
@@ -239,6 +242,28 @@ export class FxEngine {
     return this.runtime.holdJob(duration, ring, extra);
   }
 
+  // ───────────── 线状特效（Fx.Tracer / Beam / Lightning） ─────────────
+
+  /** 弹道曳光（width = 弹头宽度，米）；kind 缺省按颜色认元素（网页的弹道色就是元素色） */
+  tracer(from: THREE.Vector3, to: THREE.Vector3, color: FxRgba, width = 0.05, kind: TracerKind = tracerKindOfColor(color)): FxHandle {
+    return this.lines.tracer(from, to, color, width, kind);
+  }
+
+  /** 持续光束：每帧调用合并成同一条；句柄 Retarget / Cancel（0.1 s 淡出） */
+  beam(from: THREE.Vector3, to: THREE.Vector3, color: FxRgba, width = 0.18, duration = 0.1): FxHandle {
+    return this.lines.beam(from, to, color, Math.min(2, width > 0 ? width : 0.18), Math.min(10, duration > 0 ? duration : 0.1));
+  }
+
+  /** 锯齿闪电（0.07 = 标准粗细）；light = false 不点落点灯（网页分层的表面小电弧） */
+  lightning(from: THREE.Vector3, to: THREE.Vector3, color: FxRgba, width = 0.07, light = true): FxHandle {
+    return this.lines.lightning(from, to, color, width, light);
+  }
+
+  /** 贴着一串点（骨骼）跳的细电弧（Lightning.Chain） */
+  lightningChain(points: readonly THREE.Vector3[], count: number, color: FxRgba, width = 0.04): FxHandle {
+    return this.lines.lightningChain(points, count, color, width);
+  }
+
   /** Fx.Flash：闪一盏灯 */
   flash(position: THREE.Vector3, color: FxRgba, intensity = 6, range = 6, life = 0.12, follow: THREE.Object3D | null = null): FxHandle {
     return this.lights.flash(position, color, intensity, range, life, follow);
@@ -256,6 +281,7 @@ export class FxEngine {
     this.lights.update(dt);
     this.telegraph.update(dt);
     this.decals.update(dt);
+    this.lines.update(dt);
   }
 
   /** 换关：画质档可能变了（风格上限、灯的盏数、贴花上限） */
@@ -270,6 +296,7 @@ export class FxEngine {
     this.lights.clear();
     this.telegraph.clear();
     this.decals.clear();
+    this.lines.clear();
   }
 
   warmUp(): void {
