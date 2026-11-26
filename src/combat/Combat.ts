@@ -35,6 +35,9 @@ import { scaleKillEssence } from '../progression/RewardScale';
 import { ReactionSystem } from './Reactions';
 import type { AttachSource, ReactionHost } from './Reactions';
 
+/** 被格挡的命中火花色（Unity FxDirector.OnDamaged：new Color(0.86, 0.9, 0.96)） */
+const BLOCKED_SPARK = 0xdbe6f5;
+
 /** 单次吸血上限：最大生命的 5%（至少 2 点） */
 const LIFESTEAL_CAP_RATIO = 0.05;
 /** 爆炸嵌套上限（连锁自爆等） */
@@ -311,12 +314,14 @@ export class Combat implements ICombat, ReactionHost {
       if (result.blocked && result.dealt < 1) this.feedback.blocked(enemy, numPos);
       else this.feedback.number(enemy, numPos, effective, result.isCrit, req.element, mainLayer, dot);
       if (!dot) {
-        const color = req.element !== 'none'
-          ? ELEMENT_COLORS[req.element]
-          : firstLayer === 'health' ? (enemy.def.color ?? LAYER_COLORS.health) : LAYER_COLORS[firstLayer];
+        // Unity FxDirector.OnDamaged：被格挡的一击按护甲层出灰白火花；层 / 弱点交给特效选命中预设（护盾 / 护甲 / 血肉 + 弱点一响）
+        const color = result.blocked ? BLOCKED_SPARK
+          : req.element !== 'none' ? ELEMENT_COLORS[req.element]
+            : firstLayer === 'health' ? (enemy.def.color ?? LAYER_COLORS.health) : LAYER_COLORS[firstLayer];
+        const fxLayer = result.blocked || firstLayer === 'armor' ? 'Armor' : firstLayer === 'shield' ? 'Shield' : 'Health';
         if (req.point) _spark.copy(req.point);
         else enemy.getBodyCenter(_spark);
-        this.feedback.spark(_spark, color, result.isCrit);
+        this.feedback.spark(_spark, color, result.isCrit, fxLayer, !!req.headshot);
         this.feedback.hitSound(firstLayer, result.isCrit);
       }
     }

@@ -1087,7 +1087,8 @@ export interface DamageNumberOpts {
 /** 所有方法都会按值复制传入的向量，调用方可以传复用的临时向量。 */
 export interface IFx extends System {
   impact(point: THREE.Vector3, normal: THREE.Vector3 | null, color?: number, size?: number): void;
-  enemyHit(point: THREE.Vector3, color?: number, crit?: boolean): void;
+  /** layer = 这一击最先打在哪一层（护盾 / 护甲 / 血肉，选命中预设）、weak = 打在弱点上（另加一响）；Unity Fx.EnemyHitOn */
+  enemyHit(point: THREE.Vector3, color?: number, crit?: boolean, layer?: 'Shield' | 'Armor' | 'Health', weak?: boolean): void;
   tracer(from: THREE.Vector3, to: THREE.Vector3, color?: number, width?: number): void;
   /** 含按与相机距离计算的屏震；调用方只在需要额外强调时再调用 shake */
   explosion(center: THREE.Vector3, radius: number, color?: number): void;

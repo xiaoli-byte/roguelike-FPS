@@ -212,11 +212,12 @@ export class HitFeedback {
 
   // ───────────── 命中火花 ─────────────
 
-  spark(point: THREE.Vector3, color: number, crit: boolean): void {
+  /** 命中火花：layer / weak 交给特效选护盾 / 护甲 / 血肉三种命中预设、弱点另加一响（Unity FxDirector.OnDamaged → Fx.EnemyHitOn） */
+  spark(point: THREE.Vector3, color: number, crit: boolean, layer: 'Shield' | 'Armor' | 'Health' = 'Health', weak = false): void {
     this.syncFrame();
     if (this.sparks >= MAX_SPARKS_PER_FRAME) return;
     this.sparks++;
-    this.ctx.fx.enemyHit(point, color, crit);
+    this.ctx.fx.enemyHit(point, color, crit, layer, weak);
   }
 
   clear(): void {

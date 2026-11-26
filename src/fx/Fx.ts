@@ -214,6 +214,9 @@ export class FxSystem implements IFx {
     ctx.events.on('stage:loaded', () => this.warmUp());
     // 开枪：第一人称枪口火焰 + 抛壳（Unity WeaponController.Feedback → Fx.MuzzleFlash、MuzzleFlashes.OnWeaponFired、ShellCasings.OnFired）
     ctx.events.on('weapon:fired', ({ weapon }) => this.onWeaponFired(weapon));
+    // 破盾 / 破甲（Unity FxDirector.OnShieldBroken / OnArmorBroken）：六边形碎片 / 甲片崩飞，按身体大小（半径钳 0.3–3）
+    ctx.events.on('enemy:shieldBroken', ({ enemy }) => this.engine.shieldShatter(enemy.getBodyCenter(_t1), Math.min(3, Math.max(0.3, enemy.radius))));
+    ctx.events.on('enemy:armorBroken', ({ enemy }) => this.engine.armorBreak(enemy.getBodyCenter(_t1), Math.min(3, Math.max(0.3, enemy.radius))));
   }
 
   /**
