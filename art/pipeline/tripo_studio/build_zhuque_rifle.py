@@ -1,14 +1,19 @@
 """朱雀步枪（朱雀吐息的样板枪模，2026-11-28）：Tripo 多视图模型 → 游戏用分件 GLB。
 
-    blender -b -P art/pipeline/tripo_studio/build_zhuque_rifle.py -- <tripo.glb> <out.glb>
+    blender -b -P art/pipeline/tripo_studio/build_zhuque_rifle.py -- <tripo.glb> <out.glb> [--seg <seg.glb>] [glow_preview.png]
 
 输入是 Tripo Studio 导出的整块模型（任务 e38a3ea4，智能网格 P2.0 三角面 2 万、去光 4K 贴图；四视图按枪立起、鸟喙朝上出的，
 Tripo 坐标里喙朝 +Y、枪背朝 +X、枪的左侧朝 +Z）。这里做四件事：
 
 1. 转到游戏坐标：喙（枪口方向）→ −Z，枪背 → +Y，枪的左侧 → −X；整枪长 LENGTH 米；原点放在右手握把顶端
    （同 src/weapons/WeaponModels.ts 的约定：原点 = 持枪手位置，枪管沿 −Z）。
-2. 按位置拆出会动的件：左右翼块（开火时向外扇开）、火葫芦连流苏（换弹时卸下装上）；其余是枪身。
+2. 拆出会动的件：左右翼块（开火时向外扇开）、火葫芦组（球、绳、珠子、流苏，换弹时卸下装上）；其余是枪身。
    每件的原点放在它的转轴 / 挂点上，游戏里直接转节点就行。
+   给了 --seg（Tripo 拆件结果，11-28 用户：「你这把枪都没有拆件」）就按拆件分：拆件版是同一张网格按部件分组（位置不变、
+   但每件重新展了 UV、各带一张小贴图），所以只拿它给原模型的每个面贴部件标签——原模型每个面找拆件版里面心重合的面，
+   部件按包围盒归到 枪身 / 左翼 / 右翼 / 葫芦（role_of），再按标签切原模型：切口落在部件边界上（整片翎羽、整个葫芦），
+   原 UV 和 4K 贴图不变。拆件来源：Tripo MCP 导入原模型（任务 01a222d7-e42b）后 segment_model（detailed，任务 01a222d8-2e64，79 件）。
+   不给 --seg 时退回按坐标阈值切（会把翎羽切穿）。
 3. 加一个空节点 muzzle 放在鸟喙口（火焰从这里喷出）。
 4. 贴图从 4096 缩到 2048（第一人称够用，包体小一半多），材质改成不反光（游戏里另套卡通光照）。
 5. 横向收窄（11-28 用户：「这个模型建出来太宽了」）：Tripo 出的枪从正后方看宽和高差不多（两翼段宽 0.32 m、占全长 1/3），
@@ -41,7 +46,11 @@ GOURD_K = 0.8
 WIDTH_K = 0.5                                                 # 调参页定的横向再缩放（整枪一起乘）
 GLOW_R, GLOW_G, GLOW_B = 0.92, 0.55, 0.42     # 自发光遮罩阈值（贴图 sRGB 值）
 
-src, dst = sys.argv[sys.argv.index("--") + 1:][:2]
+ARGS = sys.argv[sys.argv.index("--") + 1:]
+SEG = ARGS[ARGS.index("--seg") + 1] if "--seg" in ARGS else None
+POS = [a for i, a in enumerate(ARGS) if a != "--seg" and (i == 0 or ARGS[i - 1] != "--seg")]
+src, dst = POS[:2]
+PREVIEW = POS[2] if len(POS) > 2 else None
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
 obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
@@ -56,17 +65,70 @@ me.transform(R @ obj.matrix_world)
 obj.matrix_world = Matrix.Identity(4)
 co = np.array([v.co[:] for v in me.vertices]); lo, hi = co.min(0), co.max(0)
 s = LENGTH / (hi[1] - lo[1])
-me.transform(Matrix.Translation((-(lo[0] + hi[0]) / 2 * s, -lo[1] * s, 0)) @ Matrix.Scale(s, 4))
+TO_GAME = Matrix.Translation((-(lo[0] + hi[0]) / 2 * s, -lo[1] * s, 0)) @ Matrix.Scale(s, 4)
+me.transform(TO_GAME)
+
+ROLE_BODY, ROLE_GOURD, ROLE_WING_R, ROLE_WING_L = 0, 1, 2, 3
 
 
-def split(pred, name):
-    """把面心满足 pred 的面拆成新物体（返回新物体）"""
+def role_of(lo, hi, c):
+    """拆件版的一个部件归到哪一组（游戏帧、收窄前：x 横向（左负）、y 向前（枪托 0 → 喙 0.95）、z 向上）"""
+    if c[2] < -0.035 and 0.47 < c[1] < 0.80 and abs(c[0]) < 0.09:   # 挂在鸟头下的葫芦、绳、珠子、流苏
+        return ROLE_GOURD
+    if abs(c[0]) > 0.06 and 0.38 < c[1] < 0.80 and lo[2] > -0.075:  # 贴在躯干两侧的翎羽块
+        return ROLE_WING_R if c[0] > 0 else ROLE_WING_L
+    return ROLE_BODY
+
+
+def label_faces_from_segmentation(path):
+    """给原模型每个面写部件组标签（面属性 zq_role），返回各组面数"""
+    from mathutils.kdtree import KDTree
+    before = set(bpy.context.scene.objects)
+    mats_before, imgs_before = set(bpy.data.materials), set(bpy.data.images)
+    bpy.ops.import_scene.gltf(filepath=path)
+    parts = [o for o in bpy.context.scene.objects if o not in before and o.type == "MESH"]
+    cents, roles = [], []
+    for o in parts:
+        pm = o.data
+        pm.transform(TO_GAME @ R @ o.matrix_world)
+        pco = np.array([v.co[:] for v in pm.vertices])
+        r = role_of(pco.min(0), pco.max(0), pco.mean(0))
+        for f in pm.polygons:
+            cents.append(f.center[:]); roles.append(r)
+    for o in [o for o in bpy.context.scene.objects if o not in before]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    for m in set(bpy.data.materials) - mats_before:
+        bpy.data.materials.remove(m)
+    for im in set(bpy.data.images) - imgs_before:
+        bpy.data.images.remove(im)
+    kd = KDTree(len(cents))
+    for i, c in enumerate(cents):
+        kd.insert(c, i)
+    kd.balance()
+    attr = me.attributes.new("zq_role", "INT", "FACE")
+    far = 0
+    for f in me.polygons:
+        _, i, d = kd.find(f.center)
+        attr.data[f.index].value = roles[i]
+        far += d > 1e-3
+    counts = np.bincount([a.value for a in attr.data], minlength=4)
+    print(f"segmentation labels: {len(parts)} parts, faces body/gourd/wing_r/wing_l = {counts.tolist()}, unmatched {far}")
+    return counts
+
+
+if SEG:
+    label_faces_from_segmentation(SEG)
+
+
+def split(pred, name, role=None):
+    """把面拆成新物体（返回新物体）：有拆件标签时按标签 role 选面，否则按面心满足 pred"""
     bpy.context.view_layer.objects.active = obj
     for o in bpy.context.scene.objects:
         o.select_set(o is obj)
     bm = bmesh.new(); bm.from_mesh(obj.data)
+    layer = bm.faces.layers.int.get("zq_role") if SEG else None
     for f in bm.faces:
-        f.select = pred(f.calc_center_median())
+        f.select = (f[layer] == role) if layer is not None else pred(f.calc_center_median())
     n = sum(1 for f in bm.faces if f.select)
     bm.to_mesh(obj.data); bm.free()
     bpy.ops.object.mode_set(mode="EDIT")
@@ -85,9 +147,9 @@ def set_origin(o, p):
 
 
 # 2. 拆件（先葫芦后翼，避免葫芦的绳挂进翼块）
-gourd = split(lambda c: GOURD_Y[0] < c.y < GOURD_Y[1] and c.z < GOURD_ZMAX and abs(c.x) < GOURD_X, "gourd")
-wing_r = split(lambda c: c.x > WING_X and WING_Y[0] < c.y < WING_Y[1] and c.z > WING_ZMIN, "wing_r")
-wing_l = split(lambda c: c.x < -WING_X and WING_Y[0] < c.y < WING_Y[1] and c.z > WING_ZMIN, "wing_l")
+gourd = split(lambda c: GOURD_Y[0] < c.y < GOURD_Y[1] and c.z < GOURD_ZMAX and abs(c.x) < GOURD_X, "gourd", ROLE_GOURD)
+wing_r = split(lambda c: c.x > WING_X and WING_Y[0] < c.y < WING_Y[1] and c.z > WING_ZMIN, "wing_r", ROLE_WING_R)
+wing_l = split(lambda c: c.x < -WING_X and WING_Y[0] < c.y < WING_Y[1] and c.z > WING_ZMIN, "wing_l", ROLE_WING_L)
 obj.name = "body"
 
 
@@ -179,11 +241,13 @@ for mat in bpy.data.materials:
         nt.links.new(uv_src, e_node.inputs["Vector"])
     nt.links.new(e_node.outputs["Color"], bsdf.inputs["Emission Color"])
     bsdf.inputs["Emission Strength"].default_value = 1.0
-    if len(sys.argv) > sys.argv.index("--") + 3:   # 第三个参数：把遮罩存一张预览图
+    if PREVIEW:   # 第三个位置参数：把遮罩存一张预览图
         prev = bpy.data.images.new("glow_preview", w, h); prev.pixels[:] = em.ravel()
-        prev.filepath_raw = sys.argv[sys.argv.index("--") + 3]; prev.file_format = "PNG"; prev.save()
+        prev.filepath_raw = PREVIEW; prev.file_format = "PNG"; prev.save()
 
 for o in bpy.context.scene.objects:
+    if o.type == "MESH" and "zq_role" in o.data.attributes:
+        o.data.attributes.remove(o.data.attributes["zq_role"])   # 拆件标签只在切分时用，不进 GLB
     o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_apply=False,
                           export_image_format="JPEG", export_jpeg_quality=90, export_yup=True)
