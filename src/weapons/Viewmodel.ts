@@ -33,6 +33,8 @@ import { WEAPON_FEEL } from './FireControl';
 import { addReloadBreech } from './ReloadBreech';
 import { OriginalWeaponLibrary } from '../assets/OriginalWeaponLibrary';
 import { OriginalRecoil, OriginalWeaponView } from './OriginalWeaponView';
+import { addOutlines, viewmodelStyled } from '../render/ViewmodelStyle';
+import { disposeStyled, styledAnimate, styledPending } from './styled/StyledWeapons';
 
 export interface ViewmodelState {
   aimT: number;
@@ -461,6 +463,7 @@ export class Viewmodel {
       this.entries.set(inst.uid, e);
       this.upgradeWhenSynced(e, inst);
       this.upgradeWhenArt(e, inst);
+      this.upgradeWhenStyled(e, inst);
     }
     this.cur = e;
     this.pivot.add(e.gun.root);
@@ -502,6 +505,13 @@ export class Viewmodel {
     void AssetLibrary.ensureBound('weapon', [inst.defId]).then(() => {
       if (this.entries.get(inst.uid) !== entry || entry.original || !AssetLibrary.findBound('weapon', inst.defId)) return;
       this.rebuild(entry, inst);
+    });
+  }
+
+  /** 新画风的独立模型（weapons/styled）还在读：先用程序化枪模，读完后原地重建 */
+  private upgradeWhenStyled(entry: VmEntry, inst: WeaponInstance): void {
+    void styledPending(inst.defId)?.then(() => {
+      if (this.entries.get(inst.uid) === entry) this.rebuild(entry, inst);
     });
   }
 
@@ -581,6 +591,7 @@ export class Viewmodel {
     for (const m of e.armMats) m.dispose();
     for (const g of e.ownedGeometry) g.dispose();
     e.original?.dispose();
+    disposeStyled(e.gun);
     e.blade?.dispose();
   }
 
@@ -640,6 +651,8 @@ export class Viewmodel {
         mesh.receiveShadow = false;
       }
     });
+    // 《枪火重生》式描边（render/ViewmodelStyle）：按新画风做的枪，或网址 ?vmstyle=1 时所有枪
+    if (viewmodelStyled(def.id)) addOutlines(gun.root);
     // 原版枪（GunfireOriginal，不迁）自己有换弹动画：不套换弹姿态、零件与左手（Unity WeaponRigFactory 的 original 分支）
     const handling = original ? null : profile;
     return {
@@ -904,6 +917,7 @@ export class Viewmodel {
 
     e.original?.update(dt, s);
     this.animateParts(dt, e, s, time);
+    styledAnimate(e.gun, s, dt, time);
     this.animateHands(dt, e, s);
     this.updateFlash(dt, e, s);
     this.updateLights(dt, s);

@@ -12,6 +12,7 @@ import { getWeaponDef } from './WeaponDefs';
 import { AssetLibrary } from '../assets/AssetLibrary';
 import { attachRigidParts } from '../assets/RigidParts';
 import { buildDemonBlade, type DemonBladeModel } from './demonBlade/BladeModel';
+import { styledGunModel, styledPending } from './styled/StyledWeapons';
 
 export interface GunModel {
   root: THREE.Group;
@@ -1059,6 +1060,9 @@ export function weaponGlowColor(element: Element, rarity: Rarity, out = new THRE
 /** 构建一把枪（第一人称与掉落共用） */
 export function buildGunModel(defId: string, rarity: Rarity, element: Element, opts: { art?: boolean } = {}): GunModel {
   const def = getWeaponDef(defId);
+  // 新画风的独立模型（weapons/styled）：读完了就整把用它；没读完先用下面的程序化枪模，读完后调用方原地换上
+  const styled = opts.art === false ? null : styledGunModel(def.id, rarity, element);
+  if (styled) return styled;
   const pal = PALETTES[def.id] ?? PALETTES.rifle;
   const b = new Builder(pal, rarity, element);
   const m = blankModel(b);
@@ -1108,6 +1112,13 @@ export function buildWorldModel(defId: string, rarity: Rarity, element: Element)
   const holder = new THREE.Group();
   holder.name = `weaponDrop:${def.id}`;
   placeWorldGun(holder, def.id, def.worldScale, rarity, element);
+  // 新画风模型还在读：先摆程序化枪模，读完后原地换上
+  void styledPending(def.id)?.then(() => {
+    const old = holder.getObjectByName(`gun:${def.id}`);
+    if (!old) return;
+    holder.remove(old);
+    placeWorldGun(holder, def.id, def.worldScale, rarity, element);
+  });
   // 枪模按需读（AssetLibrary 的 weapons 范围，换关释放手上没有的）：还没读到时先摆程序化枪模，读到后原地换上
   if (!AssetLibrary.findBound('weapon', def.id) && AssetLibrary.request('weapon', def.id)) {
     void AssetLibrary.ensureBound('weapon', [def.id]).then(() => {

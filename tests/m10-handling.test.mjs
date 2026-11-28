@@ -374,6 +374,8 @@ const vmImports = {
   './ReloadBreech': data(`import * as THREE from '${threeUrl}'; export function addReloadBreech(root) { const g = new THREE.Group(); root.add(g); return g; }`),
   '../assets/OriginalWeaponLibrary': data('export const OriginalWeaponLibrary = { get: () => null, loaded: () => null };'),
   './OriginalWeaponView': data('export class OriginalRecoil {} export class OriginalWeaponView {}'),
+  '../render/ViewmodelStyle': data('export function addOutlines() { return 0; } export function viewmodelStyled() { return false; }'),
+  './styled/StyledWeapons': data('export function styledPending() { return null; } export function styledGunModel() { return null; } export function styledAnimate() {} export function disposeStyled() {}'),
 };
 const VM = await import(await ts('../src/weapons/Viewmodel.ts', vmImports));
 /** 原作枪模（GunfireOriginal，不迁）预载好了的 Viewmodel：smg / revolver / railgun 走 OriginalWeaponView（桩），同 NATIVE_VIEWMODEL_WEAPONS */
