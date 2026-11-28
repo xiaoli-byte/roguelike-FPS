@@ -125,13 +125,14 @@ const bastion = (name: string, at: V2, s: number, rot: number, top: number, sink
  * 敌楼（要新做的件）：墩台 / 马面顶上的一座歇山灰瓦小楼。墙身实心（立在墩台顶上），瓦顶出檐悬空。
  * base = 墩台顶的高度；rot 和墩台一致。
  */
-const NEED_WATCH = '敌楼：城墙墩台 / 马面顶上的歇山灰瓦小楼（土坯墙身 + 朱柱檐廊 + 灰瓦顶，四面出檐），占地 5.2 × 3.6 m、出檐后 6.8 × 5.2 m，高 4.2 m';
+// 2026-11-28 游戏内复核：概念图（s2 左上、s3 左侧墙上）的敌楼是楼身比宽还高的紧凑小楼，原来 5.2 × 3.6、墙高 2.6 m 建出来矮宽 → 收窄加高
+const NEED_WATCH = '敌楼：城墙墩台 / 马面顶上的歇山灰瓦小楼（土坯墙身 + 朱柱檐廊 + 灰瓦顶，四面出檐），占地 4.2 × 3.6 m、出檐后 5.6 × 4.8 m，高 6.2 m';
 const watchHouse = (at: V2, rot: number, base: number): WbBlock[] => {
   const name = uid('敌楼');
   return [
-    { name, needs: NEED_WATCH, kind: 'box', at, size: [5.2, 3.6], top: base + 2.6, rot, mat: 'earth' },
-    { name, needs: NEED_WATCH, kind: 'box', at, size: [6.8, 5.2], top: base + 3.4, clear: base + 2.6, rot, canopy: true, mat: 'roof' },
-    { name, needs: NEED_WATCH, kind: 'box', at, size: [4.6, 1.6], top: base + 4.2, clear: base + 3.4, rot, canopy: true, mat: 'roof' },
+    { name, needs: NEED_WATCH, kind: 'box', at, size: [4.2, 3.6], top: base + 4.4, rot, mat: 'earth' },
+    { name, needs: NEED_WATCH, kind: 'box', at, size: [5.6, 4.8], top: base + 5.3, clear: base + 4.4, rot, canopy: true, mat: 'roof' },
+    { name, needs: NEED_WATCH, kind: 'box', at, size: [3.6, 1.4], top: base + 6.2, clear: base + 5.3, rot, canopy: true, mat: 'roof' },
   ];
 };
 /** 城门 / 门楼 Gateway（13.52 × 11 × 4.01）× s：两座门墩实心，门洞上方悬空 */
