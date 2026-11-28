@@ -94,6 +94,11 @@ export interface WbBlock {
   needs?: string;
   /** 换件时整件往地里埋多少米（半埋的墙、压成半身掩体的巨砾）：露出地面的高度 = 资产高 × 缩放 − sink。只给复用清单算缩放用 */
   sink?: number;
+  /**
+   * 换件时按资产本地 X 轴镜像（只对 box 组生效）：资产只有一侧有的细节（店铺件只有 +X 山墙画着飞天）要换到另一侧、
+   * 正面朝向又不能变时用。碰撞照体块，不受影响
+   */
+  mirror?: boolean;
 }
 
 export type EntryMode = 'walk' | 'jump' | 'fly';

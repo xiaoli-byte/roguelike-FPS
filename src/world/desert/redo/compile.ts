@@ -319,7 +319,7 @@ function assetBox(asset: string): { min: Vec3; max: Vec3 } | null {
  * 一件（或连排 n 件）已有资产填进一个占地矩形：frame 中心 at、转角 rot、占地 [a 沿本地 x, b 沿本地 z]、底面 bottom、总高 height。
  * 资产的长边对哪根轴、连排几件，按缩放最不变形来挑；返回渲染件。
  */
-function fitAsset(asset: string, at: V2, rot: number, a: number, b: number, bottom: number, height: number, tag: string): PropFit {
+function fitAsset(asset: string, at: V2, rot: number, a: number, b: number, bottom: number, height: number, tag: string, mirror = false): PropFit {
   const box = assetBox(asset);
   if (!box) return { renderers: [], note: `${tag}：资产 ${asset} 没有包围盒` };
   const w = box.max[0] - box.min[0], h = box.max[1] - box.min[1], d = box.max[2] - box.min[2];
@@ -340,11 +340,12 @@ function fitAsset(asset: string, at: V2, rot: number, a: number, b: number, bott
     const t = (k - (o.count - 1) / 2) * along / o.count;
     const p = swap ? toWorld(at, rot, 0, t) : toWorld(at, rot, t, 0);
     // 资产包围盒中心对到 p：先减去缩放后的本地偏移（绕 yaw 转）
-    const off = toWorld([0, 0], yaw, cx * o.sx, cz * o.sz);
+    const sx = mirror ? -o.sx : o.sx;
+    const off = toWorld([0, 0], yaw, cx * sx, cz * o.sz);
     renderers.push({
       name: asset, url: `assets/props/${asset}.glb`,
       position: [r3(p[0] - off[0]), r3(bottom - box.min[1] * sy), r3(p[1] - off[1])],
-      rotation: qyaw(yaw).map(r3) as Quat, scale: [r3(o.sx), r3(sy), r3(o.sz)],
+      rotation: qyaw(yaw).map(r3) as Quat, scale: [r3(sx), r3(sy), r3(o.sz)],
       scenePath: `Redo/${tag}#${k + 1}`,
     });
   }
@@ -491,7 +492,7 @@ export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = PLAY[
     // 按圆柱的占地去填，4.5 m 宽的胡杨会被压成一根 0.9 m 的棍
     const fit = parts.every(p => p.kind === 'cyl')
       ? fitUniform(asset, frame.at, parts[0].rot ?? 0, bottom, top - bottom, tag)
-      : fitAsset(asset, frame.at, frame.rot, frame.a, frame.b, bottom, top - bottom, tag);
+      : fitAsset(asset, frame.at, frame.rot, frame.a, frame.b, bottom, top - bottom, tag, parts.some(p => p.mirror));
     renderers.push(...fit.renderers);
     if (fit.note) notes.push(fit.note);
   }

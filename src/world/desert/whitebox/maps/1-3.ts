@@ -52,11 +52,12 @@ const row = (b: WbBlock, n: number): WbBlock[] =>
  *   墙身实心（进深 3.35 s，到檐口 6.3 s）+ 出檐的瓦顶（悬空，罩住整件占地，往街上挑出 1 s）+ 屋脊 + 店面前的布篷（悬空，底高 2.8 s，底下能走）。
  */
 const SHOP = 'SM_Tripo_DesertAdobeShop';
-const shops = (at: V2, n: number, s: number, rot = 0): WbBlock[] => {
+// mirror：北排（店面朝南）朝街西头的是资产 −X 素山墙，概念图 ② 左手那面画着飞天（壁画只在 +X 山墙）→ 镜像件（2026-11-28）
+const shops = (at: V2, n: number, s: number, rot = 0, mirror = false): WbBlock[] => {
   const W = 6.87 * s, D = 4.35 * s, body = 3.35 * s, lip = D - body;
   return Array.from({ length: n }, (_, i) => {
     const dx = (i - (n - 1) / 2) * W, name = uid('店铺');
-    const part = (dz: number, b: Pick<WbBlock, 'size' | 'top' | 'mat'> & Partial<WbBlock>): WbBlock => ({ name, asset: SHOP, kind: 'box', at: off(at, rot, dx, dz), rot, ...b });
+    const part = (dz: number, b: Pick<WbBlock, 'size' | 'top' | 'mat'> & Partial<WbBlock>): WbBlock => ({ name, asset: SHOP, kind: 'box', at: off(at, rot, dx, dz), rot, ...(mirror ? { mirror } : {}), ...b });
     return [
       part(0, { size: [W, body], top: 6.3 * s, mat: 'earth' }),
       part(lip / 2, { size: [W, D], top: 7 * s, clear: 6.3 * s, canopy: true, mat: 'roof' }),
@@ -386,11 +387,11 @@ export const WB_1_3: WhiteboxSpec = {
 
     // ── ② 三路长街：北排店铺（背后是沙台）、南排店铺（留两处空档：正对寺塔的巷子、去集市的街口）──
     // 北排（店面朝南）。第二排是 ② 进场左手贴脸的那座（构图概念图 ② 左：山墙壁画的二层店铺，屋脊高过街面 11 m）——放大到 1.28 倍，往东挪 0.8 m 让开西边巷口沙坡
-    ...shops([175.9, 111.5], 2, 1.2, 10.6),
-    ...shops([203.2, 106.45], 2, 1.28, 10.6),
-    ...shops([221.2, 105], 2, 1.2),
-    ...shops([245.2, 105], 2, 1.2),
-    ...shops([270.3, 105.45], 2, 0.92),
+    ...shops([175.9, 111.5], 2, 1.2, 10.6, true),
+    ...shops([203.2, 106.45], 2, 1.28, 10.6, true),
+    ...shops([221.2, 105], 2, 1.2, 0, true),
+    ...shops([245.2, 105], 2, 1.2, 0, true),
+    ...shops([270.3, 105.45], 2, 0.92, 0, true),
     // 南排（店面朝北，转 180°）。第二排是 ② 进场右手那座（构图概念图 ② 右：莲花壁画山墙，屋顶上站怪）——放大到 1.06 倍
     ...shops([182.55, 130.7], 2, 1.2, 190.6),
     ...shops([206.08, 125.81], 2, 1.06, 190.6),
