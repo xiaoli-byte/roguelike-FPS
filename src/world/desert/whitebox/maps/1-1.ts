@@ -218,6 +218,10 @@ export const WB_1_1: WhiteboxSpec = {
     { kind: 'box', at: [180, 90], size: [4.2, 3.4], h: 1.05, rot: 30, mat: 'stone', asset: 'SM_Tripo_DesertColumnRuin', sink: 0.5 },
     lowWall([194, 86], -47),
     { kind: 'box', at: [176, 76], size: [3.65, 1.9], h: 1.0, rot: 50, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
+    // 矮雅丹东头崖脚的落石（2026-11-28：概念图 ② 红岩崖脚下散着崩下来的岩块；崖脚朝 ② 机位那段是上顶坡，落石只能放东头、主线左侧 4 m 以外）
+    { kind: 'box', at: [175.6, 92.6], size: [3.38, 2.54], h: 1.1, rot: 35, mat: 'rock', asset: 'SM_Env_DesertSandstone', sink: 1.78 },
+    { kind: 'box', at: [172.6, 93.2], size: [1.78, 1.59], h: 1.2, rot: -20, mat: 'rock', asset: 'SM_Tripo_DesertLowRockB' },
+    { kind: 'box', at: [171.2, 90.4], size: [3.65, 1.89], h: 1.0, rot: 70, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
     // ② 东南沿的一处驿卒营帐（概念图「② 进场」右沿：带篷的货摊、旗杆、残车、远一点一个火盆）：离 ② 中心 ≥ 17 m，主线从残车西边 4 m 外过
     ...stall([187.3, 105.8], -77, 0.65),
     wreck([184.4, 105.2], 15),

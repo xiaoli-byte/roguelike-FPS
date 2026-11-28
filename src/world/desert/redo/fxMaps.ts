@@ -18,7 +18,8 @@ export const REDO_FX: Record<string, RedoFx> = {
   '1-1': {
     // 地面散布（照概念图近景）：砾石滩上一丛丛枯草和碎石、古道两道车辙 + 压暗的砾石路肩
     ground: {
-      grass: { gravel: 0.06, sand: 0.02, mud: 0.05, dune: 0.006, earth: 0.02 },
+      grassScale: 1.35,
+      grass: { gravel: 0.096, sand: 0.032, mud: 0.08, dune: 0.0096, earth: 0.032 },
       pebbles: { gravel: 0.32, sand: 0.05, mud: 0.14, earth: 0.08, road: 0.03 },
       shoulder: { width: 3, grass: 0.18, pebbles: 0.55 },
       // 戈壁上一簇簇骆驼刺，路边多一些（概念图「出生第一眼」「① 进场」近景）
@@ -55,7 +56,8 @@ export const REDO_FX: Record<string, RedoFx> = {
   '1-2': {
     // 地面散布（照概念图近景）：砾石滩上一丛丛枯草和碎石、古道两道车辙 + 压暗的砾石路肩
     ground: {
-      grass: { gravel: 0.06, sand: 0.025, mud: 0.04, road: 0.006 },
+      grassScale: 1.35,
+      grass: { gravel: 0.096, sand: 0.04, mud: 0.064, road: 0.0096 },
       pebbles: { gravel: 0.3, sand: 0.1, mud: 0.12, earth: 0.06, road: 0.06 },
       shoulder: { width: 2.5, grass: 0.15, pebbles: 0.4 },
     },
@@ -81,7 +83,8 @@ export const REDO_FX: Record<string, RedoFx> = {
   '1-3': {
     // 地面散布（照概念图近景）：砾石滩上一丛丛枯草和碎石、古道两道车辙 + 压暗的砾石路肩
     ground: {
-      grass: { sand: 0.022, dune: 0.008, gravel: 0.035, earth: 0.01, stone: 0.012 },
+      grassScale: 1.35,
+      grass: { sand: 0.0352, dune: 0.0128, gravel: 0.056, earth: 0.016, stone: 0.0192 },
       pebbles: { sand: 0.03, gravel: 0.24, earth: 0.06, road: 0.05, mud: 0.06, stone: 0.08 },
       shoulder: { width: 1.8, grass: 0.06, pebbles: 0.3 },
     },
@@ -123,7 +126,8 @@ export const REDO_FX: Record<string, RedoFx> = {
   '1-4': {
     // 地面散布（照概念图近景）：砾石滩上一丛丛枯草和碎石、古道两道车辙 + 压暗的砾石路肩
     ground: {
-      grass: { sand: 0.006, mud: 0.05, gravel: 0.05 },
+      grassScale: 1.35,
+      grass: { sand: 0.0096, mud: 0.08, gravel: 0.08 },
       pebbles: { sand: 0.015, mud: 0.08, gravel: 0.26, stone: 0.02 },
       shoulder: { width: 2, grass: 0.1, pebbles: 0.3 },
     },
@@ -149,7 +153,8 @@ export const REDO_FX: Record<string, RedoFx> = {
   '1-A': {
     // 地面散布（照概念图近景）：砾石滩上一丛丛枯草和碎石、古道两道车辙 + 压暗的砾石路肩
     ground: {
-      grass: { gravel: 0.08, mud: 0.06, sand: 0.03, stone: 0.01 },
+      grassScale: 1.35,
+      grass: { gravel: 0.128, mud: 0.096, sand: 0.048, stone: 0.016 },
       pebbles: { gravel: 0.4, mud: 0.16, sand: 0.05, stone: 0.03, road: 0.03 },
       shoulder: { width: 2.5, grass: 0.2, pebbles: 0.5 },
     },

@@ -37,6 +37,8 @@ export interface GroundScatterOptions {
   shoulder?: { width: number; grass: number; pebbles: number };
   /** 这些圆里密度减半（据点场地中心：交战区不要满地碎东西） */
   calm?: { x: number; z: number; r: number }[];
+  /** 草丛整体缩放（缺省 1）：概念图近景的枯草丛 0.4–0.6 m 高、一丛丛很显眼（2026-11-28） */
+  grassScale?: number;
   /** 枯草颜色：根、梢（sRGB） */
   grassColor?: [Rgb, Rgb];
   pebbleColors?: Rgb[];
@@ -225,7 +227,8 @@ export class GroundScatter implements DesertPart {
       const dx = surface.height(x + 0.7, z) - h, dz = surface.height(x, z + 0.7) - h;
       return Math.hypot(dx, dz) / 0.7 < 0.55;  // ≈ 29°
     };
-    const [root, tip] = o.grassColor ?? [[0.5, 0.41, 0.29], [0.84, 0.71, 0.48]];
+    // 2026-11-28 游戏内复核：原来梢色 (0.84, 0.71, 0.48) 在抬高的环境光下读成灰白；概念图近景的枯草是饱和的金褐 → 压深、加彩度
+    const [root, tip] = o.grassColor ?? [[0.42, 0.31, 0.18], [0.74, 0.55, 0.27]];
     const stones = o.pebbleColors ?? [[0.66, 0.59, 0.51], [0.73, 0.63, 0.5], [0.58, 0.51, 0.45], [0.76, 0.58, 0.42], [0.5, 0.44, 0.39]];
     // 抖动网格：每格按密度掷骰子（1 m 一格放碎石，1.4 m 一格放草）
     const place = (cell: number, density: (kind: string, road: number) => number, out: 'grass' | 'pebbles'): void => {
@@ -243,7 +246,7 @@ export class GroundScatter implements DesertPart {
           const c: Rgb = [root[0] + (tip[0] - root[0]) * t * 0.3, root[1] + (tip[1] - root[1]) * t * 0.3, root[2] + (tip[2] - root[2]) * t * 0.3];
           // 实例色 = 梢色的 0.85–1.1（几何里已经带了根暗梢亮）
           const k = 0.85 + r() * 0.25;
-          tileOf(px, pz).grass.push({ x: px, y: y - 0.03, z: pz, s: 0.85 + r() * 0.75, yaw: r() * Math.PI * 2, tilt: 0, c: [tip[0] * k * 0.92 + c[0] * 0.08, tip[1] * k * 0.92 + c[1] * 0.08, tip[2] * k * 0.92 + c[2] * 0.08] });
+          tileOf(px, pz).grass.push({ x: px, y: y - 0.03, z: pz, s: (0.85 + r() * 0.75) * (o.grassScale ?? 1), yaw: r() * Math.PI * 2, tilt: 0, c: [tip[0] * k * 0.92 + c[0] * 0.08, tip[1] * k * 0.92 + c[1] * 0.08, tip[2] * k * 0.92 + c[2] * 0.08] });
         } else {
           const big = r() < 0.04;
           const s = big ? 0.24 + r() * 0.16 : 0.06 + r() * r() * 0.18;
