@@ -168,8 +168,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     },
   },
   '1-4': {
-    // 白杨是偏黄的秋叶（概念图）
-    margin: { rise: 10, dunes: 10 }, poplar: 'gold',
+    // 白杨：概念图 1-4 出生 / 首领进场里是偏橄榄的黄绿叶（2026-11-28 羽状叶片树冠做好后对照：'gold' 是饱和的金黄，'green' 那一档暖黄绿更接近）
+    margin: { rise: 10, dunes: 10 }, poplar: 'green',
     // 月泉阁 · 长廊 · 门楼 · 庭院的平铺地（白模 poly 150–204 × 149.5–191，往里收 1 m 留在平地上）：概念图 exit 长廊下是灰褐大石板
     paving: [{ rect: [151, 150.5, 203, 190], tile: 4 }],
     // 烈日下的露天沙洼：四面刀刃脊的沙山一面亮一面暗，月牙泉是全画面唯一的冷色，影子就是掩体
@@ -195,10 +195,12 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       // 构成复核（2026-11-26）：50–180 m 时全被 30–44 m 的近环挡住，出生台上只看得见一道碗沿；现在从出生台望出去，远沙山一层层高出近环 1–5°
       far: {
         rows: [
-          { distance: 950, height: [140, 210], kind: 'dunes', density: 0.85, aerial: 0.14 },
-          { distance: 1450, height: [190, 290], kind: 'dunes', density: 0.65, aerial: 0.26 },
-          { distance: 2200, height: [250, 380], kind: { mesas: 2, dunes: 1 }, density: 0.45, aerial: 0.38 },
+          { distance: 950, height: [140, 210], kind: 'dunes', density: 0.85, aerial: 0.08 },
+          { distance: 1450, height: [190, 290], kind: 'dunes', density: 0.65, aerial: 0.16 },
+          { distance: 2200, height: [250, 380], kind: { mesas: 2, dunes: 1 }, density: 0.45, aerial: 0.26 },
         ],
+        // 游戏内复核（2026-11-28）：出生观景台比碗底高得多，「相机升高往雾里推」把三排远景洗成一片白；概念图出生第一眼是一层层清楚的沙山 + 地平线上的台地
+        look: { heightHaze: 0.1 },
       },
       grade: { ColorAdjustments: { postExposure: -0.66, saturation: -6, contrast: 30 }, WhiteBalance: { temperature: 1, tint: 4 } },
     },

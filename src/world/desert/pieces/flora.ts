@@ -6,11 +6,12 @@ import type { BuiltPiece, LabPiece, PieceBox, PieceContext, Quat, V2, V3 } from 
 /**
  * 第一章新做的植物件（程序化建模，白盒标了 needs 的两种）：
  *   白杨（新疆杨）：1-4 月泉阁两侧绿叶 ×23（11–13 m，树冠底约 3 m 人能从下面走，树冠给碰撞好挡旱魃的日晒射线），
- *                  1-A 南岸金叶 ×22（8–11 m 成林）。通直灰白干 + 菱形皮孔，柱状树冠由叶团堆成，风里轻摆。
+ *                  1-A 南岸金叶 ×22（8–11 m 成林）。通直灰白干 + 菱形皮孔，斜向上贴干长的枝；柱状树冠由羽状叶簇的叶片卡组成
+ *                  （图集 public/assets/desert/poplar_leaves.png，alpha test），簇间漏天、透出干和细枝，风里轻摆。
  *   胡杨枯木：1-1 ×6、1-4 ×4。粗壮扭曲、深裂纹的灰褐干，三四根断头粗枝，无叶，4.5–6 m，天幕上要读得出剪影。
  *
- * 材质走游戏里 Unity 场景件同一条路：树干 / 枯木 = Spiritfire/StylizedLit（createStylizedLit，程序贴图 × 顶点色），
- * 树冠 = Spiritfire/Foliage（createStylizedFoliage：顶点色固有色、alpha = 摆动权重、逆光透光、着色器里的风）。
+ * 材质走游戏里 Unity 场景件同一条路：枯木 = Spiritfire/StylizedLit（createStylizedLit，程序贴图 × 顶点色），
+ * 白杨的干枝和叶片卡 = Spiritfire/Foliage（createStylizedFoliage：顶点色固有色、alpha = 摆动权重、逆光透光、着色器里的风；干枝贴树皮图、叶片卡贴叶簇图集）。
  * 一片林子一次建：每种几何几个变体（按 seed 挑），InstancedMesh 实例化，按高度缩放；材质全场共享（不随件释放）。
  */
 
@@ -274,20 +275,110 @@ export function proceduralLit(key: string, make: () => { map?: THREE.Texture; fl
   return material;
 }
 
-let foliageSource: THREE.MeshStandardMaterial | null = null;
+/** 白杨的风：叶柄扁、风一吹就颤——枝梢摆幅比缺省大一点，细颤也大一点；整棵摆还是慢。干 / 枝和叶片卡用同一组，一起弯，叶子不脱枝 */
+const POPLAR_WIND = { _WindStrength: 0.42, _WindSpeed: 1.15, _Flutter: 0.05 };
+const POPLAR_ATLAS = 'assets/desert/poplar_leaves.png';
 
-/** 树冠：Spiritfire/Foliage（顶点色 rgb = 叶色，a = 摆动权重；风、逆光透光都在着色器里） */
-function foliageMaterial(environment?: PieceContext['environment']): THREE.MeshStandardMaterial {
-  if (!foliageSource) {
-    foliageSource = new THREE.MeshStandardMaterial({ name: 'M_Proc_PoplarLeaves' });
-    foliageSource.userData = {
+let leafSource: THREE.MeshStandardMaterial | null = null;
+let woodSource: THREE.MeshStandardMaterial | null = null;
+let leafAtlas: THREE.Texture | null = null;
+
+/** 叶片卡图集（art/pipeline/desert_poplar_leaves.py 出的四簇羽状叶簇；RGB = 相对明暗，A = 叶形）。没载完时 alpha 全 0，卡片全被丢掉，不会闪黑块 */
+function poplarLeafAtlas(): THREE.Texture {
+  if (!leafAtlas) {
+    const base = import.meta.env?.BASE_URL ?? '/';
+    leafAtlas = new THREE.TextureLoader().load(`${base}${POPLAR_ATLAS}`, undefined, undefined, err => console.warn('[flora] 白杨叶簇贴图没载上', err));
+    leafAtlas.name = 'T_Proc_PoplarLeaves';
+    leafAtlas.colorSpace = THREE.SRGBColorSpace;
+    leafAtlas.anisotropy = 8;
+  }
+  return leafAtlas;
+}
+
+/** 叶片卡的着色器补丁（接在 Spiritfire/Foliage 的补丁后面） */
+const CARD_COLOR = /* glsl */ `
+#if defined( USE_COLOR_ALPHA )
+	diffuseColor.rgb *= vColor.rgb;  // 顶点色的 a 是摆动权重，不能乘进 alpha（不然树冠底的卡被 alpha test 丢光）
+#elif defined( USE_COLOR )
+	diffuseColor.rgb *= vColor;
+#endif
+`;
+const CARD_ALPHA_TEST = /* glsl */ `
+#ifdef USE_ALPHATEST
+	#ifdef USE_MAP
+		// 远处取的是小 mip，叶缘的 alpha 平均下来掉到阈值下、树冠越远越稀：按 mip 级别把 alpha 抬回来（Ben Golus, Anti-aliased Alpha Test）
+		vec2 poplarTexel = vMapUv * vec2( textureSize( map, 0 ) );
+		vec2 poplarDx = dFdx( poplarTexel ), poplarDy = dFdy( poplarTexel );
+		float poplarMip = max( 0.0, 0.5 * log2( max( max( dot( poplarDx, poplarDx ), dot( poplarDy, poplarDy ) ), 1e-8 ) ) );
+		diffuseColor.a *= 1.0 + poplarMip * 0.25;
+	#endif
+	if ( diffuseColor.a < alphaTest ) discard;
+#endif
+`;
+
+/** 在 createStylizedFoliage 的补丁后面再接一段（同一个源材质只接一次） */
+function extendFoliage(material: THREE.MeshStandardMaterial, tag: string, patch: (fragment: string) => string): void {
+  if (material.userData.poplarPatch === tag) return;
+  material.userData.poplarPatch = tag;
+  const base = material.onBeforeCompile.bind(material);
+  const key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => `${key}|${tag}`;
+  material.onBeforeCompile = (shader, renderer) => {
+    base(shader, renderer);
+    shader.fragmentShader = patch(shader.fragmentShader);
+  };
+  material.needsUpdate = true;
+}
+
+/**
+ * 白杨叶片卡：Spiritfire/Foliage（顶点色 rgb = 叶色，a = 摆动权重；风、逆光透光都在着色器里）+ 叶簇图集 alpha test（不走混合排序）。
+ * 法线在网格里按树冠 / 叶簇往外弯好了，双面不翻法线：一整团柔和的明暗，读不出一张张卡片。
+ */
+function poplarLeafMaterial(environment?: PieceContext['environment']): THREE.MeshStandardMaterial {
+  if (!leafSource) {
+    leafSource = new THREE.MeshStandardMaterial({ name: 'M_Proc_PoplarLeafCards' });
+    leafSource.userData = {
       unityShader: 'Spiritfire/Foliage',
-      // 白杨叶柄扁、风一吹就颤：枝梢摆幅比缺省大一点，细颤也大一点；整棵摆还是慢
-      unityFloats: { _WindStrength: 0.42, _WindSpeed: 1.15, _Flutter: 0.05, _Translucency: 0.5 },
+      unityFloats: { ...POPLAR_WIND, _Translucency: 0.55, _RimStrength: 0.3, _ShadowLift: 0.3 },
       unityColors: { _BaseColor: [1, 1, 1, 1], _TranslucencyColor: [1, 0.86, 0.48, 1], _ShadowTint: [0.6, 0.66, 0.84, 1] },
     };
   }
-  return createStylizedFoliage(foliageSource, environment);
+  const material = createStylizedFoliage(leafSource, environment);
+  if (material.userData.poplarPatch !== 'poplar-cards') {
+    material.map = poplarLeafAtlas();
+    material.alphaTest = 0.5;
+    extendFoliage(material, 'poplar-cards', fragment => {
+      if (!fragment.includes('#include <color_fragment>') || !fragment.includes('#include <alphatest_fragment>')) {
+        console.warn('[flora] 叶片卡着色器补丁没对上（three 的片段改名了？）');
+        return fragment;
+      }
+      return fragment.replace('#include <color_fragment>', CARD_COLOR).replace('#include <alphatest_fragment>', CARD_ALPHA_TEST);
+    });
+  }
+  return material;
+}
+
+/**
+ * 白杨的干和枝：也走 Spiritfire/Foliage 的风（摆动权重和叶片卡同一个函数，干扎在地里不动、越往上越摆），贴树皮图；
+ * 不透光（逆光透光只给叶子），单面。
+ */
+function poplarWoodMaterial(environment?: PieceContext['environment']): THREE.MeshStandardMaterial {
+  if (!woodSource) {
+    woodSource = new THREE.MeshStandardMaterial({ name: 'M_Proc_PoplarBark' });
+    woodSource.userData = {
+      unityShader: 'Spiritfire/Foliage',
+      // 暗部冷色收一点：灰白干在阴面不能发紫
+      unityFloats: { ...POPLAR_WIND, _Translucency: 0, _RimStrength: 0.3, _ShadowLift: 0.34, _RampSoftness: 0.2 },
+      unityColors: { _BaseColor: [1, 1, 1, 1], _ShadowTint: [0.66, 0.68, 0.8, 1] },
+    };
+  }
+  const material = createStylizedFoliage(woodSource, environment);
+  if (material.userData.poplarPatch !== 'poplar-wood') {
+    material.map = poplarBarkTexture();
+    material.side = THREE.FrontSide;
+    extendFoliage(material, 'poplar-wood', fragment => fragment);
+  }
+  return material;
 }
 
 /** 画一张能四方连续的贴图：每个形状在 3×3 个错位上各画一次 */
@@ -395,15 +486,6 @@ function deadwoodTexture(): THREE.CanvasTexture {
   });
 }
 
-function poplarBarkMaterial(environment?: PieceContext['environment']): THREE.MeshStandardMaterial {
-  return proceduralLit('M_Proc_PoplarBark', () => ({
-    map: poplarBarkTexture(),
-    // 暗部冷色收一点：灰白干在阴面不能发紫
-    floats: { _RimStrength: 0.3 },
-    colors: { _ShadowTint: [0.66, 0.68, 0.8, 1] },
-  }), environment);
-}
-
 function deadwoodMaterial(environment?: PieceContext['environment']): THREE.MeshStandardMaterial {
   return proceduralLit('M_Proc_Deadwood', () => ({
     map: deadwoodTexture(),
@@ -430,204 +512,300 @@ export interface PoplarTree {
   tint?: PoplarTint;
 }
 
-/** 变体按 12 m 树高建：树冠底 3 m、最宽处半径 1.6 m（白盒 canopy 半径 1.7） */
+/** 变体按 12 m 树高建：树冠底 3 m、最宽处半径 1.55 m（白盒 canopy 半径 1.7） */
 const POPLAR_H = 12;
 const POPLAR_CB = 3;
 const POPLAR_R = 1.55;
 const POPLAR_VARIANTS = 4;
-/** 干在树冠里长到多高（建模高度） */
+/** 每个变体并生几根直立的主梢（树顶分几道火苗） */
+const POPLAR_FORKS = [0, 1, 2, 1];
+/** 干在树冠里长到多高（建模高度），再往上是一根细梢 */
 const POPLAR_TRUNK_TOP = 9.4;
 
-/** 树冠轮廓：底部收圆、中段直上直下（柱状，不是塔松的三角）、上三成收成圆尖（t = 树冠内的相对高度 0..1） */
+/** 树冠轮廓：底部收圆、中段直上直下（柱状，不是塔松的三角）、上三成收成尖（t = 树冠内的相对高度 0..1） */
 function poplarProfile(t: number): number {
   if (t < 0.2) return 0.55 + 0.45 * Math.sin((t / 0.2) * Math.PI / 2);
   if (t < 0.5) return 1;
   return 1 - 0.88 * Math.pow((t - 0.5) / 0.5, 1.8);
 }
 
+/** 摆动权重（建模高度）：树冠底往下不动（干扎在地里），往上越摆越大。干、枝、叶片卡同一个函数，风里一起弯 */
+function poplarSway(y: number): number {
+  return Math.pow(clamp01((y - (POPLAR_CB - 0.8)) / (POPLAR_H - POPLAR_CB + 0.8)), 1.3);
+}
+
 const POPLAR_PALETTE: Record<PoplarTint, { deep: THREE.Color; mid: THREE.Color; light: THREE.Color; alt: THREE.Color }> = {
-  // 夏季新疆杨：黄绿，叶背白——少数叶团偏银灰绿
-  green: { deep: srgb(0.13, 0.22, 0.1), mid: srgb(0.32, 0.45, 0.15), light: srgb(0.55, 0.65, 0.24), alt: srgb(0.45, 0.54, 0.4) },
-  // 秋季金叶：暗部橙褐、亮部明黄；少数叶团偏橙
-  gold: { deep: srgb(0.4, 0.19, 0.05), mid: srgb(0.76, 0.46, 0.09), light: srgb(0.94, 0.71, 0.22), alt: srgb(0.8, 0.36, 0.07) },
+  // 夏季新疆杨（概念图 1-3 / 1-1）：受光面偏暖的黄绿，背光面橄榄；少数叶簇偏银灰绿（叶背白）
+  green: { deep: srgb(0.27, 0.26, 0.09), mid: srgb(0.56, 0.52, 0.17), light: srgb(0.86, 0.79, 0.33), alt: srgb(0.6, 0.62, 0.44) },
+  // 秋季金叶（概念图 1-A / 1-4）：受光面明黄、背光面赭石 / 暖褐；少数叶簇偏橙
+  gold: { deep: srgb(0.46, 0.28, 0.07), mid: srgb(0.86, 0.57, 0.12), light: srgb(1, 0.83, 0.33), alt: srgb(0.9, 0.46, 0.1) },
 };
 
-interface Clump {
-  c: THREE.Vector3; r: number; ey: number; alt: boolean; shade: number; ph: [number, number, number];
-  /** 所属的大团（枝簇）：中心、半径——法线 / 明暗按大团走，树冠先读出几大块，再读小团 */
-  m: THREE.Vector3; mr: number;
-}
-
 /**
- * 树冠叶团的摆法（同一变体两种叶色共用一套）：大 → 中 → 小三级。
- * 先沿树冠分层摆七八个「枝簇」大团（偏向外侧、方位错开），每个大团再由几个小团拼成；中轴补几团实心的免得透空。
- * 不用等大的叶团按螺旋均匀排——那样读成玉米棒 / 松果。
+ * 叶片卡图集 public/assets/desert/poplar_leaves.png 的四格（art/pipeline/desert_poplar_leaves.py bake 写的 poplar_leaves.json）：
+ * 叶簇紧外接框的 UV、细枝根部在框宽上的位置、宽高比。叶片卡按这个宽高比建，根部挂在枝上。
  */
-function poplarClumps(rand: () => number, low: boolean): Clump[] {
-  const CH = POPLAR_H - POPLAR_CB;
-  const clumps: Clump[] = [];
-  const add = (c: THREE.Vector3, r: number, ey: number, m: THREE.Vector3, mr: number, shade: number, alt: boolean) => clumps.push({
-    c, r, ey, alt, shade, ph: [rand() * 6.28, rand() * 6.28, rand() * 6.28], m, mr,
-  });
-  const masses = low ? 6 : 8, per = low ? 3 : 4;
-  for (let i = 0; i < masses; i++) {
-    const t = (i + 0.2 + rand() * 0.6) / masses;
-    const pr = poplarProfile(t) * POPLAR_R;
-    const mr = pr * (0.55 + rand() * 0.15) + 0.12;
-    const az = i * 2.2 + rand() * 0.9;
-    const off = Math.max(0, pr - mr * 0.8);
-    const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
-    const y = Math.max(POPLAR_CB + t * (CH - 1.1) + 0.2, POPLAR_CB + mr * 1.15);
-    const m = out.clone().multiplyScalar(off).setY(y);
-    const shade = rand() * 2 - 1, alt = rand() < 0.25;
-    for (let k = 0; k < per; k++) {
-      // 小团偏向大团朝外、朝上的一面
-      const dir = new THREE.Vector3(rand() - 0.5, rand() * 1.2 - 0.45, rand() - 0.5).addScaledVector(out, 0.55).normalize();
-      const r = mr * (0.46 + rand() * 0.2) * (low ? 1.15 : 1);
-      add(m.clone().addScaledVector(dir, mr * 0.45), r, 1.2 + rand() * 0.3, m, mr, shade * 0.7 + (rand() - 0.5) * 0.6, alt);
-    }
-  }
-  // 中轴实心：从下到上几团，大团之间不透天
-  const core = low ? 3 : 4;
-  for (let k = 0; k < core; k++) {
-    const t = (k + 0.5) / core * 0.9;
-    const r = poplarProfile(t) * POPLAR_R * 0.62;
-    const m = new THREE.Vector3(0, Math.max(POPLAR_CB + t * CH, POPLAR_CB + r * 1.5), 0);
-    add(m.clone(), r, 1.5, m, r, -0.6, false);
-  }
-  // 树冠底：几团贴着干收口，抬头看是合上的
-  const base = new THREE.Vector3(0, POPLAR_CB + 0.55, 0);
-  for (let k = 0; k < (low ? 2 : 3); k++) {
-    const ang = k * 2.1 + rand();
-    add(new THREE.Vector3(Math.cos(ang) * 0.35, POPLAR_CB + 0.5, Math.sin(ang) * 0.35), 0.42, 1.2, base, 0.8, -0.8, false);
-  }
-  // 树梢：细长的一团收尖
-  const tip = new THREE.Vector3((rand() - 0.5) * 0.15, POPLAR_H - 0.85, (rand() - 0.5) * 0.15);
-  add(tip, 0.3, 2.6, tip.clone(), 0.5, 0.6, false);
-  return clumps;
-}
+const POPLAR_CARD_CELLS = [
+  { u0: 0.1709, v0: 0.5, u1: 0.32812, v1: 0.99219, pivot: 0.444, aspect: 0.319 },
+  { u0: 0.59375, v0: 0.5, u1: 0.90527, v1: 0.99219, pivot: 0.472, aspect: 0.633 },
+  { u0: 0.09473, v0: 0, u1: 0.4043, v1: 0.49219, pivot: 0.626, aspect: 0.629 },
+  { u0: 0.57129, v0: 0, u1: 0.92773, v1: 0.49219, pivot: 0.497, aspect: 0.724 },
+];
 
-/** 树冠几何：叶团（二十面体细分一次）拼起来，法线一半按叶团一半按整个树冠的椭球（读成一整个柱状体积，又有团块） */
-function poplarCrown(clumps: Clump[], tint: PoplarTint): THREE.BufferGeometry {
-  const pal = POPLAR_PALETTE[tint];
-  const CH = POPLAR_H - POPLAR_CB;
-  const yMid = POPLAR_CB + CH * 0.4, A = CH * 0.58, R2 = POPLAR_R * POPLAR_R;
-  const ico = new THREE.IcosahedronGeometry(1, 1);
-  const P = ico.getAttribute('position');
-  const pos: number[] = [], nor: number[] = [], col: number[] = [];
-  const d = new THREE.Vector3(), p = new THREE.Vector3(), nc = new THREE.Vector3(), nk = new THREE.Vector3(), nm = new THREE.Vector3(), n = new THREE.Vector3();
-  const c = new THREE.Color();
-  const q = new THREE.Vector3();
-  for (const k of clumps) {
-    for (let i = 0; i < P.count; i++) {
-      d.fromBufferAttribute(P, i);
-      // 团块边缘起伏（只取方向的函数：重复顶点位移一致，不裂缝）；幅度小，轮廓圆润不揉皱
-      const lump = 1 + 0.1 * (Math.sin(d.x * 4.4 + k.ph[0]) + Math.sin(d.y * 3.6 + k.ph[1]) + Math.sin(d.z * 4.6 + k.ph[2])) / 1.6;
-      p.set(d.x * k.r * lump, d.y * k.r * k.ey * lump, d.z * k.r * lump).add(k.c);
-      nk.set(d.x, d.y / k.ey, d.z).normalize();
-      nm.copy(p).sub(k.m).multiplyScalar(1 / k.mr);
-      nm.y /= 1.3;
-      nm.normalize();
-      nc.set(p.x / R2, (p.y - yMid) / (A * A), p.z / R2).normalize();
-      // 法线：小团 0.4 + 大团 0.35 + 整冠 0.25——三级体积都读得出
-      n.copy(nk).multiplyScalar(0.4).addScaledVector(nm, 0.35).addScaledVector(nc, 0.25).normalize();
-      pos.push(p.x, p.y, p.z);
-      nor.push(n.x, n.y, n.z);
-      // 颜色：朝外、靠外、靠上的亮，树冠里面、底下的暗
-      const h = clamp01((p.y - POPLAR_CB) / CH);
-      const radial = clamp01(Math.hypot(p.x, p.z) / (poplarProfile(h) * POPLAR_R + 0.2));
-      const outward = nm.dot(nc) * 0.35 + nk.dot(nc) * 0.15 + 0.5;
-      // 团与团相交的缝里压暗：顶点离别的叶团表面越近越暗（风格化的 AO，团块才分得开）
-      let crevice = 0;
-      for (const o of clumps) {
-        if (o === k) continue;
-        q.copy(p).sub(o.c);
-        const e = Math.hypot(q.x / o.r, q.y / (o.r * o.ey), q.z / o.r);
-        crevice += smooth(1.4, 0.95, e);
-      }
-      const occ = clamp01(0.5 * outward + 0.28 * radial + 0.3 * h - 0.04 + k.shade * 0.08 - 0.3 * Math.min(1, crevice));
-      if (occ < 0.5) c.copy(pal.deep).lerp(pal.mid, occ / 0.5); else c.copy(pal.mid).lerp(pal.light, (occ - 0.5) / 0.5);
-      if (k.alt) c.lerp(pal.alt, 0.45 * smooth(0.25, 0.8, occ));
-      // 摆动权重：树冠底几乎不动，越往上越摆
-      const sway = 0.04 + 0.96 * Math.pow(h, 1.25);
-      col.push(c.r, c.g, c.b, sway);
-    }
-  }
-  ico.dispose();
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-  return geo;
-}
+/** 一簇叶（一根枝梢上的羽状叶簇）：根部 a、朝向 dir（大致朝上）、长 len、横向半径 rad、几张卡；inner = 树冠里补实的簇（压暗） */
+interface Tuft { a: THREE.Vector3; dir: THREE.Vector3; len: number; rad: number; cards: number; inner: boolean; shade: number; alt: boolean }
 
 const BARK_BASE = srgb(0.5, 0.47, 0.43);
 const BARK_TOP = srgb(0.86, 0.85, 0.82);
 const WHITE = new THREE.Color(1, 1, 1);
 
-/** 白杨的干 + 树冠里斜向上的枝（新疆杨的枝几乎贴着干往上长，树冠才是柱状） */
-function poplarTrunk(rand: () => number, low: boolean): THREE.BufferGeometry {
+/** 管子的顶点色加上摆动权重（rgb → rgba，a = poplarSway(y)） */
+function withSway(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const P = geo.getAttribute('position'), C = geo.getAttribute('color');
+  const col = new Float32Array(P.count * 4);
+  for (let i = 0; i < P.count; i++) {
+    col[i * 4] = C.getX(i);
+    col[i * 4 + 1] = C.getY(i);
+    col[i * 4 + 2] = C.getZ(i);
+    col[i * 4 + 3] = poplarSway(P.getY(i));
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  return geo;
+}
+
+/**
+ * 白杨的骨架：通直的干 + 干顶一根细梢，十几根又长又陡的主枝（新疆杨的枝几乎贴着干往上长，树冠才是柱状），主枝上再分细枝，
+ * 有的变体再并生一两根直立主梢（forks，树顶分叉）。叶簇沿主枝 / 主梢的上段一路长到梢、细枝梢上各一簇，干旁补几簇实心的。
+ * 干和枝从叶簇缝里透出来（概念图里看得见灰白的干和细枝）。
+ */
+function poplarSkeleton(rand: () => number, low: boolean, forks: number): { wood: THREE.BufferGeometry; tufts: Tuft[] } {
   const parts: THREE.BufferGeometry[] = [];
+  const tufts: Tuft[] = [];
   const lean = new THREE.Vector2((rand() - 0.5) * 0.35, (rand() - 0.5) * 0.35);
   const wob = new THREE.Vector2((rand() - 0.5) * 0.12, (rand() - 0.5) * 0.12);
   const top = POPLAR_TRUNK_TOP;
+  const CH = POPLAR_H - POPLAR_CB;
   const axis = (y: number) => {
     const f = clamp01(y / top);
     return new THREE.Vector3(lean.x * Math.pow(f, 1.5) + wob.x * Math.sin(f * Math.PI), y, lean.y * Math.pow(f, 1.5) + wob.y * Math.sin(f * Math.PI));
   };
   const radiusAt = (y: number) => 0.235 * (1 - 0.78 * Math.pow(clamp01(y / top), 1.1)) + 0.075 * Math.exp(-Math.max(0, y) / 0.32);
-  // 干：根部发暗（老皮），往上是干净的灰白
+  // 干：根部发暗（老皮），往上是干净的灰白；树冠里背光，压一点
   const c = new THREE.Color();
-  const barkColor = (y: number) => {
-    c.copy(BARK_BASE).lerp(WHITE, smooth(0.15, 1.7, y));
-    // 树冠里背光，压一点
-    return c.lerp(BARK_TOP, smooth(4, 8, y));
-  };
+  const barkColor = (y: number) => c.copy(BARK_BASE).lerp(WHITE, smooth(0.15, 1.7, y)).lerp(BARK_TOP, smooth(5, 10, y));
+  const color = (_s: number, _phi: number, _k: number, p: THREE.Vector3) => barkColor(p.y);
+  const tuftCards = (n: number) => Math.max(5, Math.round(n * (low ? 0.9 : 1)));
+  const addTuft = (a: THREE.Vector3, dir: THREE.Vector3, len: number, rad: number, cards: number, inner = false) => tufts.push({
+    a, dir: dir.clone().normalize(), len, rad, cards: tuftCards(cards), inner, shade: rand() * 2 - 1, alt: !inner && rand() < 0.22,
+  });
   const y0 = -0.4;
   parts.push(tube({
-    points: [0, 0.2, 0.25, 0.5, 0.75, 1].map(f => axis(y0 + f * (top - y0))),
+    points: [0, 0.2, 0.4, 0.6, 0.8, 1].map(f => axis(y0 + f * (top - y0))),
     radius: s => radiusAt(y0 + s * (top - y0)),
-    sides: low ? 6 : 9, segments: low ? 8 : 14,
+    sides: low ? 6 : 9, segments: low ? 8 : 12,
     shape: (_s, phi) => 1 + 0.035 * Math.cos(2 * phi + 0.6),
     uRepeat: 1, vPerMeter: 1 / 3,
-    color: (_s, _phi, _k, p) => barkColor(p.y),
-    end: 'flat', rand,
+    color, end: 'flat', rand,
   }));
-  // 枝：树冠里斜向上，长度往上递减
-  const branches = low ? 4 : 7;
-  for (let b = 0; b < branches; b++) {
-    const y = 3.4 + (b / branches) * 4.6 + rand() * 0.4;
-    // 枝藏在树冠里：只从叶团缝里露一点，不能戳出轮廓
-    const az = b * 2.4 + rand() * 0.8, el = THREE.MathUtils.degToRad(62 + rand() * 14);
-    const len = (0.8 + (1 - (y - 3) / 6) * 0.9) * (0.8 + rand() * 0.3);
-    const dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
-    const start = axis(y);
-    const r0 = Math.max(0.035, radiusAt(y) * 0.42);
+  // 细梢：干顶往上到树尖，梢上一簇收尖
+  const topP = axis(top);
+  const tip = new THREE.Vector3(lean.x * 1.2 + (rand() - 0.5) * 0.2, POPLAR_H - 0.95 - rand() * 0.3, lean.y * 1.2 + (rand() - 0.5) * 0.2);
+  parts.push(tube({
+    points: [topP, topP.clone().lerp(tip, 0.5).add(new THREE.Vector3((rand() - 0.5) * 0.12, 0, (rand() - 0.5) * 0.12)), tip],
+    radius: s => radiusAt(top) * (1 - 0.7 * s),
+    sides: low ? 3 : 4, segments: low ? 2 : 3, uRepeat: 1, vPerMeter: 1 / 3, color, rand,
+  }));
+  addTuft(topP.clone().lerp(tip, 0.3), tip.clone().sub(topP), 1.5, 0.26, 8);
+  addTuft(topP.clone().lerp(tip, 0.75), tip.clone().sub(topP), 1.3, 0.2, 7);
+  // 主枝：从树冠底到干顶，方位按黄金角错开；新疆杨的枝又长又陡、贴着干往上长（一根枝 = 一道朝上的「火苗」），下面的撇得开些
+  const NB = low ? 9 : 15;
+  const yLow = POPLAR_CB - 0.3, yHigh = top - 0.3;
+  // 二次贝塞尔上的点 / 切线（枝的中心线：起点、中点、梢）
+  const bez = (a: THREE.Vector3, m: THREE.Vector3, e: THREE.Vector3, s: number) =>
+    a.clone().multiplyScalar((1 - s) * (1 - s)).addScaledVector(m, 2 * s * (1 - s)).addScaledVector(e, s * s);
+  const bezDir = (a: THREE.Vector3, m: THREE.Vector3, e: THREE.Vector3, s: number) =>
+    m.clone().sub(a).multiplyScalar(2 * (1 - s)).addScaledVector(e.clone().sub(m), 2 * s).normalize();
+  for (let b = 0; b < NB; b++) {
+    const f = (b + 0.15 + rand() * 0.7) / NB;
+    const ys = yLow + f * (yHigh - yLow);
+    const az = b * 2.39996 + rand() * 0.6;
+    const el = THREE.MathUtils.degToRad(60 + f * 16 + rand() * 9);
+    const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
+    // 枝梢落在树冠轮廓里（七到九成半径处）：梢的高度变了轮廓半径也变，迭代几次
+    let len = 2;
+    const reach = 0.7 + rand() * 0.22;
+    for (let it = 0; it < 3; it++) {
+      const t = clamp01((ys + len * Math.sin(el) - POPLAR_CB) / CH);
+      len = THREE.MathUtils.clamp(poplarProfile(t) * POPLAR_R * reach / Math.cos(el), 1.1, 4.6);
+    }
+    len = Math.min(len, (POPLAR_H - 0.7 - ys) / Math.sin(el));
+    const start = axis(ys);
+    const dir = out.clone().multiplyScalar(Math.cos(el)).setY(Math.sin(el));
+    // 梢往上收
+    const end = start.clone().addScaledVector(dir, len).addScaledVector(out, -len * 0.1).add(new THREE.Vector3(0, len * 0.08, 0));
+    const mid = start.clone().addScaledVector(dir, len * 0.5);
+    const r0 = Math.max(0.028, radiusAt(ys) * 0.4);
     parts.push(tube({
-      points: [start, start.clone().addScaledVector(dir, len * 0.5), start.clone().addScaledVector(dir, len).add(new THREE.Vector3(0, len * 0.12, 0))],
-      radius: s => r0 * (1 - 0.7 * s),
-      sides: low ? 4 : 5, segments: low ? 2 : 3,
-      uRepeat: 1, vPerMeter: 1 / 3,
-      color: (_s, _phi, _k, p) => barkColor(p.y),
-      rand,
+      points: [start, bez(start, mid, end, 0.5), end], radius: s => r0 * (1 - 0.72 * s),
+      sides: 4, segments: low ? 2 : 3, uRepeat: 1, vPerMeter: 1 / 3, color, rand,
     }));
+    // 叶簇沿枝的上七成一路长到梢（不只在梢上：只在梢上的话一层层叠成塔，簇根下面一圈暗带）
+    const nT = Math.max(low ? 1 : 2, Math.round(len / (low ? 0.95 : 0.82)));
+    for (let j = 0; j < nT; j++) {
+      const last = j === nT - 1;
+      const s = last ? 0.82 + rand() * 0.1 : 0.28 + (j + 0.2 + rand() * 0.6) / nT * 0.62;
+      const a = bez(start, mid, end, s);
+      const t = clamp01((a.y - POPLAR_CB) / CH);
+      const tl = (last ? 1.4 + rand() * 0.45 : 1.05 + rand() * 0.45) * (1 - 0.28 * t);
+      addTuft(a, bezDir(start, mid, end, s).lerp(UP, 0.35), tl, 0.24 + rand() * 0.1, last ? 8 : 6);
+    }
+    // 细枝：主枝中段往一侧分一根，梢上一簇（低画质不建）
+    if (!low) {
+      const s = 0.42 + rand() * 0.22;
+      const base = bez(start, mid, end, s);
+      const side = new THREE.Vector3().crossVectors(dir, UP).normalize().multiplyScalar(rand() < 0.5 ? 1 : -1);
+      const tdir = dir.clone().multiplyScalar(0.5).addScaledVector(UP, 0.6).addScaledVector(side, 0.4 + rand() * 0.25).normalize();
+      const tlen = 0.6 + rand() * 0.5;
+      const tEnd = base.clone().addScaledVector(tdir, tlen);
+      parts.push(tube({
+        points: [base, base.clone().addScaledVector(tdir, tlen * 0.5), tEnd], radius: q => r0 * 0.5 * (1 - 0.6 * q),
+        sides: 3, segments: 1, uRepeat: 1, vPerMeter: 1 / 3, color, rand,
+      }));
+      const t2 = clamp01((tEnd.y - POPLAR_CB) / CH);
+      addTuft(base.clone().lerp(tEnd, 0.6), tdir.clone().lerp(UP, 0.35), (1.0 + rand() * 0.4) * (1 - 0.28 * t2), 0.22, 6);
+    }
   }
-  return mergeParts(parts);
+  // 并生的主梢：有的树在树冠中下部分出一两根几乎直立的粗枝，一路长到树顶附近，树顶分成两三道火苗（概念图 1-3 集市、1-4 泉南都有这种分叉的冠顶）
+  // 变体固定：0 / 1 / 2 根（四个变体里一棵单干、两棵一叉、一棵两叉），林子里各种冠顶都有
+  const forkAz = rand() * Math.PI * 2;
+  for (let k = 0; k < forks; k++) {
+    const ys = forks > 1 ? POPLAR_CB + 0.4 + rand() * 0.8 : POPLAR_CB + 0.8 + rand() * 1.6;
+    const az = forkAz + k * Math.PI * (forks === 2 ? 1 : 0) + (rand() - 0.5) * 0.8;
+    const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
+    const tilt = THREE.MathUtils.degToRad((forks > 1 ? 9 : 7) + rand() * 4);
+    const start = axis(ys);
+    const end = start.clone().add(new THREE.Vector3(0, POPLAR_H - 1.4 - rand() * 1.2 - ys, 0)).addScaledVector(out, Math.tan(tilt) * (POPLAR_H - 1.6 - ys));
+    const mid = start.clone().lerp(end, 0.5).addScaledVector(out, 0.15);
+    const r0 = radiusAt(ys) * 0.55;
+    parts.push(tube({
+      points: [start, bez(start, mid, end, 0.5), end], radius: s => r0 * (1 - 0.75 * s),
+      sides: low ? 3 : 4, segments: low ? 2 : 4, uRepeat: 1, vPerMeter: 1 / 3, color, rand,
+    }));
+    const len = end.distanceTo(start);
+    const nT = Math.max(2, Math.round(len * 0.55 / (low ? 0.95 : 0.78)));
+    for (let j = 0; j < nT; j++) {
+      const s = 0.45 + (j + 0.3 + rand() * 0.4) / nT * 0.5;
+      const a = bez(start, mid, end, s);
+      const t = clamp01((a.y - POPLAR_CB) / CH);
+      addTuft(a, bezDir(start, mid, end, s).lerp(UP, 0.3), (j === nT - 1 ? 1.5 : 1.15) * (1 - 0.25 * t) + rand() * 0.3, 0.22, j === nT - 1 ? 8 : 6);
+    }
+  }
+  // 干旁补实：几簇贴着干，从树冠里面挡住视线（不然一眼望穿），颜色压暗
+  const core = low ? 2 : 4;
+  for (let k = 0; k < core; k++) {
+    const y = POPLAR_CB + 0.6 + (k + rand() * 0.6) / core * (CH * 0.62);
+    const ang = rand() * Math.PI * 2, off = 0.12 + rand() * 0.22;
+    const a = axis(y).add(new THREE.Vector3(Math.cos(ang) * off, 0, Math.sin(ang) * off));
+    addTuft(a, new THREE.Vector3(Math.cos(ang) * 0.25, 1, Math.sin(ang) * 0.25), 1.5 + rand() * 0.4, 0.28, 7, true);
+  }
+  return { wood: withSway(mergeParts(parts)), tufts };
+}
+
+/**
+ * 叶片卡：每簇几张卡（图集里四种羽状叶簇随机挑、随机镜像），卡根挂在簇根附近、朝簇的方向往上长，绕朝向分层转开（哪个方向看都有正面的卡）。
+ * 法线 = 整个树冠（柱状椭球）往外 0.62 + 本簇往外 0.38：明暗是一整团柔和的过渡，又分得出一簇簇；卡片自己的朝向不参与。
+ * 顶点色：外侧、上部亮，树冠里、底下暗（风格化的 AO），每张卡再加一点深浅差；a = 摆动权重。
+ */
+function poplarCards(tufts: Tuft[], tint: PoplarTint, low: boolean, seed: number): THREE.BufferGeometry {
+  const rand = rng(seed);
+  const pal = POPLAR_PALETTE[tint];
+  const CH = POPLAR_H - POPLAR_CB;
+  const yMid = POPLAR_CB + CH * 0.42, A = CH * 0.6, R2 = POPLAR_R * POPLAR_R;
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], index: number[] = [];
+  const s1 = new THREE.Vector3(), s2 = new THREE.Vector3(), up = new THREE.Vector3(), r0 = new THREE.Vector3(), f0 = new THREE.Vector3();
+  const right = new THREE.Vector3(), base = new THREE.Vector3(), center = new THREE.Vector3();
+  const nc = new THREE.Vector3(), nt = new THREE.Vector3(), n = new THREE.Vector3(), p = new THREE.Vector3();
+  const X = new THREE.Vector3(1, 0, 0);
+  const cc = new THREE.Color();
+  let cardShade = 0;
+  const corner = (q: THREE.Vector3, u: number, v: number, topness: number, t: Tuft) => {
+    pos.push(q.x, q.y, q.z);
+    uv.push(u, v);
+    nc.set(q.x / R2, (q.y - yMid) / (A * A), q.z / R2).normalize();
+    nt.copy(q).sub(center);
+    nt.y /= 1.6;
+    nt.normalize();
+    n.copy(nc).multiplyScalar(0.62).addScaledVector(nt, 0.38).normalize();
+    nor.push(n.x, n.y, n.z);
+    const h = clamp01((q.y - POPLAR_CB) / CH);
+    const radial = clamp01(Math.hypot(q.x, q.z) / (poplarProfile(h) * POPLAR_R + 0.15));
+    const outward = nt.dot(nc) * 0.5 + 0.5;
+    // 卡梢只比卡根亮一点点：差多了每簇根部一圈暗带，树冠读成一层层叠起来的塔
+    // 外侧一般的卡落在中间色（概念图里叶簇大半是中间调，只有最外、最上的笔触提亮），里面的压到暗色
+    const occ = clamp01(0.03 + 0.34 * radial + 0.2 * h + 0.14 * outward + 0.06 * topness + t.shade * 0.08 + cardShade - (t.inner ? 0.2 : 0));
+    if (occ < 0.5) cc.copy(pal.deep).lerp(pal.mid, occ / 0.5); else cc.copy(pal.mid).lerp(pal.light, (occ - 0.5) / 0.5);
+    if (t.alt) cc.lerp(pal.alt, 0.45 * smooth(0.25, 0.8, occ));
+    col.push(cc.r, cc.g, cc.b, poplarSway(q.y));
+  };
+  for (const t of tufts) {
+    center.copy(t.a).addScaledVector(t.dir, t.len * 0.45);
+    s1.crossVectors(t.dir, Math.abs(t.dir.y) < 0.95 ? UP : X).normalize();
+    s2.crossVectors(t.dir, s1).normalize();
+    const phase = rand() * Math.PI;
+    for (let k = 0; k < t.cards; k++) {
+      const u = (k + rand()) / t.cards;
+      // 卡根：从簇根往下一点到簇的一半，横向散开（越往上越收）
+      const ang = rand() * Math.PI * 2, rr = Math.sqrt(rand()) * t.rad * (1 - 0.45 * u);
+      base.copy(t.a).addScaledVector(t.dir, (u * 0.55 - 0.12) * t.len)
+        .addScaledVector(s1, Math.cos(ang) * rr).addScaledVector(s2, Math.sin(ang) * rr);
+      const cell = POPLAR_CARD_CELLS[Math.floor(rand() * POPLAR_CARD_CELLS.length)];
+      const hgt = t.len * (0.6 + rand() * 0.32) * (1 - 0.3 * u) * (low ? 1.25 : 1);
+      const w = hgt * cell.aspect * (0.92 + rand() * 0.16);
+      // 卡的上方向：簇的朝向，越靠簇边越往外撇
+      const splay = (0.3 + rand() * 0.4) * (rr / Math.max(0.01, t.rad));
+      up.copy(t.dir).addScaledVector(s1, Math.cos(ang) * splay).addScaledVector(s2, Math.sin(ang) * splay).normalize();
+      // 绕上方向转：簇里分层取角度
+      const theta = phase + (k + rand() * 0.8) / t.cards * Math.PI;
+      r0.crossVectors(up, Math.abs(up.y) < 0.95 ? UP : X).normalize();
+      f0.crossVectors(r0, up);
+      right.copy(r0).multiplyScalar(Math.cos(theta)).addScaledVector(f0, Math.sin(theta));
+      const flip = rand() < 0.5;
+      // 每张卡一点明暗差：一簇里的笔触深浅不一（概念图的叶簇是一笔笔点出来的）
+      cardShade = (rand() - 0.5) * 0.22;
+      const pv = flip ? 1 - cell.pivot : cell.pivot;
+      const uL = flip ? cell.u1 : cell.u0, uR = flip ? cell.u0 : cell.u1;
+      const i0 = pos.length / 3;
+      corner(p.copy(base).addScaledVector(right, -w * pv), uL, cell.v0, 0, t);
+      corner(p.copy(base).addScaledVector(right, w * (1 - pv)), uR, cell.v0, 0, t);
+      corner(p.copy(base).addScaledVector(right, w * (1 - pv)).addScaledVector(up, hgt), uR, cell.v1, 1, t);
+      corner(p.copy(base).addScaledVector(right, -w * pv).addScaledVector(up, hgt), uL, cell.v1, 1, t);
+      index.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  geo.setIndex(index);
+  return geo;
 }
 
 interface PoplarVariant {
-  trunk: THREE.BufferGeometry;
-  clumps: Clump[];
-  crowns: Partial<Record<PoplarTint, THREE.BufferGeometry>>;
+  wood: THREE.BufferGeometry;
+  tufts: Tuft[];
+  cards: Partial<Record<PoplarTint, THREE.BufferGeometry>>;
+  seed: number;
 }
 
 function poplarVariant(v: number, low: boolean): PoplarVariant {
-  const rand = rng(hashSeed(1301, v));
-  return { trunk: poplarTrunk(rand, low), clumps: poplarClumps(rand, low), crowns: {} };
+  const seed = hashSeed(1301, v);
+  return { ...poplarSkeleton(rng(seed), low, POPLAR_FORKS[v % POPLAR_FORKS.length]), cards: {}, seed };
 }
 
 /**
  * 一片白杨（实例化）。树冠底 = min(3, 0.27 × 树高)：11 m 以上的树冠底都在 3 m 左右，人能从下面走。
+ * 每种变体一份干枝网格 + 每种叶色一份叶片卡网格，整片林子 = 变体数 × (1 + 叶色数) 个 draw call。干、枝、叶片卡同一个实例矩阵（树冠底对齐、按树高缩放）。
  * 碰撞：每棵一根干（约 0.5 m 见方，地面到树冠底）+ 树冠两个盒（下段宽、上段窄，从树冠底往上），
  * 树冠盒挡子弹，也挡旱魃的日晒射线（树冠下面算阴凉）；名字 poplar-trunk / poplar-crown 好区分。
  */
@@ -637,8 +815,8 @@ export function buildPoplars(trees: PoplarTree[], ctx: PieceContext): BuiltPiece
   const colliders: PieceBox[] = [];
   const variants: PoplarVariant[] = [];
   const getVariant = (v: number) => (variants[v] ??= poplarVariant(v, ctx.low));
-  const trunkBuckets = new Map<number, THREE.Matrix4[]>();
-  const crownBuckets = new Map<string, { v: number; tint: PoplarTint; items: { m: THREE.Matrix4; shade: THREE.Color }[] }>();
+  const woodBuckets = new Map<number, THREE.Matrix4[]>();
+  const cardBuckets = new Map<string, { v: number; tint: PoplarTint; items: { m: THREE.Matrix4; shade: THREE.Color }[] }>();
   trees.forEach((tree, i) => {
     const [x, z] = tree.at;
     const seed = tree.seed ?? hashSeed(i, x, z);
@@ -652,15 +830,15 @@ export function buildPoplars(trees: PoplarTree[], ctx: PieceContext): BuiltPiece
     const sy = (H - cb) / (POPLAR_H - POPLAR_CB);
     const sxz = 0.7 + 0.3 * (H / POPLAR_H);
     const q = new THREE.Quaternion().setFromAxisAngle(UP, yaw);
-    const trunkM = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sxz, cb / POPLAR_CB, sxz));
-    const crownM = new THREE.Matrix4().compose(new THREE.Vector3(x, y + cb - POPLAR_CB * sy, z), q, new THREE.Vector3(sxz, sy, sxz));
-    if (!trunkBuckets.has(v)) trunkBuckets.set(v, []);
-    trunkBuckets.get(v)!.push(trunkM);
+    // 建模的树冠底（3 m）落到 cb，按树冠高度缩放；干的根部落在地面或略低于地面（埋进去）
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y + cb - POPLAR_CB * sy, z), q, new THREE.Vector3(sxz, sy, sxz));
+    if (!woodBuckets.has(v)) woodBuckets.set(v, []);
+    woodBuckets.get(v)!.push(m);
     const key = `${v}|${tint}`;
-    if (!crownBuckets.has(key)) crownBuckets.set(key, { v, tint, items: [] });
+    if (!cardBuckets.has(key)) cardBuckets.set(key, { v, tint, items: [] });
     // 每棵一点明暗 / 冷暖差，林子不像复印的
     const k = 0.92 + rand() * 0.14, warm = (rand() - 0.5) * 0.06;
-    crownBuckets.get(key)!.items.push({ m: crownM, shade: new THREE.Color(k * (1 + warm), k, k * (1 - warm)) });
+    cardBuckets.get(key)!.items.push({ m, shade: new THREE.Color(k * (1 + warm), k, k * (1 - warm)) });
     // 碰撞
     const trunkW = 0.5 * sxz, trunkTop = cb + 0.4;
     colliders.push(yawBox(new THREE.Vector3(x, y + (trunkTop - 0.3) / 2, z), [trunkW, trunkTop + 0.3, trunkW], yaw, 'poplar-trunk'));
@@ -669,29 +847,30 @@ export function buildPoplars(trees: PoplarTree[], ctx: PieceContext): BuiltPiece
     colliders.push(yawBox(new THREE.Vector3(x, (lowBottom + lowTop) / 2, z), [1.56 * R, lowTop - lowBottom, 1.56 * R], yaw, 'poplar-crown'));
     colliders.push(yawBox(new THREE.Vector3(x, (lowTop + highTop) / 2, z), [1.0 * R, highTop - lowTop, 1.0 * R], yaw, 'poplar-crown'));
   });
-  const bark = poplarBarkMaterial(ctx.environment);
-  const leaves = foliageMaterial(ctx.environment);
+  const bark = poplarWoodMaterial(ctx.environment);
+  const leaves = poplarLeafMaterial(ctx.environment);
   const meshes: THREE.InstancedMesh[] = [];
   const stats: Record<string, number> = {};
-  for (const [v, list] of trunkBuckets) {
-    const geo = getVariant(v).trunk;
+  for (const [v, list] of woodBuckets) {
+    const geo = getVariant(v).wood;
     const mesh = new THREE.InstancedMesh(geo, bark, list.length);
     list.forEach((m, i) => mesh.setMatrixAt(i, m));
-    mesh.name = `PoplarTrunk_${v}`;
+    mesh.name = `PoplarWood_${v}`;
     meshes.push(mesh);
-    stats[`trunk${v}`] = triangles(geo);
+    stats[`wood${v}`] = triangles(geo);
   }
-  for (const { v, tint, items } of crownBuckets.values()) {
+  for (const { v, tint, items } of cardBuckets.values()) {
     const variant = getVariant(v);
-    const geo = (variant.crowns[tint] ??= poplarCrown(variant.clumps, tint));
+    const geo = (variant.cards[tint] ??= poplarCards(variant.tufts, tint, ctx.low, variant.seed ^ 0x2c1b3c6d));
     const mesh = new THREE.InstancedMesh(geo, leaves, items.length);
     items.forEach((it, i) => {
       mesh.setMatrixAt(i, it.m);
       mesh.setColorAt(i, it.shade);
     });
-    mesh.name = `PoplarCrown_${v}_${tint}`;
+    mesh.name = `PoplarLeaves_${v}_${tint}`;
     meshes.push(mesh);
-    stats[`crown${v}`] = triangles(geo);
+    stats[`cards${v}`] = triangles(geo);
+    stats[`tree${v}`] = triangles(geo) + triangles(variant.wood);
   }
   for (const mesh of meshes) {
     mesh.castShadow = mesh.receiveShadow = true;
@@ -708,8 +887,8 @@ export function buildPoplars(trees: PoplarTree[], ctx: PieceContext): BuiltPiece
       for (const mesh of meshes) mesh.dispose();
       for (const v of variants) {
         if (!v) continue;
-        v.trunk.dispose();
-        for (const g of Object.values(v.crowns)) g?.dispose();
+        v.wood.dispose();
+        for (const g of Object.values(v.cards)) g?.dispose();
       }
     },
   };
@@ -1033,7 +1212,7 @@ export const LAB: LabPiece[] = [
   {
     id: 'poplar-single',
     title: '白杨单株',
-    note: '绿叶 12 m（1-4）+ 金叶 10 m（1-A）各一棵，玩家眼高近看树干皮孔、树冠底、叶团',
+    note: '绿叶 12 m（1-4）+ 金叶 10 m（1-A）各一棵，玩家眼高近看树干皮孔、树冠底、羽状叶簇（叶片卡）和簇间透出的枝',
     build: ctx => labCombine(buildPoplars([
       { at: [-3, 0], height: 12, tint: 'green', seed: 1 },
       { at: [3, 0], height: 10, tint: 'gold', seed: 2 },

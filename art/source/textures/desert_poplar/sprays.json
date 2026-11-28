@@ -1,0 +1,28 @@
+{
+  "provider": "openai",
+  "endpoint": "images/edits",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1024",
+  "quality": "high",
+  "background": "transparent",
+  "usage": {
+    "input_tokens": 1804,
+    "input_tokens_details": {
+      "image_tokens": 1463,
+      "text_tokens": 341
+    },
+    "output_tokens": 1756,
+    "output_tokens_details": {
+      "image_tokens": 1756,
+      "text_tokens": 0
+    },
+    "total_tokens": 3560
+  },
+  "request_id": "req_3cde8510d6e8480d8b719d4cad536828",
+  "seconds": 34.2,
+  "references": [
+    "1-A_s1.jpg crop (1380, 200, 1536, 560)",
+    "1-4_sB.jpg crop (1210, 170, 1536, 530)",
+    "1-A_s4.jpg crop (0, 0, 400, 480)"
+  ]
+}
