@@ -195,9 +195,11 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       // 构成复核（2026-11-26）：50–180 m 时全被 30–44 m 的近环挡住，出生台上只看得见一道碗沿；现在从出生台望出去，远沙山一层层高出近环 1–5°
       far: {
         rows: [
-          { distance: 950, height: [140, 210], kind: 'dunes', density: 0.85, aerial: 0.08 },
-          { distance: 1450, height: [190, 290], kind: 'dunes', density: 0.65, aerial: 0.16 },
-          { distance: 2200, height: [250, 380], kind: { mesas: 2, dunes: 1 }, density: 0.45, aerial: 0.26 },
+          // 游戏内复核（2026-11-28）：140–290 m 时三排全被近环沙山 + 图外那圈地形挡住（出生台望出去环外只有天）；临时拉到 400–600 m 才露出来——
+          // 照概念图一层层退远的沙山 + 地平线上的台地重定
+          { distance: 950, height: [300, 400], kind: 'dunes', density: 0.85, aerial: 0.12 },
+          { distance: 1500, height: [380, 500], kind: 'dunes', density: 0.65, aerial: 0.24 },
+          { distance: 2300, height: [440, 560], kind: { mesas: 3, dunes: 1 }, density: 0.5, aerial: 0.42 },
         ],
         // 游戏内复核（2026-11-28）：出生观景台比碗底高得多，「相机升高往雾里推」把三排远景洗成一片白；概念图出生第一眼是一层层清楚的沙山 + 地平线上的台地
         look: { heightHaze: 0.1 },
