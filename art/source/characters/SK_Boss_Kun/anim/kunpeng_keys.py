@@ -42,7 +42,7 @@ def load_rig(asset: str, keep_meshes=False):
 
 
 def load_native(asset: str) -> dict:
-    p = ROOT / f"unity/Assets/Art/Characters/{asset}/Anim/{asset}.native-anim.json"
+    p = ROOT / f"art/source/characters/{asset}/anim/_tmp/{asset}.native-anim.json"
     return json.loads(p.read_text(encoding="utf-8"))
 
 

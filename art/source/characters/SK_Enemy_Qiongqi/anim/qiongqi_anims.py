@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Enemy_Qiongqi/anim/qiongqi_anims.py -- [--review <目录>]
 
-产出 unity/Assets/Art/Characters/SK_Enemy_Qiongqi/Anim/Keyframed/glide.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里 glide 的事件。
+产出 art/source/characters/SK_Enemy_Qiongqi/anim/_tmp/Keyframed/glide.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里 glide 的事件。
 时长 = 招式总长 3.1 s（前摇 0.7 / 滑翔 ≤ 1.6 / 收招 0.8），93 帧；glint 第 13.5 帧、hit（起飞）第 21 帧、land 第 69 帧。
 滑翔提前落地时玩法跳到片段的收招段（第 69 帧起）。翅膀：wing_1 绕 Z = 往上抬，wing_1/2/3 绕 Y = 往外展开（左右镜像）。
 节拍：

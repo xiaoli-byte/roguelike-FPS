@@ -1,5 +1,7 @@
 # Unity 美术管线（第一阶段）
 
+> **Unity 工程已于 2026-11-28 删除**：本文记录的是 Unity 版，文中的 `unity/` 路径、Unity 脚本和流程只能从 tag `unity-final` 查（`git show unity-final:unity/<路径>`）；现行的网页版见 `docs/threejs-migration.md`。
+
 2026-10-16 起游戏迁到 Unity（6000.5.4f1 · URP 17.5），工程在仓库的 `unity/` 目录。第一阶段只做美术管线和第一章「赤沙古道」展示场景，玩法（TS → C#）之后再移植。
 
 现有管线前半段不变：白模 → 概念 → Hunyuan / Tripo → Blender 游戏化 → 自动 QA → 人工审核 → 发布到 `public/assets/manifest.json`（见 [art/README.md](../art/README.md)）。Unity 分支从**已发布、已过审**的 GLB 出发，审核闸门仍在 assetctl 里。

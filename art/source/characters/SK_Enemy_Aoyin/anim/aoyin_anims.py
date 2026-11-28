@@ -3,7 +3,7 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Enemy_Aoyin/anim/aoyin_anims.py -- [--review <目录>]
 
-产出 unity/Assets/Art/Characters/SK_Enemy_Aoyin/Anim/Keyframed/{stampede,slam}.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里这两项的事件。
+产出 art/source/characters/SK_Enemy_Aoyin/anim/_tmp/Keyframed/{stampede,slam}.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里这两项的事件。
 
 stampede（5.2 s = 156 帧：刨地 1.0 / 踩踏 ≤ 3.0 / 打滑 1.2；glint 第 22.5 帧、hit 第 30 帧）：
   0  待机；4 重心往后坐、低头、右前蹄抬起（反向预备）

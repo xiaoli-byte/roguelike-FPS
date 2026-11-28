@@ -2,9 +2,9 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Boss_Hanba/anim/hanba_anims.py -- [--review <poses.json>] [--out <目录>]
 
-产出（都可以重新生成，FBX 按 unity/.gitignore 不入库）：
-  unity/Assets/Art/Characters/SK_Boss_Hanba/Anim/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名）
-  unity/Assets/Art/Characters/SK_Boss_Hanba/Anim/SK_Boss_Hanba.events.json   事件叠加表（归一化时刻，NativeClipBuilder 写成 OnAnimEvent）
+产出（都可以重新生成，_tmp/ 按 .gitignore 不入库）：
+  art/source/characters/SK_Boss_Hanba/anim/_tmp/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名）
+  art/source/characters/SK_Boss_Hanba/anim/_tmp/SK_Boss_Hanba.events.json   事件叠加表（归一化时刻，NativeClipBuilder 写成 OnAnimEvent）
   --review <poses.json>   每段的关键姿势（解算成 [骨, 轴, 角度]），给 art/tools/review_native_creature.py 算拉伸、出审核图
 
 骨架来自发布的 public/assets/characters/SK_Boss_Hanba.glb（骨骼名见 art/pipeline/creature_rigs/SK_Boss_Hanba.json），导出设置与
@@ -37,7 +37,7 @@ from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[5]
 GLB = ROOT / "public/assets/characters/SK_Boss_Hanba.glb"
-UNITY = ROOT / "unity/Assets/Art/Characters/SK_Boss_Hanba/Anim"
+OUT_DIR = ROOT / "art/source/characters/SK_Boss_Hanba/anim/_tmp"
 FPS = 30
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 FINGERS = ("index", "middle", "ring", "pinky")
@@ -435,7 +435,7 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     review = Path(argv[argv.index("--review") + 1]) if "--review" in argv else None
     # --out <目录>：试跑时把 FBX 和事件表写到别处（不碰 Unity 工程，编辑器里别的会话不会提前导入半成品）
-    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else UNITY
+    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else OUT_DIR
     arm = load_rig()
     # 导出前顶层物体绕 Z 转 180°（同 bl_unity_export：Unity 里角色朝 +Z）；只写在物体上，骨骼的局部动画不受影响
     arm.matrix_world = Matrix.Rotation(math.pi, 4, "Z") @ arm.matrix_world

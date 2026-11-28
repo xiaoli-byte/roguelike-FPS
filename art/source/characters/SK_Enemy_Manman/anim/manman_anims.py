@@ -3,7 +3,7 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Enemy_Manman/anim/manman_anims.py -- [--review <目录>]
 
-产出 unity/Assets/Art/Characters/SK_Enemy_Manman/Anim/Keyframed/sweep.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里 sweep 的事件。
+产出 art/source/characters/SK_Enemy_Manman/anim/_tmp/Keyframed/sweep.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里 sweep 的事件。
 时长 = 招式总长 3.0 s（前摇 0.8 / 掠过 1.2 / 爬升 1.0），90 帧；hit 在第 24 帧（0.267）= 降到离地 1 m、电弧满亮的那一刻。
 翅膀只有左边一扇（wing_1/2/3_L），绕 Z 正 = 往上抬。
 节拍：

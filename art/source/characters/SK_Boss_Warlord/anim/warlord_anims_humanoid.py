@@ -6,9 +6,9 @@
 状态：结构和关键姿势先写好（2026-11-01），**新网格还没生成**——骨骼坐标等 Tripo 网格出来、模型路发布 public/assets/characters/SK_Boss_Warlord.glb 后
 按实测微调（REST_RELAX、L_GRIP、FIST、脚掌落点）。模型落地之前跑它会因为缺骨直接退出（不会拿旧部件骨架出一套错的片段）；
 落地后它取代 warlord_anims.py（旧部件骨架的构建器），产出位置一样：
-  unity/Assets/Art/Characters/SK_Boss_Warlord/Anim/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名，Unity 按本体 Avatar 导成人形肌肉曲线，
+  art/source/characters/SK_Boss_Warlord/anim/_tmp/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名，Unity 按本体 Avatar 导成人形肌肉曲线，
                                                                            socket_sword 的旋转是非人形骨的曲线，照样保留）
-  unity/Assets/Art/Characters/SK_Boss_Warlord/Anim/SK_Boss_Warlord.events.json   事件叠加表（片段表里的事件，帧位置和旧版一样）
+  art/source/characters/SK_Boss_Warlord/anim/_tmp/SK_Boss_Warlord.events.json   事件叠加表（片段表里的事件，帧位置和旧版一样）
   --out <目录>  试跑时写到别处（不碰 Unity 工程）；--dry  只解算姿势、检查骨骼，不导出
   --glb / --sword  用还没发布的构建（默认 public/assets 里发布的本体 / 大剑）
   --review <目录>  不导出：每段的关键姿势带模型和大剑渲正面 + 俯视小图、每段一张拼图，并量每个关键姿势的拉伸 p99、脚底高度、
@@ -54,7 +54,7 @@ from warlord_poses import BASE, CLIPS, P  # noqa: E402
 ROOT = Path(__file__).resolve().parents[5]
 GLB = ROOT / "public/assets/characters/SK_Boss_Warlord.glb"
 SWORD_GLB = ROOT / "public/assets/attachments/SM_BossWeapon_Greatsword.glb"
-UNITY = ROOT / "unity/Assets/Art/Characters/SK_Boss_Warlord/Anim"
+OUT_DIR = ROOT / "art/source/characters/SK_Boss_Warlord/anim/_tmp"
 FPS = 30
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
@@ -554,7 +554,7 @@ def render_reviews(arm, rest, out: Path, sword_glb: Path, only=None):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else UNITY
+    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else OUT_DIR
     glb = Path(argv[argv.index("--glb") + 1]) if "--glb" in argv else GLB
     sword = Path(argv[argv.index("--sword") + 1]) if "--sword" in argv else SWORD_GLB
     review = Path(argv[argv.index("--review") + 1]) if "--review" in argv else None

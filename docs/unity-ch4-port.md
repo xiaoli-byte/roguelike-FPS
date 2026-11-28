@@ -1,5 +1,7 @@
 # 第四章 · 雪域天路 移植进 Unity（ch4 port v1，2026-10-31）
 
+> **Unity 工程已于 2026-11-28 删除**：本文记录的是 Unity 版，文中的 `unity/` 路径、Unity 脚本和流程只能从 tag `unity-final` 查（`git show unity-final:unity/<路径>`）；现行的网页版见 `docs/threejs-migration.md`。
+
 用户 2026-10-31 选定：第四章直接移植进 Unity，按首领与精英动作调优那一套流程做（设计单 → 手 K → 特效按风格准则 → 顿帧 / 震屏 / 音效 / 特效对齐到释放帧），分路并行。
 
 网页版是**参考，不是照抄**（[Critical, not copy]）：数据、招式时间轴、镜头表照搬，动作、特效、手感按 Unity 现行标准重做。

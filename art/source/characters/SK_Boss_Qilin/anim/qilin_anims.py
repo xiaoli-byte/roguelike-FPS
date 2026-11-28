@@ -5,9 +5,9 @@
 
 设计单见 docs/art/vfx/qilin.md（每个招式的节拍表、关键姿势和这里的帧号一一对应）。
 
-产出（都可以重新生成，FBX 按 unity/.gitignore 不入库）：
-  unity/Assets/Art/Characters/<资产>/Anim/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖原生采样片段
-  unity/Assets/Art/Characters/<资产>/Anim/<资产>.events.json     事件叠加表：只改这里手 K 的状态，其余状态（饮熔、喘息、硬直…）原样保留
+产出（都可以重新生成，_tmp/ 按 .gitignore 不入库）：
+  art/source/characters/<资产>/anim/_tmp/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖原生采样片段
+  art/source/characters/<资产>/anim/_tmp/<资产>.events.json     事件叠加表：只改这里手 K 的状态，其余状态（饮熔、喘息、硬直…）原样保留
   --review <目录>   每段关键帧的侧视 / 3/4 视联系表（Workbench 贴图着色，审核用，不入库）
 
 骨架来自发布的 public/assets/characters/<资产>.glb（骨骼名见 art/pipeline/creature_rigs/<资产>.json，两个形态骨骼名、层级相同、位置各自实测），
@@ -45,7 +45,7 @@ REVIEW = Path(argv[argv.index("--review") + 1]) if "--review" in argv else None
 ONLY = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
 ASSET = ASSETS[FORM]
 GLB = ROOT / f"public/assets/characters/{ASSET}.glb"
-UNITY = ROOT / f"unity/Assets/Art/Characters/{ASSET}/Anim"
+OUT_DIR = ROOT / f"art/source/characters/{ASSET}/anim/_tmp"
 AMP = 1.15 if FORM == "burn" else 1.0
 WHIP = 1.5 if FORM == "burn" else 1.0
 
@@ -601,10 +601,10 @@ def main():
     report = {}
     for name, clip in CLIPS.items():
         act, _ = bake_clip(arm, name, clip)
-        export_fbx(arm, act, name, clip["frames"], UNITY / "Keyframed")
+        export_fbx(arm, act, name, clip["frames"], OUT_DIR / "Keyframed")
         report[name] = {"seconds": round(clip["frames"] / FPS, 2), "keys": [f for f, _ in clip["keys"]],
                         "events": [[round(f / clip["frames"], 3), n] for f, n in clip["events"]]}
-    write_events(UNITY / f"{ASSET}.events.json")
+    write_events(OUT_DIR / f"{ASSET}.events.json")
     print("QILIN_ANIMS " + FORM + " " + json.dumps(report, ensure_ascii=False))
 
 

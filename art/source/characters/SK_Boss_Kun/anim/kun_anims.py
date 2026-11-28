@@ -2,9 +2,9 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Boss_Kun/anim/kun_anims.py -- [--out <目录>] [--review <poses.json>] [--preview <目录>]
 
-产出（FBX 按 unity/.gitignore 不入库，可重新生成）：
-  unity/Assets/Art/Characters/SK_Boss_Kun/Anim/Keyframed/<状态>.fbx   slamWind、slam、inhale、bite、sink、erupt、spit（同名覆盖 E5 的采样片段）
-  unity/Assets/Art/Characters/SK_Boss_Kun/Anim/SK_Boss_Kun.events.json   只改写这七个状态的条目（事件 / 连段 next），其余状态保持手写的样子
+产出（_tmp/ 按 .gitignore 不入库，可重新生成）：
+  art/source/characters/SK_Boss_Kun/anim/_tmp/Keyframed/<状态>.fbx   slamWind、slam、inhale、bite、sink、erupt、spit（同名覆盖 E5 的采样片段）
+  art/source/characters/SK_Boss_Kun/anim/_tmp/SK_Boss_Kun.events.json   只改写这七个状态的条目（事件 / 连段 next），其余状态保持手写的样子
   --out <目录>       FBX 改写到别处（试 K 时不碰 Unity）
   --review           每段关键姿势解算成 [骨, 轴, 角度]，给 art/tools/review_native_creature.py 算拉伸
   --preview <目录>   关键姿势的 Workbench 侧视 / 3/4 前视截图（shots.json）
@@ -29,7 +29,7 @@ import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 ASSET = "SK_Boss_Kun"
-UNITY = kk.ROOT / f"unity/Assets/Art/Characters/{ASSET}/Anim"
+OUT_DIR = kk.ROOT / f"art/source/characters/{ASSET}/anim/_tmp"
 SCALE = 1.3
 FLOOR = 14.0 / SCALE           # 环台地面在模型原点上方多少个模型单位（KunSunkY = −14 m）
 WATER = (14.0 + 0.06) / SCALE  # 水面（Three.js 海面在地面上 0.06 m）
@@ -230,7 +230,7 @@ def check(arm, meshes, label, sunk=0.0):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else UNITY / "Keyframed"
+    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else OUT_DIR / "Keyframed"
     review = Path(argv[argv.index("--review") + 1]) if "--review" in argv else None
     preview = Path(argv[argv.index("--preview") + 1]) if "--preview" in argv else None
     arm, meshes = kk.load_rig(ASSET, keep_meshes=True)
@@ -261,8 +261,8 @@ def main():
         keyposes[name] = resolved
         report[name] = {"seconds": round(clip["frames"] / kk.FPS, 2), "keys": [f for f, _ in clip["keys"]],
                         "events": [[round(f / kk.FPS, 2), n] for f, n in clip["events"]]}
-    if out == UNITY / "Keyframed":
-        kk.write_events(UNITY / f"{ASSET}.events.json", CLIPS, ABOUT)
+    if out == OUT_DIR / "Keyframed":
+        kk.write_events(OUT_DIR / f"{ASSET}.events.json", CLIPS, ABOUT)
     if review:
         poses = {f"{n}_{f:03d}": [op for op in ops if op[1] != "loc"] for n, ks in keyposes.items() for f, ops in ks}
         review.write_text(json.dumps(poses), encoding="utf-8")

@@ -3,10 +3,10 @@
     blender -b --factory-startup --python art/source/characters/SK_Boss_Peng/anim/peng_anims.py -- [--out <目录>] [--review <poses.json>] [--preview <目录>]
 
 产出（FBX 不入库，可重新生成）：
-  unity/Assets/Art/Characters/SK_Boss_Peng/Anim/Keyframed/<状态>.fbx   swoopReady、swoopHold（新状态，循环）、dive、gust、roar（同名覆盖 E5 的采样片段）；
+  art/source/characters/SK_Boss_Peng/anim/_tmp/Keyframed/<状态>.fbx   swoopReady、swoopHold（新状态，循环）、dive、gust、roar（同名覆盖 E5 的采样片段）；
     第二批：spread（羽刃雨前摇 · 升空）→ spreadShed（新，循环：振翅洒羽）、spreadEnd（新：收翼）；perch（落台敛翼）→ perchRest（新，循环：栖落）、
     takeoff（起飞前摇 + 振翅离台）；death（新：中弹失衡 → 翼折 → 坠落 → 落地 → 余韵）→ deathRest（新，循环）
-  unity/Assets/Art/Characters/SK_Boss_Peng/Anim/SK_Boss_Peng.events.json   只改写这些状态的条目
+  art/source/characters/SK_Boss_Peng/anim/_tmp/SK_Boss_Peng.events.json   只改写这些状态的条目
 写法、坐标见 ../../SK_Boss_Kun/anim/kunpeng_keys.py（鲲鹏共用）；设计单 docs/art/vfx/kunpeng.md。
 
 鹏的骨架：root（俯仰写在这里）→ hips → chest → neck → head；chest 两侧 wing_*_1 → 2 → 3（绑定姿势是举成 V 形的双翼，约 47° 朝上外张）、
@@ -28,7 +28,7 @@ from kunpeng_keys import X, Y, Z  # noqa: E402
 import bpy  # noqa: E402
 
 ASSET = "SK_Boss_Peng"
-UNITY = kk.ROOT / f"unity/Assets/Art/Characters/{ASSET}/Anim"
+OUT_DIR = kk.ROOT / f"art/source/characters/{ASSET}/anim/_tmp"
 
 
 def mirror(ops):
@@ -362,7 +362,7 @@ def report_feet(arm, meshes, nat):
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else UNITY / "Keyframed"
+    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else OUT_DIR / "Keyframed"
     review = Path(argv[argv.index("--review") + 1]) if "--review" in argv else None
     preview = Path(argv[argv.index("--preview") + 1]) if "--preview" in argv else None
     only = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None
@@ -382,8 +382,8 @@ def main():
         keyposes[name] = resolved
         report[name] = {"seconds": round(clip["frames"] / kk.FPS, 2), "keys": [f for f, _ in clip["keys"]],
                         "events": [[round(f / kk.FPS, 2), n] for f, n in clip["events"]]}
-    if out == UNITY / "Keyframed":
-        kk.write_events(UNITY / f"{ASSET}.events.json", CLIPS, ABOUT)
+    if out == OUT_DIR / "Keyframed":
+        kk.write_events(OUT_DIR / f"{ASSET}.events.json", CLIPS, ABOUT)
     if review:
         poses = {f"{n}_{f:03d}": [op for op in ops if op[1] != "loc"] for n, ks in keyposes.items() for f, ops in ks}
         review.write_text(json.dumps(poses), encoding="utf-8")

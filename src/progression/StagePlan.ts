@@ -169,7 +169,7 @@ export const ALL_MAPS: readonly StageSpec[] = [...STAGES, ...POOL];
 
 // ───────────── 场景建好了没有（Unity：SceneFlow.CanLoad = 构建设置里有）─────────────
 
-/** 场景清单里的一项（public/assets/unity-levels/manifest.json 的 stages[]；备选图带 pool: true） */
+/** 场景清单里的一项（src/world/level/catalog.ts 的 LEVEL_CATALOG 生成的 stages[]；备选图带 pool: true） */
 export interface StageCatalogEntry {
   id: string;
   available?: boolean;

@@ -3,7 +3,7 @@
 // 现行发布契约（art/README.md、art/pipeline/pipeline.toml，2026-10-25 起）：每个资产只有一级 LOD
 // （节点 `<资产ID>_LOD0`，清单 lodDistance = [0]），成品网格原样发布、不减面；面数只记录、不是闸门。
 // 管线导出的几何是 Draco（`[export] draco = true`），少数程序化 / 外部来源的资产不压缩；
-// public/assets/unity-levels 下的关卡网格是 meshopt。这里三种都能读，由每个图元自己的扩展决定走哪条。
+// public/assets/levels 下的关卡网格是 meshopt。这里三种都能读，由每个图元自己的扩展决定走哪条。
 //
 // 不写、不改任何资产。art/tools/pose_geometry_audit.mjs 的 loadPublishedMesh 只认 Draco 且按网格序号取，
 // art/tools/setdressing_geometry.mjs 的 loadSetdressing 写死读三级 LOD——所以资产测试改用这里的读取器。

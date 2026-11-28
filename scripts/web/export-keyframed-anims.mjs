@@ -10,8 +10,8 @@
 //   1. 每个资产在 Blender 后台模式跑一遍它自己的 art/source/characters/<资产>/anim/*_anims.py（原样，不改脚本），
 //      scripts/web/blender-keyframed-dump.py 把脚本里的「导出 FBX」换成逐帧采样，写中间件
 //      art/source/characters/<资产>/anim/_tmp/<资产>.keyframed-anim.json（不入库，可重新生成；和 *.native-anim.json 同一种排版）；
-//   2. 交给 export-native-anims.mjs：Blender 片段按状态名替换采样片段（Unity 的 Keyframed/<状态>.fbx 同样按名覆盖），
-//      没有采样数据的资产（旱魃、商人）整份由 Blender 片段生成；事件 / 连段 / 循环取 Unity 入库的 <资产>.events.json，状态机取 AC_<资产>.controller。
+//   2. 交给 export-native-anims.mjs：Blender 片段按状态名替换采样片段，
+//      没有采样数据的资产（旱魃、商人）整份由 Blender 片段生成；事件 / 连段 / 循环取入库的 art/anim/<资产>.events.json，状态机取已发布的动画数据。
 //
 // 为什么导成和采样片段同一种 JSON、不烘进 GLB：
 //   · 播放器（src/anim）只认这一种格式，首领 / 敌人 / 检视页不用分两条路；事件、连段、状态机本来就在这份 JSON 里，glTF 没有它们的标准位置；
@@ -26,7 +26,7 @@ import { tmpdir } from 'node:os';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-/** 资产 → 手 K 脚本（相对仓库根）与脚本参数；--out 指到临时目录：脚本不往 unity/ 写 FBX（中间件脚本也会拦 unity/ 的写入） */
+/** 资产 → 手 K 脚本（相对仓库根）与脚本参数；--out 指到临时目录：脚本的 FBX / 事件表写到这里，发布只用中间件采到的帧（事件以 art/anim/ 的叠加表为准） */
 const TMP = join(tmpdir(), 'keyframed-anim-out');
 const JOBS = {
   SK_Boss_Kun: { script: 'art/source/characters/SK_Boss_Kun/anim/kun_anims.py', args: ['--out', join(TMP, 'kun')] },

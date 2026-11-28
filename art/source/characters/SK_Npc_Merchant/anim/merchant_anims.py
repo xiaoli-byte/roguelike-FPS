@@ -2,9 +2,9 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Npc_Merchant/anim/merchant_anims.py -- [--review <poses.json>]
 
-产出（都可以重新生成，FBX 按 unity/.gitignore 不入库）：
-  unity/Assets/Art/Characters/SK_Npc_Merchant/Anim/Keyframed/<状态>.fbx   Idle、Talk（文件名 = Animator 状态名）
-  unity/Assets/Art/Characters/SK_Npc_Merchant/Anim/SK_Npc_Merchant.events.json   循环标记（Talk 是持续型：进状态后一直循环，
+产出（都可以重新生成，_tmp/ 按 .gitignore 不入库）：
+  art/source/characters/SK_Npc_Merchant/anim/_tmp/Keyframed/<状态>.fbx   Idle、Talk（文件名 = Animator 状态名）
+  art/source/characters/SK_Npc_Merchant/anim/_tmp/SK_Npc_Merchant.events.json   循环标记（Talk 是持续型：进状态后一直循环，
                                                                                      玩法关掉商店界面时 CrossFade 回 Idle）
   --review <poses.json>   每段的关键姿势（解算成 [骨, 轴, 角度]），给 art/tools/review_native_creature.py 算拉伸
 
@@ -31,7 +31,7 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[5]
 ASSET = "SK_Npc_Merchant"
 GLB = ROOT / f"public/assets/characters/{ASSET}.glb"
-UNITY = ROOT / f"unity/Assets/Art/Characters/{ASSET}/Anim"
+OUT_DIR = ROOT / f"art/source/characters/{ASSET}/anim/_tmp"
 FPS = 30
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 
@@ -201,10 +201,10 @@ def main():
     report, keyposes = {}, {}
     for name, clip in CLIPS.items():
         act, resolved = bake_clip(arm, name, clip)
-        export_fbx(arm, act, name, clip["frames"], UNITY / "Keyframed")
+        export_fbx(arm, act, name, clip["frames"], OUT_DIR / "Keyframed")
         keyposes[name] = resolved
         report[name] = {"seconds": round(clip["frames"] / FPS, 2), "keys": [f for f, _ in clip["keys"]]}
-    write_events(UNITY / f"{ASSET}.events.json")
+    write_events(OUT_DIR / f"{ASSET}.events.json")
     if review:
         poses = {"base": keyposes["Idle"][0][1]}
         for name, keys in keyposes.items():

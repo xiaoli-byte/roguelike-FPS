@@ -6,8 +6,8 @@
 docs/art/ch4-move-events.json 的 assets.SK_Boss_Feilian：片段帧数 = 三段之和 × 30，出手事件落在表里的时刻（误差 ≤ 1 帧）。
 
 产出（都可以重新生成）：
-  unity/Assets/Art/Characters/SK_Boss_Feilian/Anim/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖采样片段
-  unity/Assets/Art/Characters/SK_Boss_Feilian/Anim/SK_Boss_Feilian.events.json   只改这里手 K 的状态，其余条目原样保留
+  art/source/characters/SK_Boss_Feilian/anim/_tmp/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖采样片段
+  art/source/characters/SK_Boss_Feilian/anim/_tmp/SK_Boss_Feilian.events.json   只改这里手 K 的状态，其余条目原样保留
   --review <目录>   每段关键帧的侧视 / 3/4 视小图（Workbench 贴图着色）+ 逐段联系表，并拼成
                     docs/art/review/ch4-port/B1/feilian-keyposes.jpg（--sheet <路径> 可改）；同时逐帧体检（穿地、拉伸、反折、滑步、循环接缝）
   --out <目录>      试跑时把 FBX 和事件表写到别处（不碰 Unity 工程）
@@ -52,7 +52,7 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[5]
 ASSET = "SK_Boss_Feilian"
 GLB = ROOT / f"public/assets/characters/{ASSET}.glb"
-UNITY = ROOT / f"unity/Assets/Art/Characters/{ASSET}/Anim"
+OUT_DIR = ROOT / f"art/source/characters/{ASSET}/anim/_tmp"
 SHEET = ROOT / "docs/art/review/ch4-port/B1/feilian-keyposes.jpg"
 FPS = 30
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -60,7 +60,7 @@ X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 REVIEW = Path(argv[argv.index("--review") + 1]) if "--review" in argv else None
 ONLY = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
-OUT = Path(argv[argv.index("--out") + 1]) if "--out" in argv else UNITY
+OUT = Path(argv[argv.index("--out") + 1]) if "--out" in argv else OUT_DIR
 SHEET = Path(argv[argv.index("--sheet") + 1]) if "--sheet" in argv else SHEET
 # 迭代用：--frames 26,28 只渲这些帧；--views side,q,front 视角；--tile 像素；--nocheck 跳过逐帧体检
 FRAMES = [float(x) for x in argv[argv.index("--frames") + 1].split(",")] if "--frames" in argv else None

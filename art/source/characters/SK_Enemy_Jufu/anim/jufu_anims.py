@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Enemy_Jufu/anim/jufu_anims.py -- [--review <目录>]
 
-产出 unity/Assets/Art/Characters/SK_Enemy_Jufu/Anim/Keyframed/throw.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里 throw 的事件。
+产出 art/source/characters/SK_Enemy_Jufu/anim/_tmp/Keyframed/throw.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里 throw 的事件。
 时长 = 招式总长 1.9 s（举石 1.0 / 出手 0.1 / 收招 0.8），57 帧；release 在第 30 帧（0.526）。手里的石头由玩法挂在两手之间。
 节拍：
   0  待机

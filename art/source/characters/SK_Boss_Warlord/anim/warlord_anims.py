@@ -2,9 +2,9 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Boss_Warlord/anim/warlord_anims.py -- [--review <目录>]
 
-产出（FBX 按 unity/.gitignore 不入库，可以重新生成）：
-  unity/Assets/Art/Characters/SK_Boss_Warlord/Anim/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖采样片段
-  unity/Assets/Art/Characters/SK_Boss_Warlord/Anim/SK_Boss_Warlord.events.json   事件叠加表（关键帧片段 + 仍用采样的片段，NativeClipBuilder 写成 OnAnimEvent）
+产出（_tmp/ 按 .gitignore 不入库，可以重新生成）：
+  art/source/characters/SK_Boss_Warlord/anim/_tmp/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖采样片段
+  art/source/characters/SK_Boss_Warlord/anim/_tmp/SK_Boss_Warlord.events.json   事件叠加表（关键帧片段 + 仍用采样的片段，NativeClipBuilder 写成 OnAnimEvent）
   --review <目录>   每段关键姿势带模型和熔心大剑渲一张三分之四视角小图 + 一张拼图（看姿势用，不入库）
 
 设计单：docs/art/vfx/warlord.md（节拍表：起手 / 预警 / 蓄力顶点 / 释放帧 / 收招 / 余韵，和关键姿势一一对应）。
@@ -42,7 +42,7 @@ from mathutils import Matrix, Quaternion, Vector
 ROOT = Path(__file__).resolve().parents[5]
 GLB = ROOT / "public/assets/characters/SK_Boss_Warlord.glb"
 SWORD_GLB = ROOT / "public/assets/attachments/SM_BossWeapon_Greatsword.glb"
-UNITY = ROOT / "unity/Assets/Art/Characters/SK_Boss_Warlord/Anim"
+OUT_DIR = ROOT / "art/source/characters/SK_Boss_Warlord/anim/_tmp"
 FPS = 30
 
 BONE = dict(body="j_0", hips="j_0_0", thigh_R="j_0_0_11", shin_R="j_0_0_11_1", thigh_L="j_0_0_12", shin_L="j_0_0_12_1",
@@ -404,10 +404,10 @@ def main():
     report = {}
     for name, clip in CLIPS.items():
         act = bake_clip(arm, name, clip)
-        export_fbx(arm, act, name, clip["frames"], UNITY / "Keyframed")
+        export_fbx(arm, act, name, clip["frames"], OUT_DIR / "Keyframed")
         report[name] = {"seconds": round(clip["frames"] / FPS, 2), "keys": [f for f, _ in clip["keys"]],
                         "events": [[round(f / FPS, 2), n] for f, n in clip["events"]]}
-    write_events(UNITY / "SK_Boss_Warlord.events.json")
+    write_events(OUT_DIR / "SK_Boss_Warlord.events.json")
     print("WARLORD_ANIMS " + json.dumps(report, ensure_ascii=False))
 
 

@@ -8,10 +8,10 @@
 做法：
   · bpy.ops.export_scene.fbx 换成采样器：脚本每导一段 FBX（文件名 = Animator 状态名），就在同一个帧区间（frame_start..frame_end，
     和 FBX 的 bake_anim_force_startend_keying / step 1 一样逐整帧）读每根骨骼的模型空间矩阵，换成 glTF 坐标（Y 上、+Z 前）记下来；
-  · bpy.ops.import_scene.* 包一层：记住导入时骨架物体的世界矩阵（= GLB 场景空间）。脚本导出前把顶层物体绕 Z 转 180°（给 Unity 的约定），
+  · bpy.ops.import_scene.* 包一层：记住导入时骨架物体的世界矩阵（= GLB 场景空间）。脚本导出前把顶层物体绕 Z 转 180°（手 K 脚本沿用的导出约定），
     采样用导入时的矩阵，不受这一转影响；
-  · 往 unity/ 里写的文件（事件叠加表）一律拦下不写：Unity 已冻结，事件以入库的 *.events.json 为准；
-  · 读不到的 unity/ 文件（*.native-anim.json 不入库）退到主工作区去读（本仓库是 git worktree 时）。
+  · 脚本自己写的事件表（默认在 art/source/characters/<资产>/anim/_tmp/，不入库）不参与发布：事件以入库的 art/anim/<资产>.events.json 为准；
+  · 读不到的文件（_tmp/ 下的 *.native-anim.json 不入库）退到主工作区去读（本仓库是 git worktree 时）。
 
 输出（和 *.native-anim.json 同一种排版，export-native-anims.mjs 当第二个数据源用）：
   { schema, asset, fps, source: 'blender', script, bones: [名], rest: [每根 qx,qy,qz,qw,px,py,pz（模型空间）],
@@ -50,16 +50,11 @@ def opt(name: str):
 SCRIPT = Path(opt("--kd-script")).resolve()
 ASSET = opt("--kd-asset")
 DUMP = Path(opt("--kd-dump")).resolve()
+# 手 K 脚本默认把 FBX / 事件表写到 art/source/characters/<资产>/anim/_tmp/（不入库），有的脚本写之前不建目录
+(ROOT / "art/source/characters" / ASSET / "anim/_tmp").mkdir(parents=True, exist_ok=True)
 
-# ───────────── 只读 unity/、读不到退主工作区 ─────────────
-_unity_roots = [(ROOT / "unity").resolve(), (MAIN / "unity").resolve()]
-blocked = []
-_write_text, _write_bytes, _read_text, _read_bytes = Path.write_text, Path.write_bytes, Path.read_text, Path.read_bytes
-
-
-def _in_unity(p: Path) -> bool:
-    rp = p.resolve()
-    return any(rp == u or u in rp.parents for u in _unity_roots)
+# ───────────── 读不到的文件退主工作区 ─────────────
+_read_text, _read_bytes = Path.read_text, Path.read_bytes
 
 
 def _fallback(p: Path) -> Path:
@@ -73,22 +68,6 @@ def _fallback(p: Path) -> Path:
     return alt if alt.exists() else p
 
 
-def write_text(self, *a, **k):
-    if _in_unity(self):
-        blocked.append(str(self))
-        return 0
-    return _write_text(self, *a, **k)
-
-
-def write_bytes(self, *a, **k):
-    if _in_unity(self):
-        blocked.append(str(self))
-        return 0
-    return _write_bytes(self, *a, **k)
-
-
-Path.write_text = write_text
-Path.write_bytes = write_bytes
 Path.read_text = lambda self, *a, **k: _read_text(_fallback(self), *a, **k)
 Path.read_bytes = lambda self, *a, **k: _read_bytes(_fallback(self), *a, **k)
 
@@ -174,10 +153,10 @@ try:
 finally:
     bpy.ops.import_scene = _real_import
     bpy.ops.export_scene = _real_export
-    Path.write_text, Path.write_bytes, Path.read_text, Path.read_bytes = _write_text, _write_bytes, _read_text, _read_bytes
+    Path.read_text, Path.read_bytes = _read_text, _read_bytes
 
 if not out["clips"]:
     raise SystemExit(f"{SCRIPT.name} 没有导出任何片段")
 DUMP.parent.mkdir(parents=True, exist_ok=True)
 DUMP.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
-print(f"KD_DONE {ASSET} {len(out['clips'])} 片段 → {DUMP}  拦下的 unity/ 写入 {len(blocked)} 个")
+print(f"KD_DONE {ASSET} {len(out['clips'])} 片段 → {DUMP}")

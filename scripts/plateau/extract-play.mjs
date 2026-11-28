@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const id = process.argv[2];
 if (!id) { console.log('用法：node scripts/plateau/extract-play.mjs <图号，如 4-1>'); process.exit(1); }
-const src = [join(ROOT, 'public/assets/levels', id, 'level.json'), join(ROOT, 'public/assets/unity-levels/scenes', `${id}.json`)].find(f => existsSync(f));
-if (!src) { console.log(`找不到 ${id} 的场景文档`); process.exit(1); }
+const src = join(ROOT, 'public/assets/levels', id, 'level.json');
+if (!existsSync(src)) { console.log(`找不到 ${id} 的场景文档`); process.exit(1); }
 const doc = JSON.parse(readFileSync(src, 'utf8'));
 const outDir = join(ROOT, 'public/assets/plateau');
 mkdirSync(outDir, { recursive: true });

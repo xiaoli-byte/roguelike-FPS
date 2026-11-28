@@ -219,7 +219,7 @@ def review(arm, clips: dict, out: Path, ortho=4.0, centre=(0, 0, 1.0)):
 
 
 def run(asset: str, clips: dict, script: str, ortho=4.0, centre=(0, 0, 1.0)):
-    unity = ROOT / f"unity/Assets/Art/Characters/{asset}/Anim"
+    out_dir = ROOT / f"art/source/characters/{asset}/anim/_tmp"
     arm = load_rig(asset, keep_meshes=REVIEW is not None)
     reset(arm)
     if REVIEW:
@@ -232,8 +232,8 @@ def run(asset: str, clips: dict, script: str, ortho=4.0, centre=(0, 0, 1.0)):
     report = {}
     for name, clip in clips.items():
         act = bake_clip(arm, name, clip)
-        export_fbx(arm, act, name, clip["frames"], unity / "Keyframed")
+        export_fbx(arm, act, name, clip["frames"], out_dir / "Keyframed")
         report[name] = {"seconds": round(clip["frames"] / FPS, 3), "keys": [k[0] for k in clip["keys"]],
                         "events": [[round(f / clip["frames"], 3), n] for f, n in clip["events"]]}
-    merge_events(unity / f"{asset}.events.json", clips, script)
+    merge_events(out_dir / f"{asset}.events.json", clips, script)
     print("PLATEAU_ANIMS " + asset + " " + json.dumps(report, ensure_ascii=False))

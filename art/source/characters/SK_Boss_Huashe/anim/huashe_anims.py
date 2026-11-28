@@ -9,9 +9,9 @@ assets.SK_Boss_Huashe：片段帧数 = 三段之和 × 30（spit 2.55 s / lunge 
 蒙皮（native_build 6 重蒙皮，只改权重，见 art/pipeline/creature_rigs/SK_Boss_Huashe.json 的 doc）：jaw 只管嘴线以下的下巴和下颌底面，
 口鼻整块跟 head，嘴按设计单张到 35–52°；水草 / 小簇整缕跟一组权重走，鬃毛和胸毛不再带翼根、前腿的权重，所以姿势里不用再躲。
 
-产出（都可以重新生成，FBX 按 unity/.gitignore 不入库）：
-  unity/Assets/Art/Characters/SK_Boss_Huashe/Anim/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖采样片段
-  unity/Assets/Art/Characters/SK_Boss_Huashe/Anim/SK_Boss_Huashe.events.json   只改写这里手 K 的状态的事件，其余条目原样保留
+产出（都可以重新生成，_tmp/ 按 .gitignore 不入库）：
+  art/source/characters/SK_Boss_Huashe/anim/_tmp/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖采样片段
+  art/source/characters/SK_Boss_Huashe/anim/_tmp/SK_Boss_Huashe.events.json   只改写这里手 K 的状态的事件，其余条目原样保留
   --review <目录>   每个状态关键帧的侧视 / 3/4 视 / 俯视（Workbench 贴图着色），拼成 docs/art/review/ch4-port/B1/huashe-keyposes.jpg
                     （--sheet 改写到别处、--only 只渲几段：迭代姿势时用；拼图走系统 Python 的 PIL，见 huashe_review_sheet.py）
 
@@ -48,7 +48,7 @@ ROOT = Path(__file__).resolve().parents[5]
 HERE = Path(__file__).resolve().parent
 ASSET = "SK_Boss_Huashe"
 GLB = ROOT / f"public/assets/characters/{ASSET}.glb"
-UNITY = ROOT / f"unity/Assets/Art/Characters/{ASSET}/Anim"
+OUT_DIR = ROOT / f"art/source/characters/{ASSET}/anim/_tmp"
 SHEET = ROOT / "docs/art/review/ch4-port/B1/huashe-keyposes.jpg"
 FPS = 30
 TAU = 2 * math.pi
@@ -1016,7 +1016,7 @@ def main():
         if ONLY and name not in ONLY:
             continue
         act, samples = bake_clip(arm, name, clip)
-        export_fbx(arm, act, name, clip["frames"], UNITY / "Keyframed")
+        export_fbx(arm, act, name, clip["frames"], OUT_DIR / "Keyframed")
         arm.animation_data.action = None
         bends = []
         at = sampler(clip)
@@ -1034,7 +1034,7 @@ def main():
                    for f, (a, b) in enumerate(zip(samples, samples[1:])) for n in a)
         report[name]["fastest"] = [round(jump[0], 1), jump[1], jump[2]]
     if not ONLY:
-        write_events(UNITY / f"{ASSET}.events.json")
+        write_events(OUT_DIR / f"{ASSET}.events.json")
     print("HUASHE_ANIMS " + json.dumps(report, ensure_ascii=False))
 
 

@@ -13,8 +13,8 @@
 //   <状态>  玩家在近 / 中距离，AI 自然出招；每个状态取第一段完整的连续帧（windup → 出招 → 收招各自一段）
 //   强制场景  每个资产自己的采样配置 bake/<资产>.mjs：摆场景道具（熔岩、地火、栖柱、高台、友军桩），
 //            直接调 AI 自己的状态入口（beginX / startX，与游戏里完全同一段代码），把自然打不出来的招牌状态录下来
-// 输出 unity/Assets/Art/Characters/<资产>/Anim/<资产>.native-anim.json（可再生成，不入库）；Unity 的 Spiritfire ▸ Art ▸ Sync
-// 把它换算成各骨骼的局部曲线（模型空间增量 → Unity 自己的绑定姿势，不受骨骼轴向约定影响），并生成 Generic 状态机。
+// 输出 art/source/characters/<资产>/anim/_tmp/<资产>.native-anim.json（可再生成，不入库）；scripts/web/export-native-anims.mjs
+// 把它和手 K 片段并起来，发布成 public/assets/anim/<资产>.json（模型空间增量，不受骨骼轴向约定影响）。
 //
 // ── 采样配置 bake/<资产 ID>.mjs（默认导出一个对象；没有文件就全用默认值）──
 // 敌人：

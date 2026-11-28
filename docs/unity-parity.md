@@ -1,5 +1,7 @@
 # Unity 对齐 Three.js 全量计划（parity v1，2026-10-20）
 
+> **Unity 工程已于 2026-11-28 删除**：本文记录的是 Unity 版，文中的 `unity/` 路径、Unity 脚本和流程只能从 tag `unity-final` 查（`git show unity-final:unity/<路径>`）；现行的网页版见 `docs/threejs-migration.md`。
+
 用户目标（2026-10-19）：Unity 版先做到 Three.js 版的**全部内容和水准**，再超越。
 本文是总计划：目标、决定、差距总表、架构扩展点、工作单元与批次、美术长杆、验收。
 

@@ -6,8 +6,8 @@
 assets.SK_Boss_Kui（片段帧数 = windup + active + recover，30 fps；事件帧 ÷ 片段帧数 = events.json 的 at）。
 
 产出（都可以重新生成）：
-  unity/Assets/Art/Characters/SK_Boss_Kui/Anim/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖采样片段
-  unity/Assets/Art/Characters/SK_Boss_Kui/Anim/SK_Boss_Kui.events.json 事件叠加表：只改这里手 K 且带出手事件的状态，其余条目原样保留
+  art/source/characters/SK_Boss_Kui/anim/_tmp/Keyframed/<状态>.fbx   一个状态一个文件（文件名 = Animator 状态名），同名时覆盖采样片段
+  art/source/characters/SK_Boss_Kui/anim/_tmp/SK_Boss_Kui.events.json 事件叠加表：只改这里手 K 且带出手事件的状态，其余条目原样保留
   --review <目录>   每段关键帧的侧视 / 3/4 视小图（Workbench）+ 每段一条拼图，再拼成 docs/art/review/ch4-port/B1/kui-keyposes.jpg
   默认还跑一遍体检（--nocheck 跳过）：拳 / 蹄 / 身体最低点（穿地）、着地帧蹄子和撑地拳的漂移（滑步）、网格边最大拉伸比、循环片段首尾骨骼差
 
@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[5]
 ASSET = "SK_Boss_Kui"
 GLB = ROOT / f"public/assets/characters/{ASSET}.glb"
 RIG = ROOT / f"art/pipeline/creature_rigs/{ASSET}.json"
-UNITY = ROOT / f"unity/Assets/Art/Characters/{ASSET}/Anim"
+OUT_DIR = ROOT / f"art/source/characters/{ASSET}/anim/_tmp"
 SHEET = ROOT / "docs/art/review/ch4-port/B1/kui-keyposes.jpg"
 FPS = 30
 
@@ -1067,11 +1067,11 @@ def main():
     summary = {}
     for name, act in actions.items():
         clip = CLIPS[name]
-        export_fbx(arm, act, name, clip["frames"], UNITY / "Keyframed")
+        export_fbx(arm, act, name, clip["frames"], OUT_DIR / "Keyframed")
         summary[name] = {"frames": clip["frames"], "seconds": round(clip["frames"] / FPS, 3),
                          "events": [[f, n, round(f / clip["frames"], 3)] for f, n in clip["events"]]}
     if not ONLY:
-        write_events(UNITY / f"{ASSET}.events.json")
+        write_events(OUT_DIR / f"{ASSET}.events.json")
     print("KUI_ANIMS " + json.dumps(summary, ensure_ascii=False))
 
 

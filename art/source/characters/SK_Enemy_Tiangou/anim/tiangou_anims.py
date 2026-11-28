@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python art/source/characters/SK_Enemy_Tiangou/anim/tiangou_anims.py -- [--review <目录>]
 
-产出 unity/Assets/Art/Characters/SK_Enemy_Tiangou/Anim/Keyframed/pounce.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里 pounce 的事件。
+产出 art/source/characters/SK_Enemy_Tiangou/anim/_tmp/Keyframed/pounce.fbx（同名覆盖采样片段；FBX 不入库）和 events.json 里 pounce 的事件。
 时长 = 招式总长 1.4 s（前摇 0.3 / 出手 0.4 / 收招 0.7），42 帧 @30 fps；hit 在第 9 帧（0.214）= 起跳的释放帧。
 节拍：
   0  起手：待机
