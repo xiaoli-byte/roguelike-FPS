@@ -179,6 +179,10 @@ export const REDO_FX: Record<string, RedoFx> = {
       { kind: 'pole', at: [115, 229], height: 4, length: 2, width: 0.6, swallowtail: true },
       { kind: 'pole', at: [238, 98], height: 5, length: 2.2, width: 0.65, swallowtail: true },
       { kind: 'pole', at: [252, 99], height: 5, length: 2.2, width: 0.65, swallowtail: true },
+      // ③ 窟檐门廊檐下三条红底金莲大幡（概念图 1-A_s3）：柱间、挂在阑额下（柱顶 14 m），布面朝崖外（门廊朝向 22.2°）
+      { kind: 'hang', at: [136.6, 13.6, 122.15], length: 4.6, width: 1.1, yaw: 22.2 },
+      { kind: 'hang', at: [143.9, 13.6, 119.15], length: 4.6, width: 1.1, yaw: 22.2 },
+      { kind: 'hang', at: [147.5, 13.6, 117.7], length: 4.2, width: 1, yaw: 22.2, color: BANNER_COLORS.ochre },
     ],
     leaves: 0xd9a531,
     motes: [{ center: [215, 14, 104.5], size: [9, 12, 5], count: 140 }],
