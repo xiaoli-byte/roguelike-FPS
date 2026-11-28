@@ -1,5 +1,5 @@
 import { WB_ASSETS } from '../assets';
-import type { V2, WbBlock, WbMat, WhiteboxSpec } from '../types';
+import type { TerrainOp, V2, WbBlock, WbMat, WhiteboxSpec } from '../types';
 
 /**
  * 1-A 千佛崖 · 白盒（版面见 docs/art/concepts/ch1-routes/1-A_route_concept.jpg，定稿 raw/1-A_v3.png）。
@@ -94,14 +94,10 @@ const COLUMN_RUIN = 'SM_Tripo_DesertColumnRuin', RUIN = 'SM_Env_DesertRuin', BOU
 const WRECK = 'SM_Tripo_DesertCaravanWreck', GOODS = 'SM_Tripo_DesertGoodsPile', BARRICADE = 'SM_Tripo_DesertBarricade', STALL = 'SM_Tripo_DesertMarketStall';
 const HOARD = 'SM_Tripo_DesertTreasureHoard', RELIQUARY = 'SM_Prop_DesertReliquary';
 const TENT = 'SM_Tripo_DesertCaravanTent', WHITE_STUPA = 'SM_Tripo_DesertWhiteStupa';
-// ───────────── 新件（assets.ts 里还没有：包围盒 [宽, 高, 深] 直接写在这儿，正面朝 +Z）─────────────
-// 夯土墙直段 / 断口 / 彩绘矮墙已发布（尺寸取 public/assets/manifest.json 的 bounds，assets.ts 还没重新生成）；佛龛崖壁、圆形夯土塔、土坯残墩还没发布，照任务说明里的尺寸
+// ───────────── 第二批新件（佛龛崖壁、圆形夯土塔、夯土墙直段 / 断口、彩绘矮墙已进 assets.ts；土坯残墩还没发布，包围盒 [宽, 高, 深] 照任务说明写在这儿，正面朝 +Z）─────────────
 const NICHES = 'SM_Tripo_DesertCliffNiches', ADOBE_PAGODA = 'SM_Tripo_DesertAdobePagoda', ADOBE_WALL = 'SM_Tripo_DesertAdobeWall', ADOBE_END = 'SM_Tripo_DesertAdobeWallEnd';
 const RUIN_BLOCK = 'SM_Tripo_DesertAdobeRuinBlock', LOW_WALL = 'SM_Tripo_DesertAdobeLowWall';
-const NEW_SIZE: Record<string, [number, number, number]> = {
-  [NICHES]: [12.54, 8.63, 3.69], [ADOBE_PAGODA]: [10.47, 22.16, 9.44], [ADOBE_WALL]: [4.5, 2.9, 1.83], [ADOBE_END]: [6.7, 3.5, 2.56],
-  [RUIN_BLOCK]: [3, 2.5, 2.05], [LOW_WALL]: [3.92, 1.15, 1.31],
-};
+const NEW_SIZE: Record<string, [number, number, number]> = { [RUIN_BLOCK]: [3, 2.5, 2.05] };
 const sizeOf = (asset: string): [number, number, number] => NEW_SIZE[asset] ?? WB_ASSETS[asset].size;
 // ───────────── 现有资产里没有、要新做的 ─────────────
 const NEED_PAVILION = '九层楼：贴崖的九层木构楼阁立面（底层是只有柱子的敞厅，正中通高佛龛，龛里坐已有的敦煌坐像）；宽 28 × 深 14 × 高 35 m，敞厅向前再出 12 m';
@@ -140,7 +136,7 @@ const cloister = (tag: string, i: number, t0: number, n: number, base: number, i
 
 /**
  * 窟檐层上的洞口：一座岩拱（15.68 × 13 × 6.61 缩到 10 m 高，顶和崖顶齐平）背靠崖面，两条拱脚实心、拱顶悬空，拱下是进深 4.5 m 的龛。
- * 藏经洞是封着的洞门，另两处是怪出来的洞口。
+ * 藏经洞是封着的洞门，东头那处是怪出来的洞口（西边原来还有一处，照概念图 ③ 换成了佛龛崖）。
  */
 const caveMouth = (name: string, i: number, t: number): WbBlock[] => {
   const [w, h, d] = WB_ASSETS[ARCH].size, s = 10 / h, foot = w * s * 0.27, rot = faceRot(i);
@@ -149,32 +145,43 @@ const caveMouth = (name: string, i: number, t: number): WbBlock[] => {
 };
 
 /**
- * 佛龛崖壁段（12.54 × 8.63 × 3.69，正面三个拱形佛龛）沿第 i 段崖面贴一排：从 t0 贴到 t1（编译时按长度自动连排几件）。
- *   low 下崖：崖脚 → 窟檐层 8 m。foot = 这段崖壁的脚离崖面线多远（窟檐层外沿 12、③ 平台外沿 20、没有窟檐层的月牙两角 0.8）；
- *       体块跨在崖脚线上、外沿多伸 1 m 踩到崖脚的地面——底才落得到崖脚（体块的底 = 占地里最低的地面）。
- *   up  上崖：窟檐层 8 m → 崖顶 18 m（件放大 1.16 倍）。体块跨在崖面线上，外沿伸出 1.6 m 踩着窟檐层（NICHE_OUT）；顶和崖顶齐平，不改崖顶的行走面。
- * 正面比地形的崖面多伸出 1 m：地形网格一格 0.64 m，斜着采样时崖脚会鼓出不到 1 m 的锯齿，件的正面要盖得住。
+ * 佛龛崖壁段（11.49 × 8.63 × 3.87，正面三个拱形佛龛）沿第 i 段崖面贴一排：从 t0 贴到 t1（编译时按长度自动连排几件）。
+ * 这件是一张只有正面的壳：底沿和顶檐往前挑（本地 z 到 +1.9），中间一带壁面和三个佛龛都缩在后面（z −1.0 … −1.6，离背面只有 0.3–0.9 m）。
+ * 所以件的背面必须贴着地形的崖面、不能插进崖体——第一版体块跨在崖面线上，中间那带整个埋进了地形，游戏里只露出顶檐几块黑影（2026-11-28 进游戏复核）。
+ *   low 下崖：崖脚 → 窟檐层 8 m（件 × 0.93，进深 × 1.1）。体块的背贴着 foot = 这段崖壁的脚离崖面线多远（窟檐层外沿 12、③ 平台外沿 20、
+ *       没有窟檐层的月牙两角 0.6 = 地形崖面的外沿），整个立在崖脚上往外伸 4.3 m；顶和窟檐层齐平，窟檐层的行走面接着往外延，不留缝。
+ *   up  上崖：窟檐层 8 m → 崖顶 18 m（件 × 1.16，进深 × 1.4）。体块从崖面线里 3 m（NICHE_BACK）伸到外 2.4 m（NICHE_OUT），
+ *       地形在体块里挖一道到窟檐层高度的槽（nicheSlot）——崖面退到件的背面上，龛里的佛像露得出来；体块顶和崖顶齐平，崖顶的行走面不断。
  */
-const NICHE_OUT = 1.6;
+const NICHE_OUT = 2.4, NICHE_BACK = -3, NICHE_LOW_DEPTH = r2(WB_ASSETS[NICHES].size[2] * 1.1);
 const niches = (i: number, t0: number, t1: number, tier: 'low' | 'up', foot = GALLERY_DEPTH): WbBlock => {
-  const [, h, d] = NEW_SIZE[NICHES], up = tier === 'up', depth = r2(d * (up ? 10 / h : 1)), outer = up ? NICHE_OUT : foot + 1;
-  return { name: `佛龛崖壁 ${up ? '上' : '下'} ${i}-${Math.round(t0)}`, kind: 'box', at: onFace(i, (t0 + t1) / 2, outer - depth / 2), size: [r2(t1 - t0), depth], top: up ? 18 : 8, rot: faceRot(i), mat: 'rock', asset: NICHES };
+  const up = tier === 'up', lo = up ? NICHE_BACK : foot, hi = up ? NICHE_OUT : foot + NICHE_LOW_DEPTH;
+  return { name: `佛龛崖壁 ${up ? '上' : '下'} ${i}-${Math.round(t0)}`, kind: 'box', at: onFace(i, (t0 + t1) / 2, (lo + hi) / 2), size: [r2(t1 - t0), r2(hi - lo)], top: up ? 18 : 8, rot: faceRot(i), mat: 'rock', asset: NICHES };
 };
+/** 上崖佛龛段背后的地形槽：崖体挖到窟檐层高度（8 m），槽背比体块背面靠外 5 cm、两头各缩进 0.5 m（件的两头压进崖体，不露槽口） */
+const nicheSlot = (i: number, t0: number, t1: number): TerrainOp => ({
+  op: 'poly', pts: [onFace(i, t0 + 0.5, NICHE_BACK + 0.05), onFace(i, t1 - 0.5, NICHE_BACK + 0.05), onFace(i, t1 - 0.5, 0.8), onFace(i, t0 + 0.5, 0.8)], h: 8, edge: 0, mode: 'min',
+});
+/**
+ * 上崖贴佛龛的几段：[崖面段, t0, t1]。第 4 段从西头贴到东头（原来西头 t 2–14 是一座岩拱洞口，照概念图 ③ 换成佛龛崖），第 5 段栈梯后、第 7 段九层楼以东。
+ * 第 3 段不贴：西头是藏经洞（藏宝点的洞门），中间是碎石坡（主线上崖顶的路）；第 6 段是九层楼，第 8 段是东头洞口和窟檐回廊。
+ */
+const UP_NICHES: [number, number, number][] = [[4, 0.6, 46.5], [5, 0.3, 38.3], [7, 0.3, 30.1]];
 
 /**
  * ③ 平台贴崖的窟檐门廊（要新做的件，照概念图 ③：朱柱灰瓦、檐下挂幡，柱间是窟门）：沿第 i 段崖面从 t0 到 t1，
  * 灰瓦顶从上崖的佛龛崖壁挑出 4.6 m、悬空在 14 → 16.5 m（只画不挡路），一排 5 根 6 m 的檐柱立在窟檐层上，柱间人走得过去。
  * 西头让开崖沿跃下点（N1 落在第 4 段 t = 17）。
  */
-const NEED_PORTICO = '窟檐门廊：贴崖的单层木构窟檐（朱红檐柱一排 5 根、柱高 6 m，灰瓦单檐顶从崖面挑出 4.6 m，檐下挂幡，柱后是窟门）；长 17.5 × 进深 4.6 × 高 8.5 m，立在窟檐层 +8 m 上';
+const NEED_PORTICO = '窟檐门廊：贴崖的单层木构窟檐（朱红檐柱一排 5 根、柱高 6 m，灰瓦单檐顶从佛龛崖壁挑出 4.2 m，檐下挂幡，柱后是佛龛和窟门）；长 17.5 × 进深 4.2 × 高 8.5 m，立在窟檐层 +8 m 上';
 const portico = (i: number, t0: number, t1: number): WbBlock[] => {
   const name = '窟檐门廊', posts: WbBlock[] = [];
-  for (let k = 0; k <= 4; k++) posts.push({ name, kind: 'cyl', at: onFace(i, r1(t0 + 0.9 + (t1 - t0 - 1.8) * k / 4), NICHE_OUT + 3), size: [0.35, 0.35], h: 6, mat: 'timber', needs: NEED_PORTICO });
-  return [{ name, kind: 'box', at: onFace(i, (t0 + t1) / 2, NICHE_OUT + 2.3), size: [r2(t1 - t0), 4.6], top: 16.5, clear: 14, rot: faceRot(i), canopy: true, mat: 'roof', needs: NEED_PORTICO }, ...posts];
+  for (let k = 0; k <= 4; k++) posts.push({ name, kind: 'cyl', at: onFace(i, r1(t0 + 0.9 + (t1 - t0 - 1.8) * k / 4), NICHE_OUT + 2.6), size: [0.35, 0.35], h: 6, mat: 'timber', needs: NEED_PORTICO });
+  return [{ name, kind: 'box', at: onFace(i, (t0 + t1) / 2, NICHE_OUT + 2.1), size: [r2(t1 - t0), 4.2], top: 16.5, clear: 14, rot: faceRot(i), canopy: true, mat: 'roof', needs: NEED_PORTICO }, ...posts];
 };
 
 /** 彩绘土坯矮墙（3.92 × 1.15 × 1.31，半身掩体）：连排 n 件、放大 s 倍，底埋一点让露出地面的高度正好 1.1 m */
-const lowWall = (at: V2, o: { n?: number; s?: number; rot?: number } = {}): WbBlock => piece(LOW_WALL, at, { ...o, sink: r2(NEW_SIZE[LOW_WALL][1] * (o.s ?? 1) - 1.1), mat: 'earth' });
+const lowWall = (at: V2, o: { n?: number; s?: number; rot?: number } = {}): WbBlock => piece(LOW_WALL, at, { ...o, sink: r2(sizeOf(LOW_WALL)[1] * (o.s ?? 1) - 1.1), mat: 'earth' });
 
 /** 白杨：细高的干（挡路）+ 悬空的柱状树冠（只画不挡路）。base = 树脚的地面高度（河滩 0、崖顶 18） */
 const poplar = (x: number, z: number, h = 10, base = 0): WbBlock[] => [
@@ -188,11 +195,11 @@ const pavilion = (b: Omit<WbBlock, 'name' | 'needs'>): WbBlock => ({ ...b, name:
 
 /** 塔院：围墙里沿 x 164…220、z 44…82；塔基台 3 × 3 块台基块 */
 const PLAT_D = WB_ASSETS[PLATFORM].size[2], PLAT_TOP = 2.4, PLAT_SINK = r2(WB_ASSETS[PLATFORM].size[1] - PLAT_TOP);
-const PAGODA_AT: V2 = [192, 54], PAGODA_TOP = r2(18 + PLAT_TOP + NEW_SIZE[ADOBE_PAGODA][1]);
+const PAGODA_AT: V2 = [192, 54], PAGODA_TOP = r2(18 + PLAT_TOP + sizeOf(ADOBE_PAGODA)[1]);
 /** 山门（城门缩到 0.8 倍）：两侧门墩实心、门楼悬空，门洞约 3.6 m */
 const GATE_S = 0.8, [GATE_W, GATE_H, GATE_D] = WB_ASSETS[GATEWAY].size, GATE_FOOT = GATE_W * GATE_S / 3;
 /** 院墙：夯土墙段 × 1.04（4.68 × 3.02 m），东西墙各 4 段从北墙里沿排到 z 63.4，接一件断口（× 0.88，5.9 m 长）朝南塌下去 */
-const WALL_S = 1.04, END_S = 0.88, END_L = r2(NEW_SIZE[ADOBE_END][0] * END_S), END_Z = r2(54 + NEW_SIZE[ADOBE_WALL][0] * WALL_S * 2 + END_L / 2);
+const WALL_S = 1.04, END_S = 0.88, END_L = r2(sizeOf(ADOBE_END)[0] * END_S), END_Z = r2(54 + sizeOf(ADOBE_WALL)[0] * WALL_S * 2 + END_L / 2);
 /** 渡口门架（旧门件）：两根柱 + 门楣，框住对岸的崖 */
 const TIMBER_GATE = 'SM_Tripo_DesertTimberGate';
 
@@ -202,7 +209,9 @@ export const WB_1_A: WhiteboxSpec = {
   motif: '竖向分层',
   mood: '午后斜阳从西南照过来，把千佛崖照成一面金壁；崖脚的河床还在冷影里，寺塔的塔尖是全场最亮的一点。',
   size: [420, 320],
-  sun: { azimuth: 236, elevation: 33 },
+  // 游戏内复核（2026-11-28）：236°（西南）时西段崖面（朝东南）是擦光、③ 机位迎着太阳，整面佛龛崖黑成一片；概念图是「一面金壁」——
+  // 挪到 165°：② 大佛窟正面受光，③ 太阳在左前方照亮右手的崖壁
+  sun: { azimuth: 165, elevation: 33 },
   wind: [0.94, 0.34],
   terrain: [
     // 平地是砾石 / 压实的土（照构图概念图的近景：灰褐砾石地 + 枯草碎石；亮黄的沙只在沙丘、沙台上，2026-11-27 地面散布那一步改）
@@ -231,6 +240,8 @@ export const WB_1_A: WhiteboxSpec = {
     // 上崖壁（窟檐层以上 10 m）贴佛龛崖壁段放大 1.16 倍（体块里的 niches up）
     { op: 'poly', pts: [...FACE, [430, -10], [-10, -10]], h: 18, edge: 0.6, mode: 'max', mat: 'rock' },
     { op: 'paint', mat: 'gravel', closed: true, pts: [...FACE.map((p): V2 => [p[0], p[1] - 4.5]), [430, -10], [-10, -10]] },
+    // 上崖贴佛龛的几段：崖体挖一道到窟檐层高度的槽，崖面退到佛龛崖壁段的背面（件只有正面，插进崖体就被地形埋掉）；槽上是体块顶，崖顶照样能走
+    ...UP_NICHES.map(([i, t0, t1]) => nicheSlot(i, t0, t1)),
     // 后崖（构成复核 2026-11-26：只有 18 m 一层崖时，河滩上看是一条矮带）：崖顶台地北边再起一层近乎直立的岩崖，东西各一段到 56–58 m，
     // 中间（塔院正后方）留低到 27 m——寺塔塔尖（42.6 m）衬着天，两段后崖在左右夹住它。崖 18 m → 后崖 56 m，雾里一层比一层淡。
     // 必须整个放在图内（z ≥ 0）：编译时图外的高度场是沿图边续出去的，图外的图章不算（第一次放在 z < 0 的两道沙脊就被丢掉了）
@@ -244,7 +255,8 @@ export const WB_1_A: WhiteboxSpec = {
     // ① 木栈梯：每跑宽 8 m，下跑 17°、上跑 22°，西头一个 4 m 高的平台
     { op: 'ramp', pts: STAIR, hs: STAIR_H, half: 4, edge: 0, mode: 'max', mat: 'timber', piece: '贴崖木栈梯' },
     // ② 崩塌碎石坡：在崖体上豁开一道口子，8 → 12.2 → 18 m（17–19°），两侧是塌下来的碎石斜面
-    { op: 'ramp', pts: RUBBLE, hs: RUBBLE_H, half: 4, edge: 4, mode: 'set', mat: 'stone' },
+    // 豁口两壁收到 1.5 m（原来 4 m 宽的碎石斜面在 ③ 里读成一片缓坡，2026-11-28 照概念图改成近乎直立的崖口）
+    { op: 'ramp', pts: RUBBLE, hs: RUBBLE_H, half: 4, edge: 1.5, mode: 'set', mat: 'stone' },
     // ④ 之字石阶：0 → 4 → 8（窟檐层东头）→ 13 → 18 m，下两折 19–22°、上两折 27°
     { op: 'ramp', pts: ZIG, hs: ZIG_H, half: 3, edge: 0, mode: 'set', mat: 'stone' },
     // S 渡口残台（+1.6 m 的石台，台基块拼）+ 朝东北下河床的石阶
@@ -288,17 +300,15 @@ export const WB_1_A: WhiteboxSpec = {
     ...cloister('下寺回廊', 7, 6, 3, 0, GALLERY_DEPTH + 0.1),
     // 崖面贴佛龛崖壁段（概念图里整面崖都是佛龛、窟门）。下崖：西角、藏经洞段、③ 平台正面、东段、东角（栈梯 / 沙堆 / 九层楼前廊 / 下寺回廊 / 之字石阶那几段不贴）；
     // 上崖：③ 洞口以东、栈梯后、九层楼以东三段（藏经洞和碎石坡那段、东头洞口那段被岩拱和回廊占满，不贴）
-    niches(2, 5, 30, 'low', 0.8),
+    // ③ 平台正面那段东头收到 t 28：体块外沿伸到 24.3 m，再往东会压进沙堆坡（西线）的坡道
+    niches(2, 5, 30, 'low', 0.6),
     niches(3, 0.6, 32, 'low'),
-    niches(4, 2.3, 33.7, 'low', 20),
+    niches(4, 2.3, 28, 'low', 20),
     niches(8, 1.4, 28.7, 'low'),
-    niches(10, 2, 34, 'low', 0.8),
-    niches(4, 14.3, 46.5, 'up'),
-    niches(5, 0.3, 38.3, 'up'),
-    niches(7, 0.3, 30.1, 'up'),
+    niches(10, 2, 34, 'low', 0.6),
+    ...UP_NICHES.map(([i, t0, t1]) => niches(i, t0, t1, 'up')),
     // 洞口：藏经洞（窟檐层最西头，封着）、西 / 东两个怪出来的洞口
     ...caveMouth('藏经洞', 3, 6.5),
-    ...caveMouth('洞口 · 西', 4, 8),
     ...caveMouth('洞口 · 东', 8, 15),
     piece(RELIQUARY, onFace(3, 6.5, 1.7), { rot: faceRot(3) }),
     // ③ 西崖窟檐平台：外沿三段土坯矮墙（半身；照概念图 ③，原来是木垛墙）、两通碑和香炉（全身）、货堆（半身）；贴崖一侧留 8 m 跑道。
@@ -337,7 +347,7 @@ export const WB_1_A: WhiteboxSpec = {
     ...[-1, 0, 1].map((row): WbBlock => piece(PLATFORM, [PAGODA_AT[0], PAGODA_AT[1] + row * PLAT_D], { n: 3, sink: PLAT_SINK })),
     // 寺塔（照概念图 ④ 换成圆形夯土塔：浅黄塔身、三层灰瓦檐；22 m，立在塔基台上，塔尖 +42.6 m）：塔身实心（圆柱，半径 3.3 m），三层出檐悬空。sink 是负的 = 垫高 2.4 m（站在台上，不是埋进地里）
     { name: '寺塔', kind: 'cyl', at: PAGODA_AT, size: [3.3, 3.3], top: PAGODA_TOP, sink: -PLAT_TOP, mat: 'earth', landmark: '寺塔', asset: ADOBE_PAGODA },
-    { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [NEW_SIZE[ADOBE_PAGODA][0], NEW_SIZE[ADOBE_PAGODA][2]], top: 24.6, clear: 23.6, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
+    { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [sizeOf(ADOBE_PAGODA)[0], sizeOf(ADOBE_PAGODA)[2]], top: 24.6, clear: 23.6, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
     { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [8.8, 8.8], top: 30.6, clear: 29.8, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
     { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [7.8, 7.8], top: 36.6, clear: 35.8, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
     // 塔院里的掩体：香炉、火盆（全身），彩绘矮墙、倒伏石柱（半身），碑；两个豁口之间（西南 → ④ → 东南）留 10 m 跑道
@@ -351,10 +361,11 @@ export const WB_1_A: WhiteboxSpec = {
     piece(STELE, [212, 53]),
     // 崖沿（从河床看是崖顶天际线上的一排剪影；香道走在它们北侧）：九层楼东边一座小白塔（覆钵塔 × 0.5，9.5 m，照概念图 ②）、两座塔刹、
     // 出口路南一座大土坯残墩（残墩 × 1.8，4.5 m，照概念图「出口」右侧）；崖沿后 1.4 m 一道彩绘矮墙当女墙（1.1 m，半身）；西头碎石坡顶的半埋佛塔
-    piece(WHITE_STUPA, [244.5, 97], { s: 0.5 }),
-    piece(FINIAL, [259.5, 100.7]), piece(FINIAL, [271, 104.4]),
+    // 白塔、塔刹、女墙都退在上崖佛龛槽（崖面线里 3 m）后面
+    piece(WHITE_STUPA, [244.5, 96], { s: 0.5 }),
+    piece(FINIAL, [259.5, 100.2]), piece(FINIAL, [271, 104.4]),
     piece(RUIN_BLOCK, [283, 109.5], { s: 1.8, rot: -30, mat: 'earth' }),
-    lowWall(onFace(7, 15.5, -1.4), { n: 6, rot: faceRot(7) }),
+    lowWall(onFace(7, 15.5, -3.8), { n: 6, rot: faceRot(7) }),
     lowWall(onFace(8, 15, -1.4), { n: 6, rot: faceRot(8) }),
     piece(STUPA, [128, 106], { s: 0.6 }),
     // 西角崖顶的小白塔（照概念图 ③：窟檐层朝西看，远处崖顶一座塔；在藏经洞上方，给藏宝点指路。软边界外，只是看的）
@@ -431,7 +442,7 @@ export const WB_1_A: WhiteboxSpec = {
     { id: 'N1', name: '崖沿跃下 · 落到西崖窟檐', at: onFace(4, 17, 5.5), mode: 'jump', from: onFace(4, 17, -2.5) },
     { id: 'N2', name: '宕泉河上游', at: [46, 240], mode: 'walk' },
     { id: 'N3', name: '白杨林后', at: [148, 296], mode: 'walk' },
-    { id: 'N4', name: '窟檐洞口（西）', at: onFace(4, 8, 2.6), mode: 'walk' },
+    { id: 'N4', name: '窟檐西头 · 佛龛崖下', at: onFace(4, 8, 3.4), mode: 'walk' },
     { id: 'N5', name: '窟檐洞口（东）', at: onFace(8, 15, 2.6), mode: 'walk' },
     { id: 'N6', name: '寺塔上空飞临', at: [170, 36], mode: 'fly' },
     { id: 'N7', name: '窟檐跃下 · 落到崖脚', at: onFace(7, 14, GALLERY_DEPTH + 4.6), mode: 'jump', from: onFace(7, 14, GALLERY_DEPTH - 1.5) },
