@@ -36,7 +36,8 @@ export type PieceRequest =
   | { kind: 'poplars'; trees: { at: V2; y: number; height: number; seed: number }[]; tint: 'green' | 'gold' }
   | { kind: 'deadPoplars'; trees: { at: V2; y: number; height: number; seed: number }[] }
   | { kind: 'camelBones'; at: V2; y: number; rot: number }
-  | { kind: 'named'; name: string }
+  /** blocks = 白模里标了这个件名的体块（绝对高度 y0 / y1 已算好）：同名的件有好几处时（敌楼 ×5），建件函数照它们逐处建 */
+  | { kind: 'named'; name: string; blocks: ResolvedBlock[] }
   | { kind: 'stair'; name: string; pts: V2[]; hs: number[]; half: number };
 
 export interface CompiledMap {
@@ -546,7 +547,9 @@ export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = PLAY[
   const dead = trees('胡杨枯木');
   if (dead.length) pieces.push({ kind: 'deadPoplars', trees: dead });
   for (const b of terrain.blocks.filter(x => needName(x) === '半埋驼骨')) pieces.push({ kind: 'camelBones', at: b.at, y: r3(ground.groundAt(b.at[0], b.at[1])), rot: b.rot ?? 0 });
-  for (const name of new Set(terrain.blocks.map(needName).filter(n => n && !['白杨', '胡杨枯木', '半埋驼骨', '贴崖木栈梯'].includes(n)))) pieces.push({ kind: 'named', name });
+  for (const name of new Set(terrain.blocks.map(needName).filter(n => n && !['白杨', '胡杨枯木', '半埋驼骨', '贴崖木栈梯'].includes(n)))) {
+    pieces.push({ kind: 'named', name, blocks: terrain.blocks.filter(b => needName(b) === name).map(b => ({ ...b })) });
+  }
   for (const o of spec.terrain) if (o.op === 'ramp' && o.piece && o.piece !== '月泉阁') pieces.push({ kind: 'stair', name: o.piece, pts: o.pts, hs: o.hs, half: o.half });
 
   // ── 远景地标 ──

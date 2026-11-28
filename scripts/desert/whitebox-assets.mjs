@@ -37,6 +37,7 @@ const USE = {
   SM_Tripo_DesertAdobeWall: '夯土墙直段（浅黄夯土，两端平切可连排；成品偏矮，摆时 ×1.21 回到 3.5 m 高）',
   SM_Tripo_DesertAdobeWallEnd: '夯土墙断口（一头整墙、另一头台阶状塌落露土坯砖）',
   SM_Tripo_DesertBeaconKeep: '方烽燧（方形收分夯土塔、顶上垛口、飞天壁画；1-1 主地标）',
+  SM_Tripo_DesertAdobeRuinBlock: '土坯残墩（近方形实心墩、顶参差、底部露砖，全身掩体）',
   SM_Tripo_DesertAdobeLowWall: '彩绘土坯矮墙（压顶砖 + 朱红波纹带，半身掩体）',
   SM_Tripo_DesertAdobeBastion: '夯土墩台 / 城墙角楼（收分墩台、垛口、凤鸟壁画）',
   SM_Tripo_DesertAdobeShop: '二层土坯店铺楼（底层敞开店面 + 布篷，上层木构檐廊，灰瓦顶，山墙壁画）',
