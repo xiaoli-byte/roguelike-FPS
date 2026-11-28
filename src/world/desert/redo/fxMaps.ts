@@ -128,9 +128,10 @@ export const REDO_FX: Record<string, RedoFx> = {
       shoulder: { width: 2, grass: 0.1, pebbles: 0.3 },
     },
     // 鸣沙山：四面刀刃脊上一直在吹沙（这张图的招牌）；出生观景台一带不吹
-    ridges: { reach: 1, opacity: 1, size: 1.25, minHeight: 15, skip: [{ at: [95, 80], r: 34 }] },
+    // 2026-11-28：天提亮以后，大团的扬沙衬在亮天上读成褐色的烟；概念图里沙脊上只是一缕淡淡的亮沙 → 个头、浓度降下来
+    ridges: { reach: 1, opacity: 0.5, size: 0.85, minHeight: 15, skip: [{ at: [95, 80], r: 34 }] },
     // 烈日下沙色对沙色：向阳偏置拉满、沙带拉长一点，脊顶上那一溜才读得出来
-    ridgeOptions: { lit: 0.9, stretch: 4 },
+    ridgeOptions: { lit: 1.5, stretch: 4 },
     banners: [
       // 月泉阁二层北面挂下来的三条幡（概念图首领进场看泉心）
       { kind: 'hang', at: [154.4, 5.3, 150.1], length: 3.6, width: 0.9, yaw: 0 },
