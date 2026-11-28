@@ -23,7 +23,7 @@ export const PAINT = {
   /** 离湖心多远开始投（m）：[全无, 全有] */
   ring: [55, 65] as const,
   /** 离镜头多近退回程序着色（m）：[全无, 全有] */
-  near: [50, 80] as const,
+  near: [28, 50] as const,
   /** 深度图分辨率和投影机的近 / 远平面 */
   depthSize: [2048, 1152] as const,
   zNear: 10, zFar: 4000,
@@ -35,6 +35,9 @@ export interface PaintProjector {
   /** 烘深度图（要在场景里的静态件都摆好之后；hide 里的东西不挡投影） */
   bake(renderer: THREE.WebGLRenderer, scene: THREE.Scene, hide: THREE.Object3D[]): void;
   readonly baked: boolean;
+  /** 看效果用：投影的总量（0 = 只看程序着色）和「把投到的地方染成品红」 */
+  gain: number;
+  debug: boolean;
   /** 贴图加载完 */
   ready: Promise<void>;
 }
@@ -54,10 +57,12 @@ export function buildPaintProjector(baseUrl: string): PaintProjector {
     uPaintVP: { value: vp },
     uPaintEye: { value: cam.position.clone() },
     uPaintOn: { value: 0 },
+    uPaintDebug: { value: 0 },
     uPaintRange: { value: new THREE.Vector4(PAINT.ring[0], PAINT.ring[1], PAINT.near[0], PAINT.near[1]) },
     uPaintClip: { value: new THREE.Vector2(PAINT.zNear, PAINT.zFar) },
   };
-  let loaded = false, baked = false;
+  let loaded = false, baked = false, gain = 1;
+  const sync = (): void => { uniforms.uPaintOn.value = loaded && baked ? gain : 0; };
   const ready = new Promise<void>((resolve) => {
     if (typeof document === 'undefined') { resolve(); return; }
     new THREE.ImageLoader().load(baseUrl + PAINT.url, (img) => {
@@ -66,7 +71,7 @@ export function buildPaintProjector(baseUrl: string): PaintProjector {
         tex.image = img;
         tex.needsUpdate = true;
         loaded = true;
-        if (baked) uniforms.uPaintOn.value = 1;
+        sync();
         resolve();
       });
     }, undefined, () => resolve());   // 加载失败：退回程序着色
@@ -96,6 +101,7 @@ uniform sampler2D uPaintDepth;
 uniform mat4 uPaintVP;
 uniform vec3 uPaintEye;
 uniform float uPaintOn;
+uniform float uPaintDebug;
 uniform vec4 uPaintRange;
 uniform vec2 uPaintClip;
 ${stormDecl}
@@ -111,10 +117,10 @@ float ppNoise(vec2 p) {
   float w = uPaintOn * step(0.001, pc.w);
   vec3 nd = pc.xyz / max(pc.w, 1e-4);
   vec2 st = nd.xy * 0.5 + 0.5;
-  // 画框边上宽宽地渐出（左右 20%、上下 10%），边再用世界坐标的噪声打乱：换个方向看时投影范围的边不会在冰斗壁上切出一条竖直的线
-  //（2026-11-27 用户：「两个画风」——原来只渐出 6%，看着就是一条接缝）
-  float jit = (ppNoise(vPpWorld.xz * 0.025) - 0.5) * 0.16 + (ppNoise(vPpWorld.xz * 0.11 + 7.0) - 0.5) * 0.05;
-  w *= smoothstep(0.0, 0.2, st.x + jit) * smoothstep(1.0, 0.8, st.x - jit) * smoothstep(0.0, 0.1, st.y + jit) * smoothstep(1.0, 0.9, st.y - jit);
+  // 画框边上窄窄地渐出（约 4%），边用世界坐标的噪声打乱，换个方向看时不切出一条竖直的线。
+  // 不能宽：两侧山体（左冰舌 + 岩壁、右岩壁上半）就在画框边上，11-28 渐出 20% 时它们全退回了程序着色（用户：「两侧的山体没有完全还原概念图」）
+  float jit = (ppNoise(vPpWorld.xz * 0.025) - 0.5) * 0.03 + (ppNoise(vPpWorld.xz * 0.11 + 7.0) - 0.5) * 0.01;
+  w *= smoothstep(0.0, 0.04, st.x + jit) * smoothstep(1.0, 0.96, st.x - jit) * smoothstep(0.0, 0.03, st.y + jit) * smoothstep(1.0, 0.97, st.y - jit);
   if (w > 0.0) {
     // 遮挡：深度图里存的是投影机位看到的最近表面，比它远（超过一点余量）就是被挡住的
     float d = texture2D(uPaintDepth, st).r * 2.0 - 1.0;
@@ -131,7 +137,7 @@ float ppNoise(vec2 p) {
     vec3 c = p.rgb;
     float gray = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(c, vec3(gray) * 0.42, uStorm * 0.85) + vec3(0.9, 0.85, 1.0) * uFlash * 0.18;
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(c, 1.0)).rgb, w);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(linearToOutputTexel(vec4(c, 1.0)).rgb, vec3(1.0, 0.0, 1.0), uPaintDebug), w);
   }
   // 透明通道当标记用（不透明材质，画面上没影响）：湖面反射贴图里 0.5 = 布景（冰斗壁 / 地形），湖面着色器据此决定远山倒影盖不盖
   // 只有湖岸以外的才算布景；湖心岛、湖床、近岸是近处的东西（1），倒影不动
@@ -167,8 +173,12 @@ float ppNoise(vec2 p) {
     renderer.xr.enabled = prevXr;
     hide.forEach((o, i) => { o.visible = vis[i]; });
     baked = true;
-    if (loaded) uniforms.uPaintOn.value = 1;
+    sync();
   };
 
-  return { apply, bake, get baked() { return baked; }, ready };
+  return {
+    apply, bake, get baked() { return baked; }, ready,
+    get gain() { return gain; }, set gain(v: number) { gain = v; sync(); },
+    get debug() { return uniforms.uPaintDebug.value > 0; }, set debug(v: boolean) { uniforms.uPaintDebug.value = v ? 1 : 0; },
+  };
 }

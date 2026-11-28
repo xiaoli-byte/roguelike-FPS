@@ -18,7 +18,7 @@ import type { CollisionWorld } from '../plateau/walker';
 import { buildCliffs } from './cliffs';
 import { buildGlacier } from './glacier';
 import { MATTE, buildFarMatte, matteCamera } from './farMatte';
-import { buildPaintProjector } from './paintProject';
+import { buildPaintProjector, type PaintProjector } from './paintProject';
 import { DAWN, FLAG_LINES, ISLAND, LAKE, PEAKS, PILLARS, PLACEMENTS, SACRED_PEAK, type PillarSpec } from './spec';
 import { buildFarTerrain, type HaiziTerrain } from './terrain';
 
@@ -453,6 +453,8 @@ export interface HaiziScene {
   icons: MapIcon[];
   /** 远山绘景加载完（截图脚本等它）；失败也会变 true，只是没有远山 */
   farLoaded: boolean;
+  /** 投影绘景（看效果的工具要开关它） */
+  paint: PaintProjector;
   /** 远山绘景和投影绘景两张大图都到了（检视页的着色器预热等它，好在加载遮罩里把它们传上 GPU） */
   ready: Promise<void>;
 }
@@ -528,6 +530,6 @@ export function buildHaizi(scene: THREE.Scene, terrain: HaiziTerrain, world: Col
   const grass = new GrassField(terrain, occupied);
   scene.add(grass.group);
   const ready = Promise.all([far.ready, paint.ready]).then(() => { out.farLoaded = true; });
-  const out: HaiziScene = { sky, lake, pillars, conductors, anim, flags, grass, scatter, icons, farLoaded: false, ready };
+  const out: HaiziScene = { sky, lake, pillars, conductors, anim, flags, grass, scatter, icons, farLoaded: false, ready, paint };
   return out;
 }
