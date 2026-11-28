@@ -1,6 +1,6 @@
 // 4-4 对概念图：用画概念图的那台相机（farMatte.ts 的 MATTE：出生点眼睛、朝向 −15°、仰 3°、竖直视角 50°）出图，
 // 和概念图并排（概念图 | 网页；有投影绘景时再加「只程序着色 | 投影范围染品红」）。要先开着开发服务器。
-//   node scripts/plateau/concept-check.mjs [端口 5199] [输出目录] [概念图，缺省 = 选定的低多边形方案 A]
+//   node scripts/plateau/concept-check.mjs [端口 5199] [输出目录] [概念图，缺省 = 选定的「乙 草甸湖岸」降级可实现版]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,7 +11,7 @@ import { launch } from './cdp.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const port = process.argv[2] ?? '5199';
 const out = process.argv[3] ?? join(tmpdir(), 'roguelike-lookdev', 'concept-4-4');
-const conceptArg = process.argv[4] ?? 'docs/art/concepts/ch4-lowpoly/4-4_lowpoly_A_dawn.jpg';
+const conceptArg = process.argv[4] ?? 'docs/art/concepts/ch4-game/4-4_game_B_meadow_achievable.jpg';
 mkdirSync(out, { recursive: true });
 const b = await launch({ width: 1280, height: 720 });
 try {

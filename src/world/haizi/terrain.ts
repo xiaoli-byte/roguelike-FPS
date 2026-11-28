@@ -6,7 +6,6 @@
  */
 import * as THREE from 'three';
 import { HeightGrid } from '../plateau/grid';
-import { patchMaterial } from '../plateau/materials';
 import { fbm, ridged, smoothstep } from '../plateau/terrain';
 import { ISLAND, LAKE, MAP, PEAK_BEARING } from './spec';
 
@@ -44,7 +43,9 @@ export function macroAt(x: number, z: number): Macro {
   const r = Math.hypot(x, z);
   const bearing = Math.atan2(x, -z);
   const win = 1 - smoothstep(0.35, 0.95, Math.abs(angDiff(bearing, PEAK_BEARING)));
-  const south = 1 - smoothstep(0.3, 0.75, Math.abs(angDiff(bearing, Math.PI)));
+  // 南面来路的谷口：晨光就是从这里照进冰斗的（太阳在出生点身后、南偏西 15°、仰角约 17°），谷口要够宽够低，
+  // 不然南壁把整个冰斗罩在影子里，两侧的山一点金光都吃不到
+  const south = 1 - smoothstep(0.5, 1.05, Math.abs(angDiff(bearing, Math.PI)));
   let h: number, wall = 0;
   if (r < LAKE.deepR) {
     h = lakeBed(x, z, r);
@@ -61,9 +62,15 @@ export function macroAt(x: number, z: number): Macro {
       const raw = 0.035 * s + 0.0035 * s * s;
       wall = 300 * Math.tanh(raw / 300);
       wall *= 1 - 0.85 * win * smoothstep(0, 30, s);
-      wall *= 1 - 0.45 * south * smoothstep(0, 30, s);
+      wall *= 1 - 0.82 * south * smoothstep(0, 30, s);
       // 山壁上的岩脊和冲沟
       wall += (ridged(x * 0.011, z * 0.011, 4, 65) - 0.35) * Math.min(1, s / 50) * (3 + s * 0.09) * (1 - 0.7 * win);
+      // 顺坡的山嘴和冲沟（按方位起伏、沿半径只慢慢扭）：概念图乙里两侧山体是一道道往下走的棱，不是鼓包。
+      // 92 m 以外才有（可玩区 78 m + 软边界里的地形不动，导航和碰撞照旧）
+      wall += (ridged(Math.cos(bearing) * 6.5 + r * 0.004, Math.sin(bearing) * 6.5 - r * 0.003, 3, 67) - 0.42)
+        * smoothstep(92, 140, r) * (5 + s * 0.11) * (1 - 0.75 * win);
+      // 草甸外面山体更快地立起来（概念图乙：一圈草甸后面紧跟着陡的岩坡，不是一路缓上去）
+      wall += 46 * smoothstep(94, 150, r) * (1 - 0.85 * win) * (1 - 0.9 * south);
       h += wall;
       // 冰碛垭口外是往神山方向下去的谷地
       h -= win * smoothstep(240, 700, r) * 30;
@@ -72,22 +79,65 @@ export function macroAt(x: number, z: number): Macro {
   return { h, bound: r - MAP.playRadius, window: win, wall };
 }
 
+// 配色和 4-1（plateau/terrain.ts）同一套：饱和的草绿、暖灰的岩、蓝白的雪（概念图 docs/art/concepts/ch4-game/4-4_game_B_meadow_achievable.jpg）
 const PAL = {
-  // 概念图的碎石滩是中性冷灰（画面上约 #727483）；晨光里地面主要吃天光（偏蓝），底色要偏暖一点、亮一点才出中性灰，
-  // 原来的 #bdb0b6（品红偏）在画面上成了紫灰（2026-11-28 对照概念图改）
   gravel: new THREE.Color('#d2c8b8'),
   gravelWarm: new THREE.Color('#d9cdbb'),
   gravelWet: new THREE.Color('#8d877e'),
-  bedShallow: new THREE.Color('#6f9d95'),
-  bedDeep: new THREE.Color('#2f5a5e'),
-  rock: new THREE.Color('#8f8983'),
-  rockDark: new THREE.Color('#6e6964'),
-  rockCool: new THREE.Color('#7b8189'),
-  snow: new THREE.Color('#f3f7fb'),
-  snowShade: new THREE.Color('#cbd8e8'),
-  grass: new THREE.Color('#6a8a48'),
-  grassDry: new THREE.Color('#a49a63'),
+  bedShallow: new THREE.Color('#4fb3b0'),
+  bedDeep: new THREE.Color('#1f6f7e'),
+  rock: new THREE.Color('#8b8e96'),
+  rockDark: new THREE.Color('#62666f'),
+  rockCool: new THREE.Color('#77808c'),
+  snow: new THREE.Color('#f4f7fb'),
+  snowShade: new THREE.Color('#d4e0ee'),
+  grass: new THREE.Color('#5c9a34'),
+  grassDeep: new THREE.Color('#3d7531'),
+  grassDry: new THREE.Color('#9db04a'),
 };
+
+/**
+ * 湖岸以外一个点的地表（概念图乙「草甸湖岸」）：往外依次是 碎石滩（交战区，不长草）→ 一圈高山草甸（湖岸外沿和山脚缓坡，
+ * 缺口那边一直绿到垭口）→ 灰岩山体（顺坡的深浅条纹）→ 上半截一片片、一道道的雪。
+ * 高度图（图内 1 m 一格）和图外的远景地形都用它，图内图外接得上。返回 [草, 岩, 雪, 土] 权重，颜色写进 c。
+ */
+function surface(x: number, z: number, slope: number, m: Macro, c: THREE.Color, tmp: THREE.Color): [number, number, number, number] {
+  const r = Math.hypot(x, z);
+  const bearing = Math.atan2(x, -z);
+  const n1 = fbm(x * 0.03, z * 0.03, 3, 71), n2 = fbm(x * 0.11, z * 0.11, 2, 72);
+  const wall = Math.max(0, m.wall);
+  c.copy(PAL.gravel).lerp(PAL.gravelWarm, smoothstep(0.4, 0.75, n1) * 0.7);
+  // 草甸：可玩区（78 m）外才长，交战区是安静的碎石滩（衬得出怪）；山脚 16–30 m 往上让给岩，缺口里矮坡一直绿上去
+  const low = Math.max(1 - smoothstep(6, 13, wall + (n1 - 0.5) * 5), m.window * (1 - smoothstep(70, 120, wall)));
+  const grass = clamp01(smoothstep(79, 88, r) * low * (1 - smoothstep(0.45 + 0.35 * m.window, 0.7 + 0.3 * m.window, slope)) * (0.8 + 0.4 * smoothstep(0.35, 0.65, n2)));
+  // 雪：山腰往上一片片，缓的地方和冲沟里挂得住，陡崖上没有；缺口那边矮，雪少
+  // 从湖边只看得到山壁最下面一百来米：雪线放在 40–110 m，画面里山腰往上就是一片片的雪
+  const hi = smoothstep(95, 200, wall + (n1 - 0.5) * 60) * (1 - 0.7 * m.window);
+  // 山腰上一片片的雪：顺等高线横着走的斑块（方位上一块约 50 m 长、高度上约 14 m 一层——搭在台面上的雪），
+  // 不跟着顺坡的山嘴冲沟走（那样雪线上会拉出一排梳齿）
+  const ledge = fbm(Math.cos(bearing) * 4 + wall * 0.07, Math.sin(bearing) * 4 - wall * 0.05, 3, 83);
+  const streak = smoothstep(0.5, 0.62, ledge) * smoothstep(24, 55, wall);
+  // 雪和岩的分界要利落（一片片、一道道，不是薄薄糊一层）：边上再用细噪声咬一下
+  const snowRaw = Math.max(hi, streak) * (1 - smoothstep(1.15, 1.42, slope) * 0.7) + (n2 - 0.5) * 0.22;
+  const snow = smoothstep(0.4, 0.54, snowRaw) * (1 - grass);
+  const rock = clamp01(Math.max(smoothstep(8, 24, wall), smoothstep(0.55, 0.85, slope)) * (1 - grass) * (1 - snow));
+  if (rock > 0) {
+    // 顺坡的深浅条纹（和山嘴冲沟同一个方位噪声）：远处细节贴图淡出以后，岩面靠这个不发平
+    const rib = ridged(Math.cos(bearing) * 6.5 + r * 0.004, Math.sin(bearing) * 6.5 - r * 0.003, 3, 67);
+    const fine = fbm(Math.cos(bearing) * 26 + r * 0.01, Math.sin(bearing) * 26 - r * 0.012, 2, 79);
+    tmp.copy(PAL.rock).lerp(PAL.rockDark, smoothstep(0.35, 0.75, 1 - rib) * 0.7 + smoothstep(0.5, 0.8, fine) * 0.3).lerp(PAL.rockCool, smoothstep(0.5, 0.8, n1) * 0.4);
+    c.lerp(tmp, rock);
+  }
+  if (grass > 0) {
+    tmp.copy(PAL.grass).lerp(PAL.grassDeep, smoothstep(0.4, 0.7, n1) * 0.6).lerp(PAL.grassDry, smoothstep(0.6, 0.85, n2) * 0.35);
+    c.lerp(tmp, grass);
+  }
+  if (snow > 0) {
+    tmp.copy(PAL.snow).lerp(PAL.snowShade, smoothstep(0.6, 1.0, slope) * 0.6);
+    c.lerp(tmp, snow);
+  }
+  return [grass, rock, snow, clamp01(1 - grass - rock - snow)];
+}
 
 export class HaiziTerrain extends HeightGrid {
   /** 水位偏移（米）：首领战涨水、湖面通电时改它；waterLevelAt 算上它 */
@@ -134,103 +184,77 @@ export class HaiziTerrain extends HeightGrid {
       const gx = (this.h[this.idx(Math.min(nx - 1, i + 1), j)] - this.h[this.idx(Math.max(0, i - 1), j)]) / 2;
       const gz = (this.h[this.idx(i, Math.min(nz - 1, j + 1))] - this.h[this.idx(i, Math.max(0, j - 1))]) / 2;
       const slope = Math.atan(Math.hypot(gx, gz));
-      const n1 = fbm(x * 0.03, z * 0.03, 3, 71), n2 = fbm(x * 0.11, z * 0.11, 2, 72);
-      // 底色：碎石湖岸（冷灰带一点暖）
-      c.copy(PAL.gravel).lerp(PAL.gravelWarm, smoothstep(0.4, 0.75, n1) * 0.7);
-      let grass = 0, rock = 0, snow = 0, dirt = 1;
-      // 湖底：近岸浅青、深处暗青（水面是半透明的乳白青绿，湖底只透一点）
+      const [grass, rock, snow, dirt] = surface(x, z, slope, macroAt(x, z), c, tmp);
+      // 湖底：近岸浅青、深处暗青；水线上下一圈湿石头
       if (h < -0.05) {
         tmp.copy(PAL.bedShallow).lerp(PAL.bedDeep, smoothstep(-0.5, -4, h));
         c.lerp(tmp, smoothstep(-0.05, -0.6, h));
-      } else if (h < 0.35) {
-        // 水线上下一圈湿石头
+      } else if (h < 0.35 && r < LAKE.shoreOuterR) {
         c.lerp(PAL.gravelWet, (1 - smoothstep(0.05, 0.35, h)) * 0.6);
       }
-      // 高山草甸：只长在可玩区外的冰斗脚和南面谷口（概念图 4-4 v5：湖岸是一整片平的碎石滩，交战区里不长草、不长杜鹃，
-      // 安静的大块面才衬得出怪；草和杜鹃都按这个通道撒，所以这里收住，撒点跟着收）
-      if (h > 0.4 && slope < 0.5) {
-        // 只剩南面谷口（出生点身后）一块块的；冰斗壁上不长（概念图里是雪和岩）
-        const south = smoothstep(0.5, 0.9, Math.cos(angDiff(Math.atan2(x, -z), Math.PI)));
-        const patch = smoothstep(0.52, 0.72, n1 + n2 * 0.25) * south * smoothstep(84, 100, r) * (1 - smoothstep(18, 34, h));
-        grass = clamp01(patch + south * 0.3 * smoothstep(86, 104, r) * (1 - smoothstep(18, 34, h)));
-        c.lerp(n2 > 0.5 ? PAL.grass : PAL.grassDry, grass * 0.85);
-      }
-      // 岩：冰斗壁的陡坡、岩脊
-      rock = smoothstep(0.55, 0.85, slope);
-      if (r > LAKE.shoreOuterR + 5) rock = Math.max(rock, smoothstep(0.55, 0.78, fbm(x * 0.04 + 3, z * 0.04, 3, 73)) * smoothstep(0.3, 0.6, slope));
-      if (rock > 0) {
-        tmp.copy(PAL.rock).lerp(PAL.rockDark, smoothstep(0.4, 0.7, n2)).lerp(PAL.rockCool, smoothstep(0.5, 0.8, n1) * 0.5);
-        c.lerp(tmp, rock);
-      }
-      // 岩带：冰斗壁上几道顺坡的深色岩脊（概念图 4-4 v5：大块雪面里只留几条，不碎）
-      if (r > LAKE.shoreOuterR + 10) rock = Math.max(rock, smoothstep(0.62, 0.8, ridged(x * 0.012, z * 0.012, 3, 78)) * smoothstep(10, 30, h) * 0.85);
-      if (rock > 0) {
-        tmp.copy(PAL.rockDark).lerp(PAL.rockCool, 0.4);
-        c.lerp(tmp, rock * 0.35);
-      }
-      // 雪：4600 m 的冰斗，冰斗壁 8 m 往上就是雪（北坡、阴面更低）；太陡的岩壁和岩带挂不住雪
-      const north = Math.max(0, -z / Math.max(1, r));
-      snow = smoothstep(8 - north * 4, 22 - north * 6, h + (n1 - 0.5) * 8) * (1 - smoothstep(0.95, 1.25, slope) * 0.75) * (1 - rock * 0.8);
-      // 坡上残雪：背阴的冲沟里一条条
-      snow = Math.max(snow, smoothstep(0.62, 0.78, fbm(x * 0.05, z * 0.05, 3, 77)) * smoothstep(8, 20, h) * (0.4 + north * 0.6));
-      if (snow > 0) {
-        tmp.copy(PAL.snow).lerp(PAL.snowShade, smoothstep(0.7, 1.0, slope) * 0.6 + north * 0.15);
-        c.lerp(tmp, snow);
-      }
-      grass *= (1 - rock) * (1 - snow);
-      dirt = clamp01(1 - grass - rock - snow);
       this.grass[k] = grass;
-      this.mat[k * 4] = grass; this.mat[k * 4 + 1] = rock * (1 - snow);
+      this.mat[k * 4] = grass; this.mat[k * 4 + 1] = rock;
       this.mat[k * 4 + 2] = snow; this.mat[k * 4 + 3] = dirt;
       this.colors[k * 3] = c.r; this.colors[k * 3 + 1] = c.g; this.colors[k * 3 + 2] = c.b;
     }
   }
 }
 
-// 远景没有绿：4600 m 的冰斗外面是碎石、岩和雪（原来的草绿在垭口外神山脚下拉出一条绿带，和概念图的雪色对不上）
-const FAR_ROCK = new THREE.Color('#77716b'), FAR_GRAVEL = new THREE.Color('#9d968b'), FAR_SNOW = new THREE.Color('#f2f6fb'), FAR_GRASS = new THREE.Color('#8c877e');
+/** 图外地形的高度：同一个大形往外延伸，300 m 以外再叠大起伏（远处的山）和山脊线上的小峰（山脊线不是一条光滑的弧） */
+export function farHeightAt(x: number, z: number, m = macroAt(x, z)): number {
+  const r = Math.hypot(x, z);
+  const far = smoothstep(300, 900, r);
+  const crest = smoothstep(240, 420, r) * (1 - 0.8 * m.window);
+  return m.h + far * (fbm(x * 0.002, z * 0.002, 3, 74) - 0.35) * 220 * (1 - 0.8 * m.window) + crest * (ridged(x * 0.007, z * 0.007, 3, 81) - 0.35) * 46;
+}
 
-/** 图外 1.4 km 的地形：同一个地形函数往外延伸（冰斗壁、朝神山的谷地），图内部分不画（由高度图负责） */
-export function buildFarTerrain(terrain: HaiziTerrain): THREE.Mesh {
-  const R = 1400, cell = 16;
+/** 一圈远景地形网格（半径 R、格子 cell）；skip 返回 true 的格子不画（里面已经有更细的一圈），sink 是往下沉多少 */
+function farRing(R: number, cell: number, skip: (x: number, z: number) => boolean, sink: (x: number, z: number) => number, mat: THREE.Material, name: string): THREE.Mesh {
   const n = Math.round((2 * R) / cell) + 1;
-  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3);
-  const inside = new Uint8Array(n * n);
+  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), wts = new Float32Array(n * n * 4), sky = new Float32Array(n * n).fill(1);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = -R + i * cell, z = -R + j * cell, k = j * n + i;
-    const inMap = x >= terrain.minX && x <= terrain.maxX && z >= terrain.minZ && z <= terrain.maxZ;
-    let y: number;
-    if (inMap) { y = terrain.heightAt(x, z) - 6; inside[k] = 1; }
-    else {
-      const m = macroAt(x, z);
-      const far = smoothstep(300, 900, Math.hypot(x, z));
-      y = m.h + far * (fbm(x * 0.002, z * 0.002, 3, 74) - 0.35) * 220 * (1 - 0.8 * m.window);
-    }
-    pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
+    pos[k * 3] = x; pos[k * 3 + 1] = farHeightAt(x, z) - sink(x, z); pos[k * 3 + 2] = z;
   }
-  const c = new THREE.Color();
+  const c = new THREE.Color(), tmp = new THREE.Color();
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const k = j * n + i;
-    const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2];
-    const yr = i < n - 1 ? pos[(k + 1) * 3 + 1] : y, yd = j < n - 1 ? pos[(k + n) * 3 + 1] : y;
-    const slope = Math.atan(Math.hypot(yr - y, yd - y) / cell);
-    c.copy(fbm(x * 0.004, z * 0.004, 2, 75) > 0.5 ? FAR_GRAVEL : FAR_GRASS).lerp(FAR_ROCK, smoothstep(0.45, 0.85, slope) * 0.85);
-    c.lerp(FAR_SNOW, smoothstep(60, 140, y + (fbm(x * 0.006, z * 0.006, 3, 76) - 0.5) * 60) * (1 - smoothstep(0.9, 1.2, slope) * 0.6));
+    const x = pos[k * 3], z = pos[k * 3 + 2];
+    const gx = (pos[(j * n + Math.min(n - 1, i + 1)) * 3 + 1] - pos[(j * n + Math.max(0, i - 1)) * 3 + 1]) / (2 * cell);
+    const gz = (pos[(Math.min(n - 1, j + 1) * n + i) * 3 + 1] - pos[(Math.max(0, j - 1) * n + i) * 3 + 1]) / (2 * cell);
+    const w = surface(x, z, Math.atan(Math.hypot(gx, gz)), macroAt(x, z), c, tmp);
     col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+    wts.set(w, k * 4);
   }
   const idx: number[] = [];
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+    if (skip(-R + (i + 0.5) * cell, -R + (j + 0.5) * cell)) continue;
     const a = j * n + i, b = a + 1, cc = a + n + 1, d = a + n;
-    if (inside[a] && inside[b] && inside[cc] && inside[d]) continue;
     idx.push(a, cc, b, a, d, cc);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('aMat', new THREE.BufferAttribute(wts, 4));
+  g.setAttribute('aSky', new THREE.BufferAttribute(sky, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, patchMaterial(new THREE.MeshLambertMaterial({ vertexColors: true })));
-  mesh.name = 'far-terrain';
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = name;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/**
+ * 图外的地形（材质由场景给，和图内地形同一套贴图地表）：两圈——
+ * 近圈到 520 m、8 m 一格（冰斗壁的上半截在图外，要细一点，山嘴冲沟和雪斑才出得来），图内部分不画（由高度图负责）；
+ * 远圈到 1.4 km、20 m 一格，近圈盖住的地方不画、重叠的那一条往下沉 4 m（不和近圈打架）。
+ */
+export function buildFarTerrain(terrain: HaiziTerrain, mat: THREE.Material): THREE.Mesh[] {
+  const inMap = (x: number, z: number, pad: number): boolean => x >= terrain.minX + pad && x <= terrain.maxX - pad && z >= terrain.minZ + pad && z <= terrain.maxZ - pad;
+  const NEAR = 520;
+  return [
+    farRing(NEAR, 8, (x, z) => inMap(x, z, 4), (x, z) => (inMap(x, z, 8) ? 6 : 0), mat, 'far-terrain-near'),
+    farRing(1400, 20, (x, z) => Math.max(Math.abs(x), Math.abs(z)) < NEAR - 20, (x, z) => (Math.max(Math.abs(x), Math.abs(z)) < NEAR ? 4 : 0), mat, 'far-terrain'),
+  ];
 }

@@ -77,7 +77,7 @@ export class PlateauStageLayer {
     // 有机关雷暴的图（4-1）：强度、落雷、伤害归机关，这里只照着画；没有的（4-4）：高原天气自己跑（雷泽雷神开 / 关），落雷在这里结算
     if ((document.mechanisms as { weather?: unknown } | null | undefined)?.weather) this.weather.external = this.storm;
     else this.weather.onStrike = (at, conductor) => this.strikeHere(at, conductor);
-    this.skyAmbient = new SkyAmbient(ctx.renderer, ctx.scene, world.sky, this.hemi, { yaw: world.yaw });
+    this.skyAmbient = new SkyAmbient(ctx.renderer, ctx.scene, world.sky, this.hemi, { yaw: world.yaw, saturation: world.rig.skySaturation });
     this.skyAmbient.setEnabled(true);
     this.rain = new Rain(ctx.scene);
     this.film = new FilmPost(ctx.renderer);

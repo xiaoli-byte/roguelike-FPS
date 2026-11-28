@@ -1,5 +1,6 @@
 """4-4 神山海子的远山绘景：从概念图裁出远山那一块（带画好的天），两侧冰斗壁和谷底抠成透明，上沿渐隐。
-    python docs/art/concepts/ch4-631/tools/make_far_matte.py          # 低多边形方案 A（2026-11-28 选定，现用）
+    python docs/art/concepts/ch4-631/tools/make_far_matte.py          # 「乙 草甸湖岸」降级可实现版（2026-11-29 选定，现用）
+    python docs/art/concepts/ch4-631/tools/make_far_matte.py A        # 低多边形方案 A（2026-11-28，已弃用）
     python docs/art/concepts/ch4-631/tools/make_far_matte.py v5       # 原来的手绘 v5（连投影绘景一起出）
 输出 public/assets/environment/haizi/far_mountains_matte.webp（带透明通道）和投影绘景用的 scene_projection.webp（整张图抹掉道具、天和神山透明）。
 抠掉的冰斗壁和左右各加宽的 PAD 补画成天（按行取画里的天色）和接着往两边走的淡远山（照画里两侧远峰的样子程序画）：玩家在湖岸上换位置时近处的 3D 冰斗壁和远处背景板错开，边和抠掉的地方也不会露缝。
@@ -26,9 +27,16 @@ KEEP = [(0, 0), (0, 74), (86, 204), (152, 302), (220, 376), (306, 420), (424, 43
 SRC_A = ROOT / "docs/art/concepts/ch4-lowpoly/4-4_lowpoly_A_dawn.jpg"
 KEEP_A = [(0, 0), (0, 112), (40, 144), (100, 222), (140, 262), (200, 320), (260, 370), (320, 400), (400, 426), (470, 446), (770, 456),
           (1080, 444), (1160, 424), (1220, 394), (1280, 356), (1335, 320), (1385, 274), (1425, 222), (1480, 144), (1536, 86), (1536, 0)]
-VARIANT = "v5" if len(sys.argv) > 1 and sys.argv[1] == "v5" else "A"
+# 「乙 草甸湖岸」降级可实现版（docs/art/concepts/ch4-game/，按游戏现有画风出的；同一张白模同一台相机，裁剪框不变）
+SRC_B = ROOT / "docs/art/concepts/ch4-game/4-4_game_B_meadow_achievable.jpg"
+KEEP_B = [(0, 0), (0, 144), (40, 154), (90, 208), (130, 258), (175, 294), (200, 334), (240, 368), (290, 402), (345, 424), (400, 448), (480, 462),
+          (770, 466), (1100, 458), (1180, 436), (1215, 408), (1250, 348), (1288, 310), (1328, 292), (1378, 238), (1428, 184), (1498, 158),
+          (1536, 112), (1536, 0)]
+VARIANT = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("v5", "A") else "B"
 if VARIANT == "A":
     SRC, KEEP = SRC_A, KEEP_A
+elif VARIANT == "B":
+    SRC, KEEP = SRC_B, KEEP_B
 
 PAD = 384                            # 左右各加宽这么多像素（概念图像素）：换个位置看，背景板的边也藏在冰斗壁后面
 HORIZON = 446                        # 远山山脚（雾带）在裁剪区里的行
@@ -76,6 +84,8 @@ def ranges(sky: np.ndarray) -> np.ndarray:
     mist = np.array([212, 217, 231], np.float32)
     if VARIANT == "A":   # 方案 A 的远山：朝玩家这面（右坡）晨光偏暖、背光坡冷蓝、雾是淡蓝
         lit, shade, mist = np.array([228, 206, 196], np.float32), np.array([150, 168, 212], np.float32), np.array([186, 198, 232], np.float32)
+    if VARIANT == "B":   # 乙的远山：雪山，朝玩家这面暖白、背光坡蓝灰，山脚淡蓝的雾
+        lit, shade, mist = np.array([244, 232, 214], np.float32), np.array([150, 170, 208], np.float32), np.array([196, 214, 238], np.float32)
     streak = value_noise((h, W), 14, 8)                       # 大块的雪坡 / 岩脊明暗
     # 一座座山单独画、由远到近叠（前面的挡后面的），山脊线从峰尖斜着往下走（受光坡 / 背光坡的分界），不是一条竖线
     peaks = []
@@ -108,7 +118,8 @@ def main() -> None:
     w, h = im.size
     mask = Image.new("L", (w, h), 0)
     # 背景板的保留区比 KEEP 往下多留一段（山脚雾带下面那道深色 U 形谷）：3D 缺口地形的天际线上方露出来的是画，不是一条亮白的雾
-    ImageDraw.Draw(mask).polygon([(x, y + 62 if 300 <= x <= 1250 else y) for x, y in KEEP], fill=255)
+    drop = 62 if VARIANT == "v5" else 0
+    ImageDraw.Draw(mask).polygon([(x, y + drop if 300 <= x <= 1250 else y) for x, y in KEEP], fill=255)
     rgb = np.asarray(im).astype(np.float32)
     # 保留区往里收 14 px 再羽化：画里冰斗壁那道深色山脊线不渗进来；取色只用往里收 16 px 的像素
     soft = mask.filter(ImageFilter.MinFilter(29)).filter(ImageFilter.GaussianBlur(6))

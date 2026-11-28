@@ -116,7 +116,7 @@ const weather = new Weather({
 const SHADOW_SOFT = 0.72;
 const softOn = new URLSearchParams(location.search).get('soft') !== '0';
 sun.shadow.intensity = softOn ? SHADOW_SOFT : 1;
-const skyAmbient = new SkyAmbient(renderer, scene, sky, hemi);
+const skyAmbient = new SkyAmbient(renderer, scene, sky, hemi, { saturation: DAWN.skySaturation });
 skyAmbient.setEnabled(softOn);
 
 // 空气透视 + 雾带（composition.md 8.5）：章节默认值，云影压低（开阔碎石岸上斑驳的明暗会给怪打掩护）

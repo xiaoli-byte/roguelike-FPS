@@ -56,7 +56,7 @@ export function buildPlateau44(): PlateauWorld & { haizi: Haizi44 } {
     id: '4-4', terrain, world, local, sky, grass, conductors: arena.conductors,
     windAt: () => ({ dx: 1, dz: 0, strength: 0 }),
     sunDir: DAWN_SUN_DIR, horizon: DAWN.fog, stormHorizon: SKY.stormHorizon, fog: { near: 260, far: 4200 },
-    yaw: 0, rig: { hemi: [DAWN.hemiSky, DAWN.hemiGround, DAWN.hemiIntensity], sun: [DAWN.sun, DAWN.sunIntensity], soft: 0.72 },
+    yaw: 0, rig: { hemi: [DAWN.hemiSky, DAWN.hemiGround, DAWN.hemiIntensity], sun: [DAWN.sun, DAWN.sunIntensity], soft: 0.72, skySaturation: DAWN.skySaturation },
     sound: { baseWind: 0.3, lap: 1 },
     coverHide: [grass.group, lakeMist.mesh, footMist.mesh, clouds.mesh],
     attach(scene) {

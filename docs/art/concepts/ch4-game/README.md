@@ -55,3 +55,23 @@
 甲、丙照同一份降级清单各出一张（`4-4_game_A_snow_achievable.jpg`、`4-4_game_C_goldenhour_achievable.jpg`，各带路线叠标），
 `4-4_game_achievable_options.jpg` 是三张可实现版加游戏实拍参考拼在一起。三张的差别和原版一样：甲没有草、乙有草甸、丙草甸加更足的金光；
 山体、冰瀑、光的细节都在游戏地形能做的水平上。
+
+## 2026-11-29 用户选定「乙 草甸湖岸」，已按降级版重建
+
+| 件 | 做法 | 代码 |
+|---|---|---|
+| 两侧山体 | 就是地形本身：图内高度图 + 图外两圈远景地形（近圈到 520 m、8 m 一格），和 4-1 同一套贴图地表、平滑着色。大形上加顺坡的山嘴冲沟，草甸外面更快立起来 | `src/world/haizi/terrain.ts`（`macroAt`、`surface`、`buildFarTerrain`） |
+| 地表 | 碎石滩（交战区，不长草）→ 山脚一圈草甸（缺口里一直绿到垭口）→ 冷灰岩（顺坡深浅条纹）→ 顺等高线横着走的雪斑，山顶成片；雪岩分界利落 | 同上 `surface()` |
+| 晨光 | 太阳在出生点身后（南偏西 15°、仰角约 17°），强度和 4-1 同一量级；南面来路的谷口挖深放宽，晨光从谷口照进冰斗；山脊的大影子烘进顶点乘在直射光上（影子里留一半），高处再加一道金光 | `dawnLight.ts`，`spec.ts` 的 `DAWN` |
+| 低雾 | 山脚和缺口谷地一层淡雾，雾顶随距离升高 | `dawnLight.ts` |
+| 冰瀑 | 贴着地形的阶梯冰体，顶面蓝白、冰崖浅蓝，从山腰挂下来 | `glacier.ts`，`spec.ts` 的 `GLACIER` |
+| 远景 | 天、云、金顶神山从概念图乙裁成背景板（同一台相机） | `../ch4-631/tools/make_far_matte.py`（缺省出乙） |
+| 湖 | 和 4-1 圣湖同一组青绿，湖色为主、倒影为辅；雷暴时湖水跟着压暗 | `scene.ts` 的 `LAKE_FS`，`spec.ts` 的 `LAKE` |
+| 环境光 | 天很蓝，天空环境光的色度压到 0.4（不然碎石滩和阴面发紫） | `DAWN.skySaturation` → `SkyAmbient` |
+
+拆掉的：低多边形山壳、湖岸粗网格、雪帽石块（`cliffs.ts`、`shore.ts` 已删），投影绘景早就不接了（`paintProject.ts` 留着没用）。
+
+对照：`node scripts/plateau/concept-check.mjs`（概念图机位并排，缺省对乙的降级版）、`node scripts/plateau/lookdev.mjs shots --maps 4-4`、
+`node scripts/plateau/stage-check.mjs 5199 4-4`（正式游戏）。
+
+还差的：金光比画里弱（画里右壁上半截整片暖色）；山脚的雾带比画里淡；湖里金顶的倒影小；柱顶是导雷晶石不是画里的灯。
