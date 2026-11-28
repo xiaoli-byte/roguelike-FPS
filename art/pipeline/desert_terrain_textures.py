@@ -44,6 +44,14 @@ TEXTURES = {
               "it, a few very fine hairline cracks, and faint streaks of pale wind-blown sand. NO large cracks, NO polygon "
               "mud-crack pattern, NO wheel ruts, NO stones bigger than a walnut. Overall tone: muted tan-brown, low "
               "saturation. About 5 metres of ground across the image."),
+    # 石板铺地：四层地形没有铺地层，月泉阁庭院 / 长廊底下另铺一张面片（redo/runtime.ts 的 paving）。概念图 1-4 出口：
+    # 灰褐的大块不规则石板、缝里积沙、边角磨圆，日光下 (176, 137, 111) 左右
+    "paving": ("石板铺地（月泉阁庭院、长廊底下）",
+               "SUBJECT: an old courtyard pavement of large flat stone flags in a desert temple. Irregular rectangular slabs of "
+               "warm grey-beige sandstone (#9c8a78, some slabs a little warmer #a8907a, a few cooler grey #8a8580), each about "
+               "half a metre to one metre across, laid in rough staggered rows, edges worn and slightly rounded, a few cracked "
+               "slabs and chipped corners; the joints between slabs are filled with pale tan wind-blown sand, a thin dusting of "
+               "sand drifted across some slabs. Low saturation, warm grey overall. About 4 metres of pavement across the image."),
     # 岩层：陡坡上三向投影（v = 世界高度），所以画的是正面看的直立崖面、层理水平。2026-11-28 游戏内复核：原来的程序岩层图
     # 层理又软又糊，雅丹陡壁、千佛崖在掠射角下读成沙包；概念图的岩面是红橙砂岩（色相 15–23°），一层层凸出 / 凹进、明暗起伏大
     "rock": ("红砂岩崖面（雅丹陡壁、千佛崖、塌坑坑壁）",

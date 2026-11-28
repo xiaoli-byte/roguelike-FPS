@@ -37,6 +37,11 @@ export interface RedoMapConfig {
   storm?: { site: string; from: V2; radius: number };
   /** 流沙（白盒里画成泥色圆斑的位置、半径） */
   quicksand?: { at: V2; r: number }[];
+  /**
+   * 石板铺地（矩形 [x0, z0, x1, z1]，网页 XZ；tile = 一张贴图盖多少米，缺省 4）：四层地形没有铺地层（土路层就是土路贴图），
+   * 庭院 / 长廊底下另铺一张贴地面片（public/assets/desert/terrain/paving.webp）
+   */
+  paving?: { rect: [number, number, number, number]; tile?: number }[];
   /** 光影雾（level-art.md 第二步）：每张图一句话的氛围目标定光、天、雾、调色 */
   look?: RedoLook;
 }
@@ -165,6 +170,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
   '1-4': {
     // 白杨是偏黄的秋叶（概念图）
     margin: { rise: 10, dunes: 10 }, poplar: 'gold',
+    // 月泉阁 · 长廊 · 门楼 · 庭院的平铺地（白模 poly 150–204 × 149.5–191，往里收 1 m 留在平地上）：概念图 exit 长廊下是灰褐大石板
+    paving: [{ rect: [151, 150.5, 203, 190], tile: 4 }],
     // 烈日下的露天沙洼：四面刀刃脊的沙山一面亮一面暗，月牙泉是全画面唯一的冷色，影子就是掩体
     look: {
       light: {

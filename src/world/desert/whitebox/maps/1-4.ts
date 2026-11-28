@@ -289,8 +289,12 @@ export const WB_1_4: WhiteboxSpec = {
     { kind: 'box', at: [121.3, 147.4], size: [1.68, 2.14], h: 3.8, rot: -25, mat: 'stone', asset: 'SM_Prop_DesertStele' },
     { kind: 'box', at: [198.6, 147.4], size: [1.68, 2.14], h: 3.8, rot: 20, mat: 'stone', asset: 'SM_Prop_DesertStele' },
 
+    // ── 庭院南面夯土崖的墙面（2026-11-28 游戏内复核）：地形切出来的直壁只能铺土路贴图，游戏里读成一片平的浅色墙；概念图 exit 左边
+    //    是一层层水平夯层的高夯土墙 → 墙面前立两段放大 6 倍的夯土墙直段（27 × 17.4 m，夯层 + 芦苇层），正面朝北贴着崖面（这件墙脚的积沙往前伸 2.9 m，墙面在包围盒前沿后面：墙面落在 z 193.8，崖面的过渡坡伸到 z 194，再往里会被地形盖住；中心再往里编译器按占地内最低的地面取件底，会把件压扁），背后埋进崖体
+    { kind: 'box', at: [153.5, 196.4], size: [r2(AW_W * 6), r2(AW_D * 6)], top: 17, rot: 180, mat: 'earth', asset: ADOBE_WALL },
+    { kind: 'box', at: [180.5, 196.4], size: [r2(AW_W * 6), r2(AW_D * 6)], top: 17, rot: 180, mat: 'earth', asset: ADOBE_WALL },
     // ── 庭院南面夯土崖脚的塌土（构图概念图 exit 左边：崖脚一堆台阶状塌下来的土坯砖、两小堆碎砖，在矮墙背后）
-    adobeEnd([186.4, 193.4], 180), adobeLow([175.5, 193.8], 0), adobeLow([167, 193.9], 0),
+    adobeEnd([186.4, 190.2], 180), adobeLow([175.5, 190.4], 0), adobeLow([167, 190.5], 0),
 
     // ── 东脊望楼 + 之字栈梯
     ...watchtower(),

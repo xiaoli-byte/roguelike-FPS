@@ -213,6 +213,7 @@ export function redoArt(id: string): DesertMapArt | null {
       const c = compiled.get(id);
       if (!c) return [];
       const parts: DesertPart[] = [await terrainPart(b.document, c, b.group), ...waterParts(b.document, c, b.group), await farGroundPart(b.document, c, b.group)];
+      for (const p of REDO_MAPS[id]?.paving ?? []) parts.push(await pavingPart(c, b.group, p));
       // 远景剪影环：一排排沙丘 / 台地 / 雅丹退进雾里（farLayer.ts）
       const far = REDO_MAPS[id]?.look?.far;
       if (far) {
@@ -344,6 +345,46 @@ function mergeGrade(base: VolumeOverrides | undefined, over: VolumeOverrides | u
  * 远景地面：图外地形最外一圈收回到 baseY，接一大片同高的沙地一直铺到相机远裁面之外（远景剪影的脚下雾融进它在远处的雾色）。
  * 沙层贴图按 9 m 一张平铺；只受光、不投影。
  */
+/** 石板铺地：矩形里按 1 m 一格贴着地形铺一张面片（抬 3 cm、多边形偏移防闪），石板贴图按 tile 米平铺 */
+async function pavingPart(c: CompiledMap, group: THREE.Group, p: { rect: [number, number, number, number]; tile?: number }): Promise<DesertPart> {
+  const [x0, z0, x1, z1] = p.rect, tile = p.tile ?? 4;
+  const nx = Math.max(1, Math.round(x1 - x0)), nz = Math.max(1, Math.round(z1 - z0));
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= nz; j++) {
+    for (let i = 0; i <= nx; i++) {
+      const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz;
+      pos.push(x, c.terrain.groundAt(x, z) + 0.03, z);
+      uv.push(x / tile, -z / tile);
+    }
+  }
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      const a = j * (nx + 1) + i, b = a + nx + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const tex = await UnityLevelLibrary.loadTexture('assets/desert/terrain/paving.webp', true);
+  const map = tex.clone();
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 8;
+  map.needsUpdate = true;
+  // 地形是风格化材质（暗部偏暖、抬亮 0.22），这张面片是普通材质：阴影里只吃到偏蓝的天光、发蓝黑 → 按贴图色加一点暖的自发光补暗部
+  const material = new THREE.MeshStandardMaterial({
+    map, roughness: 1, metalness: 0, emissiveMap: map, emissive: new THREE.Color(0.24, 0.2, 0.16),
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.name = 'Redo_Paving';
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return { dispose: () => { mesh.removeFromParent(); geo.dispose(); material.dispose(); map.dispose(); } };
+}
+
 async function farGroundPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group): Promise<DesertPart> {
   const size = 7000;
   const sand = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[0].url, true), ...LAYER_TONE[0], LAYER_TINT[0]).clone();
