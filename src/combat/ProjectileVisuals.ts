@@ -13,6 +13,8 @@ import { clamp, clamp01, TAU } from '../core/math';
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const WHITE = new THREE.Color(0xffffff);
 const WARM = new THREE.Color(0xffd9a0);
+/** 火球芯往这个金黄混 */
+const FIREBALL_HOT = new THREE.Color(1.0, 0.72, 0.14);
 const _col = new THREE.Color();
 
 // ───────────────────────────── 共享资源 ─────────────────────────────
@@ -121,7 +123,7 @@ export function tailOffset(kind: ProjectileVisual): number {
 }
 
 /** 全部造型（换关时逐一预热；新增造型记得加进来） */
-export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame'];
+export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame', 'fireball'];
 
 // ───────────────────────────── 投射物外观 ─────────────────────────────
 
@@ -275,6 +277,9 @@ export class ProjectileView {
         this.haloScale = 0.55;
         break;
       }
+      case 'fireball':
+        this.buildFireball();
+        break;
     }
   }
 
@@ -346,26 +351,62 @@ export class ProjectileView {
       }
       case 'flame': {
         const t = clamp01(age / Math.max(0.05, lifetime));
-        // 玩家的火团只留一小簇亮芯：火的形状和颜色交给身后落下的火舌（Projectiles 的 flameShed，docs/art/fx-style.md 5.7——
-        // 加法光团叠多了只剩一整团白）；敌人的火弹保持原来的大光团，好认
-        const own = this.hostile ? 1 : 0.25;
-        grow = (0.7 + 1.1 * t) * own;
+        grow = 0.7 + 1.1 * t;
         const flick = 0.9 + Math.random() * 0.2;
         this.glow!.scale.setScalar(flick);
         this.accent!.scale.set(0.7 * flick, 0.7 * flick, 1.1 * (0.8 + Math.random() * 0.5));
         const out = 1 - clamp01((t - 0.6) / 0.4);
-        this.glowMat.opacity = this.glowOpacity * (this.hostile ? 1.25 : 0.3) * out;
-        this.accentMat.opacity = (this.hostile ? 0.9 : 0.35) * out;
-        this.haloMat.opacity = this.hostile ? out : 0; // 玩家的不要光晕：一秒十几团飞向同一个准星点，光晕在那里叠成一大团白
+        this.glowMat.opacity = this.glowOpacity * (this.hostile ? 1.25 : 1) * out;
+        this.accentMat.opacity = 0.9 * out;
+        this.haloMat.opacity = (this.hostile ? 1 : 0.85) * out;
         this.halo.scale.setScalar(hs * flick);
         break;
       }
+      case 'fireball':
+        grow = this.animateFireball(age, dt, hs);
+        break;
     }
     this.root.scale.setScalar(this.size * grow * fade);
   }
 
   hide(): void {
     this.root.visible = false;
+  }
+
+  // ───────────── 朱雀火球（'fireball'）─────────────
+  // 越飞越大：Projectiles.growFireball 按飞行路程写 boost（1 → 5），这里乘进整体缩放。造型只在下面两个方法里。
+  // 卡通球（11-29 用户：「整体游戏画风要偏卡通」）：三层同心球——正面的金黄芯、只画背面的橙色层和暗红层，
+  // 从正面看就是 芯 / 橙色一圈 / 暗红描边 三段平涂（和枪身的描边同一个路数），不用加法光晕（叠泛光会白成一团）；
+  // 火的形状再靠 Projectiles 一路落下的卡通火舌（fx/Particles 的火舌：啃边、三段色阶）
+
+  /** 火球：Projectiles 按飞行路程写的放大倍数（其他造型不用） */
+  boost = 1;
+  private fbCore: THREE.Mesh | null = null;
+  private fbMid: THREE.Mesh | null = null;
+  private fbRim: THREE.Mesh | null = null;
+
+  private buildFireball(): void {
+    const flat = (side: THREE.Side): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: 0xffffff, side, toneMapped: false, fog: false });
+    this.fbCore = this.mesh(G.sphere(), flat(THREE.FrontSide));
+    this.fbMid = this.mesh(G.sphere(), flat(THREE.BackSide));
+    this.fbRim = this.mesh(G.sphere(), flat(THREE.BackSide));
+    this.halo.visible = false;
+    this.boost = 1;
+  }
+
+  private animateFireball(age: number, dt: number, _hs: number): number {
+    // 颜色从投射物主色推（setup 把主色写进了 glowMat）：芯往金黄混，暗边压暗偏红
+    _col.copy(this.glowMat.color);
+    (this.fbMid!.material as THREE.MeshBasicMaterial).color.copy(_col);
+    (this.fbCore!.material as THREE.MeshBasicMaterial).color.copy(_col).lerp(FIREBALL_HOT, 0.62);
+    (this.fbRim!.material as THREE.MeshBasicMaterial).color.setRGB(_col.r * 0.42, _col.g * 0.12, _col.b * 0.06);
+    // 轮廓活一点：三层各自轻轻鼓动、不是正圆
+    this.spin.rotation.z += dt * 4;
+    const w = age * 23 + this.phase;
+    this.fbCore!.scale.set(0.56 + 0.04 * Math.sin(w), 0.56 + 0.04 * Math.sin(w * 1.3 + 1), 0.6);
+    this.fbMid!.scale.set(0.84 + 0.05 * Math.sin(w * 0.9 + 2), 0.84 + 0.05 * Math.sin(w * 1.1), 0.88);
+    this.fbRim!.scale.setScalar(1);
+    return this.boost;
   }
 }
 

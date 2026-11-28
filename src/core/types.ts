@@ -787,7 +787,7 @@ export interface ICombat extends System {
   previewMultiplier?(enemy: IEnemy, req: DamageRequest): number;
 }
 
-export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame';
+export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame' | 'fireball';
 
 export interface ProjectileSpec {
   owner: 'player' | 'enemy';

@@ -83,6 +83,9 @@ interface SweepHit {
 }
 const _sweep: SweepHit = { enemy: null, distance: 0, point: new THREE.Vector3(), headshot: false };
 
+/** 火球（'fireball'，朱雀吐息）：飞出 range 米长到 scale 倍、爆炸半径从 blastFrom 倍长到全值；每 shedEvery 秒落一条 shedSize × 大小的火舌 */
+const FIREBALL_GROW = { range: 18, scale: 5, blastFrom: 0.45, shedEvery: 0.03, shedSize: 0.95 } as const;
+
 interface Projectile {
   active: boolean;
   owner: 'player' | 'enemy';
@@ -118,6 +121,11 @@ interface Projectile {
   homingTarget: IEnemy | null;
   retargetTimer: number;
   smokeTimer: number;
+  /** 火球（'fireball'）：出生时的碰撞半径、显示大小、爆炸半径，与已飞的路程（越飞越大，见 FIREBALL_GROW） */
+  fbRadius: number;
+  fbSize: number;
+  fbBlast: number;
+  fbDist: number;
   view: ProjectileView | null;
   trail: Trail | null;
 }
@@ -132,6 +140,7 @@ function createProjectile(): Projectile {
     color: 0xffffff, visual: 'orb', size: 1, explodeOnExpire: false,
     sourceEnemy: null, onImpact: null, onBlocked: null, hitSet: new Set(),
     homingTarget: null, retargetTimer: 0, smokeTimer: 0,
+    fbRadius: 0, fbSize: 0, fbBlast: 0, fbDist: 0,
     view: null, trail: null,
   };
 }
@@ -331,6 +340,11 @@ export class ProjectileSystem implements IProjectileSystem {
     p.homingTarget = null;
     p.retargetTimer = 0;
     p.smokeTimer = 0;
+    p.fbRadius = p.radius;
+    p.fbSize = p.size;
+    p.fbBlast = p.explosionRadius;
+    p.fbDist = 0;
+    if (p.visual === 'fireball') this.growFireball(p, 0);
 
     const view = this.acquireView(p.visual);
     view.setup(p.color, p.owner === 'enemy', p.size);
@@ -553,6 +567,7 @@ export class ProjectileSystem implements IProjectileSystem {
     const view = p.view!;
     view.root.position.copy(p.pos);
     const fade = p.explodeOnExpire ? 1 : clamp01((p.lifetime - p.age) / EXPIRE_FADE);
+    if (p.visual === 'fireball') this.growFireball(p, speed * dt);
     view.animate(p.heading, p.age, p.lifetime, dt, fade);
     if (p.trail || p.visual === 'rocket') this.tailPoint(p, _tail);
     if (p.trail) p.trail.push(_tail);
@@ -562,28 +577,40 @@ export class ProjectileSystem implements IProjectileSystem {
         p.smokeTimer = 0.05;
         this.ctx.fx.burst(_tail, 0x8b857c, 1, 0.5, 0.7, 0.26 * p.size, -0.6);
       }
-    } else if (p.visual === 'flame' && p.owner === 'player') {
+    } else if (p.visual === 'flame' && p.owner === 'player' && p.lifetime > 1) {
       // 火团身后一路落下火舌（docs/art/fx-style.md 5.2「飞行」）：飞行物本身只是亮芯，读出走向靠它身后这一串。
-      // 火灵（飞得久）每 0.035 秒落一条小的；喷火器的火流（寿命不到 1 秒、一秒十几团）每 0.04 秒落一条大的——
-      // 火流的样子就是这一串卡通火舌（11-29 用户：「整体游戏画风要偏卡通」，原来是一串加法光团、叠成白的）。敌人的火弹不加，保持干净好认
-      const stream = p.lifetime <= 1;
+      // 只给玩家的、飞得久的火团（火灵）：喷火器的火流本来就是一串火，敌人的火弹要保持干净好认
       p.smokeTimer -= dt;
       if (p.smokeTimer <= 0) {
-        p.smokeTimer = stream ? 0.04 : 0.035;
+        p.smokeTimer = 0.035;
         // 不 import fx/extras：测试按模块名给本文件打桩，多一个引用就整份加载失败；这里只按能力判断
         const shed = (this.ctx.fx as unknown as { flameShed?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, size?: number) => void }).flameShed;
-        if (typeof shed === 'function') shed.call(this.ctx.fx, p.pos, p.vel, p.color, (stream ? 1.5 : 0.26) * p.size);
+        if (typeof shed === 'function') shed.call(this.ctx.fx, p.pos, p.vel, p.color, 0.26 * p.size);
       }
-    } else if (p.visual === 'glaive') {
-      // 回雪环刃：一路落下刃风残影（fx/guns/GlaiveFx 的 glaiveWake；同上，不 import fx/extras，只按能力判断）
+    } else if (p.visual === 'fireball') {
+      // 火球（朱雀吐息）身后一路落下卡通火舌，裹着火球往上窜；火舌跟着火球一起变大
       p.smokeTimer -= dt;
       if (p.smokeTimer <= 0) {
-        p.smokeTimer = GLAIVE_WAKE_INTERVAL;
-        const wake = (this.ctx.fx as unknown as { glaiveWake?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, radius?: number) => void }).glaiveWake;
-        // 残影跟着环刃的大小走：回程快到手里时一起缩小（就在镜头前，不糊屏）
-        if (typeof wake === 'function') wake.call(this.ctx.fx, p.pos, p.vel, p.color, p.size * shrink);
+        p.smokeTimer = FIREBALL_GROW.shedEvery;
+        const shed = (this.ctx.fx as unknown as { flameShed?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, size?: number) => void }).flameShed;
+        if (typeof shed === 'function') shed.call(this.ctx.fx, p.pos, p.vel, p.color, FIREBALL_GROW.shedSize * p.size);
       }
     }
+  }
+
+  /**
+   * 火球越飞越大（11-29 用户：「火球根据距离由小变大」）：按已飞的路程，FIREBALL_GROW.range 米内显示大小和碰撞半径从 1 倍长到 scale 倍
+   * （先快后慢），爆炸半径从 blastFrom 倍长到全值——贴脸打是一团小火，打远处是一颗大火球炸一大片
+   */
+  private growFireball(p: Projectile, step: number): void {
+    p.fbDist += step;
+    const u = Math.min(1, p.fbDist / FIREBALL_GROW.range);
+    const k = 1 - (1 - u) * (1 - u);
+    const s = 1 + (FIREBALL_GROW.scale - 1) * k;
+    p.radius = p.fbRadius * s;
+    p.size = p.fbSize * s;
+    p.explosionRadius = p.fbBlast * (FIREBALL_GROW.blastFrom + (1 - FIREBALL_GROW.blastFrom) * k);
+    if (p.view) p.view.boost = s;
   }
 
   private tailPoint(p: Projectile, out: THREE.Vector3): THREE.Vector3 {

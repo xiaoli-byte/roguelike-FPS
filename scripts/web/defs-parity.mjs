@@ -396,6 +396,16 @@ export const EXCEPTIONS = [
     table: 'enemies', id: 'firecracker', key: 'WeakHeight',
     reason: 'Unity weakHeight 0.76 是腹部火药仓（弱点）中心，只给占位体用；网页 headY 1.52 是木头脑袋（头不是弱点，算身体胶囊上沿与视线），弱点火药仓由 Firecracker 的逐骨命中球给出',
   },
+  // 朱雀吐息整把改成火球铳：网页定义表（WeaponDefs 的 flamer）是新的唯一来源，下面每个字段都按它走
+  ...[
+    'category', 'damage', 'fireRate', 'mag', 'reserve', 'pierce', 'spreadTs', 'spreadHip', 'spreadAim', 'spreadPerShot', 'spreadMax', 'spreadRecovery',
+    'recoilPitch', 'recoilYaw', 'range', 'knockback', 'kickBack', 'kickRot', 'shake', 'flash', 'impactSize', 'sfx', 'sfxVolume', 'elementChance',
+    'projectile.speed', 'projectile.gravity', 'projectile.radius', 'projectile.explosionRadius', 'projectile.lifetime', 'projectile.scale',
+    'projectile.explodeOnExpire', 'projectile.visual', 'description', 'notes', 'IsExplosive',
+  ].map((key) => ({
+    table: 'weapons', id: 'flamer', key,
+    reason: '2026-11-29 用户把朱雀吐息从喷火器改成火球铳（「火焰改成射出火球，根据距离由小变大，火球造成大范围爆炸并附带火属性伤害」）：火球越飞越大、命中或到期范围爆炸、火属性 75% 点燃；Unity 版已停止开发，不回迁',
+  })),
 ];
 
 const exceptionKey = (table, id, key) => `${table}/${id}/${key}`;

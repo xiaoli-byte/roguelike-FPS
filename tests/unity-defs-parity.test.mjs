@@ -54,12 +54,15 @@ test('effective spread follows Unity: spreadTuned verbatim, otherwise TS × 0.4 
   const byId = Object.fromEntries(web.weapons.WEAPON_DEFS.map((w) => [w.id, w]));
   const tuned = unity.weapons.filter((u) => u.spreadTuned).map((u) => u.id).sort();
   assert.deepEqual(tuned, ['beam', 'launcher', 'revolver', 'shotgun', 'smg', 'stormpod']);
+  // 整把重新设计、例外表里登记了 spreadTs 的枪（例如 2026-11-29 改成火球铳的朱雀吐息）：规则照样查，基准换成网页自己的 spreadTs / spreadTuned
+  const redesigned = new Set(EXCEPTIONS.filter((e) => e.table === 'weapons' && e.key === 'spreadTs').map((e) => e.id));
   for (const u of unity.weapons) {
     const w = byId[u.id];
-    const t = u.spreadTuned;
-    assert.ok(Math.abs(w.spreadHip - (t ? t.hip : u.spreadTs.hip * 0.4)) < 1e-6, `${u.id} hip`);
-    assert.ok(Math.abs(w.spreadMax - (t ? t.max : u.spreadTs.max * 0.4)) < 1e-6, `${u.id} max`);
-    assert.ok(Math.abs(w.spreadRecovery - (t ? t.recovery : u.spreadTs.recovery)) < 1e-9, `${u.id} recovery`);
+    const base = redesigned.has(u.id) ? { spreadTs: w.spreadTs, spreadTuned: w.spreadTuned } : u;
+    const t = base.spreadTuned;
+    assert.ok(Math.abs(w.spreadHip - (t ? t.hip : base.spreadTs.hip * 0.4)) < 1e-6, `${u.id} hip`);
+    assert.ok(Math.abs(w.spreadMax - (t ? t.max : base.spreadTs.max * 0.4)) < 1e-6, `${u.id} max`);
+    assert.ok(Math.abs(w.spreadRecovery - (t ? t.recovery : base.spreadTs.recovery)) < 1e-9, `${u.id} recovery`);
   }
   // 运行时读的是有效值（WeaponSystem.updateSpread / fire 同 Unity WeaponController）
   assert.equal(byId.smg.spreadAim, 0.005);

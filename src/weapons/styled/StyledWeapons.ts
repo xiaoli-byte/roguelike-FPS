@@ -146,9 +146,10 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   const wingL = node('wing_l'), wingR = node('wing_r'), gourd = node('gourd');
   const m = blankStyled(root, node('muzzle'));
   m.mag = gourd;
-  // 火舌：从鸟喙喷向准星前方，接上世界里的火焰弹体（只有第一人称每帧驱动它；掉落模型上一直是隐藏的）
+  // 口焰：每发火球从鸟喙迸一簇火舌（只有第一人称每帧驱动它；掉落模型上什么都不画）
   const cleanup: (() => void)[] = [];
   const jet = new FlameJet(root, m.muzzle, owned, cleanup);
+  let lastSince = 99;
   m.leftHand = new THREE.Vector3().fromArray(ZHUQUE_HAND).multiplyScalar(view.scale);
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
@@ -159,7 +160,7 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     const aim = ZHUQUE_AIM;
     root.position.set(view.shift[0] + aim.shift[0] * k, view.shift[1] + aim.shift[1] * k, view.shift[2] + aim.shift[2] * k);
     root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
-    // 全自动武器的 s.firing 不置位（只有光束 / 机炮 / 蓄力才置），按「刚开过火」判断：射速 14，两发间隔 0.07 秒
+    // 全自动武器的 s.firing 不置位（只有光束 / 机炮 / 蓄力才置），按「刚开过火」判断：每发火球后两翼扇开 0.15 秒再收拢
     const firing = s.firing || s.sinceShot < 0.15;
     const target = firing ? 1 : 0;
     open += (target - open) * (1 - Math.exp(-dt * (target > open ? ZHUQUE_WING.openRate : ZHUQUE_WING.closeRate)));
@@ -168,8 +169,9 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     // 绕枪身长轴（z）向外翻：右翼 +、左翼 −；再绕横轴（x）微微上抬
     wingR.rotation.set(restR.x - open * ZHUQUE_WING.lift, restR.y, restR.z + a);
     wingL.rotation.set(restL.x - open * ZHUQUE_WING.lift, restL.y, restL.z - a);
-    // 射速 14（间隔 0.071 秒）：上一发之后 0.09 秒内都算在喷，连射时火舌不断档
-    jet.update(dt, s.firing || s.sinceShot < 0.09);
+    // 刚射出一发（sinceShot 归零）：鸟喙口迸一簇火舌
+    jet.update(dt, s.sinceShot < lastSince);
+    lastSince = s.sinceShot;
   };
   extras.set(root, { anim, mats: owned, cleanup });
   return m;

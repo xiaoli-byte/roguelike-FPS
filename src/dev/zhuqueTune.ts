@@ -251,7 +251,10 @@ function frame(now: number): void {
   const aiming = mouseAim || ($('aim') as HTMLInputElement).checked;
   const firing = mouseFire || ($('fire') as HTMLInputElement).checked;
   state.aimT += ((aiming ? 1 : 0) - state.aimT) * (1 - Math.exp(-dt * 12));
-  if (firing) { state.sinceShot = 0; state.firing = true; } else { state.sinceShot += dt; state.firing = false; }
+  // 按射速一发一发地打（全自动武器游戏里 s.firing 不置位，靠 sinceShot 归零判断「刚射出一发」）
+  state.sinceShot += dt;
+  if (firing && state.sinceShot >= 1 / def.fireRate) state.sinceShot = 0;
+  state.firing = false;
   if (reloadT >= 0) {
     reloadT += dt;
     state.reloading = reloadT < RELOAD_SECONDS;

@@ -36,7 +36,7 @@ export const WEAPON_NAMES: Record<string, { name: string; category: string }> = 
   beam: { name: '雷弧发射器', category: '光束' },
   minigun: { name: '旋风机炮', category: '重武器' },
   swarm: { name: '蜂群飞弹', category: '发射器' },
-  flamer: { name: '朱雀吐息', category: '喷火器' },
+  flamer: { name: '朱雀吐息', category: '火球铳' },
   stormpod: { name: '青冥雷蛊', category: '发射器' },
   magmashot: { name: '赤蛟霰铳', category: '霰弹枪' },
   trinity: { name: '三才转轮', category: '手枪' },
