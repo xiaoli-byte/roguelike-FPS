@@ -27,12 +27,14 @@ Material:
     m_Floats:
     - _Agitation: 0
     - _AmbientStrength: 1
+    - _BubbleAmount: 0.45
     - _BubbleRate: 1
     - _CrackWidth: 0.06
     - _EdgeGlow: 1
     - _Emission: 2
     - _FlowSpeed: 1
     - _FlowStretch: 1
+    - _HeatCrackWiden: 0.1
     - _MoltenAmount: 0.85
     - _NoiseScale: 0.28
     - _PlateScale: 0.16

@@ -26,10 +26,15 @@ Material:
     m_Ints: []
     m_Floats:
     - _Alpha: 1
+    - _DeepDepth: 2.5
     - _EdgeSoft: 0.2
     - _Fade: 1
     - _FoamAmount: 0.5
     - _Gloss: 0.08
+    - _RippleStrength: 1
+    - _ShoreDepth: 0.3
+    - _ShoreFoam: 0.85
+    - _Sparkle: 1
     - _Swirl: 1
     - _SwirlSpeed: 0.5
     - _WaveHeight: 0

@@ -18,7 +18,9 @@ namespace Spiritfire.Art.Editor.Levels
     ///   T0 −12 南闸前地（出生）→ T1 −8 ① 范场（西）、③ 浇包吊坊（东，熔流闸 S4），熔铜瀑把两边切开，B1 瀑下桥（路遇）
     ///   → T2 −4 东中台（③ 的俯射层）→ B2 瀑上桥 → 殿东道 → ②④ 鼓风正殿 → 殿北坡 → T3 0 风闸（俯瞰殿内）→ ④ → ⑥ 神范前庭 → B5 → ⑤ 神范台（首领场，原样）。
     /// 梯坊之间是 4 m 的陡坎，场地之外是火山口壁伸进来的玄武岩岩丘（翻不上去）——没有空气墙，边界和分隔都是地形。
-    /// 神范台块（x 104–200、z 106–214：首领场、十字浅渠、熔池、四座小桥、神范台、前庭瞭望台、火神王座、主渠、横渠东段、B5、B6、两扇领主熔铁闸）按原坐标保留，
+    /// 神范台块（x 104–200、z 106–214：首领场、十字浅渠、熔池、四座小桥、主渠、横渠东段、B5、B6、两扇领主熔铁闸）按原坐标保留；
+    /// 2026-11-08 首领场的景换成「火神殿」（Level_3_3.Temple.cs，docs/art/fire-temple-33.md）：广场北边 10 m 高台 + 丹陛大阶 + 火神殿 + 火门王座，
+    /// 高台伸进火山口北壁（z 200–252），旧神范台 / 前庭瞭望台 / 神范 / 岩塔圆环拆掉，西北、东北各加一座鼓台（+3.5）。
     /// 首领场西、南两侧外 12 m（主渠西岸 x 84–96、横渠南岸 z 94–106）保持 0 m（风险 5）。
     /// 场景只放环境和标记（D17 / L1）。第三章新件（ART6 + v2 新增）没到货前都是 PlaceOrBox 白盒（PlaceholderPolicy 先 Warn）。
     /// 生成：Spiritfire ▸ Levels ▸ Build 3-3 铸范大坊（或 bridge.sh level 3-3）。
@@ -106,6 +108,8 @@ namespace Spiritfire.Art.Editor.Levels
             Z("主渠西岸", T3, new(84, 106), new(96, 170), 0, 0),
             Z("神范台块", T3, new(96, 106), new(200, 214), 0, 0),
             Z("横渠南岸", T3, new(104, 94), new(200, 106), 0, 0),
+            // 火神殿高台 +10（伸进火山口北壁；正面三层收分石壁、中间丹陛大阶，见 Level_3_3.Temple.cs）
+            Z("火神殿台", TempleTop, new(TerraceX0, TerraceZ0), new(TerraceX1, TerraceZ1), 0, 0),
         };
 
         /// <summary>一段坡道（可走区的一种）：坡脚 → 坡顶，剖面 30% 缓入缓出 + 70% 直坡；两侧是陡坎</summary>
@@ -165,7 +169,7 @@ namespace Spiritfire.Art.Editor.Levels
         static readonly Channel Trunk = new() { name = "主渠", a = new(100, 110), b = new(100, 222), half = FieldHalf, lava = FieldLava, floor = FieldFloor, lo = 114, hi = 217, flow = -1 };
         static readonly Channel ArenaX = new()
         {
-            name = "神范南北渠", a = new(152, 110), b = new(152, 222), half = ArenaHalf, lava = ArenaLava, floor = ArenaFloor, strip = BankStrip, lo = 114, hi = 217, arena = true, flow = -1,
+            name = "神范南北渠", a = new(152, 110), b = new(152, 187.5f), half = ArenaHalf, lava = ArenaLava, floor = ArenaFloor, strip = BankStrip, lo = 114, hi = 185, arena = true, flow = -1,
         };
         static readonly Channel ArenaZ = new()
         {
@@ -237,7 +241,7 @@ namespace Spiritfire.Art.Editor.Levels
             OnFalls("B2", "瀑上桥", new Vector2(99, 88), T2, 10),
             OnChannel("B5", "闸前桥", Trunk, 176, 10),
             OnChannel("B6", "东铸北桥", Cross, 178, 12),
-            OnChannel("AN", "神范北桥", ArenaX, 190, 8),
+            OnChannel("AN", "神范北桥", ArenaX, 179, 8),
             OnChannel("AS", "神范南桥", ArenaX, 138, 8),
             OnChannel("AW", "神范西桥", ArenaZ, 126, 8),
             OnChannel("AE", "神范东桥", ArenaZ, 178, 8),
@@ -269,9 +273,10 @@ namespace Spiritfire.Art.Editor.Levels
         static readonly Platform AltarSouth = P("炉坛（南）", T2, new(14, 128), new(24, 136), 3.5f, (new Vector2(34, 132), new Vector2(24.2f, 132), 5f));
         static readonly Platform Service = P("检修台", T2, new(74, 150), new(82, 162), 3f, (new Vector2(78, 140.5f), new Vector2(78, 149.8f), 5f));
         static readonly Platform GateTower = P("闸前楼台", T3, new(82, 182), new(94, 194), 3.5f, (new Vector2(88, 205f), new Vector2(88, 194.2f), 5f));
-        static readonly Platform Dais = P("神范台", T3, new(176, 192), new(198, 212), 3.5f, (new Vector2(184, 181f), new Vector2(184, 191.8f), 6f));
-        static readonly Platform ForecourtRise = P("前庭瞭望台", T3, new(130, 182), new(138, 190), 3f, (new Vector2(124, 176), new Vector2(130, 184), 4f));
-        static readonly Platform[] Platforms = { GatePlatform, PierWest, PierEast, AltarNorth, AltarSouth, Service, GateTower, Dais, ForecourtRise };
+        /// <summary>火神殿广场西北 / 东北的鼓台（高点，坡道朝南；台顶女墙是半掩体），见 Level_3_3.Temple.cs</summary>
+        static readonly Platform DrumWest = P("西鼓台", T3, new(112, 184), new(128, 199), 3.5f, (new Vector2(120, 173.5f), new Vector2(120, 183.8f), 6f));
+        static readonly Platform DrumEast = P("东鼓台", T3, new(176, 184), new(192, 199), 3.5f, (new Vector2(184, 173.5f), new Vector2(184, 183.8f), 6f));
+        static readonly Platform[] Platforms = { GatePlatform, PierWest, PierEast, AltarNorth, AltarSouth, Service, GateTower, DrumWest, DrumEast };
 
         // ───────────── 场地 / 标记 ─────────────
         static readonly Vector2 Spawn = new(93, 6);
@@ -279,10 +284,8 @@ namespace Spiritfire.Art.Editor.Levels
             ScrapSite = new(23, 196), ArenaCenter = new(152, 164);
         /// <summary>神范台首领场地：矩形半宽 44 m（x 108–196、z 120–208，西、南两边外面就是主渠和横渠）</summary>
         static readonly Vector2 ArenaHalfSize = new(44, 44);
-        static readonly Vector2 BossSpawnAt = new(174, 182), PlayerEntryAt = new(128, 144), ExitAt = new(184, 197), BossRewardAt = new(166, 192), ClearChestAt = new(172, 186);
-        /// <summary>神范（巨型铸范，出口在它前面）</summary>
-        static readonly Vector2 MouldAt = new(192, 207);
-        const float MouldYaw = 225f, MouldScale = 3f;
+        /// <summary>魔将在高台前沿登场（首领矩形北沿内，头顶是天：34 m 下坠不被殿檐挡）；出口在火门前；两只宝箱落在大阶脚两侧</summary>
+        static readonly Vector2 BossSpawnAt = new(152, 203.5f), PlayerEntryAt = new(128, 144), ExitAt = new(152, 213), BossRewardAt = new(163, 175), ClearChestAt = new(141, 175);
 
         // ───────────── 鼓风正殿 ─────────────
         static readonly Vector2 BellowsA = new(36, 146), BellowsB = new(62, 146);
@@ -353,7 +356,8 @@ namespace Spiritfire.Art.Editor.Levels
         static float ArenaMask(Vector2 p) => 1 - Smooth(0, 6, LevelKit.BoxSdf(p, new Vector2(104, 114), new Vector2(200, 214)));
 
         /// <summary>可玩区：火山口底往壁里 1 m 以内（壁本身翻不上去；等值线外由软边界推回）</summary>
-        static float Playable(Vector2 p) => 1 - Smooth(0, 4, LevelKit.BoxSdf(p, FloorMin + Vector2.one, FloorMax - Vector2.one));
+        static float Playable(Vector2 p) => 1 - Smooth(0, 4, Mathf.Min(LevelKit.BoxSdf(p, FloorMin + Vector2.one, FloorMax - Vector2.one),
+            LevelKit.BoxSdf(p, new Vector2(TerraceX0 + 1, TerraceZ0), new Vector2(TerraceX1 - 1, TerraceZ1 - 1))));
 
         /// <summary>可走区边缘起伏的遮罩：神范台块、主渠西岸、横渠南岸（风险 5 要压平）、桥头、闸台附近为 0</summary>
         static float WobbleMask(Vector2 p)
@@ -490,17 +494,22 @@ namespace Spiritfire.Art.Editor.Levels
             h = Carve(h, Vector2.Distance(p, Basin), BasinR, ArenaBank, ArenaFloor, ref trench);
 
             // ── 火山口壁：可玩区外 RimWall 米内升起（60–75°，翻不上去），大尺度高低差形成锯齿轮廓 ──
-            float outside = LevelKit.BoxSdf(p, FloorMin, FloorMax);
+            float outside = Mathf.Min(LevelKit.BoxSdf(p, FloorMin, FloorMax), LevelKit.BoxSdf(p, new Vector2(TerraceX0, TerraceZ0), new Vector2(TerraceX1, TerraceZ1)));
             if (outside > -0.5f)
             {
                 float rim = RimTop + 7f * Fbm(p, 22, 3, 7) + 8f * Ridged(p, 15, 3, 11);
+                // 火神殿背后的壁压低（殿顶 +32 衬着天和远山，概念图里殿后是开阔的天），两侧的壁照旧高耸夹着殿
+                float behind = Smooth(TerraceZ1 + 1f, TerraceZ1 + 8f, p.y) * Smooth(TerraceX0 - 24f, TerraceX0 - 4f, p.x) * (1 - Smooth(TerraceX1 + 4f, TerraceX1 + 24f, p.x));
+                rim = Mathf.Lerp(rim, 22f + 3f * Fbm(p, 18, 2, 13), behind);
                 float k = Smooth(0, RimWall, outside);
                 h = Mathf.Lerp(h, Mathf.Max(h, rim), k);
                 rock = Mathf.Max(rock, Smooth(0.5f, 3f, outside));
             }
             var local = p - Origin;
             float edgeDist = Mathf.Min(Mathf.Min(local.x, Size.x - local.x), Mathf.Min(local.y, Size.y - local.y));
-            h = Mathf.Lerp(FarY, h, Smooth(0, 36, edgeDist));
+            // 地图边缘落回远景地面：火神殿高台背后那一段只留 12 m（高台伸到 z 252，离北边只剩 23 m；36 m 的渐降会把台背和殿后的壁拉低，能冲刺出图）
+            float north = Smooth(232f, 246f, p.y) * Smooth(TerraceX0 - 30f, TerraceX0 - 10f, p.x) * (1 - Smooth(TerraceX1 + 10f, TerraceX1 + 30f, p.x));
+            h = Mathf.Lerp(FarY, h, Smooth(0, Mathf.Lerp(36f, 12f, north), edgeDist));
             s.h = Base + h;
 
             // ── 分层倾向：渠里结壳熔岩、渠边余烬岸、浇铸槽、台面与坡道踩出的灰路、岩丘与火山口壁玄武岩 ──

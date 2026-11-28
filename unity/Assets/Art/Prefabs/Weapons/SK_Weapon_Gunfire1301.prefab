@@ -76,7 +76,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38e3e64056a35504b864844065ef1a9b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Spiritfire.Art.Runtime::Spiritfire.Art.WeaponSockets
   weaponId: shotgun
   muzzle: {fileID: 997044042206790369}
@@ -101,7 +101,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e67e42ef49b047499fad1e43fb61722, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Spiritfire.Art.Runtime::Spiritfire.Art.ArtAssetInfo
   assetId: SK_Weapon_Gunfire1301
   assetClass: weapon_fp
@@ -109,7 +109,7 @@ MonoBehaviour:
   rigType: generic
   bindSource: weapon
   bindId: shotgun
-  bindAttachment:
+  bindAttachment: 
   lodDistance:
   - 0
   moveSpeed: 0
@@ -202,7 +202,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage:
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0

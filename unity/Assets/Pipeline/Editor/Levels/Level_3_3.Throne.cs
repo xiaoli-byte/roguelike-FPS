@@ -8,9 +8,6 @@ namespace Spiritfire.Art.Editor.Levels
 {
     public static partial class Level_3_3
     {
-        static readonly Vector2 FireGodSpire = new(152, 215);
-        static Vector3 FireGodRing => new(Basin.x, 31f, Basin.y);
-        const float FireGodFallTop = 65f;
 
         /// <summary>
         /// 3-3 的天：在第三章主题（暗紫靛烟天顶、贴地平线一窄条暖橙）上往参考图（user_ref_throne_of_fire_god.png）偏一点——
@@ -24,12 +21,13 @@ namespace Spiritfire.Art.Editor.Levels
         {
             if (RenderSettings.skybox && RenderSettings.skybox.shader.name == "Spiritfire/SkyGradient")
             {
-                RenderSettings.skybox.SetColor("_TopColor", new Color(0.15f, 0.1f, 0.2f));
-                RenderSettings.skybox.SetColor("_HorizonColor", new Color(0.62f, 0.28f, 0.14f));
+                // 2026-11-08 火神殿：天顶往概念图的靛紫靠（原来偏紫褐，殿后一片暗红），地平线暖橙收窄一点
+                RenderSettings.skybox.SetColor("_TopColor", new Color(0.14f, 0.11f, 0.24f));
+                RenderSettings.skybox.SetColor("_HorizonColor", new Color(0.62f, 0.3f, 0.16f));
                 RenderSettings.skybox.SetColor("_BottomColor", new Color(0.12f, 0.08f, 0.12f));
                 // 烟里的太阳只是一团暗暖光晕（不是 HDR 白盘：抬头时它会是画面里最亮的东西，抢了怪）
                 RenderSettings.skybox.SetColor("_SunColor", new Color(0.22f, 0.13f, 0.08f));
-                RenderSettings.skybox.SetFloat("_HorizonSharpness", 6f);
+                RenderSettings.skybox.SetFloat("_HorizonSharpness", 9f);
                 RenderSettings.skybox.SetFloat("_HorizonGlow", 0.5f);
                 RenderSettings.skybox.SetFloat("_Exposure", 1f);
             }
@@ -41,7 +39,7 @@ namespace Spiritfire.Art.Editor.Levels
             RenderSettings.ambientSkyColor = new Color(0.2f, 0.17f, 0.3f);
             RenderSettings.ambientEquatorColor = new Color(0.25f, 0.18f, 0.24f);
             RenderSettings.ambientGroundColor = new Color(0.38f, 0.19f, 0.11f);
-            RenderSettings.fogColor = new Color(0.3f, 0.18f, 0.21f);
+            RenderSettings.fogColor = new Color(0.27f, 0.19f, 0.26f);
             RenderSettings.fogStartDistance = 40f;
             RenderSettings.fogEndDistance = 320f;
         }
@@ -58,157 +56,6 @@ namespace Spiritfire.Art.Editor.Levels
                 new LevelKit.BackdropRing { style = LevelKit.BackdropStyle.Ridges, radius = 650, height = 140, haze = 0.46f, freq = 15, seed = 37 },
                 new LevelKit.BackdropRing { style = LevelKit.BackdropStyle.Ridges, radius = 900, height = 230, haze = 0.68f, freq = 11, seed = 43 },
             };
-        }
-
-        /// <summary>参考图的单塔、单环、单柱；Model 子物体可分别替换王座和圆环的程序化体块。</summary>
-        static GameObject BuildFireGodThrone(LevelKit.TerrainSet set, Transform parent)
-        {
-            var root = new GameObject("FireGodThrone").transform;
-            root.SetParent(parent, false);
-            var controller = root.gameObject.AddComponent<FireGodThrone>();
-            // 岩塔：第三章的暗紫玄武岩（偏暖一点的主塔 / 偏靛的侧刃和岩峰）——像参考图那样是一大块暗剪影，边缘被熔岩照亮（橙色边缘光 + 王座的轮廓点光），暗部偏紫不发黑
-            var basalt = LevelKit.Mat(Dir, "FireGodBasalt", new Color(0.2f, 0.14f, 0.18f), 0.94f);
-            var basaltCool = LevelKit.Mat(Dir, "FireGodBasaltCool", new Color(0.16f, 0.13f, 0.2f), 0.96f);
-            foreach (var rock in new[] { basalt, basaltCool })
-            {
-                rock.SetColor("_RimColor", new Color(1f, 0.3f, 0.07f));
-                rock.SetFloat("_RimStrength", 0.9f);
-                rock.SetFloat("_RimPower", 2.2f);
-                rock.SetFloat("_ShadowLift", 0.4f);
-                rock.SetColor("_ShadowTint", new Color(0.42f, 0.3f, 0.5f));
-            }
-
-            var throne = Anchor("Throne", root, new Vector3(FireGodSpire.x, 22f, FireGodSpire.y));
-            var throneProcedural = Anchor("Procedural", throne, Vector3.zero);
-            NewMeshObject("王座主尖塔", throneProcedural, CragMesh(17f, 46f, 71, 0.82f), basalt,
-                $"{Dir}/Throne/Mesh_FireGodThrone.asset");
-            foreach (var (at, radius, height, seed) in new[]
-                     {
-                         (new Vector3(-12, -1, 2), 8f, 38f, 73), (new Vector3(12, 0, 3), 8.5f, 41f, 79),
-                         (new Vector3(-7, -3, -5), 6f, 30f, 83), (new Vector3(8, -2, -4), 6.5f, 33f, 89),
-                     })
-                NewMeshObject("王座侧刃", throneProcedural, CragMesh(radius, height, seed, 0.8f), basaltCool,
-                    $"{Dir}/Throne/Mesh_FireGodBlade_{seed}.asset").transform.localPosition = at;
-            var crackMat = LevelKit.GlowMat(Dir, "FireGodCracks", new Color(1f, 0.28f, 0.025f), new Color(4.5f, 0.85f, 0.08f));
-            foreach (var (at, height, width, seed) in new[]
-                     {
-                         (new Vector3(-6f, 4f, -12.5f), 25f, 0.18f, 211), (new Vector3(-2f, 8f, -12.5f), 31f, 0.24f, 223),
-                         (new Vector3(3f, 3f, -12.5f), 23f, 0.16f, 227), (new Vector3(7f, 6f, -12.5f), 27f, 0.2f, 229),
-                     })
-                NewMeshObject("王座熔岩裂缝", throneProcedural, CrackMesh(height, width, seed), crackMat,
-                    $"{Dir}/Throne/Mesh_FireGodCrack_{seed}.asset").transform.localPosition = at;
-
-            foreach (var (at, radius, height, seed) in new[]
-                     {
-                         (new Vector2(126, 213), 8f, 31f, 101), (new Vector2(137, 220), 7f, 38f, 103),
-                         (new Vector2(169, 220), 8f, 41f, 107), (new Vector2(181, 214), 9f, 32f, 109),
-                         (new Vector2(196, 207), 8f, 27f, 113), (new Vector2(204, 185), 7f, 25f, 127),
-                         (new Vector2(204, 155), 6f, 22f, 131), (new Vector2(204, 130), 8f, 27f, 137),
-                     })
-            {
-                var at3 = set.OnGround(at.x, at.y, -1f);
-                NewMeshObject("火山口锯齿岩峰", root, CragMesh(radius, height, seed, 0.78f), basaltCool,
-                    $"{Dir}/Throne/Mesh_FireGodCrag_{seed}.asset").transform.position = at3;
-            }
-            foreach (var (at, radius, height, seed) in new[]
-                     {
-                         (new Vector2(108, 120), 4.5f, 6f, 139), (new Vector2(194, 118), 5f, 7.5f, 149),
-                         (new Vector2(107, 151), 3.5f, 5f, 151),
-                     })
-            {
-                var at3 = set.OnGround(at.x, at.y, -0.6f);
-                NewMeshObject("前景暗岩", root, CragMesh(radius, height, seed, 0.85f), basalt,
-                    $"{Dir}/Throne/Mesh_FireGodFore_{seed}.asset").transform.position = at3;
-            }
-
-            var ring = Anchor("Ring", root, FireGodRing);
-            ring.localRotation = Quaternion.Euler(0, 35f, 0);
-            var ringProcedural = Anchor("Procedural", ring, Vector3.zero);
-            NewMeshObject("圆环玄武岩暗衬", ringProcedural, RingMesh(5.2f, 0.88f),
-                LevelKit.Mat(Dir, "FireGodRingBacking", new Color(0.16f, 0.08f, 0.09f), 0.94f),
-                $"{Dir}/Throne/Mesh_FireGodRingBacking.asset").transform.localPosition = new Vector3(0, 0, 0.75f);
-            NewMeshObject("熔岩圆环", ringProcedural, RingMesh(5.2f, 0.68f),
-                LevelKit.GlowMat(Dir, "FireGodRing", new Color(1f, 0.38f, 0.04f), new Color(6f, 1.5f, 0.18f)),
-                $"{Dir}/Throne/Mesh_FireGodRing.asset").transform.localPosition = new Vector3(0, 0, -0.65f);
-
-            var fallRoot = Anchor("Lava Fall", root, new Vector3(Basin.x, ArenaLava - 0.2f, Basin.y));
-            var fallMat = new Material(LevelKit.LavaMaterial()) { name = "M_FireGodFall" };
-            fallMat.SetColor("_DeepColor", new Color(0.65f, 0.045f, 0.008f));
-            fallMat.SetColor("_HotColor", new Color(1f, 0.12f, 0.005f));
-            fallMat.SetColor("_CoreColor", new Color(1f, 0.88f, 0.55f));
-            fallMat.SetFloat("_Emission", 2.2f);
-            fallMat.SetFloat("_MoltenAmount", 0.9f);
-            fallMat.SetFloat("_CrackWidth", 0.045f);
-            fallMat.SetFloat("_NoiseScale", 0.17f);
-            fallMat.SetFloat("_PlateScale", 0.18f);
-            fallMat.SetFloat("_ShoreWidth", 0f);
-            fallMat.SetFloat("_ShoreDepth", 0f);
-            fallMat.SetFloat("_BubbleRate", 0.35f);
-            LevelKit.SaveAsset(fallMat, $"{Dir}/M_WB_FireGodFall.mat");
-            var fall = NewMeshObject("FireGodThrone · 熔岩柱", fallRoot,
-                FallMesh(FireGodFallTop - ArenaLava + 0.2f), fallMat, $"{Dir}/Lava/Mesh_FireGodFall_1.asset");
-            fall.isStatic = false;
-            for (int i = 0; i < 2; i++)
-            {
-                var splash = NewMeshObject("熔岩落点飞溅环", fallRoot, RingMesh(1.8f + i * 1.4f, 0.12f), crackMat,
-                    $"{Dir}/Throne/Mesh_FireGodSplash_{i + 1}.asset");
-                splash.transform.localPosition = new Vector3(0, 0.2f + i * 0.08f, 0);
-                splash.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            }
-            for (int i = 0; i < 14; i++)
-            {
-                float a = i * Mathf.PI * 2f / 14f;
-                float r = Mathf.Lerp(1.2f, 3.8f, Landform.Hash(i, 4, 251));
-                var spark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                spark.name = "熔岩落点火星";
-                spark.transform.SetParent(fallRoot, false);
-                spark.transform.localPosition = new Vector3(Mathf.Cos(a) * r, Mathf.Lerp(0.4f, 3.4f, Landform.Hash(i, 6, 251)), Mathf.Sin(a) * r);
-                spark.transform.localScale = new Vector3(0.14f, 0.34f, 0.14f) * Mathf.Lerp(0.7f, 1.4f, Landform.Hash(i, 8, 251));
-                Object.DestroyImmediate(spark.GetComponent<Collider>());
-                spark.GetComponent<MeshRenderer>().sharedMaterial = crackMat;
-            }
-
-            var ringLight = LightAt(root, "FireGodThrone · 圆环光", FireGodRing, 6f, 48f);
-            var fallLight = LightAt(root, "FireGodThrone · 熔瀑落点光", new Vector3(Basin.x, 4f, Basin.y), 10f, 55f);
-            // 王座区的亮度靠这几盏熔岩光（2026-11-04 美术清理：以前靠局部 Volume 把整片盆地曝光 +0.65 提亮，现在局部 Volume 不动曝光，跟章节底色一样，
-            // 岩塔边缘、王座正面和三条熔渠的岸由点光照亮——亮的是熔岩照到的地方，暗部仍是大块暗剪影，和参考图一样）
-            LightAt(root, "FireGodThrone · 王座左轮廓光", new Vector3(139, 10, 199), 40f, 66f);
-            LightAt(root, "FireGodThrone · 王座右轮廓光", new Vector3(165, 12, 200), 40f, 66f);
-            LightAt(root, "FireGodThrone · 王座正面反光", new Vector3(152, 28, 190), 24f, 64f);
-            LightAt(root, "FireGodThrone · 塔顶逆光", new Vector3(152, 48, 211), 22f, 50f);
-            LightAt(root, "FireGodThrone · 南渠反光", new Vector3(152, 2, 140), 5.5f, 32f);
-            LightAt(root, "FireGodThrone · 西渠反光", new Vector3(136, 2, 164), 5.5f, 32f);
-            LightAt(root, "FireGodThrone · 东渠反光", new Vector3(168, 2, 164), 5.5f, 32f);
-            controller.throne = throne;
-            controller.ring = ring;
-            controller.throneProcedural = throneProcedural;
-            controller.ringProcedural = ringProcedural;
-            controller.fallRoot = fallRoot;
-            controller.fallRenderers = new Renderer[] { fall.GetComponent<MeshRenderer>() };
-            controller.ringLight = ringLight;
-            controller.fallLight = fallLight;
-            var air = root.gameObject.AddComponent<FireGodAtmosphere>();
-            air.smokeAt = new Vector3(FireGodSpire.x, 54f, FireGodSpire.y);
-            air.embersAt = new Vector3(Basin.x, 0f, Basin.y);
-            air.emberRate = 7f;
-            var rumbleAt = new GameObject("FireGodThrone · 熔岩轰鸣").transform;
-            rumbleAt.SetParent(root, false);
-            rumbleAt.localPosition = new Vector3(Basin.x, 16f, Basin.y);
-            var rumble = rumbleAt.gameObject.AddComponent<AudioSource>();
-            rumble.clip = Resources.Load<AudioClip>("Audio/Music/amb_inferno");
-            rumble.loop = true;
-            rumble.playOnAwake = true;
-            rumble.volume = 0.32f;
-            rumble.spatialBlend = 0.85f;
-            rumble.rolloffMode = AudioRolloffMode.Logarithmic;
-            rumble.minDistance = 9f;
-            rumble.maxDistance = 85f;
-
-            var sight = root.gameObject.AddComponent<BoxCollider>();
-            sight.center = FireGodRing;
-            sight.size = new Vector3(13f, 14f, 2.5f);
-            BuildFireGodGrade(root);
-            return root.gameObject;
         }
 
         static Transform Anchor(string name, Transform parent, Vector3 position)
@@ -257,9 +104,9 @@ namespace Spiritfire.Art.Editor.Levels
             vignette.smoothness.Override(0.48f);
             ShowcaseSceneBuilder.PersistVolumeComponents(profile);
 
-            var go = new GameObject("Local Volume · 火神王座");
+            var go = new GameObject("Local Volume · 火神殿");
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(Basin.x, 28f, Basin.y);
+            go.transform.position = new Vector3(Basin.x, 28f, Basin.y + 14f);
             var box = go.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.size = new Vector3(136f, 100f, 136f);
@@ -423,23 +270,6 @@ namespace Spiritfire.Art.Editor.Levels
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
-        }
-
-        static void CheckFireGodThrone(LevelKit.Report rep, GameObject throne)
-        {
-            if (!throne || !throne.TryGetComponent<FireGodThrone>(out var controller))
-            {
-                rep.Fail("火神王座没有生成");
-                return;
-            }
-            if (!controller.ring || !controller.ringProcedural || controller.ringProcedural.GetComponentsInChildren<MeshFilter>(true).Length < 2)
-                rep.Fail("火神王座缺可替换的熔岩圆环");
-            if (!controller.throne || !controller.throneProcedural || !controller.throneProcedural.GetComponentInChildren<MeshFilter>(true))
-                rep.Fail("火神王座缺可替换的玄武岩尖塔");
-            int falls = controller.fallRenderers?.Length ?? 0;
-            if (falls != 1 || !controller.fallRoot) rep.Fail($"火神王座熔岩柱有 {falls} 道（应 1 道）");
-            if (falls == 1 && controller.ring && controller.throne)
-                rep.Line("✓ 火神王座：可替换玄武岩尖塔与圆环、一道竖直熔岩柱、锯齿岩峰和局部氛围，落点接神范熔池");
         }
     }
 }

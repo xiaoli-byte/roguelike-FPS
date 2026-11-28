@@ -27,7 +27,7 @@ namespace Spiritfire.Art.Editor.Levels
     /// 据点 = 五个必清场地（多波，② 狌狌从北龛跃下、③ 灯水母从冰拱飞临、⑤ 青鸟从瀑顶飞临）；入场点 = 7 个 <see cref="SG.MonsterEntry"/>（<see cref="BuildEntries"/>，游荡怪群只从这里进场）。
     ///
     /// 布局变体（<see cref="SG.LevelLayout"/>，docs/level-design/maps/2-1.md §11、run-variety.md §2；正式开局按种子抽）：main「自冰河尾碛入」= 上面这条往上爬；
-    /// reverse「自瀑顶入」：在瀑顶出口祭坛前偏西出生（<see cref="RevSpawn"/>，离 ⑤ 中心 38 m，在触发圈外）→ ⑤ 先打（换成开场编制、给 ① 的武器）→ ④ ③ ② 顺栈道 / 环台 / 冰桥往下
+    /// reverse「自瀑顶入」：在瀑顶环台西段出生（<see cref="RevSpawn"/>，离 ⑤ 中心 38 m，在触发圈外）→ ⑤ 先打（换成开场编制、给 ① 的武器）→ ④ ③ ② 顺栈道 / 环台 / 冰桥往下
     /// → ① 冰河最后打（终局编制：精英玄冰巨蟹，给 ⑤ 的秘卷；requires = ②③④⑤）→ 尾碛丘上新立的出口祭坛（<see cref="RevExitAt"/>，NavMesh 烘焙后摆，只在逆行里在场）。
     /// 逆行里「环台东北」入场点离出生点不到 30 m，藏起来。
     ///
@@ -139,9 +139,9 @@ namespace Spiritfire.Art.Editor.Levels
         static readonly Vector2 Site1 = new(0, 74), Site2 = new(46, 92), Site3 = new(0, BridgeZ), Site4 = new(34, 206), Site5 = PoolC, Site6 = new(-28, 114);
         static readonly Vector2 CacheA = new(0, 204), CacheB = new(-30, 121), ExitAt = new(0, 280);
         /// <summary>逆行变体：出生在瀑顶出口祭坛正面 6 m（主走法的祭坛照常立着、传送门停用）；出口祭坛立在尾碛丘顶南沿、面朝峡谷（主走法的出生点就在它前面 5 m）</summary>
-        static readonly Vector2 RevSpawn = new(-9, 273), RevExitAt = new(0, -9.5f);
-        /// <summary>逆行出生的朝向点：开明兽偏到画面右三分之一，左边露出冰瀑口和下面的峡谷</summary>
-        static readonly Vector2 RevLook = new(9, 150);
+        static readonly Vector2 RevSpawn = new(-16, 270), RevExitAt = new(0, -9.5f);
+        /// <summary>逆行出生的朝向点：出生点挪到环台西段、朝西南偏一点看，开明兽落到画面右侧三分线外，中间是冰瀑口和下面峡谷的纵深</summary>
+        static readonly Vector2 RevLook = new(-10, 150);
         static readonly Vector2 DashWest = new(5.2f, BrokenZ), DashEast = new(13f, BrokenZ);
 
         /// <summary>游玩区多边形（西岸自南往北，再绕冰潭北岸，东岸自北往南）：外面是连续绝壁</summary>
@@ -573,6 +573,7 @@ namespace Spiritfire.Art.Editor.Levels
                 var objective = BuildEncounters(markers);
                 var mainExit = BuildExit(shrine, objective);
                 BuildEntries(markers);
+                BuildExitBackdrop(props);
 
                 EditorSceneManager.SaveScene(scene, ScenePath);
                 ShowcaseSceneBuilder.BakeEnvironmentLighting(theme, Dir);
@@ -1496,6 +1497,31 @@ namespace Spiritfire.Art.Editor.Levels
                     requires = new[] { LevelKit.Requires(s5), LevelKit.Requires(s1, s2, s3, s4, s5) },
                     sites = new[] { LevelKit.Override(s5, reverseOpening, s1.reward), LevelKit.Override(s1, reverseFinale, s5.reward) },
                 });
+        }
+
+        /// <summary>
+        /// 逆行出口（尾碛丘顶的祭坛）背后那面绝壁的中景层次（docs/level-design/maps/2-1.md §11）：三座崖面石刻龛（两侧低、祭坛正上方高，
+        /// 红漆檐 + 雪檐 + 冰挂）、丘顶两根经幡杆往崖上拉经幡索、崖面上横拉一道。崖面件看得见走不到，程序化、没有碰撞；主走法里它们在出生点身后，同样成立
+        /// </summary>
+        static void BuildExitBackdrop(Transform props)
+        {
+            var root = new GameObject("Exit Backdrop").transform;
+            root.SetParent(props, false);
+            float G(float x, float z) => ts.GroundY(x, z);
+            Vector3 Cliff(float x, float h) => Ch2Dressing.CliffPoint(G, new Vector2(x, -14f), Vector2.down, G(x, -14f) + h);
+            var off = new Vector3(0, 0, 0.5f);
+            // 三座大龛比例拉开（左宽矮、右窄高、正上方最大），中间两排小龛（千佛龛）做崖面肌理，让开祭坛顶挡住的那一块
+            Ch2Dressing.Niche(root, Dir, "W", Cliff(-13.5f, 7), Vector2.up, 4f, 3.4f);
+            Ch2Dressing.Niche(root, Dir, "E", Cliff(12.5f, 9), Vector2.up, 2.8f, 5f);
+            Ch2Dressing.Niche(root, Dir, "Top", Cliff(0, 19), Vector2.up, 5f, 6.4f);
+            Ch2Dressing.SmallNiches(root, Dir, "Row Low", new[] { -9.5f, -7.4f, 6.8f, 8.9f }.Select(x => Cliff(x, 13)), Vector2.up);
+            Ch2Dressing.SmallNiches(root, Dir, "Row High", new[] { -10.5f, -8.4f, -6.3f, 5.9f, 8f, 10.1f }.Select(x => Cliff(x, 15.6f)), Vector2.up);
+            var poleW = Ch2Dressing.Pole(root, Dir, "W", OnGround(new Vector2(-7.5f, -11f)));
+            var poleE = Ch2Dressing.Pole(root, Dir, "E", OnGround(new Vector2(7.5f, -11f)));
+            Ch2Dressing.Flags(root, Dir, "L2_1_Exit", Wind, new[]
+            {
+                (poleW, Cliff(-17, 12) + off), (poleE, Cliff(17, 13) + off), (Cliff(-11, 15.5f) + off, Cliff(11, 17) + off),
+            });
         }
 
         /// <summary>出口传送门：嵌在出口祭坛正面（没有祭坛模型时自己立石门框），关卡目标完成后升起、落清关宝箱</summary>

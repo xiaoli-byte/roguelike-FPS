@@ -304,7 +304,9 @@ namespace Spiritfire.Art.Editor.Levels
                 if (facing.sqrMagnitude > 1e-4f) p.rotation = Quaternion.LookRotation(new Vector3(facing.x, 0, facing.y));
                 return p;
             }
-            arena.bossSpawn = Point("BossSpawn", G(BossSpawnAt), new Vector2(-1, -1));
+            arena.bossSpawn = Point("BossSpawn", G(BossSpawnAt), new Vector2(0, -1));
+            // 登场镜头看火门（WarlordIntro 的 fireGodThrone 锚点：场地下有 IntroFocus 就用它）
+            Point("IntroFocus", templeGate, Vector2.zero);
             arena.playerEntry = Point("PlayerEntry", G(PlayerEntryAt), new Vector2(1, 1));
             arena.summonPoints = Array.Empty<Transform>();
             arena.coverPoints = covers.Select((c, i) =>
@@ -313,7 +315,12 @@ namespace Spiritfire.Art.Editor.Levels
                 var toCenter = (ArenaCenter - c).normalized;
                 return Point($"Cover_{i + 1}", G(c + toCenter * 2.5f), toCenter);
             }).ToArray();
-            arena.perchPoints = new[] { Point("Perch_Dais", G(ExitAt), new Vector2(-1, -1)) };
+            arena.perchPoints = new[]
+            {
+                Point("Perch_Terrace", G(BossSpawnAt), new Vector2(0, -1)),
+                Point("Perch_DrumWest", new Vector3(DrumWest.Center.x, DrumWest.Top, DrumWest.Center.y), new Vector2(1, -1)),
+                Point("Perch_DrumEast", new Vector3(DrumEast.Center.x, DrumEast.Top, DrumEast.Center.y), new Vector2(-1, -1)),
+            };
             arena.edgePoints = Enumerable.Range(0, 8).Select(i =>
             {
                 float a = (22.5f + i * 45f) * Mathf.Deg2Rad;
@@ -347,7 +354,7 @@ namespace Spiritfire.Art.Editor.Levels
                 g.SetActive(false);
             }
 
-            var exitPoint = Point("Lord Exit · 神范前", G(ExitAt), new Vector2(-1, -1));
+            var exitPoint = Point("Lord Exit · 火门前", G(ExitAt), new Vector2(0, -1));
             exitPoint.SetParent(markers, true);
             var rewardPoint = Point("Lord Reward", G(BossRewardAt), new Vector2(-1, -1));
             rewardPoint.SetParent(markers, true);
@@ -371,7 +378,7 @@ namespace Spiritfire.Art.Editor.Levels
             enc.thresholdInset = 2f;
             enc.gates = gates;
             enc.warnSeconds = 2.5f;
-            enc.warnText = "神范台的熔铜沸腾了——熔心魔将自神范中醒来！";
+            enc.warnText = "火神殿的火门轰然洞开——熔心魔将踏出王座！";
             enc.tetherSlack = 8f;
             enc.exitPoint = exitPoint;
             enc.rewardPoint = rewardPoint;

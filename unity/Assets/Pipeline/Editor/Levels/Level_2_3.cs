@@ -291,6 +291,19 @@ namespace Spiritfire.Art.Editor.Levels
             ("SM_Prop_FrostPrayerCairn", new Vector2(71, 58.5f), 0, 1f),
         };
 
+        /// <summary>
+        /// 逆行出生（瑶台东翼雪坳）的框景（docs/level-design/maps/2-3.md §12）：左下近景一截断柱，左前经幡石堆 + 经幡杆（经幡索拉到东角楼上），
+        /// 中景两盏冰灯排向瑶台（D）——引导线指着第一个据点。离 D 站位 ≥ 4 m、离东翼入场点 ≥ 8 m；雪松避开它们 4 m
+        /// </summary>
+        static readonly (string id, Vector2 at, float yaw, float scale)[] Framing =
+        {
+            ("SM_Tripo_FrostColumnRuin", new Vector2(41.85f, 84.5f), 30, 1f),
+            ("SM_Prop_FrostPrayerCairn", new Vector2(38.3f, 80.4f), 15, 1f),
+            ("SM_Tripo_FrostIceLantern", new Vector2(33.9f, 82.5f), 60, 1f),
+            ("SM_Tripo_FrostIceLantern", new Vector2(28.5f, 80.3f), 60, 1f),
+        };
+        static readonly Vector2 FramingPole = new(39.7f, 79f);
+
         /// <summary>岸上的行走线（散布避让用；冰面上本来就不散布）</summary>
         static readonly Vector2[][] ShoreLines =
         {
@@ -934,6 +947,8 @@ namespace Spiritfire.Art.Editor.Levels
             };
             foreach (var a in Anchors) avoid.Add((a.at, 6));
             foreach (var post in Posts) avoid.Add((post.at, 4));
+            foreach (var f in Framing) avoid.Add((f.at, 4));
+            avoid.Add((FramingPole, 3));
             var sight = new List<(Vector2 a, Vector2 b)>
             {
                 (PavC, new Vector2(-124.5f, 4)), (PavC, LighthouseAt), (new Vector2(0, 46), ShrineAt),
@@ -1147,12 +1162,19 @@ namespace Spiritfire.Art.Editor.Levels
             LevelKit.Entry(root, "北小岛 · 青鸟飞临", OnGround(Islets[0].c), OnGround(SiteA), SpawnMode.FlyIn, At(new Vector2(60, 140), 40f), 3f, true);
         }
 
-        /// <summary>驻守点的摆件（<see cref="Posts"/>）</summary>
+        /// <summary>驻守点的摆件（<see cref="Posts"/>）+ 逆行出生的框景（<see cref="Framing"/>，经幡索拉到东角楼）</summary>
         static void BuildPosts(Transform props)
         {
             var root = new GameObject("Posts").transform;
             root.SetParent(props, false);
             foreach (var (id, at, yaw, scale) in Posts) Put(id, root, at, yaw, scale, 0.1f);
+            var frame = new GameObject("Reverse Framing").transform;
+            frame.SetParent(props, false);
+            foreach (var (id, at, yaw, scale) in Framing) Put(id, frame, at, yaw, scale, 0.1f);
+            var pole = Ch2Dressing.Pole(frame, Dir, "EastWing", OnGround(FramingPole));
+            var tower = TowerAt[1];
+            var towerFace = new Vector3(tower.x + DesignSize[TowerId].x * 0.5f + 0.15f, OnGround(tower).y + 8.5f, tower.y);
+            Ch2Dressing.Flags(frame, Dir, "L2_3_Reverse", Wind, new[] { (pole, towerFace) });
         }
 
         /// <summary>

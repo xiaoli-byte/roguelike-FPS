@@ -54,6 +54,8 @@ namespace Spiritfire.Art.Editor.Levels
             LevelKit.Weather(env, theme, Wind, 0.2f);
 
             var lava = BuildLava(env);
+            // 火神殿广场的十字浅渠 / 熔池 / 桥下：暗壳熔岩（交战区里黑底亮黄的龟裂熔岩是「明暗花」背景，抢火门、给怪当迷彩）
+            ApplyArenaCrust(lava);
             var decks = BuildBridges(arch);
             BuildCascades(env);
             BuildGate(set, arch, props);
@@ -66,7 +68,7 @@ namespace Spiritfire.Art.Editor.Levels
             BuildScrapNiche(set, props);
             BuildSluiceHead(arch, props);
             var arenaProps = BuildArenaProps(set, arch, props);
-            var throne = BuildFireGodThrone(set, arch);
+            var temple = BuildFireTemple(set, arch, props);
             BuildFoundryDirection(set, arch);
             BuildScatter(set, env);
             BuildMarkers(set, markers);
@@ -84,7 +86,7 @@ namespace Spiritfire.Art.Editor.Levels
             BuildCaches(set, markers, sites);
             var sluices = BuildSluices(props);
             var lord = BuildLord(set, markers, sites.objective, arenaProps, lava.surge);
-            throne.GetComponent<FireGodThrone>().channels = lord.channels;
+            temple.root.GetComponent<FireGodThrone>().channels = lord.channels;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ShowcaseSceneBuilder.BakeEnvironmentLighting(theme, Dir);
@@ -96,7 +98,7 @@ namespace Spiritfire.Art.Editor.Levels
             var rep = new LevelKit.Report();
             rep.Line("3-3 铸范大坊 · 铸范梯坊与火神王座 · 验收");
             CheckGeometry(rep, set, lava, decks, hall, gate, lord, sluices);
-            CheckFireGodThrone(rep, throne);
+            CheckFireTemple(rep, temple);
             var spec = Spec(set);
             LevelValidator.Run(spec, rep); // 主线、坡度、视线 + L5 规则集，见 Level_3_3.Checks.cs 的 Spec
             LevelKit.ValidateLava(rep);

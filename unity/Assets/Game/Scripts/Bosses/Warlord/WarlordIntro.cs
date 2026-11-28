@@ -22,9 +22,11 @@ namespace Spiritfire.Game
             id = WarlordDef.Id;
             spawnAt = 1.6f;
             landSeconds = 1.3f;
-            epithet = "第三章 · 铸范大坊 · 神范台";
+            epithet = "第三章 · 铸范大坊 · 火神殿";
             const string throne = "fireGodThrone";
-            anchors[throne] = c => c.Arena ? c.Arena.Center + Vector3.up * 31f : c.Spawn + Vector3.up * 31f;
+            // 场地里有 IntroFocus 标记（3-3 火神殿：殿前火门）就看它；没有时退回旧神范台的圆环位置（场地中心上空 31 m）
+            anchors[throne] = c => c.Arena && c.Arena.transform.Find("IntroFocus") is { } focus ? focus.position
+                : c.Arena ? c.Arena.Center + Vector3.up * 31f : c.Spawn + Vector3.up * 31f;
 
             // establish：贴地后退，熔池在画面下沿、圆环与 65 m 高的塔顶都在画里，视线沿熔岩柱慢慢抬升。
             shots.Add(IntroShot.Make("vista", 2.0f)

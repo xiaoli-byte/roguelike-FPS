@@ -566,6 +566,7 @@ namespace Spiritfire.Art.Editor.Levels
                 var objective = BuildEncounters(markers);
                 var mainExit = BuildExit(shrine, objective);
                 BuildEntries(markers);
+                BuildReverseDressing(props);
 
                 EditorSceneManager.SaveScene(scene, ScenePath);
                 ShowcaseSceneBuilder.BakeEnvironmentLighting(theme, Dir);
@@ -1104,6 +1105,41 @@ namespace Spiritfire.Art.Editor.Levels
                     },
                     sites = new[] { LevelKit.Override(s4, reverseOpening, s1.reward), LevelKit.Override(s1, reverseFinale, s4.reward) },
                 });
+        }
+
+        /// <summary>
+        /// 逆行走法的画面件（docs/level-design/maps/2-2.md §13）：
+        ///   · 逆行出生（东殿侧雪坳）的框景：左前一根玉柱、右前经幡石堆 + 经幡杆；中景三盏冰灯排向殿前（④），经幡索从杆顶拉到东殿前月台角上的杆——引导线指着第一个据点；
+        ///   · 山门（逆行出口）背后的绝壁：三座崖面石刻龛（红漆檐 + 雪檐 + 冰挂）、门两侧经幡杆往崖上拉经幡索、崖面横拉一道。
+        /// 都是常驻的（主走法里是殿侧雪坳和来时山门的陈设）；地上的件在 NavMesh 烘焙之前摆，离 ④ 站位 / 入场点 ≥ 4 m，崖面件没有碰撞
+        /// </summary>
+        static void BuildReverseDressing(Transform props)
+        {
+            var root = new GameObject("Reverse Dressing").transform;
+            root.SetParent(props, false);
+            // 左前：冰柱缩小挪到画面左缘，左下近景一截倒地的断柱；右前经幡石堆 + 经幡杆
+            KitOnGround(PillarId, root, new Vector2(60.2f, 265.8f), 15, 0.6f, 0.3f);
+            KitOnGround("SM_Tripo_FrostColumnRuin", root, new Vector2(63.6f, 269.2f), 70, 1f, 0.1f);
+            KitOnGround("SM_Prop_FrostPrayerCairn", root, new Vector2(61.8f, 276.6f), -30);
+            foreach (var q in new[] { new Vector2(55, 274.5f), new Vector2(45, 276.2f), new Vector2(36, 278) }) KitOnGround(LanternId, root, q, 90);
+            var hallPole = Ch2Dressing.Pole(root, Dir, "HallSide", OnGround(new Vector2(61.5f, 278.2f)));
+            var platformPole = Ch2Dressing.Pole(root, Dir, "Platform", At(new Vector2(34.5f, 287f), PlatformY), 4.6f);
+
+            float G(float x, float z) => ts.GroundY(x, z);
+            Vector3 Cliff(float x, float h) => Ch2Dressing.CliffPoint(G, new Vector2(x, -12f), Vector2.down, G(x, -12f) + h);
+            var off = new Vector3(0, 0, 0.5f);
+            // 三座大龛比例拉开，两排小龛（千佛龛）做崖面肌理，让开祭坛 / 封门顶挡住的那一块
+            Ch2Dressing.Niche(root, Dir, "W", Cliff(-18.5f, 8), Vector2.up, 4f, 3.4f);
+            Ch2Dressing.Niche(root, Dir, "E", Cliff(10, 10), Vector2.up, 2.8f, 5f);
+            Ch2Dressing.Niche(root, Dir, "Top", Cliff(-4, 19), Vector2.up, 5f, 6.4f);
+            Ch2Dressing.SmallNiches(root, Dir, "Row Low", new[] { -14.2f, -12.1f, 3.2f, 5.3f }.Select(x => Cliff(x, 13.5f)), Vector2.up);
+            Ch2Dressing.SmallNiches(root, Dir, "Row High", new[] { -15.3f, -13.2f, -11.1f, 2.1f, 4.2f, 6.3f }.Select(x => Cliff(x, 16f)), Vector2.up);
+            var gateW = Ch2Dressing.Pole(root, Dir, "GateW", OnGround(new Vector2(-12, -8)));
+            var gateE = Ch2Dressing.Pole(root, Dir, "GateE", OnGround(new Vector2(4, -8)));
+            Ch2Dressing.Flags(root, Dir, "L2_2_Reverse", Wind, new[]
+            {
+                (hallPole, platformPole), (gateW, Cliff(-22, 12) + off), (gateE, Cliff(14, 12) + off), (Cliff(-17, 15) + off, Cliff(9, 16) + off),
+            });
         }
 
         /// <summary>出口传送门：嵌在出口祭坛正面（没有祭坛模型时自己立石门框），关卡目标完成后升起、落清关宝箱</summary>

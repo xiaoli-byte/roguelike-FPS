@@ -30,7 +30,7 @@ namespace Spiritfire.Art.Editor.Levels
             Near("T2 东中台", Y(new Vector2(130, 82)), T2, 0.3f);
             Near("T2 废范龛", Y(new Vector2(23, 196)), T2, 0.3f);
             Near("T3 神范前庭", Y(new Vector2(72, 192)), T3, 0.3f);
-            Near("神范台床面", Y(new Vector2(118, 176)), 0, 0.05f);
+            Near("首领场广场床面", Y(new Vector2(118, 150)), 0, 0.05f);
             foreach (var pl in Platforms) Near($"{pl.name}台顶", Y(pl.Center + new Vector2(0.5f, 0.5f)), pl.Top, 0.35f);
             foreach (var r in Ramps)
             {
@@ -46,7 +46,7 @@ namespace Spiritfire.Art.Editor.Levels
             }
             Near("主渠渠底", Y(new Vector2(100, 150)), FieldFloor, 0.3f);
             Near("横渠渠底", Y(new Vector2(150, 110)), FieldFloor, 0.3f);
-            Near("神范南北渠渠底", Y(new Vector2(152, 200)), ArenaFloor, 0.3f);
+            Near("神范南北渠渠底", Y(new Vector2(152, 148)), ArenaFloor, 0.3f);
             Near("神范熔池池底", Y(Basin), ArenaFloor, 0.2f);
             Near("熔铜瀑上段渠底（T2）", Y(new Vector2(99, 96)), T2 + FieldFloor, 0.35f);
             Near("熔铜瀑中段渠底（T1）", Y(new Vector2(102, 62)), T1 + FieldFloor, 0.35f);
@@ -92,7 +92,7 @@ namespace Spiritfire.Art.Editor.Levels
             else if (lava.surge.Any(v => lava.tides.Contains(v))) rep.Fail("同一片熔岩既在漫溢表又在涨落表");
             else rep.Line($"✓ 领主战漫溢只碰神范台（{lava.surge.Count} 片都在 x ≥ 104、z ≥ 114），熔铜瀑段和神范台段分开");
             // 渠岸在基准面时是干的，漫溢后是熔岩
-            var strip = new Vector3(ArenaX.a.x + ArenaHalf + 1.5f, 0.02f, 200f);
+            var strip = new Vector3(ArenaX.a.x + ArenaHalf + 1.5f, 0.02f, 148f);
             bool dryLow = !LavaGeometry.Touches(bodies, strip);
             var saved = bodies.Select(b => (b, b.level)).ToList();
             foreach (var v in lava.surge) v.Body.level = v.BaseLevel + SurgeRise;
@@ -282,7 +282,6 @@ namespace Spiritfire.Art.Editor.Levels
                     name = name, center = G(c), size = size, minCover = cover, minLayers = layers, overlook = overlook, combat = combat, boss = boss,
                     minCoverReach = combat && !boss ? 0.8f : -1f, maxLavaShare = combat && !boss ? 0.35f : -1f,
                 };
-            var mouldTop = G(MouldAt, 7.8f);
             var windFront = WindGateAt + new Vector2(Mathf.Sin(WindGateYaw * Mathf.Deg2Rad), Mathf.Cos(WindGateYaw * Mathf.Deg2Rad)) * 2f;
             bool kitReady = Ch3Kit.All(id => ShowcaseSceneBuilder.Prefab(id));
             var spec = new LevelSpec
@@ -298,7 +297,7 @@ namespace Spiritfire.Art.Editor.Levels
                         S("③ 浇包吊坊", LadleSite, 48, cover: 6, layers: 3, overlook: true),
                         S("②④ 鼓风正殿", HallSite, 60, cover: 6, layers: 3, overlook: true),
                         S("⑥ 神范前庭", ForecourtSite, 40, cover: 6, layers: 3, overlook: true),
-                        S("⑤ 神范台（领主战）", ArenaCenter, 80, cover: 4, layers: 2, overlook: true, boss: true),
+                        S("⑤ 火神殿广场（领主战）", ArenaCenter, 80, cover: 4, layers: 2, overlook: true, boss: true),
                         S("废范龛（可选）", ScrapSite, 28, cover: 2, combat: false),
                     },
                 }
@@ -309,7 +308,7 @@ namespace Spiritfire.Art.Editor.Levels
                 .Route("殿东道", G(new Vector2(80, 112))).Route("②④ 鼓风正殿", G(HallSite))
                 .Route("殿北坡顶", G(RampByName("殿北坡").top)).Route("风闸", G(windFront))
                 .Route("⑥ 神范前庭", G(ForecourtSite)).Route("B5 闸前桥", Deck("B5"))
-                .Route("⑤ 神范台（领主战）", G(ArenaCenter)).Route("⑤ 神范台顶（出口）", G(ExitAt))
+                .Route("⑤ 火神殿广场（领主战）", G(ArenaCenter)).Route("⑤ 火门前（出口）", G(ExitAt))
                 .Beat("① 范场", G(FanSite), BeatKind.Fight, 24)
                 .Beat("B1 瀑下桥（路遇）", Deck("B1"), BeatKind.Roadside, 9)
                 .Beat("③ 浇包吊坊", G(LadleSite), BeatKind.Fight, 26)
@@ -320,17 +319,15 @@ namespace Spiritfire.Art.Editor.Levels
                 .Beat("炉工私藏", G(ForgeCache), BeatKind.Cache)
                 .Beat("⑥ 神范前庭", G(ForecourtSite), BeatKind.Fight, 20)
                 .Beat("⑤ 熔心魔将", G(PlayerEntryAt), BeatKind.Boss, 10)
-                .Beat("神范前出口", G(ExitAt), BeatKind.Exit)
-                .Sight("南闸楼 → 火神王座", G(Spawn, 1.62f), FireGodRing, 10, "FireGodThrone")
-                .Sight("南闸楼 → 神范", G(Spawn, 1.62f), mouldTop, 8, MouldId)
+                .Beat("火门前出口", G(ExitAt), BeatKind.Exit)
+                .Sight("南闸楼 → 火神殿", G(Spawn, 1.62f), TempleRoof, 10, HallId)
                 .Sight("① 吊梁东墩 → 浇包吊车", new Vector3(PierEast.Center.x, PierEast.Top + 1.62f, PierEast.Center.y),
                     ShowcaseSceneBuilder.Prefab(CraneId) ? new Vector3(CraneX, T1 + 11f, 56) : new Vector3(CraneX, T2 - 0.4f, 58), 6, CraneId)
                 .Sight("B2 瀑上桥 → 殿顶屋架", Deck("B2") + Vector3.up * 1.62f, new Vector3(TrussX[0], T2 + 15.5f, 146), 6, TrussId)
                 .Sight("殿南口 → 大炉", G(new Vector2(32, 122), 1.62f), G(FurnaceAt, 14f), 6, FurnaceId)
-                // 风闸看神范的视线会被闸前桥的熔铁闸门框（12 m 高）挡住：风闸改看王座，神范从闸前楼台看
-                .Sight("风闸 → 火神王座", G(windFront, 1.62f), FireGodRing, 10, "FireGodThrone")
-                .Sight("⑥ 闸前楼台 → 神范", new Vector3(GateTower.Center.x, GateTower.Top + 1.62f, GateTower.Center.y), mouldTop, 8, MouldId)
-                .Sight("⑥ 闸前楼台 → 火神王座", new Vector3(GateTower.Center.x, GateTower.Top + 1.62f, GateTower.Center.y), FireGodRing, 10, "FireGodThrone");
+                .Sight("风闸 → 火神殿", G(windFront, 1.62f), TempleRoof, 10, HallId)
+                .Sight("⑥ 闸前楼台 → 火神殿", new Vector3(GateTower.Center.x, GateTower.Top + 1.62f, GateTower.Center.y), TempleRoof, 10, HallId)
+                .Sight("广场入场点 → 火门", G(PlayerEntryAt, 1.62f), templeGate, 6, HallId);
             foreach (var pl in Platforms)
                 foreach (var (foot, top, _) in pl.ramps)
                     spec.slopePaths.Add(new SlopePath { name = $"{pl.name}坡道", points = new[] { foot + (foot - top).normalized * 1.5f, top } });
@@ -344,7 +341,6 @@ namespace Spiritfire.Art.Editor.Levels
         {
             Vector3 G(Vector2 q, float dy = 0) => set.OnGround(q.x, q.y, dy);
             Vector3 E(Vector2 q, float dy = 1.62f) => G(q, dy);
-            var mouldTop = G(MouldAt, 7.8f);
             var b2 = BridgeById("B2");
             var preview = PlayerRigBuilder.BuildPreview(PlayerRigBuilder.Liao, spawnAt, spawnRot, out var cam, out var fpRig);
             try
@@ -354,9 +350,11 @@ namespace Spiritfire.Art.Editor.Levels
                     ("Aerial", new Vector3(100, 170, -70), new Vector3(100, -4, 110), false),
                     ("Map", new Vector3(100, 400, 107), new Vector3(100, 0, 107.5f), false),
                     ("Spawn", E(Spawn), new Vector3(102, -1, 82), true),
-                    ("SpawnMould", E(Spawn), mouldTop, false),
-                    ("SpawnThrone", E(Spawn), FireGodRing, false),
-                    ("ArenaThrone", E(new Vector2(152, 121), 2.2f), new Vector3(Basin.x, 22f, 190f), false),
+                    ("SpawnTemple", E(Spawn), TempleRoof, false),
+                    ("ArenaTemple", E(new Vector2(152, 121), 2.2f), templeGate, false),
+                    ("ArenaEntry", E(PlayerEntryAt), templeGate, false),
+                    ("Stair", E(new Vector2(137, 168)), templeGate + Vector3.down * 3f, false),
+                    ("HallClose", new Vector3(136, TempleTop + 1.62f, templeFront - 12f), templeGate, false),
                     ("Fan", E(new Vector2(67, 36)), G(new Vector2(44, 58), 2), false),
                     ("RoadBridge", E(new Vector2(88, 50)), new Vector3(112, T1 + 2, 52), false),
                     ("LadleYard", E(new Vector2(131, 51)), new Vector3(CraneX, T1 + 2.5f, 56), false),
@@ -369,7 +367,8 @@ namespace Spiritfire.Art.Editor.Levels
                     ("Forecourt", E(new Vector2(62, 173)), G(new Vector2(90, 190), 3), false),
                     ("Sluice", E(new Vector2(92, 200)), G(SluiceAt, 4), false),
                     ("ArenaNW", E(new Vector2(112, 176)), G(ArenaCenter, 1), false),
-                    ("ArenaDais", E(ExitAt, Dais.h + 1.62f), G(ArenaCenter, 0), false),
+                    ("Terrace", new Vector3(BossSpawnAt.x, TempleTop + 1.62f, BossSpawnAt.y), G(ArenaCenter, 0), false),
+                    ("DrumWest", new Vector3(DrumWest.Center.x, DrumWest.Top + 1.62f, DrumWest.Center.y), G(new Vector2(170, 140), 0), false),
                     ("ScrapNiche", E(new Vector2(36, 186)), G(ScrapSite, 1), false),
                     // 闸前桥东头的熔铁闸门框（门洞开着：闸板平时沉在地下，开战才升起）
                     ("GateFrameB5", new Vector3(97, BridgeById("B5").DeckY + 1.62f, 172.5f), new Vector3(108, 4.5f, 176), false),
@@ -377,6 +376,26 @@ namespace Spiritfire.Art.Editor.Levels
             }
             finally
             {
+                Object.DestroyImmediate(preview);
+            }
+            CaptureTempleConcept(spawnAt, spawnRot);
+        }
+
+        /// <summary>火神殿对照概念图（art/reviews/ch3-fire-temple/fire-temple-v2-1.webp）的机位：广场中轴熔池南沿、眼高 8 m、俯 2°、竖直 FOV 55°</summary>
+        static void CaptureTempleConcept(Vector3 spawnAt, Quaternion spawnRot)
+        {
+            var preview = PlayerRigBuilder.BuildPreview(PlayerRigBuilder.Liao, spawnAt, spawnRot, out var cam, out var fpRig);
+            float fov = cam.fieldOfView;
+            try
+            {
+                cam.fieldOfView = 55f;
+                var pos = new Vector3(152, 8f, 150f);
+                var fwd = Quaternion.Euler(2f, 0, 0) * Vector3.forward;
+                LevelKit.Capture(cam, fpRig, "level_3-3", new[] { ("TempleConcept", pos, pos + fwd * 100f, false) }, firstIndex: 40);
+            }
+            finally
+            {
+                cam.fieldOfView = fov;
                 Object.DestroyImmediate(preview);
             }
         }

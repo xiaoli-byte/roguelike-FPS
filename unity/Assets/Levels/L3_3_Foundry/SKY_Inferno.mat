@@ -27,13 +27,13 @@ Material:
     m_Floats:
     - _Exposure: 1
     - _HorizonGlow: 0.5
-    - _HorizonSharpness: 6
+    - _HorizonSharpness: 9
     - _SunHalo: 0.35
     - _SunSize: 0.05
     m_Colors:
     - _BottomColor: {r: 0.12, g: 0.08, b: 0.12, a: 1}
-    - _HorizonColor: {r: 0.62, g: 0.28, b: 0.14, a: 1}
+    - _HorizonColor: {r: 0.62, g: 0.3, b: 0.16, a: 1}
     - _SunColor: {r: 0.22, g: 0.13, b: 0.08, a: 1}
-    - _TopColor: {r: 0.15, g: 0.1, b: 0.2, a: 1}
+    - _TopColor: {r: 0.14, g: 0.11, b: 0.24, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

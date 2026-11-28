@@ -48,8 +48,8 @@ namespace Spiritfire.Game.Testing
 
         /// <summary>有火鼍的场地多给的时间（它潜在渠里时 ×0.5，要引它上岸）、只剩潜着的火鼍多久后去引</summary>
         const float ReadyTimeout = 90f, SiteTimeout = 150f, TuoExtra = 60f, LureAfter = 8f, ClearAllTimeout = 1100f, BotSpeed = 11f;
-        /// <summary>神范的白盒 / 正式件名字前缀（构建器把占位白盒改名成「id · 神范 (Placeholder)」）</summary>
-        const string MouldId = "SM_Tripo_InfernoCastingMould";
+        /// <summary>全图地标火神殿的白盒 / 正式件名字前缀（构建器把它改名成「id · 火神殿」，白盒「id · 火神殿 (Placeholder)」）</summary>
+        const string HallId = "SM_Tripo_ZhurongHall";
 
         PlayerMotor motor;
         PlayerVitals vitals;
@@ -140,16 +140,16 @@ namespace Spiritfire.Game.Testing
             Line($"熔流闸 {sluices.Count} 道：{string.Join("、", sluices.Select(x => $"{x.title}（{x.trigger}，熔流道 {x.Length:F0} m，吊钩 {(x.hook ? "有" : "无")}）"))}");
             if (sluices.Count != 2) Fail($"熔流闸 {sluices.Count} 道（应 2：③ 南浇包、北浇包）");
 
-            // 地标：出生点看得见神范
-            var mould = FindNamed(MouldId, "神范");
-            if (!mould) Fail("场景里没有神范");
+            // 地标：出生点看得见火神殿（2026-11-08 起首领场的景是火神殿，旧神范拆了）
+            var hall = FindNamed(HallId, "火神殿");
+            if (!hall) Fail("场景里没有火神殿");
             else
             {
-                // 神范在 225 m 外、越过横渠南岸的崖边才露出上半截：瞄它顶部（梯坊图里出生点比神范台低 8.5 m）
-                var top = TopOf(mould, 0.95f);
-                bool seen = Visible(eye.position, top, 8f, MouldId);
-                Line($"出生点 → 神范（{Vector3.Distance(eye.position, top):F0} m）：{(seen ? "看得见" : "被挡住")}");
-                if (!seen) Fail("出生点看不到神范（全图地标）");
+                // 火神殿在 250 m 外的高台上、越过横渠南岸的崖边：瞄殿顶（梯坊图里出生点比广场低 8.5 m、比台面低 18.5 m）
+                var top = TopOf(hall, 0.85f);
+                bool seen = Visible(eye.position, top, 10f, HallId);
+                Line($"出生点 → 火神殿（{Vector3.Distance(eye.position, top):F0} m）：{(seen ? "看得见" : "被挡住")}");
+                if (!seen) Fail("出生点看不到火神殿（全图地标）");
                 Aim(motor, eye, top);
                 yield return new WaitForSeconds(0.2f);
                 Shot(cam, "map33_spawn");

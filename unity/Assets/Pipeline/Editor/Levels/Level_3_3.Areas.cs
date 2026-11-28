@@ -317,81 +317,82 @@ namespace Spiritfire.Art.Editor.Levels
         }
 
         /// <summary>
-        /// 神范台（首领场，原样）：东北角神范台 3.5 m 上立着神范（巨型铸范 × 3，白盒，出口在它前面）；四个象限各两件掩体（铸范 / 铸床）+ 一根 5 m 铁柱。
+        /// 火神殿广场（首领场，docs/art/fire-temple-33.md 第 3 节）的射击场景件，按掩体高度分级、四个象限各有一组：
+        ///   全掩体（≥ 2.6 m）：西南、东北两只楚式升鼎（圆形铜器），东南、西北两段横卧断柱；
+        ///   半掩体（1.1 m 石栏 + 铜压顶）：广场南、西、东三边的石栏（B5、B6 桥头留口），象限里的短栏，鼓台台顶的女墙；
+        ///   可翻越（0.7 m 素面拜石）：北桥两头、西南 / 东南边角。入场点（128, 144）周围 5 m 留空，B6 桥头的进场道留空。
         /// 返回掩体点（给首领场地）
         /// </summary>
         static List<Vector2> BuildArenaProps(LevelKit.TerrainSet set, Transform arch, Transform props)
         {
-            var root = new GameObject("Mould Dais").transform;
+            var root = new GameObject("Temple Plaza · 火神殿广场").transform;
             root.SetParent(arch, false);
-            var mould = PlaceFit(MouldId, root, set.OnGround(MouldAt.x, MouldAt.y, -0.1f), MouldYaw, MouldSize * MouldScale);
-            if (mould) mould.isStatic = true;
-            Label(mould, MouldId, "神范");
-            MouldGlow(mould, props);
+            var stone = TempleStone("TempleStone");
+            var bronze = TempleBronze();
+            var pale = TempleStone("TempleVaultStone");
             var covers = new List<Vector2>();
-            void Cover(string id, Vector2 at, float yaw, Vector3 size, string what)
+            void Half(string name, Vector2 a, Vector2 b, bool cover = true)
             {
-                Label(Put(id, root, set, at, yaw, 1f, 0.05f, size), id, what);
-                covers.Add(at);
+                HalfCover(root, name, new Vector3(a.x, 0f, a.y), new Vector3(b.x, 0f, b.y), stone, bronze);
+                if (cover) covers.Add((a + b) * 0.5f);
             }
-            Cover(MouldId, new Vector2(124, 194), 0, MouldSize, "神范台掩体");
-            Cover(MouldId, new Vector2(136, 180), 90, MouldSize, "神范台掩体");
-            Cover(MouldId, new Vector2(166, 178), 0, MouldSize, "神范台掩体");
-            Cover(MouldId, new Vector2(122, 142), 90, MouldSize, "神范台掩体");
-            Cover(MouldId, new Vector2(136, 128), 0, MouldSize, "神范台掩体");
-            Cover(MouldId, new Vector2(170, 146), 0, MouldSize, "神范台掩体");
-            Cover(MouldId, new Vector2(188, 130), 90, MouldSize, "神范台掩体");
-            Cover(BedId, new Vector2(132, 206), 0, BedSize, "神范台铸床");
-            Cover(BedId, new Vector2(168, 128), 0, BedSize, "神范台铸床");
-            foreach (var c in new[] { new Vector2(116, 204), new Vector2(164, 206), new Vector2(116, 152), new Vector2(190, 152) })
+            // 四周石栏（半掩体；外面是主渠 / 横渠 / 火山口壁）：南边 B6 桥头留 x 171–185，西边 B5 桥头留 z 170–182
+            Half("南栏 · 西段", new Vector2(108, 115), new Vector2(171, 115), false);
+            Half("南栏 · 东段", new Vector2(185, 115), new Vector2(197, 115), false);
+            Half("西栏 · 南段", new Vector2(105, 116), new Vector2(105, 170), false);
+            Half("西栏 · 北段", new Vector2(105, 182), new Vector2(105, 199), false);
+            Half("东栏", new Vector2(197.5f, 116), new Vector2(197.5f, 199), false);
+            // 西南（入场象限）：升鼎 + 一道短栏 + 拜石
+            PutCenser(root, set, new Vector2(121, 128), 20, covers);
+            Half("西南短栏", new Vector2(131, 152), new Vector2(141, 152));
+            VaultBlock(root, set, new Vector2(113.5f, 141), 90, pale);
+            // 东南：横卧断柱（全掩体）+ 两道短栏 + 拜石（B6 进场道 x 171–185、z 115–126 留空）
+            if (LyingColumn(root, set, new Vector2(176, 142), 22, 3.2f, "横卧断柱（全掩体）")) covers.Add(new Vector2(176, 142));
+            Half("东南短栏 · 西", new Vector2(164, 127), new Vector2(164, 136));
+            Half("东南短栏 · 东", new Vector2(187, 151), new Vector2(195, 151));
+            VaultBlock(root, set, new Vector2(191, 124), 0, pale);
+            // 西北：短一截的横卧断柱 + 西鼓台
+            if (LyingColumn(root, set, new Vector2(131, 179), 4, 2.9f, "横卧断柱（全掩体）")) covers.Add(new Vector2(131, 179));
+            // 东北：升鼎 + 东鼓台
+            PutCenser(root, set, new Vector2(171, 180), -15, covers);
+            // 北桥两头的拜石（大阶脚前的可翻越件）
+            VaultBlock(root, set, new Vector2(143.5f, 184), 0, pale);
+            VaultBlock(root, set, new Vector2(160.5f, 184), 0, pale);
+            // 广场铺石（只有画面）：十字浅渠、熔池、鼓台和坡道、大阶都让开；渠岸漫溢时熔岩面盖在铺石上
+            Paving(root, "广场铺石", 0f, new[]
             {
-                Put(ColumnId, root, set, c, 0, 1f, 0.05f, ColumnSize);
-                covers.Add(c);
+                new Rect(108, 116, 37, 41), new Rect(159, 116, 37, 41),                    // 西南、东南
+                new Rect(108, 171, 4, 25), new Rect(112, 171, 5, 13), new Rect(123, 171, 5, 13), new Rect(117, 171, 6, 2),
+                new Rect(128, 171, 8, 25), new Rect(136, 171, 9, 14),                       // 西北（让开西鼓台、坡道、大阶）
+                new Rect(159, 171, 9, 14), new Rect(168, 171, 8, 25), new Rect(176, 171, 5, 13), new Rect(187, 171, 5, 13),
+                new Rect(181, 171, 6, 2), new Rect(192, 171, 4, 25),                        // 东北
+            });
+            var alt = TempleStone("TempleStoneAlt");
+            foreach (var pl in new[] { DrumWest, DrumEast })
+            {
+                Paving(root, $"{pl.name}铺石", pl.Top, new[] { new Rect(pl.min.x + 0.3f, pl.min.y + 0.3f, pl.max.x - pl.min.x - 0.6f, pl.max.y - pl.min.y - 0.6f) });
+                DrumFacade(root, pl, stone, alt);
             }
-            // 两只火坛夹着神范台坡道的坡脚
-            Put(AltarId, props, set, new Vector2(178.5f, 182.5f), 0, 1.3f, 0.05f, AltarSize);
-            Put(AltarId, props, set, new Vector2(189.5f, 182.5f), 0, 1.3f, 0.05f, AltarSize);
+            // 鼓台：台顶南沿 / 内侧女墙（坡道口留空）+ 北角火盆
+            foreach (var (pl, inner, sign) in new[] { (DrumWest, DrumWest.max.x, 1f), (DrumEast, DrumEast.min.x, -1f) })
+            {
+                float y = pl.Top, rx = pl.ramps[0].top.x, rw = pl.ramps[0].width * 0.5f;
+                HalfCover(root, $"{pl.name} · 南女墙 西", new Vector3(pl.min.x + 0.5f, y, pl.min.y + 0.3f), new Vector3(rx - rw, y, pl.min.y + 1.1f), stone, bronze);
+                HalfCover(root, $"{pl.name} · 南女墙 东", new Vector3(rx + rw, y, pl.min.y + 0.3f), new Vector3(pl.max.x - 0.5f, y, pl.min.y + 1.1f), stone, bronze);
+                HalfCover(root, $"{pl.name} · 内女墙", new Vector3(inner - sign * 1.1f, y, pl.min.y + 1.1f), new Vector3(inner - sign * 0.3f, y, pl.max.y - 1f), stone, bronze);
+                covers.Add(pl.Center);
+                var corner = new Vector3(inner - sign * 2.5f, y, pl.max.y - 2.5f);
+                PutTempleH(TempleBrazierId, props, corner, 180, 1.5f, new Vector3(2.1f, 1.4f, 2.1f), $"{pl.name}火盆");
+                AddLocalLight(props, $"{pl.name}火盆光", corner + Vector3.up * 2.4f, LevelKit.InfernoPalette.FireLight, 2.2f, 10f);
+            }
             return covers;
         }
 
-        /// <summary>
-        /// 神范白盒时在顶上加一口发亮的浇口熔铜、腰上一道发亮的合范缝（子物体，没有碰撞，不算占位件；正式件到了就不加），
-        /// 再在神范前挂一盏不投影的熔铜光（正式件也留着）
-        /// </summary>
-        static void MouldGlow(GameObject mould, Transform props)
+        /// <summary>全掩体：楚式升鼎（3-1 套件的镇湖鼎，缩到 4.2 m：鼎腹约 3 m 高，整个人藏得住）</summary>
+        static void PutCenser(Transform root, LevelKit.TerrainSet set, Vector2 at, float yaw, List<Vector2> covers)
         {
-            if (!mould) return;
-            var at = mould.transform.position;
-            if (IsPlaceholder(mould))
-            {
-                var hot = LevelKit.GlowMat(Dir, "MouldGlow", new Color(1f, 0.5f, 0.2f), new Color(4f, 1.4f, 0.35f));
-                foreach (var (name, pos, scale) in new[]
-                         {
-                             ("神范 · 浇口熔铜", new Vector3(0, 0.58f, 0), new Vector3(0.42f, 0.2f, 0.42f)),
-                             ("神范 · 合范缝", new Vector3(0, 0.08f, 0), new Vector3(1.02f, 0.05f, 1.02f)),
-                         })
-                {
-                    var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    g.name = name;
-                    Object.DestroyImmediate(g.GetComponent<Collider>());
-                    g.transform.SetParent(mould.transform, false);
-                    g.transform.localPosition = pos;
-                    g.transform.localRotation = Quaternion.identity;
-                    g.transform.localScale = scale;
-                    var r = g.GetComponent<MeshRenderer>();
-                    r.sharedMaterial = hot;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    g.isStatic = true;
-                }
-            }
-            var l = new GameObject("Mould Light").AddComponent<Light>();
-            l.transform.SetParent(props, false);
-            l.transform.position = at + new Vector3(-5f, 4f, -5f);
-            l.type = LightType.Point;
-            l.color = new Color(1f, 0.55f, 0.2f);
-            l.intensity = 4f;
-            l.range = 22f;
-            l.shadows = LightShadows.None;
+            var go = PutTempleH(CenserId, root, set.OnGround(at.x, at.y, -0.1f), yaw, 4.2f, new Vector3(3.2f, 4.2f, 2.4f), "殿前升鼎（全掩体）");
+            if (go) covers.Add(at);
         }
 
         static void BuildScatter(LevelKit.TerrainSet set, Transform env)
