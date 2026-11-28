@@ -7,7 +7,8 @@ import { defineConfig } from 'vite';
 // regenerable dumps. With such trees watched the server stopped answering any request.
 // Bulky exports must stay outside public/: `vite build` copies public/ into dist/ verbatim, .gitignore does not stop it.
 const repoRoot = fileURLToPath(new URL('.', import.meta.url)).replace(/\\/g, '/').toLowerCase();
-const unwatchedDirs = ['.claude/', 'gunfire-reborn-replica/', 'exports/', 'tests/.cache/']
+// 根目录的 Library/、logfile/ 是本机工具留下的大体积残留（不入库），监视它们开发服务器会卡死不响应（2026-11-28 去掉过一次，三个开发服务器全挂）
+const unwatchedDirs = ['.claude/', 'gunfire-reborn-replica/', 'exports/', 'tests/.cache/', 'library/', 'logfile/']
   .map((dir) => repoRoot + dir);
 const isUnwatched = (path: string) => {
   const dir = path.replace(/\\/g, '/').toLowerCase() + '/';
