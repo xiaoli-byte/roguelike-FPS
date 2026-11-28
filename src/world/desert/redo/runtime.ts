@@ -29,7 +29,9 @@ import { patchDesertDocument } from '../document';
  * 地形四层贴图的调色（饱和度倍率、明度倍率）：照构图概念图——能走的砾石地、土路是去了饱和的灰褐，
  * 只有沙丘的沙保留暖黄（原贴图整片又橙又艳，2026-11-27 逐图还原时压的）
  */
-const LAYER_TONE: [number, number][] = [[0.95, 0.97], [0.25, 0.78], [0.5, 0.9], [0.85, 1]];
+// 砾石 / 土路两层 2026-11-27 换成了照概念图近景重出的贴图（art/pipeline/desert_terrain_textures.py），颜色已经对，不再调
+// 明度：风格化地形是阶梯受光（低太阳角下平地也按满光算），贴图本色要压一档才落在概念图近景的明度上
+const LAYER_TONE: [number, number][] = [[0.95, 0.97], [1, 0.76], [1, 0.86], [0.85, 1]];
 
 /** 贴图在 canvas 上按亮度往灰里收（sat）、整体压暗（val），出一张新贴图（原图是缓存里共用的，不改它） */
 function toneTexture(src: THREE.Texture, sat: number, val: number): THREE.Texture {
@@ -59,9 +61,9 @@ function toneTexture(src: THREE.Texture, sat: number, val: number): THREE.Textur
 
 const LAYERS = [
   { url: 'assets/desert/terrain/sand.webp', tile: 9 },
-  // 砾石：4 m 一铺时砾石斑有拳头到脸盆大，近景成一片豹纹斑（抢视线）；2.6 m 一铺缩成碎石粒
-  { url: 'assets/desert/terrain/gravel.webp', tile: 2.6 },
-  { url: 'assets/desert/terrain/earth.webp', tile: 7 },
+  // 砾石、土路：照概念图近景重出的贴图（原图画的是约 3 m / 5 m 见方的地面）
+  { url: 'assets/desert/terrain/gravel.webp', tile: 3.2 },
+  { url: 'assets/desert/terrain/earth.webp', tile: 5.5 },
   { url: 'assets/desert/terrain/rock.webp', tile: 8 },
 ];
 

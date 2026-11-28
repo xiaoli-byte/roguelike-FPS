@@ -53,7 +53,20 @@ const AMBIENT = 0.42;
 
 export class Banners implements DesertPart {
   readonly group = new THREE.Group();
-  private readonly uniforms = { uTime: { value: 0 }, uWind: { value: new THREE.Vector3(1, 0, 0) } };
+  private readonly uniforms = {
+    uTime: { value: 0 }, uWind: { value: new THREE.Vector3(1, 0, 0) },
+    // 幡的通道贴图（art/pipeline/desert_banner_texture.py）：R 布面明暗、G 金纹、A 轮廓（撕破的下摆）；载入前是 1 × 1 的素布
+    uBanner: { value: Banners.plain() as THREE.Texture },
+  };
+
+  private static plainTexture: THREE.DataTexture | null = null;
+  private static plain(): THREE.DataTexture {
+    if (!Banners.plainTexture) {
+      Banners.plainTexture = new THREE.DataTexture(new Uint8Array([200, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
+      Banners.plainTexture.needsUpdate = true;
+    }
+    return Banners.plainTexture;
+  }
   private readonly disposables: { dispose(): void }[] = [];
 
   constructor(banners: readonly Banner[], options: BannerOptions) {
@@ -64,7 +77,7 @@ export class Banners implements DesertPart {
     const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
     // ── 布：每条 ROWS 段 × 3 列顶点（左 / 中 / 右），燕尾 = 底边中点往上提 ──
-    const pos: number[] = [], col: number[] = [], flap: number[] = [], idx: number[] = [];
+    const pos: number[] = [], col: number[] = [], flap: number[] = [], uv: number[] = [], idx: number[] = [];
     const lin = new THREE.Color();
     // ── 杆：圆柱 + 横杆 + 宝珠，合进一个几何体 ──
     const poleParts: THREE.BufferGeometry[] = [], finials: THREE.BufferGeometry[] = [];
@@ -73,7 +86,7 @@ export class Banners implements DesertPart {
       const top: [number, number, number] = b.kind === 'pole'
         ? [b.at[0], b.at[1] + (b.height ?? b.length + 2.5), b.at[2]]
         : [b.at[0], b.at[1], b.at[2]];
-      const color = b.color ?? BANNER_COLORS.vermilion, phase = rnd() * 6.283, tail = b.swallowtail ?? true;
+      const color = b.color ?? BANNER_COLORS.vermilion, phase = rnd() * 6.283, tail = b.swallowtail ?? false;
       const base = pos.length / 3;
       for (let r = 0; r <= ROWS; r++) {
         const v = r / ROWS;
@@ -87,6 +100,7 @@ export class Banners implements DesertPart {
           pos.push(top[0] + ax * u * b.width, y, top[2] + az * u * b.width);
           col.push(lin.r, lin.g, lin.b);
           flap.push(v, phase, u, b.length);
+          uv.push(c / 2, 1 - v);
         }
       }
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < 2; c++) {
@@ -114,6 +128,7 @@ export class Banners implements DesertPart {
     cloth.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     cloth.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     cloth.setAttribute('aFlap', new THREE.Float32BufferAttribute(flap, 4));
+    cloth.setAttribute('aBannerUv', new THREE.Float32BufferAttribute(uv, 2));
     cloth.setIndex(idx);
     cloth.computeVertexNormals();
     cloth.computeBoundingSphere();
@@ -123,13 +138,26 @@ export class Banners implements DesertPart {
     const clothMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(AMBIENT, AMBIENT, AMBIENT) });
     clothMat.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, this.uniforms);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance *= vColor.rgb;`);
+      // 布色（顶点色）× 布面明暗，金纹处换成暗金；轮廓按贴图镂空。自发光（补环境光）跟着同一个颜色走
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+uniform sampler2D uBanner;
+varying vec2 vBannerUv;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+vec4 bannerTex = texture2D(uBanner, vBannerUv);
+if (bannerTex.a < 0.5) discard;
+diffuseColor.rgb = mix(diffuseColor.rgb * (0.35 + 0.85 * bannerTex.r), vec3(0.52, 0.36, 0.1), bannerTex.g);`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance *= diffuseColor.rgb;`);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
 uniform float uTime;
 uniform vec3 uWind; // xz = 风向，y = 风力
-attribute vec4 aFlap; // 离挂点 0..1、相位、横向 -0.5..0.5、布长`)
+attribute vec4 aFlap; // 离挂点 0..1、相位、横向 -0.5..0.5、布长
+attribute vec2 aBannerUv;
+varying vec2 vBannerUv;`)
+        .replace('#include <uv_vertex>', `#include <uv_vertex>
+vBannerUv = aBannerUv;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
 {
   float v = aFlap.x, ph = aFlap.y, L = aFlap.w;
@@ -147,6 +175,15 @@ attribute vec4 aFlap; // 离挂点 0..1、相位、横向 -0.5..0.5、布长`)
   transformed += wdir * 0.12 * L * v * aFlap.z * sin(uTime * 4.1 - v * 7.0 + ph * 2.0) * s;
 }`);
     };
+    if (typeof document !== 'undefined') {
+      new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/desert/banner.png`, tex => {
+        if (this.disposed) { tex.dispose(); return; }
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.anisotropy = 4;
+        this.uniforms.uBanner.value = tex;
+        this.disposables.push(tex);
+      });
+    }
     const clothMesh = new THREE.Mesh(cloth, clothMat);
     clothMesh.name = 'DesertBanners.cloth';
     clothMesh.castShadow = true;
@@ -179,7 +216,10 @@ attribute vec4 aFlap; // 离挂点 0..1、相位、横向 -0.5..0.5、布长`)
     this.uniforms.uTime.value = t;
   }
 
+  private disposed = false;
+
   dispose(): void {
+    this.disposed = true;
     this.group.removeFromParent();
     for (const d of this.disposables) d.dispose();
   }

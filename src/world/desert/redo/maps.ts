@@ -72,10 +72,11 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     look: {
       light: {
         // 日光收一点橙（概念图里天和太阳是金的，地面还是灰褐）
-        sun: { color: [1, 0.83, 0.62], intensity: 1.6, shadowStrength: 0.9 },
+        sun: { color: [1, 0.91, 0.8], intensity: 1.6, shadowStrength: 0.9 },
         // 高保真对照概念图「出生第一眼」（2026-11-27）：逆光的门框、营地在概念图里还看得出朱红和木色——背光面的环境光抬高；
         // 天顶是干净的蓝、地平线发金、低空一团团暖白的积云；空气比之前通透
-        ambient: { sky: [0.5, 0.6, 0.8], equator: [0.72, 0.58, 0.44], ground: [0.42, 0.31, 0.22], intensity: 1.15 },
+        // 放大对比（2026-11-27）：逆光的木门框贴图本色 (151, 90, 68)，概念图里背光面还有 (94, 45, 33)，游戏里只剩三分之一——环境光（地面反光）再抬
+        ambient: { sky: [0.5, 0.6, 0.8], equator: [0.8, 0.63, 0.46], ground: [0.56, 0.41, 0.28], intensity: 2.1 },
         fog: { color: [0.9, 0.74, 0.56], start: 80, end: 520 },
         sky: { top: [0.3, 0.57, 0.84], horizon: [0.98, 0.8, 0.58], bottom: [0.62, 0.48, 0.34], sun: [1, 0.86, 0.6], sharpness: 2.4, horizonGlow: 0.75, sunSize: 0.0012, sunHalo: 0.5, exposure: 1.18 },
       },
@@ -95,7 +96,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       },
       // 暗部抬一点、偏暖：逆光的门框 / 车 / 烽燧在概念图里是看得出颜色的暖褐，不是死黑的剪影
       grade: {
-        ColorAdjustments: { postExposure: -0.55, saturation: 8, contrast: 26 }, WhiteBalance: { temperature: 4, tint: -2 },
+        // 调色回到接近原场景的偏冷（原值色温 −9.5、饱和度 −11）：做光影那一步改成了 +8 / +10，砾石贴图本色 (115, 93, 78) 进游戏被染成 (179, 112, 51)
+        ColorAdjustments: { postExposure: -0.88, saturation: -9, contrast: 26 }, WhiteBalance: { temperature: -5, tint: -1 },
         ShadowsMidtonesHighlights: { active: true, shadows: [1.08, 1, 0.94, 0.14], midtones: [1, 1, 1, 0], highlights: [1, 1, 1, 0], shadowsStart: 0, shadowsEnd: 0.32, highlightsStart: 0.55, highlightsEnd: 1 },
       },
     },
@@ -124,7 +126,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         ],
         veils: [{ azimuth: 68, width: 55, amount: 0.4 }],
       },
-      grade: { ColorAdjustments: { postExposure: -0.62, saturation: -2, contrast: 30 }, WhiteBalance: { temperature: 6, tint: 0 } },
+      grade: { ColorAdjustments: { postExposure: -0.72, saturation: -8, contrast: 30 }, WhiteBalance: { temperature: -5, tint: 0 } },
     },
   },
   '1-3': {
@@ -179,7 +181,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
           { distance: 2200, height: [250, 380], kind: { mesas: 2, dunes: 1 }, density: 0.45, aerial: 0.38 },
         ],
       },
-      grade: { ColorAdjustments: { postExposure: -0.55, saturation: 0, contrast: 32 }, WhiteBalance: { temperature: 4, tint: 0 } },
+      grade: { ColorAdjustments: { postExposure: -0.68, saturation: -7, contrast: 32 }, WhiteBalance: { temperature: -5, tint: 0 } },
     },
   },
   '1-A': {
@@ -205,7 +207,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
           { distance: 1900, height: [120, 190], kind: { mesas: 3, dunes: 1 }, density: 0.35, aerial: 0.32 },
         ],
       },
-      grade: { ColorAdjustments: { postExposure: -0.62, saturation: -2, contrast: 30 }, WhiteBalance: { temperature: 6, tint: 0 } },
+      grade: { ColorAdjustments: { postExposure: -0.72, saturation: -8, contrast: 30 }, WhiteBalance: { temperature: -4, tint: 0 } },
     },
   },
 };

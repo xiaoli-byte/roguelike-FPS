@@ -36,6 +36,9 @@ BONE = "aged warm ivory-grey bone (never white), sand-yellow drift sand"
 WOOD = "weathered silver-grey and warm grey-brown dead wood, sand-yellow dune sand"
 STUPA_COLORS = "chalky warm-white lime plaster, ochre mud brick, dull bronze-gold, a faded vermilion accent, sand-yellow sand"
 GATE_COLORS = "faded vermilion lacquer, weathered grey-brown wood, grey stone, dull gold tassels, sand-yellow sand"
+ADOBE = "pale sand-yellow rammed earth and tan mud brick, darker khaki ramming courses, faded malachite-green and vermilion mural traces, sand-yellow drift sand"
+SHOP_COLORS = "tan plastered mud brick, faded vermilion timber, grey roof tiles, ochre cloth, a faded malachite-green accent"
+CLIFF_COLORS = "warm ochre-orange sandstone, paler sand-yellow strata, faded malachite-green and vermilion paint traces"
 TENT_COLORS = "khaki-brown felt, beige canvas, grey-brown timber, a faded indigo accent, sand-yellow sand"
 
 # (ID, 中文名, 用途, 规格档, W, H, D, Tripo 面数, architecture_role, 粗糙度, 色块, 英文物名, 设定)
@@ -114,6 +117,87 @@ KIT = [
   "5m tall. A little drifted sand around both plinths. FRONT and BACK views: the full gateway, about 1.4 times as wide as "
   "tall; LEFT and RIGHT side views: one post seen end-on, narrow, the lintel depth 1.8m. Chunky simple timber, no roof, "
   "no doors, no hanging banner, no signboard."),
+
+ # ── 2026-11-27 第二批：放大对比构图概念图后重做的件（用户：「该用tripo建模就用tripo建模」）。四视图用概念图的裁块当参考（REFS）──
+ ("SM_Tripo_DesertAdobeWall", "夯土墙直段", "1-1 汉长城 / 驿站院墙：照概念图的浅黄夯土墙（替换深红褐的 HanWall，尺寸相同一对一换）", "tripo_architecture",
+  5.33, 3.5, 1.37, 6000, "wall", 0.95, ADOBE, "rammed-earth wall segment",
+  "One straight modular segment of a Han-dynasty frontier wall of pale sand-yellow rammed earth: a plain thick slab wall, flat "
+  "weathered top with a few shallow chips, built in clear horizontal ramming courses about 0.4m tall with thin darker khaki reed "
+  "layers between them. Near the bottom a ragged patch where the earth skin has fallen off and tan mud bricks show. A low drift "
+  "of sand along the foot. Both short ends are cut flat and vertical so segments butt together into a long wall. FRONT and BACK "
+  "views about 1.5 times as wide as tall; LEFT and RIGHT views: the narrow end, about 0.4 times as wide as tall. Plain, heavy, "
+  "no battlements, no door, no windows."),
+ ("SM_Tripo_DesertAdobeWallEnd", "夯土墙断口", "1-1 长城缺口两侧：塌成台阶状、露出土坯砖的墙头（替换 HanWallEnd，尺寸相同）", "tripo_architecture",
+  5.65, 3.5, 2.17, 7000, "wall", 0.95, ADOBE, "collapsed rammed-earth wall end",
+  "The broken end of a Han-dynasty frontier wall of pale sand-yellow rammed earth where it has collapsed at a breach: the LEFT "
+  "half (in the FRONT view) is the intact wall at full height with a flat top and horizontal ramming courses; toward the RIGHT the "
+  "wall steps down in three big ragged steps of exposed tan mud bricks to a low rubble heap of fallen bricks and sand at the "
+  "right end. Thin darker khaki reed layers between the courses. A sand drift along the foot. The left end is cut flat and "
+  "vertical to butt against the next wall segment. FRONT view about 1.6 times as wide as tall. Chunky big bricks, no tiny rubble."),
+ ("SM_Tripo_DesertBeaconKeep", "方烽燧", "1-1 主地标：照概念图 ③ 的方形夯土烽燧（垛口、飞天壁画残迹、塌出土坯的墙角、顶上积薪火盆）", "tripo_architecture",
+  9.0, 16.0, 9.0, 16000, "landmark", 0.95, ADOBE, "square rammed-earth beacon tower",
+  "A Han-dynasty frontier beacon tower: one massive square tower of pale sand-yellow rammed earth, walls leaning slightly inward "
+  "so the top is a little narrower than the base, built in clear horizontal ramming courses with thin dark reed layers and three "
+  "rows of protruding timber beam ends. The top has a crenellated parapet of chunky square merlons on all four sides. On the flat "
+  "roof inside the parapet stand two iron fire baskets piled with brushwood (no flames, no smoke). On the front face a large faded "
+  "mural of one flying celestial figure with long swirling ribbons in dusty malachite green, ochre and vermilion, half worn "
+  "away. At one bottom corner the earth skin has fallen off in a big ragged patch showing tan mud bricks. Sand drifted against "
+  "the foot. All four views show the same square tower, about 0.56 times as wide as tall; the mural only on the FRONT. No door, "
+  "no windows, no flag."),
+ ("SM_Tripo_DesertAdobeRuinBlock", "土坯残墩", "全身掩体：照概念图 1-2 ① ④ 的方形土坯残墩（替换立着的砂岩巨砾 / 石柱）", "tripo_prop",
+  3.2, 2.5, 2.6, 6000, "cover", 0.95, ADOBE, "ruined mud-brick pier",
+  "A ruined free-standing block of an old mud-brick building, the stump of a thick wall corner: a chunky near-cubic mass of tan "
+  "mud bricks coated with pale rammed-earth plaster that has fallen away in big patches, a ragged broken top stepping down at one "
+  "corner, a faded band of vermilion and malachite-green painted pattern across the plastered front face. A low sand drift and a "
+  "few big fallen bricks at the foot. FRONT and BACK views about 1.3 times as wide as tall; LEFT and RIGHT about 1.05 times as "
+  "wide as tall. One solid heavy block, taller than a person, no openings."),
+ ("SM_Tripo_DesertAdobeLowWall", "彩绘矮墙", "半身掩体：照概念图 1-1 ④ / 1-3 ④ 的土坯矮墙（朱红波纹带；替换埋掉大半的 CoverWall）", "tripo_prop",
+  4.9, 1.15, 1.0, 5000, "cover", 0.95, ADOBE, "low painted mud-brick wall",
+  "A low free-standing garden wall of plastered mud brick, waist high: one long straight thick wall with a flat coping of slightly "
+  "wider tan bricks along the top, pale sand-yellow plaster on both faces with one faded painted band of vermilion wave scrolls "
+  "running along the middle, plaster broken off at one end showing tan mud bricks and a few fallen bricks on the sand. A thin "
+  "sand drift along the foot. FRONT and BACK views about 4.3 times as wide as tall; LEFT and RIGHT views: the short end, about "
+  "0.9 times as wide as tall. Simple chunky shape."),
+ ("SM_Tripo_DesertAdobeBastion", "夯土墩台", "1-3 城墙残门楼 / 角楼：照概念图 ① 的夯土墩台（垛口、壁画残迹；替换深色的 CornerTower，尺寸相同）", "tripo_architecture",
+  7.39, 13.0, 5.25, 14000, "tower", 0.95, ADOBE, "rammed-earth city wall bastion",
+  "A bastion tower of an old Silk Road city wall: one massive rectangular block of pale sand-yellow rammed earth, walls leaning "
+  "slightly inward, built in clear horizontal ramming courses with thin dark reed layers. The top has a crenellated parapet of "
+  "chunky square merlons, two of them broken off. On the front face a large faded mural of swirling clouds and one phoenix in "
+  "dusty vermilion, malachite green and ochre, mostly worn away. A long diagonal crack runs down the front and at the bottom "
+  "right corner the earth skin has fallen off showing tan mud bricks. Sand drifted against the foot. FRONT and BACK views about "
+  "0.57 times as wide as tall; LEFT and RIGHT views about 0.4 times as wide as tall. No door, no windows, no roof."),
+ ("SM_Tripo_DesertAdobeShop", "土坯店铺楼", "1-3 长街两侧：照概念图 ② 的二层土坯店铺（山墙壁画、木构檐廊、灰瓦顶、布篷；替换深色的 ShopHouse，尺寸相同）", "tripo_architecture",
+  6.32, 8.0, 3.09, 16000, "house", 0.9, SHOP_COLORS, "two-storey mud-brick shop house",
+  "A two-storey Silk Road shop house: thick end walls of tan plastered mud brick, between them an open timber front. Ground floor: "
+  "an open shop bay with two faded-vermilion timber posts, a wooden counter and a striped ochre cloth awning on poles. Upper "
+  "floor: a timber gallery with a simple balustrade, lattice windows and two round paper lanterns hanging from the eave. On top "
+  "a low grey-tiled gable roof with slightly upturned eaves and a chunky ridge. The plaster on the walls is cracked and has "
+  "fallen off low down showing mud bricks; sand drifted against the foot. FRONT view: the long shop front, about 0.8 times as "
+  "wide as tall. BACK view: a plain plastered wall with two small high windows. LEFT and RIGHT views: the narrow gable end walls, "
+  "about 0.4 times as wide as tall, the left one with a faded mural of a flying celestial figure. Chunky simplified timber."),
+ ("SM_Tripo_DesertWellPavilion", "井亭", "1-3 集市井台：照概念图 ③ 的朱柱灰瓦四柱井亭 + 石井栏（替换深色的 Well，尺寸相同）", "tripo_prop",
+  2.82, 3.4, 2.48, 9000, "landmark", 0.9, SHOP_COLORS, "well pavilion",
+  "A small market well pavilion: four faded-vermilion round timber posts on a square stone plinth carry a grey-tiled hip roof "
+  "with upturned corners, chunky ridge and simple green-and-vermilion painted beams under the eaves. Under the roof, in the "
+  "middle of the plinth, a round well head of grey stone blocks with a wooden windlass and a rope. The pavilion is open on all "
+  "four sides. All four views nearly the same: about 0.85 times as wide as tall. Chunky simplified shapes, no tiny ornaments."),
+ ("SM_Tripo_DesertCliffNiches", "佛龛崖壁段", "1-A 千佛崖崖面：照概念图 ③ 的砂岩崖壁段（三个拱形佛龛、壁画残迹；替换光板的崖壁段 SM_Env_DesertCliff，尺寸相同）", "tripo_architecture",
+  15.11, 8.63, 6.23, 18000, "cliff", 0.95, CLIFF_COLORS, "sandstone cliff section with Buddha niches",
+  "One modular section of a sandstone cliff face honeycombed with Buddhist cave shrines: a tall slab of warm ochre-orange "
+  "sandstone with soft horizontal strata, the front face nearly vertical and rough. Carved into the front are three round-arched "
+  "niches side by side at slightly different heights and sizes; in each niche sits one simple seated Buddha statue carved from "
+  "the same stone, with a round halo painted on the niche wall behind it in faded malachite green and vermilion. Around the "
+  "niches faded mural patches and a row of small square beam holes. A narrow rock ledge along the foot with a little drifted "
+  "sand. The back is flat rough rock. Both short ends are cut flat and vertical so sections butt together. FRONT view about 1.75 "
+  "times as wide as tall; LEFT and RIGHT views: the end, about 0.7 times as wide as tall. Bold chunky carving, no tiny details."),
+ ("SM_Tripo_DesertAdobePagoda", "土塔", "1-A 崖顶塔院：照概念图 ④ 的圆形夯土塔（三层灰瓦檐、彩绘残迹；替换深色木塔）", "tripo_architecture",
+  9.93, 22.16, 10.08, 16000, "landmark", 0.95, ADOBE, "round rammed-earth pagoda tower",
+  "An old Silk Road pagoda tower of rammed earth: a tall round slightly tapering drum of pale sand-yellow rammed earth in clear "
+  "horizontal courses, with three wide rings of grey-tiled eaves on timber brackets around it at even heights, each eave with "
+  "gently upturned edge, the top one carrying a low conical tiled roof with a small bronze finial. Between the eaves the earth "
+  "wall carries faded painted bands of swirling clouds in dusty vermilion, ochre and malachite green; in places the plaster has "
+  "fallen off showing tan mud bricks. The drum stands on a low square stone-faced plinth with sand drifted against it. "
+  "Perfectly round, so all four views are the same shape: about 0.45 times as wide as tall. Chunky simplified brackets."),
  ("SM_Tripo_DesertCaravanTent", "驼队帐篷", "1-1 ④ 驼队残骸营地：被沙暴撕破、一角塌下的驼队毡帐（全身掩体）", "tripo_prop",
   4.6, 2.8, 3.8, 9000, "dressing", 0.95, TENT_COLORS, "torn caravan felt tent",
   "A Silk Road caravan camp tent left behind after a sandstorm: a ridge tent of thick patched felt and canvas stretched over "
@@ -160,6 +244,41 @@ def registry_block() -> str:
     return "\n".join(out)
 
 
+# 四视图用哪张玩家视角构图概念图的哪一块当参考（docs/art/concepts/ch1-routes/views/<名>.jpg，裁框 = 分数坐标 x0, y0, x1, y1）
+REFS = {
+    "SM_Tripo_DesertAdobeWall": ("1-1_spawn", (0.0, 0.42, 0.42, 0.58)),
+    "SM_Tripo_DesertAdobeWallEnd": ("1-1_spawn", (0.5, 0.42, 1.0, 0.6)),
+    "SM_Tripo_DesertBeaconKeep": ("1-1_s3", (0.05, 0.0, 0.5, 0.62)),
+    "SM_Tripo_DesertAdobeRuinBlock": ("1-2_s1", (0.6, 0.38, 0.88, 0.62)),
+    "SM_Tripo_DesertAdobeLowWall": ("1-3_s4", (0.62, 0.62, 1.0, 0.86)),
+    "SM_Tripo_DesertAdobeBastion": ("1-3_s1", (0.72, 0.08, 1.0, 0.62)),
+    "SM_Tripo_DesertAdobeShop": ("1-3_s2", (0.06, 0.04, 0.48, 0.62)),
+    "SM_Tripo_DesertWellPavilion": ("1-3_s3", (0.3, 0.38, 0.52, 0.64)),
+    "SM_Tripo_DesertCliffNiches": ("1-A_s3", (0.55, 0.1, 1.0, 0.72)),
+    "SM_Tripo_DesertAdobePagoda": ("1-A_s4", (0.18, 0.04, 0.46, 0.68)),
+}
+REF_NOTE = ("The attached picture is a crop of the approved scene concept showing this object in its setting: match its materials, "
+            "colours, weathering and proportions, but draw ONLY the single object described below as a clean four-view sheet "
+            "(no scenery, no creatures, no sky, no ground beyond the small sand drift).")
+
+
+def ref_crop(aid: str):
+    """概念图裁块 → sheets_raw/<ID>_ref.png（没有登记参考的返回 None）"""
+    if aid not in REFS:
+        return None
+    from PIL import Image
+    view, (x0, y0, x1, y1) = REFS[aid]
+    im = Image.open(ROOT / "docs" / "art" / "concepts" / "ch1-routes" / "views" / f"{view}.jpg").convert("RGB")
+    c = im.crop((int(x0 * im.width), int(y0 * im.height), int(x1 * im.width), int(y1 * im.height)))
+    s = max(1, round(1024 / max(c.size)))
+    if s > 1:
+        c = c.resize((c.width * s, c.height * s), Image.LANCZOS)
+    out = HERE / "sheets_raw" / f"{aid}_ref.png"
+    out.parent.mkdir(exist_ok=True)
+    c.save(out)
+    return out
+
+
 def concept(aid: str, extra: str, rnd: int) -> None:
     sys.path.insert(0, str(ROOT / "art" / "pipeline"))
     for line in (ROOT / "art" / "pipeline" / ".env").read_text(encoding="utf-8").splitlines():
@@ -168,11 +287,18 @@ def concept(aid: str, extra: str, rnd: int) -> None:
     os.environ["ART_CONCEPT_PROVIDER"] = "openai"
     from lib import openai_image
     p = prompt(BY_ID[aid], extra)
-    assert len(p) < 2500, len(p)
+    assert len(p) < 2600, len(p)
     out = HERE / "sheets_raw"; out.mkdir(exist_ok=True)
     (HERE / "prompts").mkdir(exist_ok=True)
     (HERE / "prompts" / f"{aid}_r{rnd}.txt").write_text(p, encoding="utf-8")
-    png, info = openai_image.generate(p, model=MODEL, size=SIZE, quality="high")
+    ref = ref_crop(aid)
+    if ref:
+        p = REF_NOTE + "\n\n" + p
+        (HERE / "prompts" / f"{aid}_r{rnd}.txt").write_text(p, encoding="utf-8")
+        png, info = openai_image.edit(p, [ref], model=MODEL, size=SIZE, quality="high", background="opaque")
+        info = {**info, "reference": f"docs/art/concepts/ch1-routes/views/{REFS[aid][0]}.jpg", "reference_crop": list(REFS[aid][1])}
+    else:
+        png, info = openai_image.generate(p, model=MODEL, size=SIZE, quality="high")
     (out / f"{aid}_r{rnd}.png").write_bytes(png)
     (out / f"{aid}_r{rnd}.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
     print(aid, rnd, len(p), "chars", info.get("seconds"), "s", info.get("request_id"))

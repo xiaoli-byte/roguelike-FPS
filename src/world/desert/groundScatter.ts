@@ -62,12 +62,12 @@ function rng(seed: number): () => number {
   };
 }
 
-/** 一丛枯草：12 片细叶从中心往外弯（矮、蓬，概念图里那种一团干草），根部 0.5 倍色、梢 1.15 倍色（实例色再乘上去） */
+/** 一丛枯草：20 根细丝从中心往外弯（矮、蓬、细，放大对比概念图：是一团干草丝，不是芦荟那样的宽叶），根部 0.5 倍色、梢 1.15 倍色（实例色再乘上去） */
 function tuftGeometry(): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [], nrm: number[] = [];
   const r = rng(7);
-  for (let i = 0; i < 12; i++) {
-    const a = r() * Math.PI * 2, lean = 0.35 + r() * 0.55, w = 0.014 + r() * 0.012, h = 0.22 + r() * 0.3;
+  for (let i = 0; i < 20; i++) {
+    const a = r() * Math.PI * 2, lean = 0.3 + r() * 0.6, w = 0.007 + r() * 0.007, h = 0.16 + r() * 0.26;
     const ox = Math.cos(a) * r() * 0.08, oz = Math.sin(a) * r() * 0.08;
     const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
     const mx = ox + Math.cos(a) * lean * h * 0.45, mz = oz + Math.sin(a) * lean * h * 0.45;
@@ -79,7 +79,7 @@ function tuftGeometry(): THREE.BufferGeometry {
       for (const c of [ca, ca, cb, ca, cb, cb]) col.push(c, c, c * 0.95);
       for (let k = 0; k < 6; k++) nrm.push(0, 1, 0);
     };
-    quad(ox, 0, oz, mx, h * 0.55, mz, 1, 0.8, 0.5, 0.85);
+    quad(ox, 0, oz, mx, h * 0.55, mz, 1, 0.8, 0.72, 0.9);
     quad(mx, h * 0.55, mz, tx, h, tz, 0.8, 0.05, 0.85, 1.15);
   }
   // 两面都朝上受光：每个三角形反着再来一份（不用 DoubleSide，它会把背面法线翻成朝下）
@@ -225,7 +225,7 @@ export class GroundScatter implements DesertPart {
       const dx = surface.height(x + 0.7, z) - h, dz = surface.height(x, z + 0.7) - h;
       return Math.hypot(dx, dz) / 0.7 < 0.55;  // ≈ 29°
     };
-    const [root, tip] = o.grassColor ?? [[0.52, 0.4, 0.26], [0.88, 0.69, 0.42]];
+    const [root, tip] = o.grassColor ?? [[0.5, 0.41, 0.29], [0.84, 0.71, 0.48]];
     const stones = o.pebbleColors ?? [[0.66, 0.59, 0.51], [0.73, 0.63, 0.5], [0.58, 0.51, 0.45], [0.76, 0.58, 0.42], [0.5, 0.44, 0.39]];
     // 抖动网格：每格按密度掷骰子（1 m 一格放碎石，1.4 m 一格放草）
     const place = (cell: number, density: (kind: string, road: number) => number, out: 'grass' | 'pebbles'): void => {
@@ -243,7 +243,7 @@ export class GroundScatter implements DesertPart {
           const c: Rgb = [root[0] + (tip[0] - root[0]) * t * 0.3, root[1] + (tip[1] - root[1]) * t * 0.3, root[2] + (tip[2] - root[2]) * t * 0.3];
           // 实例色 = 梢色的 0.85–1.1（几何里已经带了根暗梢亮）
           const k = 0.85 + r() * 0.25;
-          tileOf(px, pz).grass.push({ x: px, y: y - 0.03, z: pz, s: 0.95 + r() * 0.95, yaw: r() * Math.PI * 2, tilt: 0, c: [tip[0] * k * 0.92 + c[0] * 0.08, tip[1] * k * 0.92 + c[1] * 0.08, tip[2] * k * 0.92 + c[2] * 0.08] });
+          tileOf(px, pz).grass.push({ x: px, y: y - 0.03, z: pz, s: 0.85 + r() * 0.75, yaw: r() * Math.PI * 2, tilt: 0, c: [tip[0] * k * 0.92 + c[0] * 0.08, tip[1] * k * 0.92 + c[1] * 0.08, tip[2] * k * 0.92 + c[2] * 0.08] });
         } else {
           const big = r() < 0.04;
           const s = big ? 0.24 + r() * 0.16 : 0.06 + r() * r() * 0.18;
