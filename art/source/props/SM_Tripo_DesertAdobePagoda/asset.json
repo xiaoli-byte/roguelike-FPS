@@ -43,7 +43,7 @@
       ]
     },
     "concept": {
-      "current": 1,
+      "current": 3,
       "versions": [
         {
           "version": 1,
@@ -187,11 +187,283 @@
             "note": "2026-11-27 第一章重建件第二批：用户授权免审，按推荐方案直接通过；概念图裁块为参考（images/edits）；登记尺寸按画出的比例 10.47 × 22.16 × 9.44",
             "time": "2026-11-27 21:22:20"
           }
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 22:06:03",
+          "files": {
+            "CN_SM_Tripo_DesertAdobePagoda_v002_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v002_source.png",
+              "sha256": "507e945fb3fdd2c698cb15e73b0ee6cf128b308d0c485c693b43c224cda063a2"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v002_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v002_front.png",
+              "sha256": "cfbb799ffb19333e0abc883313628fc8e48829353851458063df9c859804a711"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v002_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v002_left.png",
+              "sha256": "4da1ce2f13b53fa260bbc3d0e057ef2afe02217b617a9814985e4aea73f69884"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v002_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v002_back.png",
+              "sha256": "297a45b5f22f08447b9c43160fdd3b2db8c999610fdf81936d5965f503ac9cb6"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v002_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v002_right.png",
+              "sha256": "44782a18d786564faee10026d95672c68806b099aa5a161d5abcdad39c24600d"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v002_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v002_sheet.png",
+              "sha256": "b8d02dafab1ea682506aa45ed89b241a2d606fda6ef9484255cb0fe54335a47b"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v002_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v002_prompt.txt",
+              "sha256": "25f2b326f56be138c34dcb25c39c1b47425d80f2bc6147c7503dd0d848823715"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v002_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v002_registration.json",
+              "sha256": "9e399cdd5ec25e6a8f4bfab71fb7d328b39bcc7299d5a54ef5d3d9b99fd5a409"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 580,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 580
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 1993
+            },
+            "request_id": "req_1a410d1cd53f4f959d5866917e100b6b",
+            "seconds": 34.8,
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "用户验收否掉 v001（壁画飞天人脸在视图间错位、五官崩坏）：r2 不带概念图裁块参考，壁画只要卷云纹 / 莲花卷草纹 / 几何带，不要人物、铜铃和檐上小件",
+            "source_image": "SM_Tripo_DesertAdobePagoda_r2.png"
+          },
+          "prompt": "MANDATORY: the painted bands on the drum are ONLY abstract cloud-scroll bands, lotus-scroll bands and geometric stripes (faded vermilion, ochre, malachite green). ABSOLUTELY NO human figures, no faces, no celestials or apsaras, no Buddhas, no animals or birds anywhere. No hanging bells, no wind chimes, no statues, no head- or knob-shaped ornaments on eaves or brackets: plain grey tiled eave rims on plain chunky brackets. Top: low conical tiled roof with one simple bronze ring-stack finial.\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (pale sand-yellow rammed earth and tan mud brick, darker khaki ramming courses, faded malachite-green and vermilion mural traces, sand-yellow drift sand), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, round rammed-earth pagoda tower (9.93m wide x 22.16m tall x 10.08m deep): An old Silk Road pagoda tower of rammed earth: a tall round slightly tapering drum of pale sand-yellow rammed earth in clear horizontal courses, with three wide rings of grey-tiled eaves on timber brackets around it at even heights, each eave with gently upturned edge, the top one carrying a low conical tiled roof with a small bronze finial. Between the eaves the earth wall carries faded painted bands of swirling clouds in dusty vermilion, ochre and malachite green; in places the plaster has fallen off showing tan mud bricks. The drum stands on a low square stone-faced plinth with sand drifted against it. Perfectly round, so all four views are the same shape: about 0.45 times as wide as tall. Chunky simplified brackets.",
+          "source_sha256": "507e945fb3fdd2c698cb15e73b0ee6cf128b308d0c485c693b43c224cda063a2",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.9034443817052512,
+              "offset": [
+                60,
+                55
+              ],
+              "size": [
+                392,
+                914
+              ],
+              "physical_height_m": 22.16,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.9025525313778028,
+              "offset": [
+                66,
+                55
+              ],
+              "size": [
+                380,
+                914
+              ],
+              "physical_height_m": 22.16,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.9016624401239786,
+              "offset": [
+                63,
+                55
+              ],
+              "size": [
+                386,
+                914
+              ],
+              "physical_height_m": 22.16,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.9016624401239786,
+              "offset": [
+                61,
+                55
+              ],
+              "size": [
+                389,
+                914
+              ],
+              "physical_height_m": 22.16,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28 第一章重建件第二批·土塔重出：用户授权免审，按推荐方案直接通过；用户验收否掉 v001（壁画飞天人脸在视图间错位、五官崩坏）：r2 不带概念图裁块参考，壁画只要卷云纹 / 莲花卷草纹 / 几何带，不要人物、铜铃和檐上小件",
+            "time": "2026-11-28 22:06:03"
+          }
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 22:09:05",
+          "files": {
+            "CN_SM_Tripo_DesertAdobePagoda_v003_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v003_source.png",
+              "sha256": "5552fa3790c280ee063cd99fe19d5aa073051dfd61eb4b1011592d01a57fe199"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v003_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v003_front.png",
+              "sha256": "77745cb90c86496abcf7948164237682f63da130a5c350135068cefd21bf9f22"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v003_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v003_left.png",
+              "sha256": "7aace2e4f9dbb72dbd04adc41452f409d7f756832e304f6ebeaf4c933bc531f2"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v003_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v003_back.png",
+              "sha256": "09467987d31b27d73bcf3a64a4e82d6e31b5081944931fffe774ddec9ce07925"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v003_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v003_right.png",
+              "sha256": "505ba4423ae979c16708451c5e19a1fab8829905c3f6d173f90df3eccdbe2131"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v003_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v003_sheet.png",
+              "sha256": "b21b16d8323f1437339eb5bed4e16e20f7033c95a70059c51fbd1f0edc018ed1"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v003_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v003_prompt.txt",
+              "sha256": "a969a88d019afd88f25cca1a2d1d561e77c9badef97818ce3dfa3a0b9d56d7db"
+            },
+            "CN_SM_Tripo_DesertAdobePagoda_v003_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobePagoda_v003_registration.json",
+              "sha256": "220e55af096d28e57938632d7f1b0b6208bbe6f2edd86fdbdc76b623bcf4c72d"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 583,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 583
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 1996
+            },
+            "request_id": "req_7402a5e14d4c4b2ea61f7d1393b07d90",
+            "seconds": 33.5,
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "用户验收否掉 v001 网格（壁画飞天人脸错位、五官崩坏）；r2 纯纹样被用户更正（壁画保留艺术人物）；r3 不带裁块参考，前 / 后视图中层各一个大飞天、脸大而端正（微侧脸），侧视图只画卷云 / 莲纹；不要铜铃和檐上小件",
+            "source_image": "SM_Tripo_DesertAdobePagoda_r3.png"
+          },
+          "prompt": "MANDATORY: FRONT and BACK views: the middle drum tier carries ONE large faded flying apsara mural (flowing ribbons, cloud wisps) filling most of the band height, centred; her face is large, calm, clearly drawn in three-quarter profile with correct simple features. All other tiers and the LEFT/RIGHT views: only cloud-scroll and lotus-scroll bands. No other figures, no animals. No hanging bells, no wind chimes, no statues or head-shaped ornaments on eaves or brackets: plain tiled eave rims. Top: conical tiled roof, simple bronze ring-stack finial.\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (pale sand-yellow rammed earth and tan mud brick, darker khaki ramming courses, faded malachite-green and vermilion mural traces, sand-yellow drift sand), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, round rammed-earth pagoda tower (9.93m wide x 22.16m tall x 10.08m deep): An old Silk Road pagoda tower of rammed earth: a tall round slightly tapering drum of pale sand-yellow rammed earth in clear horizontal courses, with three wide rings of grey-tiled eaves on timber brackets around it at even heights, each eave with gently upturned edge, the top one carrying a low conical tiled roof with a small bronze finial. Between the eaves the earth wall carries faded painted bands of swirling clouds in dusty vermilion, ochre and malachite green; in places the plaster has fallen off showing tan mud bricks. The drum stands on a low square stone-faced plinth with sand drifted against it. Perfectly round, so all four views are the same shape: about 0.45 times as wide as tall. Chunky simplified brackets.",
+          "source_sha256": "5552fa3790c280ee063cd99fe19d5aa073051dfd61eb4b1011592d01a57fe199",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.9329446064139941,
+              "offset": [
+                35,
+                55
+              ],
+              "size": [
+                441,
+                914
+              ],
+              "physical_height_m": 22.16,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.9329446064139941,
+              "offset": [
+                37,
+                55
+              ],
+              "size": [
+                437,
+                914
+              ],
+              "physical_height_m": 22.16,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.9329446064139941,
+              "offset": [
+                35,
+                55
+              ],
+              "size": [
+                441,
+                914
+              ],
+              "physical_height_m": 22.16,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.9329446064139941,
+              "offset": [
+                37,
+                55
+              ],
+              "size": [
+                438,
+                914
+              ],
+              "physical_height_m": 22.16,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28 第一章重建件第二批·土塔重出：用户授权免审，按推荐方案直接通过；用户验收否掉 v001 网格（壁画飞天人脸错位、五官崩坏）；r2 纯纹样被用户更正（壁画保留艺术人物）；r3 不带裁块参考，前 / 后视图中层各一个大飞天、脸大而端正（微侧脸），侧视图只画卷云 / 莲纹；不要铜铃和檐上小件",
+            "time": "2026-11-28 22:09:05"
+          }
         }
       ]
     },
     "highpoly": {
-      "current": 2,
+      "current": 4,
       "versions": [
         {
           "version": 1,
@@ -244,11 +516,63 @@
           "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
           "faces": 15119,
           "source_sha256": "018413832e07dbf5bf5e2e124779225e2db397e3e0ca11ce26f581a232e81f37"
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 22:20:17",
+          "files": {
+            "HP_SM_Tripo_DesertAdobePagoda_v003_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobePagoda_v003_source.glb",
+              "sha256": "b539601172d643f03c72892cd53d4b7932c8804d37fb1765d7a321af7eb305f0"
+            },
+            "HP_SM_Tripo_DesertAdobePagoda_v003.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobePagoda_v003.glb",
+              "sha256": "eefaef94436b57a926cb1558a13547ee8b599d035e42374c2106abbfb43508e9"
+            },
+            "HP_SM_Tripo_DesertAdobePagoda_v003_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobePagoda_v003_graph.json",
+              "sha256": "b7f001aec171d97ac316aeafc792145d030444787c51f05efc607c447a2b913c"
+            }
+          },
+          "from_concept": 3,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/15a39627-500d-4554-a469-fdae888fef0a",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 13394,
+          "source_sha256": "b539601172d643f03c72892cd53d4b7932c8804d37fb1765d7a321af7eb305f0"
+        },
+        {
+          "version": 4,
+          "created": "2026-11-28 22:23:31",
+          "files": {
+            "HP_SM_Tripo_DesertAdobePagoda_v004_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobePagoda_v004_source.glb",
+              "sha256": "531589c82e406271c034d3c3572f196abbf125be1c28a676299b180a912e7b0f"
+            },
+            "HP_SM_Tripo_DesertAdobePagoda_v004.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobePagoda_v004.glb",
+              "sha256": "ca1556b5a4e9635814aac2cd0563d749a63ce1a0afd13d17c019e43a5698e509"
+            },
+            "HP_SM_Tripo_DesertAdobePagoda_v004_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobePagoda_v004_graph.json",
+              "sha256": "04d74be04f152339d0b87bfea4ac0f7a0dc938e2c356497fd3399bc8ad2fe83c"
+            }
+          },
+          "from_concept": 3,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 13394,
+          "source_sha256": "531589c82e406271c034d3c3572f196abbf125be1c28a676299b180a912e7b0f"
         }
       ]
     },
     "build": {
-      "current": 2,
+      "current": 4,
       "versions": [
         {
           "version": 1,
@@ -349,11 +673,111 @@
           "bake_device": "none (provider textures)",
           "quality_status": "passed",
           "quality_errors": []
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 22:21:07",
+          "files": {
+            "SM_Tripo_DesertAdobePagoda_v003.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobePagoda_v003.blend",
+              "sha256": "c1769647aaa7adfb391db1b0d68ba01e0c5693712c36d5bbd89b10d524716d62"
+            },
+            "SM_Tripo_DesertAdobePagoda_v003.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobePagoda_v003.glb",
+              "sha256": "0d3160465c2eaa158a2aaf9d5b69d6e6441d2dfbcea158b0aa018f4217ec48b9"
+            },
+            "SM_Tripo_DesertAdobePagoda_v003_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobePagoda_v003_metrics.json",
+              "sha256": "3c273ccfdb19c776f4c95edbea7f4852678c85d00df61263a83de0e5198ae60d"
+            },
+            "T_Tripo_DesertAdobePagoda_BC.png": {
+              "path": "03_work/textures_v003/T_Tripo_DesertAdobePagoda_BC.png",
+              "sha256": "2812c023a678225d49ea403798211bc7c01b54d135490632c499fe2cfbd952a2"
+            },
+            "T_Tripo_DesertAdobePagoda_N.png": {
+              "path": "03_work/textures_v003/T_Tripo_DesertAdobePagoda_N.png",
+              "sha256": "a0f52fa45484692cdac8f08a973d20e76c5be519b95d9cd59605b7b264b563ad"
+            },
+            "T_Tripo_DesertAdobePagoda_ORM.png": {
+              "path": "03_work/textures_v003/T_Tripo_DesertAdobePagoda_ORM.png",
+              "sha256": "d399224200748ef2592bd7ae3e25d1462e44db199c48ab41816a1d08fdc3bf3d"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 3,
+            "highpoly": 3,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.959,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 13394,
+              "verts": 8011
+            }
+          ],
+          "export_kb": 1114.9,
+          "seconds": 49.3,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 4,
+          "created": "2026-11-28 22:24:00",
+          "files": {
+            "SM_Tripo_DesertAdobePagoda_v004.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobePagoda_v004.blend",
+              "sha256": "67db0db379c4b7236b474751e275b0ca719629821ace905515f0235eaf423824"
+            },
+            "SM_Tripo_DesertAdobePagoda_v004.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobePagoda_v004.glb",
+              "sha256": "b6f39d1b6233795432aed89e6824cb44e595dcf908e8922368209d5d74da4777"
+            },
+            "SM_Tripo_DesertAdobePagoda_v004_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobePagoda_v004_metrics.json",
+              "sha256": "0e492c10f16e5e1ff478a95fc8a0c080b00664ec2cbefba5a9e523a02651b14f"
+            },
+            "T_Tripo_DesertAdobePagoda_BC.png": {
+              "path": "03_work/textures_v004/T_Tripo_DesertAdobePagoda_BC.png",
+              "sha256": "d9b416169c44b0146ed83cff71886c1a3d68e92a99712ff0d6b388f1871736f0"
+            },
+            "T_Tripo_DesertAdobePagoda_N.png": {
+              "path": "03_work/textures_v004/T_Tripo_DesertAdobePagoda_N.png",
+              "sha256": "5c660887c208a49be3f6ddc65a256d106d6d66548ef0b7d65ce2738b61de2ccd"
+            },
+            "T_Tripo_DesertAdobePagoda_ORM.png": {
+              "path": "03_work/textures_v004/T_Tripo_DesertAdobePagoda_ORM.png",
+              "sha256": "d399224200748ef2592bd7ae3e25d1462e44db199c48ab41816a1d08fdc3bf3d"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 3,
+            "highpoly": 4,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.959,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 13394,
+              "verts": 8011
+            }
+          ],
+          "export_kb": 1107.0,
+          "seconds": 28.9,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
         }
       ]
     },
     "validate": {
-      "current": 2,
+      "current": 4,
       "versions": [
         {
           "version": 1,
@@ -384,11 +808,41 @@
           "warnings": 0,
           "waived": [],
           "passed": true
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 22:21:07",
+          "files": {
+            "SM_Tripo_DesertAdobePagoda_v003_validation_v003.json": {
+              "path": "05_review/SM_Tripo_DesertAdobePagoda_v003_validation_v003.json",
+              "sha256": "9cc9fc0936676e04df25a1b75ba833aa57c4110f5c58ec7f43ce5fe65e48e401"
+            }
+          },
+          "from_build": 3,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 4,
+          "created": "2026-11-28 22:24:00",
+          "files": {
+            "SM_Tripo_DesertAdobePagoda_v004_validation_v004.json": {
+              "path": "05_review/SM_Tripo_DesertAdobePagoda_v004_validation_v004.json",
+              "sha256": "949b875cc347b4754b028951ac6d31af7a7f10524432d4fd016824242bc26df8"
+            }
+          },
+          "from_build": 4,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
         }
       ]
     },
     "review": {
-      "current": 2,
+      "current": 4,
       "versions": [
         {
           "version": 1,
@@ -421,11 +875,43 @@
             "note": "2026-11-28：土塔：圆形夯土塔身、三层灰瓦檐带风铎、底层朱柱回廊、石砌塔基、塔身飞天壁画，塔身连续无破洞（同批第一次生成 1ce3918f 塔身有洞已弃用）；四视图顶部本来就是平顶、没有塔刹；彩度按分位数匹配四视图（qmap）成 v002；用户授权免审",
             "time": "2026-11-28 21:44:15"
           }
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 22:21:18",
+          "files": {
+            "SM_Tripo_DesertAdobePagoda_v003_review_v003.png": {
+              "path": "05_review/SM_Tripo_DesertAdobePagoda_v003_review_v003.png",
+              "sha256": "0ed7c78b0e27bd04b518da1056453f0c2e232d92c66881becf5abad92b146382"
+            }
+          },
+          "from_build": 3,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 4,
+          "created": "2026-11-28 22:24:09",
+          "files": {
+            "SM_Tripo_DesertAdobePagoda_v004_review_v004.png": {
+              "path": "05_review/SM_Tripo_DesertAdobePagoda_v004_review_v004.png",
+              "sha256": "9cef2bd61e9440a5d0637c200113ca371cbf75d999afbaa2cf0c45ee0afb71c7"
+            }
+          },
+          "from_build": 4,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28：土塔重出：用户否掉旧版（壁画飞天人脸错位、五官崩坏、檐上铜铃和小人头装饰）；四视图 r3 不带概念图裁块参考，前视中层一个大飞天、脸端正微侧，其余为卷云 / 莲纹带，无铜铃和檐上小件，宝珠塔刹；Smart Mesh 多视图 P2.0 + 去光 4K，正视 / ±22.5° / ±45° 放大逐个看脸都端正；彩度 qmap 成 v004；用户授权免审",
+            "time": "2026-11-28 22:26:00"
+          }
         }
       ]
     },
     "publish": {
-      "current": 1,
+      "current": 2,
       "versions": [
         {
           "version": 1,
@@ -437,6 +923,18 @@
             }
           },
           "from_build": 2,
+          "url": "assets/props/SM_Tripo_DesertAdobePagoda.glb"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 22:26:01",
+          "files": {
+            "SM_Tripo_DesertAdobePagoda.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertAdobePagoda.glb",
+              "sha256": "b6f39d1b6233795432aed89e6824cb44e595dcf908e8922368209d5d74da4777"
+            }
+          },
+          "from_build": 4,
           "url": "assets/props/SM_Tripo_DesertAdobePagoda.glb"
         }
       ]

@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 5644,
+    "verts": 2798
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 2.80702,
+    "iou": 0.943,
+    "iou_per_view": {
+      "front": 0.943,
+      "left": 0.942,
+      "back": 0.953,
+      "right": 0.933
+    },
+    "size_m": [
+      2.807,
+      1.945,
+      2.5
+    ],
+    "reference_m": [
+      3.0,
+      2.05,
+      2.5
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.794,
+    "samples": 64
+  },
+  "textures": {
+    "size": 1024,
+    "base": "SM_Tripo_DesertAdobeRuinBlock_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertAdobeRuinBlock_LOD0",
+      "tris": 5644,
+      "verts": 2798,
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_utilization": 0.626,
+      "bbox_min": [
+        -1.4035,
+        -0.9723,
+        0.0
+      ],
+      "bbox_max": [
+        1.4035,
+        0.9723,
+        2.5
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertAdobeRuinBlock/04_export/SM_Tripo_DesertAdobeRuinBlock_v002.glb",
+    "bytes": 170496
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 9.8,
+  "_seconds": 11.1
+}

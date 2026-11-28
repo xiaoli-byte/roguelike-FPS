@@ -15001,14 +15001,54 @@
       ],
       "bounds": {
         "min": [
-          -5.071793079376221,
+          -5.275774002075195,
           0,
-          -4.95271110534668
+          -5.286399841308594
         ],
         "max": [
-          5.071793079376221,
-          22.15999984741211,
-          4.95271110534668
+          5.275774002075195,
+          21.751277923583984,
+          5.286399841308594
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 3,
+        "highpoly": 4,
+        "build": 4
+      },
+      "sha256": "b6f39d1b6233795432aed89e6824cb44e595dcf908e8922368209d5d74da4777",
+      "bytes": 1133544,
+      "published": "2026-11-28 22:26:01",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertAdobeRuinBlock": {
+      "url": "assets/props/SM_Tripo_DesertAdobeRuinBlock.glb",
+      "kind": "static",
+      "class": "tripo_prop",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.adobeRuinBlock"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -1.4035087823867798,
+          0,
+          -0.9722793102264404
+        ],
+        "max": [
+          1.4035087823867798,
+          2.5,
+          0.9722793102264404
         ]
       },
       "version": {
@@ -15017,9 +15057,9 @@
         "highpoly": 2,
         "build": 2
       },
-      "sha256": "0c6ace31993ddb32299347e8773fc51ad83ad58c88bffe0bc0219a3f81c3ccbb",
-      "bytes": 1222432,
-      "published": "2026-11-28 21:44:15",
+      "sha256": "c1396a13cd74ccc3974cff36b90d0fa74f7a432af2165b8b284c926c54eef32d",
+      "bytes": 170496,
+      "published": "2026-11-28 22:26:00",
       "generator": {
         "tool": "Tripo Studio",
         "mode": "tripo",
@@ -15028,5 +15068,5 @@
       "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
     }
   },
-  "updated": "2026-11-28 21:44:15"
+  "updated": "2026-11-28 22:26:01"
 }

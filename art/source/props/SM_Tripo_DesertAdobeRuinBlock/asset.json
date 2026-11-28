@@ -189,6 +189,257 @@
           }
         }
       ]
+    },
+    "highpoly": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 22:23:10",
+          "files": {
+            "HP_SM_Tripo_DesertAdobeRuinBlock_v001_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeRuinBlock_v001_source.glb",
+              "sha256": "9190589813e615b8bb64179685f65fc282dbcbfc3e40424fe97a3db65264cfb3"
+            },
+            "HP_SM_Tripo_DesertAdobeRuinBlock_v001.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeRuinBlock_v001.glb",
+              "sha256": "7b4c7ccaa6db50d88bde379c281eb92e079dbeefab70e2e8219b5b17f16f3c0b"
+            },
+            "HP_SM_Tripo_DesertAdobeRuinBlock_v001_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeRuinBlock_v001_graph.json",
+              "sha256": "fc88ab658836155dffd88a33a09899aea6f52a0998e4f2e2198a3bb32ddbe26d"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/3cffc972-acd7-4593-a896-c2e1623d9648",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 5644,
+          "source_sha256": "9190589813e615b8bb64179685f65fc282dbcbfc3e40424fe97a3db65264cfb3"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 22:24:46",
+          "files": {
+            "HP_SM_Tripo_DesertAdobeRuinBlock_v002_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeRuinBlock_v002_source.glb",
+              "sha256": "167995951026964008f92eb66f1cb47a3bf70e6352598edc7f7062d9913e429f"
+            },
+            "HP_SM_Tripo_DesertAdobeRuinBlock_v002.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeRuinBlock_v002.glb",
+              "sha256": "d9c0bb4df0a1ed4d550872897eea8dd74adaaac780a8477becdc81b2cd25369b"
+            },
+            "HP_SM_Tripo_DesertAdobeRuinBlock_v002_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeRuinBlock_v002_graph.json",
+              "sha256": "7664091b135562512be2142f667f3fff93eab10609f112a1fb40149907e7bf30"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 5644,
+          "source_sha256": "167995951026964008f92eb66f1cb47a3bf70e6352598edc7f7062d9913e429f"
+        }
+      ]
+    },
+    "build": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 22:23:21",
+          "files": {
+            "SM_Tripo_DesertAdobeRuinBlock_v001.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobeRuinBlock_v001.blend",
+              "sha256": "55fa7f29d0d4badaa13a5e9cec8dc6c39df3cc6f1489627861cd68d782908527"
+            },
+            "SM_Tripo_DesertAdobeRuinBlock_v001.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobeRuinBlock_v001.glb",
+              "sha256": "b76e959dd4d9facc849fb664168832335cfb03494679765329989fb9b215c8af"
+            },
+            "SM_Tripo_DesertAdobeRuinBlock_v001_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobeRuinBlock_v001_metrics.json",
+              "sha256": "34f62bad990af3a711ed400e434be0eab6765b50c6916fd31314b122df34a59f"
+            },
+            "T_Tripo_DesertAdobeRuinBlock_BC.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeRuinBlock_BC.png",
+              "sha256": "2b3ab81b84affb5c8af6251eac4c32131398a5b012a83acf59f34b5d5552a809"
+            },
+            "T_Tripo_DesertAdobeRuinBlock_N.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeRuinBlock_N.png",
+              "sha256": "487b5b4cb5975f33b1ba179b551cfee95b883de9ddf2304e0f3acb29c272bbaa"
+            },
+            "T_Tripo_DesertAdobeRuinBlock_ORM.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeRuinBlock_ORM.png",
+              "sha256": "9096536d5827c5ee87d84260bfb5025e7d7f067a0792c255565a1d213c1362de"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.943,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 5644,
+              "verts": 2798
+            }
+          ],
+          "export_kb": 169.6,
+          "seconds": 10.3,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 22:24:58",
+          "files": {
+            "SM_Tripo_DesertAdobeRuinBlock_v002.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobeRuinBlock_v002.blend",
+              "sha256": "dbd5eb81baf7601d86ac010d6485d84adf23f7ae724ea3c3c01207f421e38974"
+            },
+            "SM_Tripo_DesertAdobeRuinBlock_v002.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobeRuinBlock_v002.glb",
+              "sha256": "c1396a13cd74ccc3974cff36b90d0fa74f7a432af2165b8b284c926c54eef32d"
+            },
+            "SM_Tripo_DesertAdobeRuinBlock_v002_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobeRuinBlock_v002_metrics.json",
+              "sha256": "c43db0137e03714964423bfba1c6114aa761db7efe40176012e5ba7564bdb1e0"
+            },
+            "T_Tripo_DesertAdobeRuinBlock_BC.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeRuinBlock_BC.png",
+              "sha256": "f7b694f3d8073e5d02ed16bd81b9f49ed9e986b2200737bc00bab9725c8f8c70"
+            },
+            "T_Tripo_DesertAdobeRuinBlock_N.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeRuinBlock_N.png",
+              "sha256": "93ef110aa0ce100525821b2afe2b2727340ac3ced878085b6e6407563c6c30fe"
+            },
+            "T_Tripo_DesertAdobeRuinBlock_ORM.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeRuinBlock_ORM.png",
+              "sha256": "9096536d5827c5ee87d84260bfb5025e7d7f067a0792c255565a1d213c1362de"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.943,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 5644,
+              "verts": 2798
+            }
+          ],
+          "export_kb": 166.5,
+          "seconds": 11.1,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 22:23:22",
+          "files": {
+            "SM_Tripo_DesertAdobeRuinBlock_v001_validation_v001.json": {
+              "path": "05_review/SM_Tripo_DesertAdobeRuinBlock_v001_validation_v001.json",
+              "sha256": "c91aab3c81d548228246b4194bac7d4915c4d865001727501d4ac89252071b5f"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 22:24:58",
+          "files": {
+            "SM_Tripo_DesertAdobeRuinBlock_v002_validation_v002.json": {
+              "path": "05_review/SM_Tripo_DesertAdobeRuinBlock_v002_validation_v002.json",
+              "sha256": "ed8cb548d62fa792c7fbe5a5f2a7c541e2324210330e1e36b73d82babe2bc3f1"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 22:23:28",
+          "files": {
+            "SM_Tripo_DesertAdobeRuinBlock_v001_review_v001.png": {
+              "path": "05_review/SM_Tripo_DesertAdobeRuinBlock_v001_review_v001.png",
+              "sha256": "cf3a8468151d82fe17343c680abd0c5d70dd40ce801f917df7f92589d93b1ec8"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 22:25:06",
+          "files": {
+            "SM_Tripo_DesertAdobeRuinBlock_v002_review_v002.png": {
+              "path": "05_review/SM_Tripo_DesertAdobeRuinBlock_v002_review_v002.png",
+              "sha256": "44b160c8320c51ab18fbd2bd62e04c660f93419b3ca3e17f8971a255e3f4c287"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28：土坯残墩：近方形实心墩、顶部碎砖参差、正面朱红 / 石绿卷云带、四面底部露土坯砖、积沙碎砖，四向一致；Smart Mesh 多视图两次成圆筒、单图两次成薄壳 / 带圆洞的方盒，最后用 HD Model（H3.5）多视图 + 免费重试一次成形；去光纹理彩度 ×0.62 成 v002（与其余夯土件同档）；用户授权免审",
+            "time": "2026-11-28 22:26:00"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 22:26:00",
+          "files": {
+            "SM_Tripo_DesertAdobeRuinBlock.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertAdobeRuinBlock.glb",
+              "sha256": "c1396a13cd74ccc3974cff36b90d0fa74f7a432af2165b8b284c926c54eef32d"
+            }
+          },
+          "from_build": 2,
+          "url": "assets/props/SM_Tripo_DesertAdobeRuinBlock.glb"
+        }
+      ]
     }
   }
 }

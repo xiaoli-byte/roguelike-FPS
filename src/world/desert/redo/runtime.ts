@@ -283,7 +283,9 @@ async function terrainPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE
   const material = new THREE.MeshStandardMaterial({ map: control });
   // 暗部色调缺省比沙漠章原来的 [0.7, 0.64, 0.82] 暖一档：铺地在阴影里不发紫灰
   const style = terrainStyle(doc.id), shadow = REDO_MAPS[doc.id]?.look?.terrainShadow ?? ([0.7, 0.65, 0.72, 1] as [number, number, number, number]);
-  stylizeTerrain(material, { control, layers, tiles: LAYERS.map(l => l.tile) }, shadow ? { ...style, shadowTint: shadow } : style, doc.environment);
+  // 陡坡三平面（2026-11-28 游戏内复核 1-1 ②）：雅丹陡壁、千佛崖、塌坑坑壁上分层权重混进了砾石 / 沙，从顶上往下投、被竖着拉成碎砾纹；
+  // 打开后陡坡上的砾石 / 沙退给岩层（水平层理的岩层贴图三向投影），其余层也按三平面采样，不再拉长
+  stylizeTerrain(material, { control, layers, tiles: LAYERS.map(l => l.tile) }, { ...style, shadowTint: shadow, steepTriplanar: true }, doc.environment);
   setStylizedEnvironment(doc.environment);
   const source = new THREE.Group();
   source.add(new THREE.Mesh(new THREE.BufferGeometry(), material));

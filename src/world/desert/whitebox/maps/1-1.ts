@@ -141,7 +141,8 @@ export const WB_1_1: WhiteboxSpec = {
     { op: 'mound', at: [170, 98], r: [17, 7], h: 3.5, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangSmall' },
     { op: 'mound', at: [193, 68], r: [21, 8], h: 6, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangMedium' },
     { op: 'mound', at: [214, 50], r: [25, 9.5], h: 9, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangMedium' },
-    { op: 'ramp', pts: [[157, 110], [166, 102]], hs: [0, 3.3], half: 3, edge: 3, mode: 'max', mat: 'sand' },
+    // 上顶坡用碎石（2026-11-28 游戏内复核）：原来是沙，mode max 把矮丘大半盖成沙色，② 机位顺着它看过去整座雅丹读成沙包；概念图是红岩崖 + 崖脚碎石
+    { op: 'ramp', pts: [[157, 110], [166, 102]], hs: [0, 3.3], half: 3, edge: 3, mode: 'max', mat: 'gravel' },
     // ③ 烽燧台地：9 m 夯土台 + 东西两条夯土坡道（2026-11-27 照概念图从 6 m 抬到 9 m，坡 18–20°）+ 台后一座岩台地：出生点望过去烽燧立在台地上
     { op: 'poly', pts: [[267, 110], [303, 110], [303, 146], [267, 146]], h: 9, edge: 1.2, mode: 'max', mat: 'earth' },
     // 西坡道的坡顶多铺 3 m 平段伸进台面：原来 28 m 爬 9 m，最后一格和台面差 0.48 m（> 0.45 m 的迈步高度），探针和怪都上不去，主线被迫绕到东坡道

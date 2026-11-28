@@ -44,6 +44,20 @@ TEXTURES = {
               "it, a few very fine hairline cracks, and faint streaks of pale wind-blown sand. NO large cracks, NO polygon "
               "mud-crack pattern, NO wheel ruts, NO stones bigger than a walnut. Overall tone: muted tan-brown, low "
               "saturation. About 5 metres of ground across the image."),
+    # 岩层：陡坡上三向投影（v = 世界高度），所以画的是正面看的直立崖面、层理水平。2026-11-28 游戏内复核：原来的程序岩层图
+    # 层理又软又糊，雅丹陡壁、千佛崖在掠射角下读成沙包；概念图的岩面是红橙砂岩（色相 15–23°），一层层凸出 / 凹进、明暗起伏大
+    "rock": ("红砂岩崖面（雅丹陡壁、千佛崖、塌坑坑壁）",
+             "SUBJECT: the face of a desert sandstone cliff (yardang / Dunhuang cliff), made of horizontal sedimentary strata. "
+             "Bands of rust-red and warm orange-ochre sandstone (#aa6446, paler bands #c98a64, darker recessed bands #7a4434) "
+             "of irregular thickness from a hand's width to an arm's length; harder layers stick out as pale ledges with rounded "
+             "eroded edges, softer layers are recessed and darker; a few shallow wind-scoured hollows and faint vertical "
+             "weathering streaks; a little pale sand lying on a couple of ledges. The strata run perfectly horizontally from the "
+             "left edge to the right edge. Medium saturation, warm red-orange overall. About 4 metres of cliff across the image.",
+             "Seamless tileable texture of a VERTICAL rock face for a stylized hand-painted 3D game, seen straight-on from the "
+             "front (orthographic, no perspective, no sky, no ground), filling the whole square edge to edge with uniform density. "
+             "Painted under flat even overcast light: NO cast shadows, NO highlights, NO dark vignette, no lighting gradient across "
+             "the image. Soft painterly look with clean readable shapes, not photorealistic, no noise grain. No plants, no "
+             "objects, no text, no border."),
 }
 
 
@@ -60,7 +74,7 @@ def gen(names: list[str]) -> None:
     from lib import openai_image
     SRC.mkdir(parents=True, exist_ok=True)
     for n in names:
-        prompt = COMMON + "\n\n" + TEXTURES[n][1]
+        prompt = (TEXTURES[n][2] if len(TEXTURES[n]) > 2 else COMMON) + "\n\n" + TEXTURES[n][1]
         png, info = openai_image.generate(prompt, model=MODEL, size="1024x1024", quality="high")
         (SRC / f"{n}.png").write_bytes(png)
         (SRC / f"{n}.txt").write_text(prompt, encoding="utf-8")
@@ -89,6 +103,13 @@ def bake(names: list[str]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for n in names:
         im = tileable(Image.open(SRC / f"{n}.png")).resize((1024, 1024), Image.LANCZOS)
+        if n == "rock":
+            # 地形着色器拿 alpha 当高度做层间混合：凸出的浅色层高、凹进的深色层低（明度拉开到 0..1）
+            lum = np.asarray(im.convert("L"), dtype=np.float32)
+            lo, hi = np.percentile(lum, 2), np.percentile(lum, 98)
+            alpha = Image.fromarray((np.clip((lum - lo) / max(1.0, hi - lo), 0, 1) * 255).astype(np.uint8))
+            im = im.convert("RGB")
+            im.putalpha(alpha)
         im.save(OUT / f"{n}.webp", quality=88, method=6)
         print(n, "→", (OUT / f"{n}.webp").relative_to(ROOT), (OUT / f"{n}.webp").stat().st_size)
 

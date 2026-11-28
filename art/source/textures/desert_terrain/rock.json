@@ -1,0 +1,23 @@
+{
+  "provider": "openai",
+  "endpoint": "images/generations",
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1024x1024",
+  "quality": "high",
+  "background": "opaque",
+  "usage": {
+    "input_tokens": 271,
+    "input_tokens_details": {
+      "image_tokens": 0,
+      "text_tokens": 271
+    },
+    "output_tokens": 1756,
+    "output_tokens_details": {
+      "image_tokens": 1756,
+      "text_tokens": 0
+    },
+    "total_tokens": 2027
+  },
+  "request_id": "req_ac537eac7e1b4eef851b22b1848aa2c4",
+  "seconds": 48.5
+}

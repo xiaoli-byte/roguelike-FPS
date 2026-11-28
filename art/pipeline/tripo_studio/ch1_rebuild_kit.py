@@ -2,7 +2,7 @@
 
   python ch1_rebuild_kit.py prompts           写 prompts/<ID>.txt（OpenAI gpt-image-2.6-sunburst 四视图提示词，< 2500 字）
   python ch1_rebuild_kit.py registry          打印 registry.toml 登记段
-  python ch1_rebuild_kit.py concept <ID> [--extra "..."] [--round N]
+  python ch1_rebuild_kit.py concept <ID> [--extra "..."] [--round N] [--no-ref]
                                               调 OpenAI 出四视图原图 → sheets_raw/<ID>_r<N>.png + 同名 .json（用量、请求号）
 
 四视图走 OpenAI 接口（art/pipeline/lib/openai_image.py generate()；调用前把 .env 的 OPENAI_API_KEY 强制写进 os.environ，
@@ -279,7 +279,7 @@ def ref_crop(aid: str):
     return out
 
 
-def concept(aid: str, extra: str, rnd: int) -> None:
+def concept(aid: str, extra: str, rnd: int, use_ref: bool = True) -> None:
     sys.path.insert(0, str(ROOT / "art" / "pipeline"))
     for line in (ROOT / "art" / "pipeline" / ".env").read_text(encoding="utf-8").splitlines():
         if line.startswith("OPENAI_API_KEY="):
@@ -291,7 +291,8 @@ def concept(aid: str, extra: str, rnd: int) -> None:
     out = HERE / "sheets_raw"; out.mkdir(exist_ok=True)
     (HERE / "prompts").mkdir(exist_ok=True)
     (HERE / "prompts" / f"{aid}_r{rnd}.txt").write_text(p, encoding="utf-8")
-    ref = ref_crop(aid)
+    # --no-ref：参考裁块里有人物（11-28 土塔：概念图里的飞天被照搬进壁画，Tripo 纹理在视图间对不齐人脸）时只用文字
+    ref = ref_crop(aid) if use_ref else None
     if ref:
         p = REF_NOTE + "\n\n" + p
         (HERE / "prompts" / f"{aid}_r{rnd}.txt").write_text(p, encoding="utf-8")
@@ -319,4 +320,4 @@ if __name__ == "__main__":
         a = sys.argv[2:]
         extra = a[a.index("--extra") + 1] if "--extra" in a else ""
         rnd = int(a[a.index("--round") + 1]) if "--round" in a else 1
-        concept(a[0], extra, rnd)
+        concept(a[0], extra, rnd, "--no-ref" not in a)
