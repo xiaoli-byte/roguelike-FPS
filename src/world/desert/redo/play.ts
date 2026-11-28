@@ -960,7 +960,7 @@ export const PLAY: Record<string, MapPlay> = {
   "title": "雅丹迷城",
   "encounters": [
    {
-    "title": "北河道 · 狮身背后",
+    "title": "北河道 · 墩台背后",
     "optional": true,
     "requires": [],
     "reward": "",
@@ -990,8 +990,8 @@ export const PLAY: Record<string, MapPlay> = {
     ],
     "waves": [
      {
-      "label": "北河道 · 狮身背后",
-      "hint": "狮身雅丹背后蹲着一队沙匪——先点掉蝎卫",
+      "label": "北河道 · 墩台背后",
+      "hint": "河口墩台背后蹲着一队沙匪——先点掉蝎卫",
       "triggerRemaining": 1,
       "delay": 1.6,
       "entries": [

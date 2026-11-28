@@ -69,6 +69,13 @@ export const REDO_FX: Record<string, RedoFx> = {
       // 塔尖广场：环台南面两根幡杆夹着上环台的坡道
       { kind: 'pole', at: [233.5, 176], height: 8, length: 4, width: 0.95 },
       { kind: 'pole', at: [262.5, 176], height: 8, length: 4, width: 0.95, color: BANNER_COLORS.ochre },
+      // 白模回补（2026-11-28）照概念图补的：河口墩台旁城墙头的双燕尾长幡（出生）、东北崖顶烽燧上的旗（出生 / ① / ②）、
+      // ③ 塔前旗墩、③ 西南小岛坡脚的小旗、④ 拱左外崖顶的旗
+      { kind: 'pole', at: [63, 11.7, 131.5], height: 5.5, length: 3.4, width: 0.85, swallowtail: true },
+      { kind: 'pole', at: [296, 53.4, 50], height: 5, length: 3, width: 0.8 },
+      { kind: 'pole', at: [257.6, 3.9, 156.5], height: 5, length: 3, width: 0.8 },
+      { kind: 'pole', at: [210, 222], height: 6, length: 2.4, width: 0.65, swallowtail: true },
+      { kind: 'pole', at: [333, 24, 100], height: 7, length: 3.2, width: 0.8, color: BANNER_COLORS.ochre },
     ],
   },
   '1-3': {
