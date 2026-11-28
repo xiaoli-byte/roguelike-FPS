@@ -10,6 +10,7 @@ import { Atmosphere, ATMOSPHERE_WIND_GLSL, atmosphereNoise } from './Atmosphere'
  * 光：从下面看云——厚的地方是云底，偏冷偏暗（空气色）；薄的边缘透光，朝太阳的一侧偏暖发亮，太阳附近的薄边有一圈银边。
  *     越靠近地平线越淡、越偏雾色（云也吃空气透视）。
  * 熔火章的天是烟：white = 0 时不发白，亮面只到雾色，底下被地面的火映红（ember），不要白云。
+ * 团块积云（puff / crisp / bulk / cover / reach，第一章重做版用）：低云画成一团团轮廓清楚、顶亮底柔的白积云；不给时走原来的分支。
  * 日晕（sunGlow）：烘焙的天空盒里往往没有太阳，开了之后在平行光的方向画日盘和光晕，被云遮住；
  *     逆光的光柱（SunShafts）就是从这块够亮的天取光的。原天空已经画了太阳的图给 0。
  *     天空盒（scene.background 是立方体贴图）里画没画太阳会自己查一遍：六个面里有一小团烧白的像素就算有，
@@ -40,6 +41,24 @@ export interface CloudSkyProfile {
   ember: [number, number, number];
   /** 日盘和光晕的强度；原天空已经有太阳的图给 0 */
   sunGlow: number;
+  /**
+   * 以下是低云的「团块积云」画法（第一章概念图：淡蓝天上一团团轮廓分明的白积云，顶亮底柔、团间露蓝天）。
+   * 都不给（或都是 0）时着色器走原来的分支，画面和原来一模一样（高原、海子、检视页靠这个不变）。
+   * 团块化程度 0..1：云影图取两级模糊（并成一大团的外形 + 团边一个个云块），边上用鼓包噪声长出圆鼓的小团（花椰菜顶），
+   * 代替原来的撕碎；云层近地平线微微弯成穹顶（不压成细条），远处只剩稀疏的大团
+   */
+  puff?: number;
+  /** 轮廓锐度 0..1：0 = 原来那道很宽的软边，1 = 一两个像素的清楚轮廓（背光的那一侧仍留一点软） */
+  crisp?: number;
+  /**
+   * 体积感 0..1：按「朝光那边还有多少云」打明暗——迎光的一侧（高日下就是团的上半）亮白、带一点日光的暖，
+   * 背光的下半（团底）退到云底色（淡紫灰），每个小鼓包也各有亮暗面。0 = 不打这套明暗，整团都是亮面色
+   */
+  bulk?: number;
+  /** 团块云的云量 0..1：0.5 = 和地上的云影一样大，往上团更大、并得更多，往下团更小、蓝天更多 */
+  cover?: number;
+  /** 低云一直画到多远（水平距离，云影图格数）。原来 3.4 格外淡掉交给中云；团块云想一排排压到地平线就给大一点 */
+  reach?: number;
 }
 
 /**
@@ -102,6 +121,22 @@ float highCloud( vec2 q ) {
 	vec4 n = texture2D( tNoise, q );
 	return smoothstep( 0.0, 0.36, n.g * 0.62 + n.r * 0.38 - mix( 0.9, 0.36, uCover.z ) );
 }
+#ifdef CLOUD_PUFF
+uniform vec4 uPuff;  // x 团块化, y 轮廓锐度, z 体积感, w 云量
+uniform vec4 uPuff2; // x 低云画到多远（格）
+// 团块积云的「体」：同一张云影图取两级模糊——糊得多的那级把相邻的云块并成一大团（团的外形），糊得少的那级留着团里
+// 一个个云块（团边上的大鼓包）；远处（fd → 1）只剩大团。团块化为 0 时两级都退回原来的 3.6 级（= 原来的那一个取样）
+float puffBody( vec2 uv, float fd ) {
+	float mc = 1.0 - texture2D( sfCloudTex, uv, mix( 3.6, 4.0, uPuff.x ) ).r;
+	float mb = 1.0 - texture2D( sfCloudTex, uv, mix( 3.6, 2.4, uPuff.x ) ).r;
+	return 0.5 * ( mc + mb ) + uPuff.x * ( 0.05 * mc + 0.15 * mb + ( mc - mb ) * 0.6 * fd );
+}
+// 体 → 轮廓：门槛附近拉成一道固定宽度的坡（−1 云外 … 1 云里）。鼓包噪声只能在这道坡里推轮廓：
+// 晴空里不会冒出碎云点，糊开的大团也不会被噪声撕成一片碎鳞
+float puffBand( float m, float macro ) { return smoothstep( -1.0, 1.0, ( m + macro ) / 0.45 ) * 2.0 - 1.0; }
+// 鼓包：噪声 a 通道是脊状 fbm，0.5 − a 就是「圆鼓包 + 尖折痕」——轮廓长出一个个圆鼓的小团（花椰菜边），折痕处凹进去
+float puffLobes( vec4 n, float fd ) { return ( ( 0.5 - n.a ) * 0.9 + ( n.r - 0.5 ) * 0.25 + ( n.b - 0.5 ) * 0.1 ) * ( 1.0 - 0.6 * fd ); }
+#endif
 // 低云 / 中云返回的是「云量超出门槛多少」：刚过门槛就不透明（云的轮廓），再往里才慢慢变厚（明暗的渐变）
 float cloudAlpha( float raw ) { return smoothstep( -0.04, 0.4, raw ); }
 float cloudThick( float raw ) { return smoothstep( 0.0, 0.95, raw ); }
@@ -157,6 +192,57 @@ void main() {
 			color = color * ( 1.0 - a ) + c * a;
 			alpha = alpha * ( 1.0 - a ) + a;
 		}
+#ifdef CLOUD_PUFF
+		// 低云（团块积云）：同一张云影图、同一个投影，天上的团和地上的影子还是同一批
+		if ( uCover.x > 0.0 ) {
+			float h = sfAtmoA.z + base;
+			// 云层微微弯成穹顶（像落在一层球壳上）：抬头 20° 以上和平面几乎一样（天上的团对得上地上的影子），
+			// 越近地平线越比平面近、压扁得越少——平面上的团在 10° 以下会被压成一道道细条，积云在地平线上还是一个个有厚度的小团
+			float reach = max( h - cameraPosition.y, 0.0 ) / sqrt( up * up + 0.0169 * uPuff.x * uPuff.x + 1e-6 );
+			vec2 p = cameraPosition.xz + d.xz * reach;
+			vec2 uv = ( p - sfCloudSlope.xy * h ) * sfCloud.x + sfCloud.yz;
+			float flatLen = length( d.xz ), dist = reach * flatLen * sfCloud.x, far = uPuff2.x;
+			// 远处：小块淡掉只剩大团（fd），团也稀下去——地平线上是一排排小团，不是一整片碎鳞
+			float fd = smoothstep( 0.25 * far, 0.75 * far, dist ) * uPuff.x;
+			// 一片片的疏密（约 400 m 一块）：团扎堆、中间空出大块蓝天，也打散平铺的重复
+			float region = texture2D( tNoise, uv * 0.29 + vec2( 0.53, 0.21 ) ).g - 0.5;
+			float macro = -0.34 + ( uPuff.w - 0.5 ) * 1.4 + ( region * 0.9 - smoothstep( 0.3 * far, far, dist ) ) * uPuff.x;
+			// 光从哪边来（在云底这张面上）：太阳的水平方向 + 「上方」——从下往上看一团云，团的上半在画面上方，
+			// 落到面上就是离相机更近的一侧（−视线水平方向）。高日时光从团顶照下来，低日时从太阳那侧照过来
+			vec2 L = sun.xz - ( d.xz / max( flatLen, 1e-3 ) ) * ( sun.y * smoothstep( 0.05, 0.35, flatLen ) );
+			L /= max( length( L ), 1e-3 );
+			// 朝光走一大步看团体：离迎光的那道边（高日下是团顶）多远
+			float s2 = puffBand( puffBody( uv + L * 0.045, fd ), macro );
+			// 往远处走一步（画面上往下）：离团底那道边多远——团底退到云底色、轮廓留软
+			float s3 = puffBand( puffBody( uv + ( d.xz / max( flatLen, 1e-3 ) ) * 0.06, fd ), macro );
+			float litEdge = 1.0 - smoothstep( -0.7, 0.5, s2 ), darkEdge = 1.0 - smoothstep( -0.7, 0.6, s3 );
+			float m0 = puffBody( uv, fd ), s0 = puffBand( m0, macro );
+			vec2 nuv = uv * 3.3 + vec2( 0.37, 0.11 );
+			vec4 n = texture2D( tNoise, nuv );
+			// 鼓包长在迎光的团顶上（花椰菜顶），背光的团底收平
+			float lobes = puffLobes( n, fd ) * ( 0.5 + 1.5 * litEdge );
+			float erode = ( n.r * 0.6 + n.b * 0.4 - 0.5 ) * 0.6 + ( n.a - 0.5 ) * 0.22;
+			// 折痕只把轮廓往里压，团里面不会被压出窟窿
+			float raw = mix( m0 + erode + macro, max( s0 * 0.5 + lobes * smoothstep( -1.0, -0.3, s0 ), s0 * 0.5 - 0.12 ), uPuff.x );
+			// 朝光一小步看鼓包：每个小团朝光的一面亮、背光的一面（团与团之间的折痕）暗
+			float bump = clamp( ( puffLobes( n, fd ) - puffLobes( texture2D( tNoise, nuv + L * 0.033 ), fd ) ) * 2.2, -0.28, 0.28 );
+			// 轮廓：锐度给的窄窗 + 至少一个多像素宽（不闪）；背光的那道边（团底）留软
+			float lo = mix( -0.04, 0.0, uPuff.y ), wid = mix( 0.44, 0.06, uPuff.y ) * ( 1.0 + darkEdge * ( 1.0 - litEdge ) * 5.0 * uPuff.y );
+			wid = max( wid, fwidth( raw ) * 1.5 );
+			float rho = smoothstep( lo, lo + wid, raw );
+			float a = rho * uCover.x * horizon * ( 1.0 - smoothstep( mix( 0.55, 0.8, uPuff.x ) * far, mix( 1.0, 1.25, uPuff.x ) * far, dist ) );
+			// 明暗：团身是亮的；迎光的那道边最亮，背光的那道边（高日下就是团底）退到云底色，小鼓包朝光的一面亮、背光的一面暗
+			// 体积感 = 这套明暗的对比：0 时整团都是亮面色
+			float bright = 1.0 - uPuff.z * ( 1.0 - clamp( 0.58 + 0.42 * litEdge - 0.8 * darkEdge * ( 1.0 - litEdge ) + bump, 0.0, 1.0 ) );
+			// 云底：云底色往淡紫蓝里偏，并且不比亮面暗太多（概念图的云底是淡紫灰，不是灰板）
+			vec3 under = mix( shade, lit * vec3( 0.74, 0.76, 0.88 ), 0.4 );
+			float thin = 1.0 - cloudThick( raw );
+			vec3 vol = mix( under, lit, bright ) + sunColor * ( litEdge * thin * 0.2 + rim * rho * thin * 1.2 );
+			vec3 c = vol + uEmber * ( rho * ( 1.0 - up ) * ( 1.0 - up ) );
+			color = color * ( 1.0 - a ) + c * a;
+			alpha = alpha * ( 1.0 - a ) + a;
+		}
+#else
 		// 低云：和地上的云影是同一批。云影图是平铺的，远处会看出重复，三四格之外淡掉交给中云
 		if ( uCover.x > 0.0 ) {
 			float h = sfAtmoA.z + base;
@@ -168,6 +254,7 @@ void main() {
 			color = color * ( 1.0 - a ) + c * a;
 			alpha = alpha * ( 1.0 - a ) + a;
 		}
+#endif
 		// 云也吃空气透视：越靠近地平线越偏雾色
 		color = mix( color, fog * alpha, ( 1.0 - horizon ) * 0.7 + 0.12 );
 	}
@@ -181,6 +268,15 @@ void main() {
 	gl_FragColor = vec4( color, alpha ); // 预乘：云盖住后面的天，日晕加上去
 }
 `;
+
+/** 给了团块积云的参数（任一个大于 0）：着色器编进 CLOUD_PUFF 分支 */
+function puffy(p: CloudSkyProfile): boolean {
+  return (p.puff ?? 0) > 0 || (p.crisp ?? 0) > 0 || (p.bulk ?? 0) > 0;
+}
+
+function clamp01(x: number): number {
+  return Math.min(1, Math.max(0, x));
+}
 
 /** 立方体天空盒里是不是已经画了太阳：每个面缩到 48×48，有三个以上烧白的像素（亮度 ≥ 0.95）就算有 */
 function skyboxHasSun(texture: THREE.CubeTexture): boolean {
@@ -216,8 +312,11 @@ export class CloudSky {
       uniforms: {
         tNoise: { value: atmosphereNoise() }, uOn: { value: 0 },
         uCover: { value: new THREE.Vector4() }, uShape: { value: new THREE.Vector4() }, uEmber: { value: new THREE.Vector3() },
+        uPuff: { value: new THREE.Vector4() }, uPuff2: { value: new THREE.Vector4() },
       },
       vertexShader: VERTEX, fragmentShader: FRAGMENT,
+      // 团块积云的分支只在给了 puff / crisp / bulk 时编进去；不给时预处理后就是原来的着色器
+      defines: puffy(profile) ? { CLOUD_PUFF: '' } : {},
       side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, toneMapped: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
     });
@@ -239,6 +338,17 @@ export class CloudSky {
       u.uCover.value.set(p.low, p.mid, p.high, p.white);
       u.uShape.value.set(p.height, p.lit, p.shade, this.skyboxSun ? 0 : p.sunGlow);
       u.uEmber.value.fromArray(p.ember);
+      // 运行中改了团块参数（检视页拖滑杆）：分支开关变了就重编一次
+      const on = puffy(p);
+      if (on !== 'CLOUD_PUFF' in material.defines) {
+        if (on) material.defines.CLOUD_PUFF = '';
+        else delete material.defines.CLOUD_PUFF;
+        material.needsUpdate = true;
+      }
+      if (on) {
+        u.uPuff.value.set(clamp01(p.puff ?? 0), clamp01(p.crisp ?? 0), clamp01(p.bulk ?? 0), clamp01(p.cover ?? 0.5));
+        u.uPuff2.value.set(Math.max(0.5, p.reach ?? 3.4), 0, 0, 0);
+      }
     };
   }
 

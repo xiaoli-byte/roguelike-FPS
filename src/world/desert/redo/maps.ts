@@ -88,7 +88,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       },
       atmosphere: { mistDensity: 0.0024, mistScaleHeight: 16, sunScatter: 0.55, airSkyBlend: 0.4, cloudShadow: 0.5 },
       // 概念图里是一团团暖白的积云（不是细丝）
-      clouds: { low: 0.5, mid: 0.18, high: 0.3, height: 380, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
+      clouds: { low: 0.95, mid: 0.1, high: 0.3, height: 260, sunGlow: 0, white: 1, shade: 1.02, lit: 1.5, ember: [0.1, 0.05, 0], puff: 0.6, crisp: 0.15, bulk: 0.6, cover: 0.06, reach: 3.2 },
       shafts: { strength: 0.32 },
       rimBack: 1.3,
       // 远景：近排低沙丘，二排台地（太阳底下钉一座逆光方山），三排更高更淡的台地；东边天际压一道沙暴纱幕
@@ -123,7 +123,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       },
       atmosphere: { mistDensity: 0.003, mistScaleHeight: 22, sunScatter: 0.6, airDensity: 0.0006, airSkyBlend: 0.3 },
       // 概念图：左上是淡蓝天里一团团白积云，不是满天灰的薄云（云底系数 0.82 × 空气色把整片天压成了阴天）
-      clouds: { low: 0.32, mid: 0.08, high: 0.16, height: 480, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
+      clouds: { low: 0.85, mid: 0.08, high: 0.16, height: 280, sunGlow: 0, white: 1, shade: 1.2, lit: 1.6, puff: 0.7, crisp: 0.15, bulk: 0.45, cover: 0.18, reach: 3 },
       shafts: { strength: 0.38 },
       rimBack: 1.2,
       // 远景：近排雅丹舰群，二排雅丹 + 台地，三排台地；太阳那一侧（右前方）压一层浮尘
@@ -153,7 +153,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         sky: { top: [0.3, 0.54, 0.92], horizon: [0.8, 0.88, 0.96], bottom: [0.6, 0.5, 0.4], sun: [1, 0.95, 0.82], sharpness: 2.6, horizonGlow: 0.5, sunSize: 0.0011, sunHalo: 0.5, exposure: 1.5 },
       },
       atmosphere: { mistDensity: 0.0022, mistScaleHeight: 20, sunScatter: 0.3, airSkyBlend: 0.6 },
-      clouds: { low: 0.22, mid: 0.2, high: 0.3, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
+      clouds: { low: 0.95, mid: 0.2, high: 0.3, height: 240, sunGlow: 0, white: 1, shade: 1.02, lit: 1.55, puff: 1, crisp: 0.35, bulk: 1, cover: 0.22, reach: 2.8 },
       rimBack: 0.4,
       // 远景：城泡在沙海里——近排、二排都是沙丘，最远一排台地
       far: {
@@ -185,7 +185,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       },
       atmosphere: { mistDensity: 0.002, mistScaleHeight: 26, sunScatter: 0.25, airSkyBlend: 0.5 },
       // 概念图：蓝天上几团白积云（云底不再压成灰）
-      clouds: { low: 0.3, mid: 0.08, high: 0.15, height: 420, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
+      clouds: { low: 0.95, mid: 0.08, high: 0.15, height: 240, sunGlow: 0, white: 1, shade: 1.02, lit: 1.6, puff: 1, crisp: 0.35, bulk: 1, cover: 0.25, reach: 2.8 },
       shafts: false,
       rimBack: 0.3,
       // 沙山一面亮一面暗：背阳坡压深、偏冷（太阳也从 46° 压到 34°，和旱魃一阶段推到的 30° 接得上）
@@ -220,7 +220,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         sky: { top: [0.44, 0.58, 0.86], horizon: [0.96, 0.84, 0.7], bottom: [0.6, 0.48, 0.36], sun: [1, 0.86, 0.6], sharpness: 2.2, horizonGlow: 0.75, sunSize: 0.0012, sunHalo: 0.6, exposure: 1.45 },
       },
       atmosphere: { mistDensity: 0.004, mistScaleHeight: 10, sunScatter: 0.5, airSkyBlend: 0.5 },
-      clouds: { low: 0.12, mid: 0.2, high: 0.35, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
+      clouds: { low: 0.95, mid: 0.2, high: 0.35, height: 260, sunGlow: 0, white: 1, shade: 1.02, lit: 1.45, puff: 1, crisp: 0.3, bulk: 1, cover: 0.2, reach: 3 },
       shafts: { strength: 0.28 },
       rimBack: 1,
       // 远景：崖顶后面（北）一层层更高的台地，崖才显得高；南边对岸低沙垄
