@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Element, Rarity } from '../../core/types';
 import type { GunModel } from '../WeaponModels';
 import type { ViewmodelState } from '../Viewmodel';
+import { FlameJet } from './FlameJet';
 
 interface StyledSpec {
   url: string;
@@ -144,6 +145,8 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   const wingL = node('wing_l'), wingR = node('wing_r'), gourd = node('gourd');
   const m = blankStyled(root, node('muzzle'));
   m.mag = gourd;
+  // 火舌：从鸟喙喷向准星前方，接上世界里的火焰弹体（只有第一人称每帧驱动它；掉落模型上一直是隐藏的）
+  const jet = new FlameJet(root, m.muzzle, owned);
   m.leftHand = new THREE.Vector3().fromArray(ZHUQUE_HAND).multiplyScalar(view.scale);
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
@@ -163,6 +166,8 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     // 绕枪身长轴（z）向外翻：右翼 +、左翼 −；再绕横轴（x）微微上抬
     wingR.rotation.set(restR.x - open * ZHUQUE_WING.lift, restR.y, restR.z + a);
     wingL.rotation.set(restL.x - open * ZHUQUE_WING.lift, restL.y, restL.z - a);
+    // 射速 14（间隔 0.071 秒）：上一发之后 0.09 秒内都算在喷，连射时火舌不断档
+    jet.update(dt, s.firing || s.sinceShot < 0.09, time);
   };
   extras.set(root, { anim, mats: owned });
   return m;
