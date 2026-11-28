@@ -353,6 +353,9 @@ export const WB_1_A: WhiteboxSpec = {
     { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [sizeOf(ADOBE_PAGODA)[0], sizeOf(ADOBE_PAGODA)[2]], top: 24.6, clear: 23.6, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
     { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [8.8, 8.8], top: 30.6, clear: 29.8, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
     { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [7.8, 7.8], top: 36.6, clear: 35.8, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
+    // ④ 右手的土坯殿（2026-11-28 游戏内复核：构图概念图 ④ 右边是一座带灰瓦顶、山墙画着壁画的土坯殿，游戏里那个方位露出的是远处一层层深色木檐）：
+    // 塔院南墙外、山门西边的崖顶上，转 180° 让画飞天的 +X 山墙朝 ④ 机位
+    { name: '塔院土坯殿', kind: 'box', at: [175.5, 88.5], size: [8.59, 5.44], h: 10, rot: 180, mat: 'earth', asset: 'SM_Tripo_DesertAdobeShop' },
     // 塔院里的掩体：香炉、火盆（全身），彩绘矮墙、倒伏石柱（半身），碑；两个豁口之间（西南 → ④ → 东南）留 10 m 跑道
     piece(BURNER, [192, 61.4], { s: 1.3 }),
     piece(BRAZIER, [182, 61]),
