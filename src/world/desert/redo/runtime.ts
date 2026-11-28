@@ -31,12 +31,18 @@ import { patchDesertDocument } from '../document';
  */
 // 砾石 / 土路两层 2026-11-27 换成了照概念图近景重出的贴图（art/pipeline/desert_terrain_textures.py），颜色已经对，不再调
 // 明度：风格化地形是阶梯受光（低太阳角下平地也按满光算），贴图本色要压一档才落在概念图近景的明度上
-const LAYER_TONE: [number, number][] = [[0.95, 0.97], [1, 0.76], [1, 0.86], [0.85, 1]];
+// 2026-11-28 放大对比：土路层（新贴图偏深棕）、砾石层再去饱和——概念图的路面、砾石滩是灰褐（彩度 0.16–0.24，游戏 0.34–0.44）
+const LAYER_TONE: [number, number][] = [[0.82, 0.97], [0.8, 0.76], [0.65, 0.9], [0.85, 1]];
+/**
+ * 每层的颜色倍率（乘在调过饱和度的贴图上）：五张图的概念图里沙都是偏桃红的（色相 24–25°），游戏里的沙偏黄（31–34°）——
+ * 沙层压一点绿、蓝，往橙红里挪；其余三层不动
+ */
+const LAYER_TINT: [number, number, number][] = [[1, 0.89, 0.85], [1, 1, 1], [1, 1, 1], [1, 1, 1]];
 
 /** 贴图在 canvas 上按亮度往灰里收（sat）、整体压暗（val），出一张新贴图（原图是缓存里共用的，不改它） */
-function toneTexture(src: THREE.Texture, sat: number, val: number): THREE.Texture {
+function toneTexture(src: THREE.Texture, sat: number, val: number, tint: readonly number[] = [1, 1, 1]): THREE.Texture {
   const img = src.image as (CanvasImageSource & { width: number; height: number }) | undefined;
-  if (!img?.width || typeof document === 'undefined' || (sat === 1 && val === 1)) return src;
+  if (!img?.width || typeof document === 'undefined' || (sat === 1 && val === 1 && tint.every(t => t === 1))) return src;
   const cv = document.createElement('canvas');
   cv.width = img.width;
   cv.height = img.height;
@@ -46,7 +52,7 @@ function toneTexture(src: THREE.Texture, sat: number, val: number): THREE.Textur
   const d = g.getImageData(0, 0, cv.width, cv.height), p = d.data;
   for (let i = 0; i < p.length; i += 4) {
     const l = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
-    for (let c = 0; c < 3; c++) p[i + c] = Math.max(0, Math.min(255, (l + (p[i + c] - l) * sat) * val));
+    for (let c = 0; c < 3; c++) p[i + c] = Math.max(0, Math.min(255, (l + (p[i + c] - l) * sat) * val * tint[c]));
   }
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(cv);
@@ -240,7 +246,7 @@ async function terrainPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE
   control.colorSpace = THREE.NoColorSpace;
   control.needsUpdate = true;
   const raw = await Promise.all(LAYERS.map(l => UnityLevelLibrary.loadTexture(l.url, true)));
-  const layers = raw.map((t, k) => toneTexture(t, ...LAYER_TONE[k]));
+  const layers = raw.map((t, k) => toneTexture(t, ...LAYER_TONE[k], LAYER_TINT[k]));
   for (const layer of layers) { layer.anisotropy = 8; layer.needsUpdate = true; }
   // 着色器按 vMapUv 采样分层图：材质要挂一张 map 才有这个 varying
   const material = new THREE.MeshStandardMaterial({ map: control });
@@ -307,7 +313,7 @@ function mergeGrade(base: VolumeOverrides | undefined, over: VolumeOverrides | u
  */
 async function farGroundPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group): Promise<DesertPart> {
   const size = 7000;
-  const sand = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[0].url, true), ...LAYER_TONE[0]).clone();
+  const sand = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[0].url, true), ...LAYER_TONE[0], LAYER_TINT[0]).clone();
   sand.wrapS = sand.wrapT = THREE.RepeatWrapping;
   sand.repeat.set(size / LAYERS[0].tile, size / LAYERS[0].tile);
   sand.needsUpdate = true;

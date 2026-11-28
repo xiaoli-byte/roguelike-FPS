@@ -78,11 +78,12 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         // 放大对比（2026-11-27）：逆光的木门框贴图本色 (151, 90, 68)，概念图里背光面还有 (94, 45, 33)，游戏里只剩三分之一——环境光（地面反光）再抬
         ambient: { sky: [0.5, 0.6, 0.8], equator: [0.8, 0.63, 0.46], ground: [0.56, 0.41, 0.28], intensity: 2.1 },
         fog: { color: [0.9, 0.74, 0.56], start: 80, end: 520 },
-        sky: { top: [0.3, 0.57, 0.84], horizon: [0.98, 0.8, 0.58], bottom: [0.62, 0.48, 0.34], sun: [1, 0.86, 0.6], sharpness: 2.4, horizonGlow: 0.75, sunSize: 0.0012, sunHalo: 0.5, exposure: 1.18 },
+        // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
+        sky: { top: [0.42, 0.6, 0.84], horizon: [0.98, 0.82, 0.62], bottom: [0.62, 0.48, 0.34], sun: [1, 0.86, 0.6], sharpness: 2.2, horizonGlow: 0.8, sunSize: 0.0012, sunHalo: 0.55, exposure: 1.45 },
       },
       atmosphere: { mistDensity: 0.0024, mistScaleHeight: 16, sunScatter: 0.55, airSkyBlend: 0.4, cloudShadow: 0.5 },
       // 概念图里是一团团暖白的积云（不是细丝）
-      clouds: { low: 0.6, mid: 0.25, high: 0.4, height: 380, sunGlow: 0 },
+      clouds: { low: 0.5, mid: 0.18, high: 0.3, height: 380, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
       shafts: { strength: 0.32 },
       rimBack: 1.3,
       // 远景：近排低沙丘，二排台地（太阳底下钉一座逆光方山），三排更高更淡的台地；东边天际压一道沙暴纱幕
@@ -97,7 +98,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       // 暗部抬一点、偏暖：逆光的门框 / 车 / 烽燧在概念图里是看得出颜色的暖褐，不是死黑的剪影
       grade: {
         // 调色回到接近原场景的偏冷（原值色温 −9.5、饱和度 −11）：做光影那一步改成了 +8 / +10，砾石贴图本色 (115, 93, 78) 进游戏被染成 (179, 112, 51)
-        ColorAdjustments: { postExposure: -0.88, saturation: -9, contrast: 26 }, WhiteBalance: { temperature: -5, tint: -1 },
+        ColorAdjustments: { postExposure: -0.88, saturation: -5, contrast: 26 }, WhiteBalance: { temperature: 2, tint: 0 },
         ShadowsMidtonesHighlights: { active: true, shadows: [1.08, 1, 0.94, 0.14], midtones: [1, 1, 1, 0], highlights: [1, 1, 1, 0], shadowsStart: 0, shadowsEnd: 0.32, highlightsStart: 0.55, highlightsEnd: 1 },
       },
     },
@@ -110,23 +111,26 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         sun: { color: [1, 0.86, 0.66], intensity: 1.7, shadowStrength: 0.8 },
         ambient: { sky: [0.52, 0.58, 0.74], equator: [0.68, 0.56, 0.44], ground: [0.4, 0.3, 0.22], intensity: 0.82 },
         fog: { color: [0.88, 0.72, 0.54], start: 50, end: 320 },
-        // 照概念图：天顶是蓝的、低空一层暖白的云，浮尘只压在地平线上（原来整片灰白眩光）
-        sky: { top: [0.38, 0.56, 0.8], horizon: [0.95, 0.8, 0.62], bottom: [0.64, 0.5, 0.36], sun: [1, 0.9, 0.7], sharpness: 2, horizonGlow: 0.85, sunSize: 0.0012, sunHalo: 0.6, exposure: 1.18 },
+        // 放大对比（2026-11-28）：概念图迎着太阳是一片暖奶油色的天（地平线 (234, 196, 167)），游戏里是淡紫灰 (179, 168, 172)、满天斑块云——
+        // 天顶提亮往暖白里收，地平线和日晕加强
+        sky: { top: [0.72, 0.74, 0.82], horizon: [1, 0.86, 0.7], bottom: [0.66, 0.52, 0.38], sun: [1, 0.9, 0.72], sharpness: 1.7, horizonGlow: 1.1, sunSize: 0.0012, sunHalo: 0.95, exposure: 1.32 },
       },
       atmosphere: { mistDensity: 0.003, mistScaleHeight: 22, sunScatter: 0.6, airDensity: 0.0006, airSkyBlend: 0.3 },
-      clouds: { low: 0.5, mid: 0.25, high: 0.4, height: 420, sunGlow: 0 },
+      // 概念图：左上是淡蓝天里一团团白积云，不是满天灰的薄云（云底系数 0.82 × 空气色把整片天压成了阴天）
+      clouds: { low: 0.32, mid: 0.08, high: 0.16, height: 480, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
       shafts: { strength: 0.38 },
       rimBack: 1.2,
       // 远景：近排雅丹舰群，二排雅丹 + 台地，三排台地；太阳那一侧（右前方）压一层浮尘
+      // 放大对比（2026-11-28）：概念图出生点望出去，近处雅丹岛后面是一层层退进暖雾的大台地；原来的高度全被近岛挡住——三排都加高
       far: {
         rows: [
-          { distance: 850, height: [24, 48], kind: 'yardangs', density: 0.7, aerial: 0.12 },
-          { distance: 1300, height: [45, 95], kind: { mesas: 2, yardangs: 2 }, density: 0.5, aerial: 0.22 },
-          { distance: 2000, height: [80, 150], kind: 'mesas', density: 0.35, aerial: 0.34 },
+          { distance: 850, height: [36, 64], kind: 'yardangs', density: 0.7, aerial: 0.12 },
+          { distance: 1300, height: [70, 125], kind: { mesas: 2, yardangs: 2 }, density: 0.55, aerial: 0.22 },
+          { distance: 2000, height: [110, 190], kind: 'mesas', density: 0.4, aerial: 0.34 },
         ],
         veils: [{ azimuth: 68, width: 55, amount: 0.4 }],
       },
-      grade: { ColorAdjustments: { postExposure: -0.72, saturation: -8, contrast: 30 }, WhiteBalance: { temperature: -5, tint: 0 } },
+      grade: { ColorAdjustments: { postExposure: -0.64, saturation: -6, contrast: 28 }, WhiteBalance: { temperature: 4, tint: 5 } },
     },
   },
   '1-3': {
@@ -137,10 +141,11 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         sun: { color: [1, 0.92, 0.8], intensity: 1.85, shadowStrength: 1 },
         ambient: { sky: [0.46, 0.58, 0.84], equator: [0.62, 0.55, 0.47], ground: [0.36, 0.28, 0.22], intensity: 0.8 },
         fog: { color: [0.86, 0.78, 0.66], start: 80, end: 520 },
-        sky: { top: [0.3, 0.5, 0.8], horizon: [0.86, 0.84, 0.78], bottom: [0.6, 0.5, 0.4], sun: [1, 0.95, 0.82], sharpness: 2.8, horizonGlow: 0.45, sunSize: 0.0011, sunHalo: 0.45, exposure: 1.15 },
+        // 放大对比（2026-11-28）：概念图是饱和的蓝天（天顶 (119, 166, 222)、地平线 (160, 198, 239)），游戏里暗而灰（亮度低 0.15–0.25、彩度只有一半）
+        sky: { top: [0.3, 0.54, 0.92], horizon: [0.8, 0.88, 0.96], bottom: [0.6, 0.5, 0.4], sun: [1, 0.95, 0.82], sharpness: 2.6, horizonGlow: 0.5, sunSize: 0.0011, sunHalo: 0.5, exposure: 1.5 },
       },
       atmosphere: { mistDensity: 0.0022, mistScaleHeight: 20, sunScatter: 0.3, airSkyBlend: 0.6 },
-      clouds: { low: 0.22, mid: 0.3, high: 0.4, sunGlow: 0 },
+      clouds: { low: 0.22, mid: 0.2, high: 0.3, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
       rimBack: 0.4,
       // 远景：城泡在沙海里——近排、二排都是沙丘，最远一排台地
       far: {
@@ -150,7 +155,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
           { distance: 2100, height: [80, 150], kind: 'mesas', density: 0.3, aerial: 0.34 },
         ],
       },
-      grade: { ColorAdjustments: { postExposure: -0.6, saturation: -2, contrast: 32 } },
+      // 沙偏黄（色相 33°，概念图 26°）：色调往品红挪
+      grade: { ColorAdjustments: { postExposure: -0.6, saturation: -2, contrast: 32 }, WhiteBalance: { temperature: -4, tint: 4 } },
     },
   },
   '1-4': {
@@ -160,13 +166,16 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     look: {
       light: {
         sun: { color: [1, 0.95, 0.86], intensity: 2.2, shadowStrength: 1 },
-        ambient: { sky: [0.5, 0.62, 0.86], equator: [0.7, 0.6, 0.48], ground: [0.45, 0.35, 0.26], intensity: 0.72 },
+        // 放大对比（2026-11-28）：出口长廊檐下概念图还看得出朱红梁枋 (86, 40, 21)、铺地一半在日光里，游戏里檐下 (22, 11, 9) 近乎全黑；
+        // 沙山背阳坡概念图是透着暖的淡紫褐 → 环境光（天光 + 沙地反光）抬高
+        ambient: { sky: [0.56, 0.64, 0.84], equator: [0.78, 0.66, 0.52], ground: [0.6, 0.47, 0.34], intensity: 2.2 },
         fog: { color: [0.94, 0.86, 0.72], start: 90, end: 600 },
-        sky: { top: [0.42, 0.6, 0.84], horizon: [0.97, 0.92, 0.84], bottom: [0.72, 0.6, 0.46], sun: [1, 0.98, 0.9], sharpness: 3.2, horizonGlow: 0.55, sunSize: 0.0012, sunHalo: 0.5, exposure: 1.18 },
+        // 天：概念图天顶中间是干净的淡蓝 (189, 206, 234)、两侧和地平线近白 (236, 235, 240)，游戏里整片灰蓝 (130, 145, 174)
+        sky: { top: [0.54, 0.71, 0.96], horizon: [1, 0.97, 0.93], bottom: [0.76, 0.64, 0.5], sun: [1, 0.97, 0.88], sharpness: 2.4, horizonGlow: 0.85, sunSize: 0.0012, sunHalo: 0.75, exposure: 1.55 },
       },
       atmosphere: { mistDensity: 0.002, mistScaleHeight: 26, sunScatter: 0.25, airSkyBlend: 0.5 },
-      // 概念图：蓝天上几团白积云
-      clouds: { low: 0.55, mid: 0.2, high: 0.35, height: 420, sunGlow: 0 },
+      // 概念图：蓝天上几团白积云（云底不再压成灰）
+      clouds: { low: 0.3, mid: 0.08, high: 0.15, height: 420, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
       shafts: false,
       rimBack: 0.3,
       // 沙山一面亮一面暗：背阳坡压深、偏冷（太阳也从 46° 压到 34°，和旱魃一阶段推到的 30° 接得上）
@@ -181,7 +190,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
           { distance: 2200, height: [250, 380], kind: { mesas: 2, dunes: 1 }, density: 0.45, aerial: 0.38 },
         ],
       },
-      grade: { ColorAdjustments: { postExposure: -0.68, saturation: -7, contrast: 32 }, WhiteBalance: { temperature: -5, tint: 0 } },
+      grade: { ColorAdjustments: { postExposure: -0.66, saturation: -6, contrast: 30 }, WhiteBalance: { temperature: 1, tint: 4 } },
     },
   },
   '1-A': {
@@ -192,10 +201,11 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         sun: { color: [1, 0.8, 0.56], intensity: 1.75, shadowStrength: 0.95 },
         ambient: { sky: [0.44, 0.55, 0.8], equator: [0.6, 0.52, 0.45], ground: [0.34, 0.27, 0.22], intensity: 0.8 },
         fog: { color: [0.86, 0.72, 0.58], start: 80, end: 520 },
-        sky: { top: [0.34, 0.5, 0.78], horizon: [0.96, 0.8, 0.6], bottom: [0.6, 0.48, 0.36], sun: [1, 0.86, 0.6], sharpness: 2.4, horizonGlow: 0.7, sunSize: 0.0012, sunHalo: 0.55, exposure: 1.15 },
+        // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
+        sky: { top: [0.44, 0.58, 0.86], horizon: [0.96, 0.84, 0.7], bottom: [0.6, 0.48, 0.36], sun: [1, 0.86, 0.6], sharpness: 2.2, horizonGlow: 0.75, sunSize: 0.0012, sunHalo: 0.6, exposure: 1.45 },
       },
       atmosphere: { mistDensity: 0.004, mistScaleHeight: 10, sunScatter: 0.5, airSkyBlend: 0.5 },
-      clouds: { low: 0.12, mid: 0.3, high: 0.5, sunGlow: 0 },
+      clouds: { low: 0.12, mid: 0.2, high: 0.35, sunGlow: 0, white: 1, shade: 1.02, lit: 1.18 },
       shafts: { strength: 0.28 },
       rimBack: 1,
       // 远景：崖顶后面（北）一层层更高的台地，崖才显得高；南边对岸低沙垄
@@ -207,7 +217,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
           { distance: 1900, height: [120, 190], kind: { mesas: 3, dunes: 1 }, density: 0.35, aerial: 0.32 },
         ],
       },
-      grade: { ColorAdjustments: { postExposure: -0.72, saturation: -8, contrast: 30 }, WhiteBalance: { temperature: -4, tint: 0 } },
+      grade: { ColorAdjustments: { postExposure: -0.72, saturation: -8, contrast: 30 }, WhiteBalance: { temperature: -3, tint: 3 } },
     },
   },
 };
