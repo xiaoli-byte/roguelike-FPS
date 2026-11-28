@@ -1,11 +1,14 @@
+import { WB_ASSETS } from '../assets';
 import type { V2, WbBlock, WhiteboxSpec } from '../types';
 
 /**
  * 1-4 鸣沙山月牙泉 · 旱魃（首领场）· 白盒（版面见 docs/art/concepts/ch1-routes/1-4_route_concept.jpg）。
- * 露天沙洼：一圈刀刃脊大沙山（南面最高）围住约 125 × 125 m 的盆底，盆底一弯月牙泉（凸面朝北），
- * 南岸月牙怀里是月泉阁、长廊、门楼、庭院和白杨林；北岸两座新月丘、一段残祠、枯木。出生在西北垭口的观景台（+16 m），之字木栈道下到北岸进场。
+ * 露天沙洼：一圈刀刃脊大沙山围住约 140 × 130 m 的盆底，盆底一弯月牙泉（凸面朝北），
+ * 南岸月牙怀里是月泉阁、长廊、门楼、庭院和白杨林，庭院背后是一道 17 m 的夯土崖；北岸两座新月丘、一段残祠、枯木；东、西两岸各一片土坯废墟，东脊上一座望楼。
+ * 出生在西北垭口的观景台（+16 m），之字木栈道下到北岸进场。
  * 母题是「日晒与荫蔽」：太阳在西北偏北（左上来光），影子朝东南偏南倒——遮荫物的位置和高度是玩法度量。
  * 风和日光同向：北、西两面沙山的落沙面朝里（陡），东、南两面是迎风面朝里（坡脚陡、往上放缓）；新月丘的落沙面朝泉。
+ * 能走的只有盆底：一圈沙山内坡都走不上去（2026-11-28 以前东、南两面的迎风坡从东北角、西南角绕得上去，可走面积 24745 → 16500 m²）。
  *
  * 体块照已有资产的实际尺寸摆（assets.ts；asset = 换正式件时用哪件，sink = 埋进地里几米，needs = 现有资产里没有的件）。
  * 月泉阁是新做的程序化木构件（src/world/desert/pieces/）：用户 2026-11-25「和概念图不一样的两处你也要补齐」——照概念图，
@@ -50,8 +53,7 @@ function barchan(at: V2, r: number, h: number, bite: number, slip: number): Whit
   ];
 }
 
-const SANDSTONE = 'SM_Env_DesertSandstone';
-const NEED_POPLAR = '白杨：通直灰白树干 + 柱状树冠（树冠要有碰撞、能挡日晒射线），高 11–13 m；旧场景是程序占位（树干 + 五团叶团），原计划件名 SM_Tripo_DesertPoplar';
+const NEED_POPLAR = '白杨：通直灰白树干 + 柱状树冠（树冠要有碰撞、能挡日晒射线），高 12.5–14.5 m（林子西南头三棵矮的 8–9 m）；旧场景是程序占位（树干 + 五团叶团），原计划件名 SM_Tripo_DesertPoplar';
 const DEADWOOD = 'SM_Tripo_DesertDeadPoplar';
 const NEED_HALL = '月泉阁：两层木构楼阁（底层只有柱子的大开间敞厅，环线从柱间穿过；二层台 5.9 m）+ 东侧两面敞开的长廊 + 东头门楼 + 上二层的木梯（程序化木构件）';
 
@@ -64,25 +66,89 @@ const NEED_HALL = '月泉阁：两层木构楼阁（底层只有柱子的大开�
 const HALL_XS = [151.5, 157.3, 162.7, 168.5], HALL_ZS = [151, 156.7, 163.7];
 const GALLERY_XS = [173.5, 178, 182.5, 187, 191.5];
 const hallPart = (b: Omit<WbBlock, 'name' | 'needs'>): WbBlock => ({ ...b, name: '月泉阁', needs: NEED_HALL });
-/** 白杨：细高的干（挡路）+ 悬空的柱状树冠（只投影，不挡路） */
+/**
+ * 白杨：细高的干（挡路）+ 悬空的柱状树冠（只投影，不挡路）。
+ * 2026-11-28 白模回补：构图概念图 spawn 里白杨林的树梢比白模高 1–2 m（sB 里阁西第一排和白模差不多），每棵加高 1.5 m。
+ */
 const poplar = (x: number, z: number, tall = 12): WbBlock[] => [
-  { kind: 'cyl', at: [x, z], size: [0.45, 0.45], top: tall - 1, mat: 'plant', needs: NEED_POPLAR },
-  { kind: 'cyl', at: [x, z], size: [1.7, 1.7], top: tall, clear: 3, canopy: true, mat: 'plant', needs: NEED_POPLAR },
+  { kind: 'cyl', at: [x, z], size: [0.45, 0.45], top: tall + 0.5, mat: 'plant', needs: NEED_POPLAR },
+  { kind: 'cyl', at: [x, z], size: [1.7, 1.7], top: tall + 1.5, clear: 3.2, canopy: true, mat: 'plant', needs: NEED_POPLAR },
 ];
-/** 砂岩巨砾：整块露出 2.6 m（全身掩体），或埋掉 1.8 m 只露 1.05–1.1 m（半身） */
-/** 半身掩体：风蚀卧石（Tripo 2026-11-27）长 / 块交替——卧石 A 3.6 × 1.0 × 1.6（低长流线形）、卧石 B 2.2 × 1.2 × 1.8（蘑菇形，埋 0.1 m 露 1.1 m）；原来是砂岩巨砾埋掉 1.8 m 只露个顶 */
-let lowRockSeq = 0;
-const lowRock = (at: V2, rot = 0): WbBlock => (lowRockSeq++ % 2 === 0
-  ? { kind: 'box', at, size: [3.65, 1.9], h: 1.0, rot, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' }
-  : { kind: 'box', at, size: [1.8, 1.6], h: 1.1, rot, mat: 'rock', asset: 'SM_Tripo_DesertLowRockB', sink: 0.1 });
-const boulder = (x: number, z: number, rot: number, full = false): WbBlock => full
-  ? { kind: 'box', at: [x, z], size: [3.4, 2.5], h: 2.6, rot, mat: 'rock', asset: SANDSTONE, sink: 0.3 }
-  : lowRock([x, z], rot);
+/**
+ * 东脊上的望楼 + 之字栈梯（2026-11-28 白模回补）：构图概念图 spawn 左上、sB 左边的沙脊上都有一座插着两面幡的木望楼，一道栈梯之字形下到坡脚；
+ * 两个机位反投影交会在东脊 (279, 92) 一带（推出去的新脊线上，地面 30.7 m）。都在软边界外 / 走不上去的迎风坡上，不进玩法：
+ * 望楼立柱实心（在软边界外），平台和栈梯只画不挡路（canopy），栈梯每跑三块踏板贴着坡面（离坡面 0.15–0.55 m，坡面实测高度写死在这儿）。
+ */
+const NEED_WATCH = '望楼：沙脊上的木构望楼——四根立柱 + 斜撑、7 m 高的木平台（8 × 7 m）带栏杆，台角两根幡杆；装饰件，在软边界外';
+const NEED_WATCH_STAIR = '望楼栈梯：从望楼沿沙山迎风坡之字形下到坡脚的木栈梯，四跑、宽 2.2 m、每跑水平 12–14 m（踏步 + 扶手，立在短木桩上）；装饰件，最下一跑塌断悬空（离坡面 2 m），玩家上不去';
+const WATCH_AT: V2 = [279, 92], WATCH_G = 30.7;
+const WATCH_STAIR: [number, number, number, number, number, number][] = [
+  // x, z, 长, rot, 底, 顶
+  [271.58, 94.5, 4.62, -152.4, 30.09, 30.49], [267.75, 96.5, 4.62, -152.4, 29.06, 29.46], [263.92, 98.5, 4.62, -152.4, 27.61, 28.01],
+  [260.08, 98.42, 4.7, 150.5, 25.98, 26.38], [256.25, 96.25, 4.7, 150.5, 24.3, 24.7], [252.42, 94.08, 4.7, 150.5, 22.46, 22.86],
+  [248.75, 94.08, 4.42, -148.2, 20.24, 20.64], [245.25, 96.25, 4.42, -148.2, 17.46, 17.86], [241.75, 98.42, 4.42, -148.2, 14.4, 14.8],
+  [238.25, 100.42, 4.25, -152.4, 10.95, 11.35], [234.75, 102.25, 4.25, -152.4, 7.22, 7.62], [231.25, 104.08, 4.25, -152.4, 3.2, 3.6],
+];
+const watchtower = (): WbBlock[] => [
+  ...[-1, 1].flatMap(i => [-1, 1].map((k): WbBlock => ({ name: '望楼', needs: NEED_WATCH, kind: 'cyl', at: [WATCH_AT[0] + i * 3.5, WATCH_AT[1] + k * 3], size: [0.3, 0.3], top: WATCH_G + 7, mat: 'timber' }))),
+  { name: '望楼', needs: NEED_WATCH, kind: 'box', at: WATCH_AT, size: [8, 7], top: WATCH_G + 8.2, clear: WATCH_G + 7, canopy: true, mat: 'timber', landmark: '望楼' },
+  ...WATCH_STAIR.map(([x, z, l, rot, y0, y1]): WbBlock => ({ name: '望楼栈梯', needs: NEED_WATCH_STAIR, kind: 'box', at: [x, z], size: [l, 2.2], top: y1, clear: y0, rot, canopy: true, mat: 'timber' })),
+];
+/**
+ * 之字栈道头一跑南沿的栏杆（构图概念图 spawn 左下角贴脸的木柱 + 麻绳）：柱距 2.5 m 的木柱（实心）+ 柱间悬空的扶手。
+ * 栈道面：x ≤ 105.5 是 16 m 平台，往东每米降 0.444 m（STAIR 头一跑）。
+ */
+const NEED_RAIL = '栈道栏杆：之字木栈道两侧的木柱（0.3 m 方柱、柱距 2.5 m）+ 两道麻绳 / 木扶手，高 1.1 m（「之字木栈道」程序化件的一部分）';
+const railing = (): WbBlock[] => {
+  const deck = (x: number): number => (x <= 105.5 ? 16 : 16 - (x - 105.5) * 5.33 / 12), xs = [100, 102.5, 105, 107.5, 110];
+  return [
+    ...xs.map((x): WbBlock => ({ name: '栈道栏杆', needs: NEED_RAIL, kind: 'cyl', at: [x, 82.75], size: [0.16, 0.16], top: r2(deck(x) + 1.2), mat: 'timber' })),
+    ...xs.slice(1).map((x, i): WbBlock => {
+      const m = (x + xs[i]) / 2, y = deck(m);
+      return { name: '栈道栏杆', needs: NEED_RAIL, kind: 'box', at: [m, 82.75], size: [2.5, 0.1], top: r2(y + 1.05), clear: r2(y + 0.95), canopy: true, mat: 'timber' };
+    }),
+  ];
+};
 /** 掩体矮墙埋到只露 1.1 m（半身） */
 const lowWall = (x: number, z: number, alongZ = false): WbBlock =>
   ({ kind: 'box', at: [x, z], size: alongZ ? [0.99, 4.91] : [4.91, 0.99], h: 1.1, mat: 'earth', asset: 'SM_Tripo_DesertCoverWall', sink: 1.5 });
 const brazier = (x: number, z: number): WbBlock => ({ kind: 'cyl', at: [x, z], size: [0.65, 0.65], h: 2.4, mat: 'stone', asset: 'SM_Tripo_DesertBrazier' });
 const tamarisk = (x: number, z: number, h = 2.5): WbBlock => ({ kind: 'cyl', at: [x, z], size: [0.95, 0.95], h, mat: 'plant', asset: 'SM_Env_DesertTamarisk' });
+/** 胡杨枯木（Tripo 件按高度等比缩放；圆柱只挡树干） */
+const deadwood = (x: number, z: number, h: number, rot: number): WbBlock => ({ kind: 'cyl', at: [x, z], size: [0.5, 0.5], h, rot, mat: 'plant', asset: DEADWOOD });
+
+// ───────────── 2026-11-28 白模回补：照构图概念图（spawn / sB / exit 三个机位）补的件 ─────────────
+const r2 = (v: number): number => Math.round(v * 100) / 100;
+/** 体块自己的 (dx, dz) 转到世界坐标（rot 俯视逆时针，和 WbBlock.rot 一致） */
+const off = (at: V2, rot: number, dx: number, dz: number): V2 => {
+  const a = rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return [r2(at[0] + dx * c + dz * s), r2(at[1] - dx * s + dz * c)];
+};
+/** 浅黄夯土新件（概念图里的废墟都是浅黄土坯，不再用深红褐的旧件）：夯土墙直段 ×1.21 回到 3.5 m 高、断口、土坯残墩、彩绘矮墙（尺寸都取 assets.ts） */
+const ADOBE_WALL = 'SM_Tripo_DesertAdobeWall', ADOBE_END = 'SM_Tripo_DesertAdobeWallEnd', RUIN_BLOCK = 'SM_Tripo_DesertAdobeRuinBlock', LOW_WALL = 'SM_Tripo_DesertAdobeLowWall';
+const [AW_W, AW_H, AW_D] = WB_ASSETS[ADOBE_WALL].size, [AE_W, AE_H, AE_D] = WB_ASSETS[ADOBE_END].size, [LW_W, , LW_D] = WB_ASSETS[LOW_WALL].size;
+const [RB_W, RB_H, RB_D] = WB_ASSETS[RUIN_BLOCK].size;
+const adobeWall = (at: V2, rot: number, s = 1.21): WbBlock => ({ kind: 'box', at, size: [r2(AW_W * s), r2(AW_D * s)], h: r2(AW_H * s), rot, mat: 'earth', asset: ADOBE_WALL });
+/** 夯土墙断口：一头整墙（3.5 m，全身）、另一头台阶状塌下去；rot 0 = 整墙一头在西 */
+const adobeEnd = (at: V2, rot: number, s = 1): WbBlock => ({ kind: 'box', at, size: [r2(AE_W * s), r2(AE_D * s)], h: r2(AE_H * s), rot, mat: 'earth', asset: ADOBE_END });
+/** 土坯残墩（2.81 × 2.5 × 1.94）按高度 h 等比缩放：全身掩体（h ≥ 2.2）；摆在平地上（坡上会被压进坡里、拉高变形） */
+const ruinBlock = (at: V2, rot: number, h = RB_H): WbBlock => ({ kind: 'box', at, size: [r2(RB_W * h / RB_H), r2(RB_D * h / RB_H)], h, rot, mat: 'earth', asset: RUIN_BLOCK });
+/** 彩绘土坯矮墙：半身掩体，露 1.1 m */
+const adobeLow = (at: V2, rot: number): WbBlock => ({ kind: 'box', at, size: [LW_W, LW_D], h: 1.1, rot, mat: 'earth', asset: LOW_WALL, sink: 0.05 });
+/**
+ * 驿站残门 PosthouseGate（8.96 × 4.87 × 3.58，两墩一高一矮 + 斜搭断梁）× s：两座门墩实心，断梁悬空。
+ * 构图概念图 sB：东岸残墙废墟旁一座土坯门洞（从进场处看正面朝它）。
+ */
+const POST_GATE = 'SM_Tripo_DesertPosthouseGate';
+const postGate = (at: V2, rot: number, s = 1): WbBlock[] => {
+  const [w, h, d] = WB_ASSETS[POST_GATE].size, W = w * s, D = d * s, pier = 2.2 * s;
+  const name = '东岸残门', part = (b: Pick<WbBlock, 'at' | 'size' | 'top' | 'h' | 'clear' | 'canopy' | 'mat'>): WbBlock => ({ name, asset: POST_GATE, kind: 'box', rot, ...b });
+  return [
+    part({ at: off(at, rot, -(W - pier) / 2, 0), size: [r2(pier), r2(D)], h: r2(h * s), mat: 'earth' }),
+    part({ at: off(at, rot, (W - pier) / 2, 0), size: [r2(pier), r2(D)], h: r2(h * s * 0.72), mat: 'earth' }),
+    part({ at, size: [r2(W), r2(D * 0.6)], top: r2(h * s * 0.88), clear: r2(h * s * 0.72), canopy: true, mat: 'timber' }),
+  ];
+};
 
 const SPRING: V2 = [160, 132];        // 月牙凸顶的中线 = 泉心（首领）
 const BARCHAN_W: V2 = [141, 97.5];    // 西新月丘丘心（脊高约 7 m）
@@ -111,12 +177,14 @@ export const WB_1_4: WhiteboxSpec = {
     { op: 'ridge', pts: [[104, 206], [84, 180], [72, 152], [72, 122], [80, 96], [90, 74], [112, 55], [140, 46], [172, 48], [200, 57], [224, 74], [240, 100]],
       // 脊高一峰一鞍交替（构成复核 2026-11-26：原来 27–35 m 一路平顺，从里面看是一只光滑的碗）；鞍部不低于 26 m，落沙面照样 > 45°
       h: [22, 35, 27, 37, 27, 17, 31, 41, 28, 38, 26, 22], stoss: 44, slip: 24, side: 1, taper: 22, mat: 'dune' },
-    // 环形沙山 · 东、南两面：迎风面朝里（坡脚 48–58°，往上才放缓），南面 40 m 最高；落沙面朝外
-    { op: 'ridge', pts: [[206, 34], [240, 50], [264, 84], [276, 120], [276, 152], [268, 190], [246, 222], [206, 242], [160, 248], [116, 242], [78, 224], [56, 192], [48, 158]],
-      // 东段一峰一鞍；南段（出生台正对的方向）压成一道 24–28 m 的长鞍：出生台眼高 17.6 m，鞍顶只高出视线 2–3°，
+    // 环形沙山 · 东、南两面：迎风面朝里（坡脚 44–50°，往上才放缓）；落沙面朝外
+    // 2026-11-28 白模回补：构图概念图 spawn 的沙洼比白模开阔——东面坡脚远 15–20 m、坡更长更缓（东脊上望楼的两机位交会也落在旧脊线外 20 m）。
+    // 脊线整圈往外推 14 m、迎风面放宽到 54 m：坡脚往外让 10 m（碗底东、南两面宽出一圈），坡长了、坡脚从 50–58° 缓到 44–50°（仍 > 42°，走不上去）；
+    // 东图边只剩 30 m，落沙面收到 26 m（在软边界外，看不见）。南段鞍部 24 → 26 m：迎风面放宽后坡脚要守住 > 42°
+    { op: 'ridge', pts: [[206, 34], [249, 39.5], [276.5, 77.5], [289.5, 117.5], [289.5, 153.5], [281, 195.5], [255, 232.5], [210, 255.5], [160, 262], [112, 255.5], [69, 235], [43.5, 198], [34.5, 161]],
+      // 东段一峰一鞍；南段（出生台正对的方向）压成一道 26–28 m 的长鞍：出生台眼高 17.6 m，鞍顶只高出视线 2–3°，
       // 外面一层层更高的沙海（远景排）从鞍上露出来——像概念图那样泉在碗底、碗外是沙海（构成复核 2026-11-26）。
-      // 这一圈本来就在软边界外，坡脚变缓也爬不出去
-      h: [20, 32, 30, 35, 31, 36, 30, 27, 24, 28, 33, 32, 22], stoss: 50, slip: 30, side: -1, taper: 22, mat: 'dune' },
+      h: [20, 32, 30, 33, 31, 34, 30, 27, 26, 28, 33, 32, 22], stoss: 54, slip: 26, side: -1, taper: 22, mat: 'dune' },
     // 北岸两座新月丘：迎风背（西北偏北）最陡 30°，走得上去；落沙面（朝泉）60° 以上
     ...barchan(BARCHAN_W, 21, 7.2, 19, 3.6),
     ...barchan(BARCHAN_E, 17.5, 5.6, 15.8, 2.9),
@@ -129,6 +197,11 @@ export const WB_1_4: WhiteboxSpec = {
     { op: 'poly', pts: crescent(SPRING[0], SPRING[1], 146.6, 31.6, 8.8), h: -1.4, edge: 5, mode: 'min', mat: 'mud' },
     // 月泉阁 · 长廊 · 门楼 · 庭院：一整片平铺地（敞厅地面和铺地齐平，环线直接穿过去）
     { op: 'poly', pts: [[150, 149.5], [204, 149.5], [204, 191], [150, 191]], h: 0, edge: 2, mode: 'set', mat: 'stone' },
+    // 庭院南面的夯土崖（2026-11-28 白模回补，构图概念图 exit：长廊檐下往西南看，左边四分之一是一道带层理的高夯土墙 / 崖，
+    // 墙脚贴着庭院南沿的矮墙、顶上沙山接着往上——同机位反投影：面在 z ≈ 196、顶 16.5–18 m、自 x 186 往西一直到 x 134 还在）。
+    // 沙山坡脚被切成 17 m 的直壁（北面朝庭院，迎光），壁顶是一级沙台再接沙山；两头顺着沙山收低埋进去（西头收在白杨林背后，出生台上看不见断头）。走不上去
+    { op: 'ramp', pts: [[218, 213.5], [207, 212], [152, 212], [139, 212]], hs: [8, 17, 17, 5], half: 16.5, edge: 1.5, mode: 'max' },
+    { op: 'paint', mat: 'earth', closed: true, pts: [[139, 193.6], [218, 193.6], [218, 195.8], [139, 195.8]] },
     // 上二层台的木梯：长廊北侧，自东向西 11.5 m 上 5.9 m（27°，宽 3 m），西头 1.5 m 平台接上二层台东北角（月泉阁件的一部分）
     { op: 'ramp', pts: [[182, 154], [170.5, 154], [169, 154]], hs: [0, 5.9, 5.9], half: 1.5, mat: 'timber', piece: '月泉阁' },
     // 环线的硬沙路、栈道落地到 ① 的木板路（阁、长廊、门楼底下是铺地）
@@ -174,6 +247,8 @@ export const WB_1_4: WhiteboxSpec = {
     ...poplar(147, 178.5, 13), ...poplar(141.5, 179), ...poplar(135.5, 178, 11), ...poplar(130, 176.5),
     ...poplar(144, 184.5), ...poplar(138, 185, 13), ...poplar(132, 183, 11),
     ...poplar(202, 170.5, 13), ...poplar(205.5, 177), ...poplar(201, 183.5, 11),
+    // 白杨林西南头坡脚三棵矮些的（构图概念图 spawn：林子右边接着一小簇圆冠小树）
+    ...poplar(133, 200.5, 7), ...poplar(128.5, 202.5, 7.5), ...poplar(124.5, 201, 6.5),
 
     // 北岸残祠：西北角的残屋和院墙还立着（3.2–4.3 m，浅影），东半只剩半身矮墙；山门一座
     { kind: 'box', at: [158.4, 80.6], size: [4.82, 1.63], h: 4.31, mat: 'earth', asset: 'SM_Env_DesertRuin' },
@@ -185,21 +260,48 @@ export const WB_1_4: WhiteboxSpec = {
     { name: '残祠山门', kind: 'box', at: [163.1, 89], size: [6.76, 0.87], top: 4.2, clear: 3.3, canopy: true, mat: 'timber', asset: 'SM_Env_DesertGate' },
     // 北岸枯木（和 1-1 干河床边的胡杨枯木是同一件）、东北坡脚半埋的驼队残车
     // 胡杨枯木换成 Tripo 件（2026-11-27）：圆柱只挡树干，件按高度等比缩放、各转一个方向
-    { kind: 'cyl', at: [150, 79.5], size: [0.5, 0.5], h: 5, rot: 20, mat: 'plant', asset: DEADWOOD },
-    { kind: 'cyl', at: [175, 80.5], size: [0.5, 0.5], h: 5.5, rot: 140, mat: 'plant', asset: DEADWOOD },
-    { kind: 'cyl', at: [206.5, 111], size: [0.5, 0.5], h: 5, rot: -70, mat: 'plant', asset: DEADWOOD },
-    { kind: 'cyl', at: [202, 99.5], size: [0.5, 0.5], h: 4.5, rot: 75, mat: 'plant', asset: DEADWOOD },
+    deadwood(150, 79.5, 5, 20), deadwood(175, 80.5, 5.5, 140),
+    // 东北岸两棵：构图概念图 spawn / sB 里是两棵大枯树（比白模高一倍），加高到 7–8 m
+    deadwood(206.5, 111, 8, -70), deadwood(202, 99.5, 7, 75),
     { kind: 'box', at: [209, 104], size: [3.79, 4.03], h: 1.2, rot: 35, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck', sink: 0.6 },
 
-    // 东、西两岸坡脚的砂岩堆（环线外侧的掩体：半身 + 一块全身）
-    boulder(101.5, 150, 20, true), boulder(104, 156.5, -10), boulder(100.5, 161.5, -15), boulder(103.5, 145, 35),
-    boulder(219.5, 139, -20, true), boulder(218, 146, 30), boulder(221, 151.5, 10), boulder(218.5, 117, -25),
-    // 红柳：泉两角和南岸（高灌木，软掩体）
-    tamarisk(122.5, 151), tamarisk(121, 143.5, 2.8), tamarisk(197.5, 151), tamarisk(199, 143.5, 2.8), tamarisk(148, 148.5), tamarisk(172, 148.5, 2.8),
+    // ── 东岸土坯废墟（2026-11-28 白模回补）：构图概念图 sB 进场处往东北看，两棵枯树之间一段残墙、旁边一座土坯门洞；spawn 里同一处是一片土坯残墙 + 后面两棵枯树。
+    //    原来的东岸砂岩堆（环线外侧的掩体：一块全身 + 三块半身）照概念图换成浅黄土坯：全身 → 残墩 / 断墙，半身 → 彩绘矮墙；都在环线外 8 m 以上
+    adobeWall([213.4, 104.3], -54), adobeEnd([217.6, 110.2], -54),
+    ...postGate([222.5, 120.5], 60, 1.05),
+    ruinBlock([219.5, 139], -20), adobeLow([218, 146], 30), adobeLow([221, 151.5], 10),
+    adobeEnd([224.5, 143.5], 75, 0.9),
+    deadwood(227, 140.5, 7.5, 40), deadwood(230.5, 147, 6.5, -110),
+
+    // ── 西岸土坯残墩（原来的西岸砂岩堆）：构图概念图 spawn 右侧岸边一组土坯残墩 + 矮墙；exit 长廊尽头同一处是两座红褐墩子夹一盆火、两根幡杆
+    // 高的那块（3 m）从西脊落沙坡脚上挪到平地边上
+    ruinBlock([101.5, 150], 20), adobeLow([104, 156.5], -10), ruinBlock([104.6, 161], -15, 3), adobeLow([103.5, 145], 35),
+    brazier(101.2, 155.8),
+    // 西南坡脚一块残墩（spawn 右侧远处）
+    ruinBlock([116, 189.5], 30),
+    // 红柳：泉两角和东南岸（高灌木，软掩体）
+    tamarisk(122.5, 151), tamarisk(121, 143.5, 2.8), tamarisk(197.5, 151), tamarisk(199, 143.5, 2.8), tamarisk(172, 148.5, 2.8),
+    // 阁前临水：构图概念图 spawn / sB 里阁西南角临水立着一通石碑（原来这儿是一丛红柳），阁西白杨前一只香炉
+    { kind: 'box', at: [147.3, 147.6], size: [1.68, 2.14], h: 3.8, rot: 10, mat: 'stone', asset: 'SM_Prop_DesertStele' },
+    { kind: 'box', at: [152.6, 147.9], size: [1.34, 1.71], h: 3.04, rot: -5, mat: 'stone', asset: 'SM_Prop_DesertStele' },
+    { kind: 'box', at: [143.5, 150.2], size: [1.33, 1.16], h: 2.6, rot: -15, mat: 'stone', asset: 'SM_Prop_DesertIncenseBurner' },
+    // 泉两角两丛红柳之间各一通石碑（构图概念图 spawn：泉东、西两尖上都立着灰白石碑）
+    { kind: 'box', at: [121.3, 147.4], size: [1.68, 2.14], h: 3.8, rot: -25, mat: 'stone', asset: 'SM_Prop_DesertStele' },
+    { kind: 'box', at: [198.6, 147.4], size: [1.68, 2.14], h: 3.8, rot: 20, mat: 'stone', asset: 'SM_Prop_DesertStele' },
+
+    // ── 庭院南面夯土崖脚的塌土（构图概念图 exit 左边：崖脚一堆台阶状塌下来的土坯砖、两小堆碎砖，在矮墙背后）
+    adobeEnd([186.4, 193.4], 180), adobeLow([175.5, 193.8], 0), adobeLow([167, 193.9], 0),
+
+    // ── 东脊望楼 + 之字栈梯
+    ...watchtower(),
+
+    // ── 之字栈道头一跑的南侧栏杆（构图概念图 spawn 左下角：木柱 + 麻绳栏杆；属于「之字木栈道」件，白模先摆柱子 + 悬空的扶手）
+    ...railing(),
   ],
   water: [{ pts: crescent(SPRING[0], SPRING[1], 148.4, 34.6, 14), level: -0.85 }],
+  // 软边界：北、西两面沿脊线（落沙面朝里，走不上去）；东、南两面跟着外推 14 m 的脊线走（迎风面坡脚 > 42°，也走不上去）
   play: [[98, 214], [86, 181], [74, 152], [74, 122], [81.5, 96.5], [82.5, 82], [84, 71], [91, 66], [101, 67.5], [113, 57], [140, 48], [172, 50], [199.5, 59],
-    [222.5, 75.5], [260, 90], [273, 121], [273, 152], [265, 188.5], [244, 219.5], [205, 239], [160, 245], [117, 239], [96, 228]],
+    [222.5, 75.5], [272.5, 83.5], [286.5, 118.5], [286.5, 153.5], [278, 194], [253, 230], [209, 252.5], [160, 259], [113, 252.5], [87, 239]],
   spawn: { id: 'S', name: '出生 · 观景台', at: [95.5, 81.5], yaw: 136 },
   strongholds: [
     { id: '1', name: '进场 · 北岸', at: ENTRY, r: 20, note: '木栈道落地；往前几步进圈，旱魃自泉心升起' },
@@ -207,7 +309,8 @@ export const WB_1_4: WhiteboxSpec = {
   guards: [],
   entries: [
     { id: 'N1', name: '北脊滑沙 · 残祠背后', at: [164, 75.5], mode: 'walk' },
-    { id: 'N2', name: '东脊滑沙', at: [221, 128], mode: 'walk' },
+    // 东面坡脚外让了 10 m（2026-11-28），入场点跟着挪到新坡脚
+    { id: 'N2', name: '东脊滑沙', at: [230, 129], mode: 'walk' },
     { id: 'N3', name: '西南脊滑沙 · 白杨林外', at: [118, 178], mode: 'walk' },
     { id: 'N4', name: '西脊滑沙 · 砂岩堆', at: [101, 138], mode: 'walk' },
   ],

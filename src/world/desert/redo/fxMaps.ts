@@ -136,6 +136,11 @@ export const REDO_FX: Record<string, RedoFx> = {
       { kind: 'hang', at: [154.4, 5.3, 150.1], length: 3.6, width: 0.9, yaw: 0 },
       { kind: 'hang', at: [160, 5.3, 150.1], length: 3.6, width: 0.9, yaw: 0, color: BANNER_COLORS.ochre },
       { kind: 'hang', at: [165.6, 5.3, 150.1], length: 3.6, width: 0.9, yaw: 0 },
+      // 白模回补（2026-11-28）照概念图补的：东脊望楼台角两面燕尾幡（出生 / 首领进场左上）、西岸残墩旁两根方幡（出口长廊尽头看得见）
+      { kind: 'pole', at: [275.5, 38.9, 89], height: 6, length: 3, width: 0.75, swallowtail: true },
+      { kind: 'pole', at: [282.5, 38.9, 89], height: 6, length: 3, width: 0.75, swallowtail: true },
+      { kind: 'pole', at: [100.5, 148.5], height: 9.5, length: 4.2, width: 1.05 },
+      { kind: 'pole', at: [104.6, 163.5], height: 9.5, length: 4.2, width: 1.05, color: BANNER_COLORS.ochre },
     ],
     leaves: 0xa9b54a,
     motes: [{ center: [160, 2.6, 157], size: [16, 4, 10], count: 120 }],
