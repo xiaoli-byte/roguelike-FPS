@@ -1,9 +1,11 @@
 """4-4 神山海子的远山绘景：从概念图裁出远山那一块（带画好的天），两侧冰斗壁和谷底抠成透明，上沿渐隐。
-    python docs/art/concepts/ch4-631/tools/make_far_matte.py
+    python docs/art/concepts/ch4-631/tools/make_far_matte.py          # 低多边形方案 A（2026-11-28 选定，现用）
+    python docs/art/concepts/ch4-631/tools/make_far_matte.py v5       # 原来的手绘 v5（连投影绘景一起出）
 输出 public/assets/environment/haizi/far_mountains_matte.webp（带透明通道）和投影绘景用的 scene_projection.webp（整张图抹掉道具、天和神山透明）。
 抠掉的冰斗壁和左右各加宽的 PAD 补画成天（按行取画里的天色）和接着往两边走的淡远山（照画里两侧远峰的样子程序画）：玩家在湖岸上换位置时近处的 3D 冰斗壁和远处背景板错开，边和抠掉的地方也不会露缝。
 裁剪框（概念图像素）和出生点相机一起决定背景板在世界里的位置：src/world/haizi/farMatte.ts 的 MATTE 常量要和这里的 BOX 一致。
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +20,15 @@ BOX = (256, 0, 1792, 576)            # 概念图 2048×1152 里的像素
 KEEP = [(0, 0), (0, 74), (86, 204), (152, 302), (220, 376), (306, 420), (424, 436), (768, 446), (1100, 438), (1246, 392),
         (1324, 326), (1392, 260), (1458, 166), (1536, 58), (1536, 0)]
 
+
+# 低多边形方案 A（docs/art/concepts/ch4-lowpoly/4-4_lowpoly_A_dawn.jpg，同一张白模同一台相机重绘，裁剪框不变）：
+# 保留区按 A 的两侧山脊线描（裁剪区像素），谷底留到雾带下面一点，下沿照旧渐隐交给 3D
+SRC_A = ROOT / "docs/art/concepts/ch4-lowpoly/4-4_lowpoly_A_dawn.jpg"
+KEEP_A = [(0, 0), (0, 112), (40, 144), (100, 222), (140, 262), (200, 320), (260, 370), (320, 400), (400, 426), (470, 446), (770, 456),
+          (1080, 444), (1160, 424), (1220, 394), (1280, 356), (1335, 320), (1385, 274), (1425, 222), (1480, 144), (1536, 86), (1536, 0)]
+VARIANT = "v5" if len(sys.argv) > 1 and sys.argv[1] == "v5" else "A"
+if VARIANT == "A":
+    SRC, KEEP = SRC_A, KEEP_A
 
 PAD = 384                            # 左右各加宽这么多像素（概念图像素）：换个位置看，背景板的边也藏在冰斗壁后面
 HORIZON = 446                        # 远山山脚（雾带）在裁剪区里的行
@@ -63,6 +74,8 @@ def ranges(sky: np.ndarray) -> np.ndarray:
     rng = np.random.default_rng(44)
     lit, shade = np.array([236, 229, 232], np.float32), np.array([182, 189, 212], np.float32)
     mist = np.array([212, 217, 231], np.float32)
+    if VARIANT == "A":   # 方案 A 的远山：朝玩家这面（右坡）晨光偏暖、背光坡冷蓝、雾是淡蓝
+        lit, shade, mist = np.array([228, 206, 196], np.float32), np.array([150, 168, 212], np.float32), np.array([186, 198, 232], np.float32)
     streak = value_noise((h, W), 14, 8)                       # 大块的雪坡 / 岩脊明暗
     # 一座座山单独画、由远到近叠（前面的挡后面的），山脊线从峰尖斜着往下走（受光坡 / 背光坡的分界），不是一条竖线
     peaks = []
@@ -158,4 +171,5 @@ def make_projection() -> None:
 
 if __name__ == "__main__":
     main()
-    make_projection()
+    if VARIANT == "v5":
+        make_projection()

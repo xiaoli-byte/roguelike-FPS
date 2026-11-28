@@ -15,11 +15,11 @@ import { buildPlacements, type Animated, type MapIcon, type SmokeEmitter } from 
 import { WORLD_UNIFORMS, materials, patchMaterial } from '../plateau/materials';
 import { GrassField, buildStaticScatter } from '../plateau/scatter';
 import type { CollisionWorld } from '../plateau/walker';
-import { buildCliffs } from './cliffs';
+import { buildCliffs, CLIFF_R1, sunGold } from './cliffs';
+import { buildBoulders, buildShore, SHORE_R0 } from './shore';
 import { buildGlacier } from './glacier';
 import { MATTE, buildFarMatte, matteCamera } from './farMatte';
-import { buildPaintProjector, type PaintProjector } from './paintProject';
-import { DAWN, FLAG_LINES, ISLAND, LAKE, PEAKS, PILLARS, PLACEMENTS, SACRED_PEAK, type PillarSpec } from './spec';
+import { DAWN, FLAG_LINES, ISLAND, LAKE, PEAKS, PILLARS, PLACEMENTS, SACRED_PEAK, SPAWN, type PillarSpec } from './spec';
 import { buildFarTerrain, type HaiziTerrain } from './terrain';
 
 // ───────────────────────────── 湖面 ─────────────────────────────
@@ -146,14 +146,14 @@ void main() {
       tr.rgb = mix(tr.rgb, far.rgb, max(wSky, wScene) * far.a);
     }
   }
-  vec3 refl = tr.rgb * vec3(0.9, 0.97, 0.97);
+  vec3 refl = tr.rgb * vec3(0.86, 0.95, 1.04);
   float fres = 0.08 + 0.92 * pow(1.0 - clamp(view.y, 0.0, 1.0), 3.0);
-  // 牛奶海的乳白青绿：湖心深、近岸和湖心岛周围浅
+  // 湖色：湖心深、近岸和湖心岛周围浅
   vec3 body = mix(uDeep, uShallow, smoothstep(30.0, uShoreR, r));
   body = mix(body, uShallow, 1.0 - smoothstep(uIslandR, uIslandR + 7.0, r));
   body *= 0.92 + 0.16 * n(p * 0.08 + t * 0.02);
-  // 镜面湖（概念图里冰舌和金顶的倒影清清楚楚）：倒影占得多，湖色只透一层
-  vec3 col = mix(body, refl, clamp(0.5 + fres, 0.0, 0.97));
+  // 镜面湖（概念图里冰瀑和金顶的倒影清清楚楚），湖本身的青蓝也要透出来（概念图 A：倒影是染在蓝色湖水里的）
+  vec3 col = mix(body, refl, clamp(0.3 + 0.55 * fres, 0.0, 0.85));
   // 岸线和湖心岛边一圈细碎的白浪
   float foam = smoothstep(1.6, 0.0, abs(r - uShoreR)) + smoothstep(1.2, 0.0, abs(r - uIslandR));
   foam *= smoothstep(0.45, 0.8, n(p * 1.3 + vec2(t * 0.4, -t * 0.3)));
@@ -453,8 +453,6 @@ export interface HaiziScene {
   icons: MapIcon[];
   /** 远山绘景加载完（截图脚本等它）；失败也会变 true，只是没有远山 */
   farLoaded: boolean;
-  /** 投影绘景（看效果的工具要开关它） */
-  paint: PaintProjector;
   /** 远山绘景和投影绘景两张大图都到了（检视页的着色器预热等它，好在加载遮罩里把它们传上 GPU） */
   ready: Promise<void>;
 }
@@ -463,14 +461,28 @@ export interface HaiziScene {
  * 把整张图装进 scene，碰撞体填进 world。
  * reflectW / reflectH：湖面反射贴图的分辨率（建议画布的一半）。
  */
+/** 半径 [r0, r1) 以内（xz 平面、离湖心）的片元丢掉：被别的件盖住的部分（材质要先过 patchMaterial，有 vPfWorld） */
+function clipRadius(mat: THREE.Material, r0: number, r1: number): void {
+  const prev = mat.onBeforeCompile;
+  const prevKey = mat.customProgramCacheKey.bind(mat);
+  const lo = r0.toFixed(1), hi = Number.isFinite(r1) ? r1.toFixed(1) : '1e9';
+  mat.customProgramCacheKey = () => `${prevKey()}:clip${lo}-${hi}`;
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev.call(mat, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `void main() {
+  { float clipR = length(vPfWorld.xz); if (clipR >= ${lo} && clipR < ${hi}) discard; }`);
+  };
+  mat.needsUpdate = true;
+}
+
 export function buildHaizi(scene: THREE.Scene, terrain: HaiziTerrain, world: CollisionWorld, reflectW: number, reflectH: number): HaiziScene {
   const terrainGroup = new THREE.Group();
   terrainGroup.name = 'terrain';
-  // 投影绘景（paintProject.ts）：概念图从出生点相机投到冰斗壁、冰舌、缺口和远岸上。地形用自己的一份材质（共用的那份别的图也在用）
+  // 地形用自己的一份材质（共用的那份别的图也在用）；冰斗壁的低多边形台阶壳盖在地形上面（cliffs.ts），壳底下的地形不画，免得从切面之间顶出来
   const base = `${import.meta.env?.BASE_URL ?? '/'}`;
-  const paint = buildPaintProjector(base);
   const terrainMat = patchMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), { detail: true, splat: true, sky: true, contact: true });
-  paint.apply(terrainMat);
+  // 湖岸（SHORE_R0 往外）是单独的低多边形碎石滩（shore.ts），原地形只画湖底
+  clipRadius(terrainMat, SHORE_R0 + 1, Infinity);
   for (const g of terrain.buildTiles(96)) {
     const m = new THREE.Mesh(g, terrainMat);
     m.receiveShadow = true; m.castShadow = true;
@@ -484,15 +496,21 @@ export function buildHaizi(scene: THREE.Scene, terrain: HaiziTerrain, world: Col
   const mountains = buildMountains(PEAKS.filter(p => p.x !== SACRED_PEAK.x || p.z !== SACRED_PEAK.z));
   summitGlow(mountains);
   const far = buildFarMatte(base);
-  const painted = [buildFarTerrain(terrain), buildCliffs(), buildGlacier()];
-  for (const m of painted) paint.apply(m.material as THREE.Material);
-  scene.add(sky, skyLin, mountains, far.mesh, ...painted);
+  // 冰斗壁和冰舌是低多边形实建（概念图 docs/art/concepts/ch4-lowpoly/4-4_lowpoly_A_dawn.jpg），不再投影概念图：
+  // 投影只在出生点那一个机位像画，换个方向就是两种画法（2026-11-28 用户：「两个画风」「按照这些进行对齐建模场景」）
+  const farTerrain = buildFarTerrain(terrain);
+  // 远景地形也是低多边形：平面着色、和冰斗壁同一套冷色补光 + 贴地低雾（不烘晨光，3 万个顶点逐面查遮挡太慢；实时太阳照着）
+  const farMat = farTerrain.material as THREE.MeshLambertMaterial;
+  farMat.flatShading = true;
+  farTerrain.geometry.setAttribute('aSun', new THREE.BufferAttribute(new Float32Array(farTerrain.geometry.getAttribute('position').count), 1));
+  sunGold(farMat);
+  clipRadius(farMat, 0, CLIFF_R1 - 30);
+  scene.add(sky, skyLin, mountains, far.mesh, farTerrain, buildCliffs(), buildGlacier(), buildShore(terrain));
 
   const lake = new LakeSurface(terrain, reflectW, reflectH);
   // 反射那一遍换成线性色的天空，渲染完换回来
   const reflect = lake.mesh.onBeforeRender;
   lake.mesh.onBeforeRender = function (renderer, sc, camera, geometry, material, group) {
-    if (!paint.baked) paint.bake(renderer, sc as THREE.Scene, [lake.mesh, sky, skyLin]);
     // 远山绘景不进反射贴图：它的倒影由湖面着色器直接查贴图（压扁了的，见 LAKE_FS）
     const farOn = far.mesh.visible;
     sky.visible = false; skyLin.visible = true; far.mesh.visible = false;
@@ -516,20 +534,27 @@ export function buildHaizi(scene: THREE.Scene, terrain: HaiziTerrain, world: Col
   const pillars = PILLARS.map(p => buildPillar(p, terrain, world, b, extra, anim));
   for (const p of pillars) conductors.push(p.top);
   buildPlacements({ terrain, b, flags, world, extra, anim, smoke, icons, conductors }, PLACEMENTS, FLAG_LINES);
-  // 湖心岛：灵火坛四周一圈白石
-  for (let k = 0; k < 14; k++) {
-    const a = (k / 14) * Math.PI * 2 + 0.2, rr = ISLAND.r - 1.6 + (k % 3) * 0.6;
-    const x = ISLAND.x + Math.cos(a) * rr, z = ISLAND.z + Math.sin(a) * rr;
-    b.rock('plain', 0.6 + (k % 4) * 0.22, k % 2 ? '#86837e' : '#76736f', x, terrain.heightAt(x, z) - 0.3, z, 0.7, k + 3);
+  // 湖心岛：灵火坛四周一圈带雪顶的低多边形岩块（概念图 A：岛是几块压扁的大石头拼起来的，顶上盖雪）——和湖岸的石块同一套（shore.ts）
+  const islandSpots: [number, number, number][] = [];
+  for (let k = 0; k < 11; k++) {
+    const a = (k / 11) * Math.PI * 2 + 0.2, rr = ISLAND.r - 1.2 + (k % 3) * 0.5;
+    islandSpots.push([ISLAND.x + Math.cos(a) * rr, ISLAND.z + Math.sin(a) * rr, 0.9 + (k % 4) * 0.22]);
   }
+  const islandRocks = buildBoulders(terrain, () => false, [], islandSpots);
+  islandRocks.mesh.name = 'island-rocks';
+  scene.add(islandRocks.mesh);
   scene.add(b.build('landmarks'), flags.build(), extra);
 
   const occupied = (x: number, z: number): boolean => world.occupied(x, z);
   const scatter = buildStaticScatter(terrain, occupied);
   scene.add(scatter.group);
+  // 带雪帽的低多边形大石块（湖岸外圈、冰斗壁脚）：出生点、补给营、柱子周围空出来
+  const boulders = buildBoulders(terrain, occupied, [[SPAWN.x, SPAWN.z, 12], ...PILLARS.map(p => [p.x, p.z, 6] as [number, number, number])]);
+  for (const b of boulders.colliders) world.add({ kind: 'cyl', x: b.x, z: b.z, r: b.r, y0: b.y0, y1: b.y1, walkable: true });
+  scene.add(boulders.mesh);
   const grass = new GrassField(terrain, occupied);
   scene.add(grass.group);
-  const ready = Promise.all([far.ready, paint.ready]).then(() => { out.farLoaded = true; });
-  const out: HaiziScene = { sky, lake, pillars, conductors, anim, flags, grass, scatter, icons, farLoaded: false, ready, paint };
+  const ready = far.ready.then(() => { out.farLoaded = true; });
+  const out: HaiziScene = { sky, lake, pillars, conductors, anim, flags, grass, scatter, icons, farLoaded: false, ready };
   return out;
 }

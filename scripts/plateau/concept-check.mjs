@@ -1,6 +1,6 @@
 // 4-4 对概念图：用画概念图的那台相机（farMatte.ts 的 MATTE：出生点眼睛、朝向 −15°、仰 3°、竖直视角 50°）出图，
-// 和概念图并排（概念图 | 网页 | 只程序着色 | 投影范围染品红）。要先开着开发服务器。
-//   node scripts/plateau/concept-check.mjs [端口 5199] [输出目录]
+// 和概念图并排（概念图 | 网页；有投影绘景时再加「只程序着色 | 投影范围染品红」）。要先开着开发服务器。
+//   node scripts/plateau/concept-check.mjs [端口 5199] [输出目录] [概念图，缺省 = 选定的低多边形方案 A]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +11,7 @@ import { launch } from './cdp.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const port = process.argv[2] ?? '5199';
 const out = process.argv[3] ?? join(tmpdir(), 'roguelike-lookdev', 'concept-4-4');
+const conceptArg = process.argv[4] ?? 'docs/art/concepts/ch4-lowpoly/4-4_lowpoly_A_dawn.jpg';
 mkdirSync(out, { recursive: true });
 const b = await launch({ width: 1280, height: 720 });
 try {
@@ -25,23 +26,23 @@ try {
     H.camera.fov = 50; H.camera.updateProjectionMatrix(); H.simulate(1, 1 / 30, false); H.camera.fov = 50; H.camera.updateProjectionMatrix(); H.render(); return 1; })()`;
   const snap = async (name, pre) => {
     await b.eval(pose);
-    await b.eval(`(() => { const P = window.haizi.arena.paint; ${pre}; return 1; })()`);
+    await b.eval(`(() => { const P = window.haizi.arena.paint; if (P) { ${pre}; } return 1; })()`);
     const url = await b.eval('window.haizi.lookdev.snapshot(10)');
     const f = join(out, name); writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); return f;
   };
   const web = await snap('web.jpg', 'P.gain = 1; P.debug = false');
-  const proc = await snap('procedural.jpg', 'P.gain = 0; P.debug = false');
-  const mask = await snap('paint-mask.jpg', 'P.gain = 1; P.debug = true');
-  await b.eval('window.haizi.arena.paint.debug = false, 1');
-  const concept = join(HERE, '../../docs/art/concepts/ch4-631/4-4_haizi_scene_v5.jpg');
+  const painted = await b.eval('!!window.haizi.arena.paint');
+  const extra = painted ? [await snap('procedural.jpg', 'P.gain = 0; P.debug = false'), await snap('paint-mask.jpg', 'P.gain = 1; P.debug = true')] : [];
+  if (painted) await b.eval('window.haizi.arena.paint.debug = false, 1');
+  const concept = join(HERE, '../..', conceptArg);
   const sheet = join(out, 'concept-vs-web.jpg');
   execFileSync('python', ['-c', `
 import sys
 from PIL import Image
 ims=[Image.open(p).convert('RGB').resize((1280,720)) for p in sys.argv[2:]]
-W=Image.new('RGB',(2560,1440))
+W=Image.new('RGB',(2560,720*((len(ims)+1)//2)))
 for i,im in enumerate(ims): W.paste(im,((i%2)*1280,(i//2)*720))
 W.save(sys.argv[1],quality=90)
-`, sheet, concept, web, proc, mask], { stdio: 'inherit' });
+`, sheet, concept, web, ...extra], { stdio: 'inherit' });
   console.log('[concept-check]', sheet);
 } finally { await b.close(); }

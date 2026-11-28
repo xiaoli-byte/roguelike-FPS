@@ -1,17 +1,25 @@
 /**
- * 4-4 神山海子的冰斗壁岩壳（概念图 docs/art/concepts/ch4-631/4-4_haizi_scene_v5.jpg 左右两侧的山壁）：
- * 一片片深色岩板夹着积雪、有层理、山脊线锐利——光滑的高度场做不出这种块面，所以在可玩区外面（半径 86 m 往外）
- * 盖一层程序生成的切面壳：极坐标网格，顶点按格子抖开，高度在地形上加层理（台阶化）和岩脊，
- * 平滑法线；雪按顶点着色（朝太阳的暖一点，背阴的偏冷），岩板在片元里按世界坐标切（cliffRock：棱角分明的浅灰岩板顺等高线成层），
- * 和投影上去的概念图是同一种画法——出生点远处是画、近处和别的方向是程序着色，两边要接得上。
+ * 4-4 神山海子的冰斗壁：低多边形实建（2026-11-28 用户选定概念图 docs/art/concepts/ch4-lowpoly/4-4_lowpoly_A_dawn.jpg「晨光金顶」）。
  *
- * 看得见、走不到的远中景件（项目规矩：程序生成，不走 Tripo）；不加碰撞，可玩区和软边界都在 86 m 以内。
- * 冰舌那一条（GLACIER）上不加起伏，冰舌贴着壳走（cliffHeight）。
+ * 概念图 A 里两侧山壁是一层层岩台阶：每一级是一道灰色岩崖（立面，两三个切面），顶上是一层积雪的台面；
+ * 台阶顺着山壁的等高线绕过去，高低起伏、有的地方并成雪坡。这里就照这个建：
+ *
+ * - 绕湖心按方位分 NA 列（列的方位抖开），每一列沿半径是一条台阶剖面：台面 → 岩崖脚 → 岩崖中（前后错开，立面折成两个面）→ 岩崖顶 → 下一级台面……
+ *   台阶高度是全图统一的一组等高线（越往上一级越高），每列按平滑噪声上下错开；
+ *   岩崖在剖面上的位置 = 冰斗壁的大形（macroAt）穿过这一级高度的地方，所以台阶整体贴着原来的山形走。
+ * - 逐面平涂（flatShading），面的颜色按朝向：朝上的是雪、陡的是岩。
+ * - 晨光（用户：「光影不要穿帮，这个视角下是从玩家这面射向神山的，周边的山应该都需要带一些金色的光」）：
+ *   太阳在出生点身后（DAWN.sunDir，东南偏南、仰角 7°），逐面算朝太阳的程度，再朝太阳方向走一遍看有没有山脊挡住（烘好的地平线遮挡），
+ *   结果放进顶点属性 aSun，片元里按金色加一道直射光（sunGold）。朝南的岩崖和台面山腰往上一片金，山脚、湖盆、背光面留在冷蓝阴影里；
+ *   雷暴时金光收掉。切面之间的明暗再烘一道同方向的风格化主光（facetLight）。
+ * - 冰舌（glacier.ts）贴着同一套台阶建，是从台阶上淌下来的冰瀑（profileAt / shellHeight）。
+ *
+ * 看得见、走不到（可玩区 78 m + 软边界都在 86 m 以内），不加碰撞；壳底下的地形不画（scene.ts 的 clipRadius）。
  */
 import * as THREE from 'three';
-import { patchMaterial } from '../plateau/materials';
-import { fbm, ridged, smoothstep } from '../plateau/terrain';
-import { DAWN, GLACIER } from './spec';
+import { patchMaterial, WORLD_UNIFORMS } from '../plateau/materials';
+import { fbm, smoothstep } from '../plateau/terrain';
+import { DAWN, PEAK_BEARING } from './spec';
 import { macroAt } from './terrain';
 
 /** 壳的内外半径：内圈接回地形（可玩区 78 m + 软边界 4 m 再留 4 m），外圈接回远景地形 */
@@ -21,207 +29,291 @@ const hash = (i: number, j: number): number => {
   const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
-const angDiff = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
-/** 0..1：离冰舌中线多近（1 = 冰舌下面，岩壳在这里不起伏，冰舌贴着走） */
-export function glacierMask(x: number, z: number): number {
-  const r = Math.hypot(x, z);
-  const half = (GLACIER.halfWidth0 + (GLACIER.halfWidth1 - GLACIER.halfWidth0) * smoothstep(GLACIER.r0, GLACIER.r1, r)) * 1.25;
-  const lateral = Math.abs(angDiff(Math.atan2(x, -z), GLACIER.bearing)) * r;
-  return (1 - smoothstep(half * 0.8, half * 1.25, lateral)) * smoothstep(GLACIER.r0 - 6, GLACIER.r0, r);
+/** 方位角（0 = 北，顺时针为正）↔ xz */
+const dirOf = (a: number): [number, number] => [Math.sin(a), -Math.cos(a)];
+
+// ───────────────────────────── 台阶剖面 ─────────────────────────────
+
+/** 全图统一的台阶高度（m）：8 m 起，一级 20 m 往上每级 ×1.12（大块的岩台；概念图里一面墙看得出五六级） */
+const TIERS: number[] = [];
+for (let y = 8, t = 20; y < 340; y += t, t *= 1.12) TIERS.push(y);
+
+/** 冰斗壁大形在 (a, r) 的高度 */
+/**
+ * 冰斗壁大形在 (a, r) 的高度。原来的大形是一只光滑的碗，台阶顺着它切出来是一圈圈横纹：沿方位加山嘴和沟
+ * （大形整体往外 / 往里错开几十米，离内圈 40 m 以内不错开，接得上地形），两侧读起来是一座座凸出来的山
+ */
+const spur = (a: number): number => (fbm(Math.cos(a) * 2.6 + 3.1, Math.sin(a) * 2.6 - 1.7, 3, 151) - 0.5) * 80;
+const envelope = (a: number, r: number): number => {
+  const [dx, dz] = dirOf(a);
+  const rr = r - spur(a) * smoothstep(CLIFF_R0, CLIFF_R0 + 40, r);
+  return macroAt(dx * rr, dz * rr).h;
+};
+
+/** 半径方向上大形穿过高度 y 的地方（大形大体随半径单调升；穿不过就贴到内 / 外圈） */
+function crossing(a: number, y: number): number {
+  let lo = CLIFF_R0, hi = CLIFF_R1;
+  if (envelope(a, lo) >= y) return lo;
+  if (envelope(a, hi) < y) return hi;
+  for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (envelope(a, m) < y) lo = m; else hi = m; }
+  return (lo + hi) / 2;
 }
 
-/** 岩壳的高度：地形 + 层理台阶 + 岩脊；内外圈收回到地形，冰舌下面不起伏 */
+export interface ProfilePoint { r: number; y: number; kind: 'tread' | 'foot' | 'mid' | 'top' | 'end' }
+
+/**
+ * 方位 a 上的台阶剖面（从内圈到外圈，点数对所有方位都一样，方便相邻两列连成面）：
+ * 起点（内圈，接地形）+ 每一级 [岩崖脚, 岩崖中, 岩崖顶] + 终点（外圈）。到不了的级（山没那么高）缩成挂在上一个点上的一个点。
+ */
+export function profileAt(a: number): ProfilePoint[] {
+  const out: ProfilePoint[] = [{ r: CLIFF_R0, y: envelope(a, CLIFF_R0) + 0.05, kind: 'tread' }];
+  const ca = Math.cos(a), sa = Math.sin(a);
+  let prevR = CLIFF_R0, prevY = out[0].y;
+  // 台阶高度按这个方位山壁的高矮缩放：朝神山的缺口里山壁只有别处的两三成，按统一高度切只落下一两级，剩一大片光秃的雪坡
+  const [dx, dz] = dirOf(a);
+  const scale = 0.3 + 0.7 * (1 - macroAt(dx * 260, dz * 260).window);
+  const off = Math.abs(Math.atan2(Math.sin(a - PEAK_BEARING), Math.cos(a - PEAK_BEARING)));
+  const dip = (smoothstep(0.4, 2.6, off) - 0.35) * 46;
+  TIERS.forEach((yt, k) => {
+    // 层理带倾角：离神山方位越远越高（概念图 A 里两侧岩台都是朝中间谷地斜下去的，不是一圈圈水平的等高线）
+    const y0 = 8 + (yt - 8) * scale + dip;
+    const T = (k ? yt - TIERS[k - 1] : 12) * scale;
+    // 岩台分块：沿方位每 10–19° 一块（每级块的起点错开），一块里高度、岩崖高矮、往外凸多少都一样，块和块之间错开——
+    // 交界处是一道竖的侧岩面（shell() 在交界两边各放一列），读起来是一块块岩台，不是一圈圈地层
+    const ba = 0.17 + 0.16 * hash(k, 71);
+    const bi = Math.floor((a - hash(k, 72) * ba) / ba);
+    const hb = (q: number): number => hash(bi * 13 + q, k * 7 + q * 3);
+    const y = y0 + (fbm(ca * 3.4 + k * 0.9, sa * 3.4 - k * 1.3, 2, 131) - 0.5) * 0.4 * T + (hb(1) - 0.5) * 0.55 * T;
+    // 每一级 = 下半截一道岩崖（陡，高 hr）+ 上面一段朝湖倾斜的雪坡（从湖边仰着看，台面要朝着玩家斜才看得见雪）；
+    // 将近四成的块没有岩崖，这一级在这里并成雪坡（概念图里岩只占山壁的三成左右）
+    const hr = T * (hb(2) > 0.38 ? 0.24 + 0.28 * hb(3) : 0.04);
+    const w = hr * (0.15 + 0.25 * hb(4));
+    const push = (hb(5) - 0.5) * Math.max(6, hr * 1.2);
+    const rc = crossing(a, y - hr / 2) - push;
+    if (rc >= CLIFF_R1 - 1 || y <= prevY + 0.5) {
+      for (const kind of ['foot', 'mid', 'top'] as const) out.push({ r: prevR, y: prevY, kind });
+      return;
+    }
+    // 雪坡：上一级岩崖顶到这一级岩崖脚
+    const footR = Math.max(prevR + 0.6, rc - w / 2);
+    const footY = Math.max(prevY + 0.3, Math.min(y - 1, y - hr));
+    const topR = Math.max(footR + 0.8, rc + w / 2);
+    // 岩崖中间那个点前后错开：立面折成两个切面（一块里一样 = 共面的大切面）
+    const midR = (footR + topR) / 2 + (hb(6) - 0.5) * w * 1.5;
+    const midY = (footY + y) / 2 + (hb(7) - 0.5) * hr * 0.35;
+    out.push({ r: footR, y: footY, kind: 'foot' }, { r: Math.min(Math.max(midR, footR), topR), y: midY, kind: 'mid' }, { r: topR, y, kind: 'top' });
+    prevR = topR; prevY = y;
+  });
+  // 最后一级往外：顺着大形走到外圈（朝神山那个缺口里大形是往下的谷地，拉平就是一块悬着的平板）
+  for (let q = 1; q <= 4; q++) {
+    const r = prevR + (Math.max(prevR, CLIFF_R1) - prevR) * (q / 4);
+    out.push({ r, y: q === 4 || r > prevR + 1 ? envelope(a, r) : prevY, kind: 'end' });
+  }
+  return out;
+}
+
+/** 剖面在半径 r 处的高度（折线插值） */
+function profileY(p: ProfilePoint[], r: number): number {
+  if (r <= p[0].r) return p[0].y;
+  for (let i = 1; i < p.length; i++) {
+    if (r <= p[i].r) {
+      const a = p[i - 1], b = p[i];
+      return b.r - a.r < 1e-6 ? Math.max(a.y, b.y) : a.y + (b.y - a.y) * (r - a.r) / (b.r - a.r);
+    }
+  }
+  return p[p.length - 1].y;
+}
+
+// ───────────────────────────── 列 ─────────────────────────────
+
+const NA = 96;
+interface Shell { angles: number[]; profiles: ProfilePoint[][] }
+let shellCache: Shell | null = null;
+function shell(): Shell {
+  if (shellCache) return shellCache;
+  const TAU = Math.PI * 2, EPS = 2e-4;
+  const angles: number[] = [];
+  for (let j = 0; j < NA; j++) angles.push(((j + (hash(j, 77) - 0.5) * 0.5) / NA) * TAU);
+  // 每一级的块交界两边各放一列：两列之间连出来的就是那道竖的侧岩面
+  TIERS.forEach((_, k) => {
+    const ba = 0.17 + 0.16 * hash(k, 71), ph = hash(k, 72) * ba;
+    for (let b = ph; b < TAU + ph; b += ba) for (const d of [-EPS, EPS]) angles.push(((b + d) % TAU + TAU) % TAU);
+  });
+  angles.sort((x, y) => x - y);
+  shellCache = { angles, profiles: angles.map(profileAt) };
+  return shellCache;
+}
+
+/** 壳面在 (x, z) 的高度（两列剖面按方位插值；冰舌贴着它走） */
+export function shellHeight(x: number, z: number): number {
+  const S = shell();
+  const r = Math.hypot(x, z);
+  const N = S.angles.length;
+  let a = Math.atan2(x, -z);
+  if (a < S.angles[0]) a += Math.PI * 2;
+  let lo = 0, hi = N - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (S.angles[m] <= a) lo = m; else hi = m - 1; }
+  const j = lo;
+  const a0 = S.angles[j], a1 = j + 1 < N ? S.angles[j + 1] : S.angles[0] + Math.PI * 2;
+  const t = Math.min(1, Math.max(0, (a - a0) / Math.max(1e-6, a1 - a0)));
+  return profileY(S.profiles[j], r) * (1 - t) + profileY(S.profiles[(j + 1) % N], r) * t;
+}
+
+/** 壳面高度（壳外 = 大形）：冰舌和别的件贴着它放 */
 export function cliffHeight(x: number, z: number): number {
-  const m = macroAt(x, z);
   const r = Math.hypot(x, z);
-  const fade = smoothstep(CLIFF_R0, CLIFF_R0 + 14, r) * (1 - smoothstep(CLIFF_R1 - 60, CLIFF_R1, r)) * (1 - glacierMask(x, z));
-  if (fade <= 0) return m.h;
-  const wall = Math.max(0, m.wall);
-  // 层理：按 9 m 一级往台阶上靠（一层层的岩板），越高越明显
-  const step = 9;
-  const terr = (Math.round(m.h / step) * step - m.h) * 0.45 * smoothstep(6, 30, wall);
-  // 岩脊：顺坡的棱，块面大
-  const rib = (ridged(x * 0.018, z * 0.018, 3, 91) - 0.35) * (2 + wall * 0.06);
-  // 碎块：每块岩板高低错开一点
-  const block = (fbm(x * 0.05, z * 0.05, 2, 92) - 0.5) * 2.2 * smoothstep(4, 20, wall);
-  return m.h + Math.max(0.25, (terr + rib + block) * fade + 0.25);
+  return r < CLIFF_R0 || r > CLIFF_R1 ? macroAt(x, z).h : shellHeight(x, z);
 }
 
-// 岩是中灰（概念图的岩板在晨光阴影里也只比雪暗两三档，不是黑的；打完光、过完多次反弹 AO 会比这里暗得多，所以底色给得亮）
-const ROCK = new THREE.Color('#bdbbb7'), ROCK_DARK = new THREE.Color('#a9aaae'), ROCK_COOL = new THREE.Color('#b3b9c2');
-const SNOW = new THREE.Color('#eef3f8'), SNOW_SHADE = new THREE.Color('#c6d1df'), SNOW_WARM = new THREE.Color('#f6eee6');
-const MORAINE = new THREE.Color('#6e6a64');
+// ───────────────────────────── 配色 / 光 ─────────────────────────────
 
-export function buildCliffs(): THREE.Mesh {
-  const NA = 168, NR = 44;
-  const ring = (i: number): number => CLIFF_R0 * Math.pow(CLIFF_R1 / CLIFF_R0, i / NR);
-  const vx: number[] = [], vz: number[] = [], vy: number[] = [];
-  for (let i = 0; i <= NR; i++) {
-    const r0 = ring(i), dr = ring(Math.min(NR, i + 1)) - r0;
-    for (let j = 0; j < NA; j++) {
-      // 内外圈不抖（接缝要和地形对齐），中间按格子抖开，网格不规则块面才不呆
-      const edge = i === 0 || i === NR;
-      const a = ((j + (edge ? 0 : (hash(i, j) - 0.5) * 0.35)) / NA) * Math.PI * 2;
-      const r = r0 + (edge ? 0 : (hash(j, i + 31) - 0.5) * 0.35 * dr);
-      const x = Math.sin(a) * r, z = -Math.cos(a) * r;
-      vx.push(x); vz.push(z); vy.push(edge && i === 0 ? macroAt(x, z).h - 0.05 : cliffHeight(x, z));
-    }
-  }
-  // 天空可见度（AO，只压环境光）：在壳自己的极坐标网格上朝 8 个方向找地平线仰角，cos²θ 平均（同 HeightGrid.skyVisibility）
-  const vis = new Float32Array((NR + 1) * NA);
-  const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-  for (let i = 0; i <= NR; i++) for (let j = 0; j < NA; j++) {
-    const k = i * NA + j;
-    let sum = 0;
-    for (const [di, dj] of dirs) {
-      let maxT = 0;
-      for (const st of [1, 2, 3, 5, 8, 13]) {
-        const i2 = i + di * st;
-        if (i2 < 0 || i2 > NR) break;
-        const k2 = i2 * NA + (((j + dj * st) % NA) + NA) % NA;
-        const d = Math.hypot(vx[k2] - vx[k], vz[k2] - vz[k]);
-        if (d < 0.5) continue;
-        maxT = Math.max(maxT, (vy[k2] - vy[k]) / d);
-      }
-      sum += 1 / (1 + maxT * maxT);
-    }
-    vis[k] = sum / dirs.length;
-  }
-  // 平滑法线（2026-11-27 用户：「现在这个地图都成两个画风了」——原来逐面二选一雪 / 岩、平涂的三角块是一片马赛克，
-  // 和投影上去的概念图拼在一起是两种画法）：雪色按平滑法线算（朝阳偏暖、背阴偏蓝灰），岩板交给片元（cliffRock）
-  const N = (NR + 1) * NA;
-  const pos = new Float32Array(N * 3);
-  for (let k = 0; k < N; k++) { pos[k * 3] = vx[k]; pos[k * 3 + 1] = vy[k]; pos[k * 3 + 2] = vz[k]; }
-  const index: number[] = [];
-  for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) {
-    const j1 = (j + 1) % NA;
-    const a = i * NA + j, b = i * NA + j1, cc = (i + 1) * NA + j1, d = (i + 1) * NA + j;
-    if ((i + j) % 2) index.push(a, b, cc, a, cc, d); else index.push(a, b, d, b, cc, d);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  // 法线朝下的（三角形绕序反了）翻过来
-  const nrm = g.getAttribute('normal') as THREE.BufferAttribute;
-  for (let k = 0; k < N; k++) if (nrm.getY(k) < 0) nrm.setXYZ(k, -nrm.getX(k), -nrm.getY(k), -nrm.getZ(k));
-  const col = new Float32Array(N * 3), rockCol = new Float32Array(N * 3), rockAttr = new Float32Array(N * 2);
-  const sunXZ = new THREE.Vector2(DAWN.sunDir[0], DAWN.sunDir[2]).normalize();
-  const c = new THREE.Color(), rock = new THREE.Color(), snow = new THREE.Color();
-  for (let k = 0; k < N; k++) {
-    const x = vx[k], z = vz[k];
-    const ny = nrm.getY(k), steep = 1 - ny;
-    const m = macroAt(x, z);
-    const band = fbm(x * 0.012, z * 0.012, 3, 93);
-    // 岩 / 雪怎么分在片元里按岩板（cliffRock）定，这里只给「这里是不是山壁」：湖边平地上没有岩板
-    const gate = smoothstep(2, 8, m.wall);
-    const facing = Math.max(0, new THREE.Vector2(nrm.getX(k), nrm.getZ(k)).dot(sunXZ) / Math.max(0.2, Math.hypot(nrm.getX(k), nrm.getZ(k))));
-    snow.copy(SNOW_SHADE).lerp(SNOW, smoothstep(0.5, 0.95, ny)).lerp(SNOW_WARM, facing * 0.5 * smoothstep(0.2, 0.6, 1 - steep));
-    rock.copy(ROCK).lerp(ROCK_DARK, smoothstep(0.3, 0.8, fbm(x * 0.05, z * 0.05, 2, 97))).lerp(ROCK_COOL, smoothstep(0.55, 0.9, band) * 0.6);
-    rock.multiplyScalar(0.9 + 0.2 * smoothstep(0.2, 0.6, steep));
-    // 雪色进 color、岩色进 aRockCol，岩化程度和坡度进 aRock：分界在片元里按世界坐标噪声切（clifRock 补丁），顶点之间不糊成一团
-    c.copy(snow);
-    // 朝神山的冰碛垭口：低矮的碎石垄，雪少
-    if (m.window > 0.5 && m.wall < 25) { const k2 = (m.window - 0.5) * 1.2; c.lerp(MORAINE, k2 * 0.5); rock.lerp(MORAINE, k2 * 0.8); }
-    col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
-    rockCol[k * 3] = rock.r; rockCol[k * 3 + 1] = rock.g; rockCol[k * 3 + 2] = rock.b;
-    rockAttr[k * 2] = gate; rockAttr[k * 2 + 1] = steep;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setAttribute('aRockCol', new THREE.BufferAttribute(rockCol, 3));
-  g.setAttribute('aRock', new THREE.BufferAttribute(rockAttr, 2));
-  g.setAttribute('aSky', new THREE.BufferAttribute(vis, 1));
-  const mesh = new THREE.Mesh(g, cliffRock(patchMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), { sky: true, detail: true })));
-  mesh.name = 'cirque-cliffs';
-  mesh.receiveShadow = true;
-  return mesh;
+/** 概念图 A：雪是偏蓝的白（台面），岩是冷中灰（立面），只差两三档 */
+export const LOWPOLY = {
+  snow: new THREE.Color('#eef3fc'),
+  snowShade: new THREE.Color('#d6e0f2'),
+  rock: new THREE.Color('#8f95a8'),
+  rockDark: new THREE.Color('#7c8296'),
+  /** 冷色环境补光（概念图里阴影面也是亮的淡蓝：只靠半球光的 1/π，雪在阴影里发灰） */
+  lift: new THREE.Color('#aab6cb'),
+  liftIntensity: 0.32,
+  /**
+   * 贴地低雾：颜色取自概念图山脚的雾带；雾顶随距离升高（近处的山只有脚下一截在雾里，台阶要看得清；
+   * 远处缺口里的谷地整片泡在雾里）：雾顶 [近, 远]（m）、离镜头 [起雾, 雾顶升满]（m）、最浓多少
+   */
+  mist: new THREE.Color('#97a9c8'),
+  mistY: [28, 105] as const,
+  mistD: [90, 420] as const,
+  mistK: 0.85,
+  /** 晨光直射（线性色 × 强度，片元里加在 directDiffuse 上） */
+  gold: new THREE.Color('#ffbf47'),
+  goldIntensity: 1.3,
+};
+
+/** 指向太阳（x 东、z 南） */
+export const SUN = new THREE.Vector3(...DAWN.sunDir).normalize();
+
+/**
+ * 烘进颜色的风格化主光：和太阳同一侧（出生点身后），只是抬高了（低角度的太阳给不出切面之间的明暗）。
+ * 朝玩家这面、朝上的面亮，背过去的面暗一档
+ */
+const KEY = new THREE.Vector3(SUN.x, 0.75, SUN.z).normalize();
+export function facetLight(n: THREE.Vector3): number {
+  const d = n.dot(KEY);
+  return 0.84 + 0.22 * Math.max(0, d) - 0.14 * Math.max(0, -d);
 }
 
 /**
- * 岩板（片元里按世界坐标切，接在 patchMaterial 后面，它的 pfNoise、vPfWorld 都能用）。
- * 概念图里冰斗壁上的岩是一块块棱角分明的浅灰岩板，顺等高线一层层排（层理），板里有亮暗不同的几个面，板缝发暗；
- * 原来逐个三角形二选一雪 / 岩是马赛克，按顶点插值又成了一团团模糊的污渍——都不是画里的样子。
- *
- * 做法：世界坐标里的 3D 泰森多边形（竖向压扁 → 格子横宽竖窄，切到陡壁上就是横着的板），每格整格算岩或雪：
- * 格心的大块噪声（成片）+ 顺高度的层理带（成层）+ 格子自己的随机数 + 坡度，过阈值就是岩——边是直的、有棱角，
- * 和邻格的分界按屏幕导数抗锯齿；岩格里按格子随机倾一个面（亮暗渐变）、顶上亮一点，板缝压暗。
- * 格子在屏幕上小到几个像素就渐变到「按覆盖率混的平均色」，远处不闪。
+ * 点 p（法线 n）吃到多少晨光：朝太阳的程度 × 地平线遮挡（朝太阳走 900 m，看冰斗壁的大形有没有挡在光线上面，
+ * 留 6 m 的软边：山脊的影子边缘不是一刀切）
  */
-const CLIFF_ROCK_LIB = /* glsl */ `
-vec3 crHash3(vec3 p) {
-  p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
-  return fract(sin(p) * 43758.5453123);
+export function sunExposure(p: THREE.Vector3, n: THREE.Vector3): number {
+  const facing = n.dot(SUN);
+  return facing <= 0 ? 0 : facing * sunOcclusion(p);
 }
-// 最近、次近的格心（格子单位）
-void crVoronoi(vec3 p, out vec3 c1, out vec3 c2) {
-  vec3 i = floor(p);
-  float d1 = 99.0, d2 = 99.0;
-  c1 = p; c2 = p;
-  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec3 g = i + vec3(float(x), float(y), float(z));
-    vec3 c = g + 0.1 + crHash3(g) * 0.8;
-    vec3 r = c - p;
-    float d = dot(r, r);
-    if (d < d1) { d2 = d1; c2 = c1; d1 = d; c1 = c; } else if (d < d2) { d2 = d; c2 = c; }
+
+/**
+ * 点 p 有没有被山脊挡住晨光（0..1）：按顶点算、相邻的面共用（逐面各算各的，一片雪坡上会拼出一块块暖冷交错的补丁），
+ * 面和面之间的明暗只留朝向那一项
+ */
+// 地平线高度图：每个格子朝太阳方向看过去要多高才不被山挡住（max_t 大形高(p + L·t) − L.y·t），12 m 一格，用的时候双线性插值。
+// 逐顶点朝太阳走一遍太慢（几十万次大形求值）；从 30 m 外开始查：台阶的折点比大形高低差几米，脚边拿大形当遮挡会把自己挡掉
+const NEED_R = 470, NEED_CELL = 12, NEED_N = Math.round((2 * NEED_R) / NEED_CELL) + 1;
+let need: Float32Array | null = null;
+function needAt(x: number, z: number): number {
+  if (!need) {
+    need = new Float32Array(NEED_N * NEED_N);
+    for (let j = 0; j < NEED_N; j++) for (let i = 0; i < NEED_N; i++) {
+      const px = -NEED_R + i * NEED_CELL, pz = -NEED_R + j * NEED_CELL;
+      let m = -Infinity;
+      for (let t = 30; t < 900; t += t < 150 ? 10 : 20) m = Math.max(m, macroAt(px + SUN.x * t, pz + SUN.z * t).h - SUN.y * t);
+      need[j * NEED_N + i] = m;
+    }
   }
+  const fx = Math.min(NEED_N - 1.001, Math.max(0, (x + NEED_R) / NEED_CELL)), fz = Math.min(NEED_N - 1.001, Math.max(0, (z + NEED_R) / NEED_CELL));
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * NEED_N + i;
+  return (need[k] * (1 - u) + need[k + 1] * u) * (1 - v) + (need[k + NEED_N] * (1 - u) + need[k + NEED_N + 1] * u) * v;
 }
-const float CR_CELL = 11.0, CR_SQ = 1.7, CR_THR = 0.69;
-// 一格是不是岩的分数（不含格子随机数）：w = 世界坐标
-float crBase(vec3 w, float steep, float gate) {
-  float macro = pfNoise(w.xz * 0.017 + w.y * 0.011) * 0.65 + pfNoise(w.xz * 0.043 - w.y * 0.021 + 4.0) * 0.35;
-  // 层理带一段一段断开（不然远看是一圈圈等高线）
-  float strata = smoothstep(0.3, 0.85, sin(w.y * 0.29 + pfNoise(w.xz * 0.024 + 9.0) * 5.0) * 0.5 + 0.5)
-    * smoothstep(0.3, 0.7, pfNoise(w.xz * 0.04 + w.y * 0.06 + 2.0));
-  return macro * 0.95 + strata * 0.28 + (steep - 0.45) * 0.45 + (gate - 1.0) * 1.6;
+export function sunOcclusion(p: THREE.Vector3): number {
+  return smoothstep(-10, 10, p.y - needAt(p.x, p.z));
 }
-vec3 crWorld(vec3 c) { return vec3(c.x, c.y / CR_SQ, c.z) * CR_CELL; }
-`;
 
-const CLIFF_ROCK_GLSL = /* glsl */ `{
-  float steep = smoothstep(0.1, 0.6, vRock.y), gate = vRock.x;
-  vec3 p = vec3(vPfWorld.x, vPfWorld.y * CR_SQ, vPfWorld.z) / CR_CELL;
-  vec3 c1, c2;
-  crVoronoi(p, c1, c2);
-  float h1 = crHash3(floor(c1) + 0.37).x, h2 = crHash3(floor(c2) + 0.37).x;
-  float r1 = step(CR_THR, crBase(crWorld(c1), steep, gate) + h1 * 0.32);
-  float r2 = step(CR_THR, crBase(crWorld(c2), steep, gate) + h2 * 0.32);
-  // 到两格分界面的距离（格子单位，本格里 ≥ 0）：分界处一半一半，按屏幕导数抗锯齿
-  vec3 e = c2 - c1;
-  float border = dot(0.5 * (c1 + c2) - p, e) / max(length(e), 1e-4);
-  float aa = max(fwidth(border), 1e-4);
-  float cellMask = mix(r2, r1, 0.5 + 0.5 * smoothstep(0.0, aa, border));
-  // 格子在屏幕上小到几个像素：渐变到按覆盖率的平滑过渡
-  float lod = smoothstep(0.1, 0.3, length(fwidth(p)));
-  float smoothMask = smoothstep(CR_THR - 0.3, CR_THR + 0.3, crBase(vPfWorld, steep, gate) + 0.16);
-  float rockMask = mix(cellMask, smoothMask, lod);
-  // 岩板的面：每格随机倾一点（亮暗渐变）、上半亮一点；岩挨雪的那条边压一点，板缝（两格都是岩）只压一丝——
-  // 压重了一片岩板会碎成铺路石
-  vec3 hh = crHash3(floor(c1) + 5.1);
-  vec3 q = p - c1;
-  float facet = 0.9 + 0.15 * hh.y + dot(hh * 2.0 - 1.0, q) * 0.3 + q.y * 0.16;
-  float edge = smoothstep(0.0, 0.07 + aa * 1.5, border);
-  float crack = mix(1.0, mix(mix(0.84, 0.94, r2), 1.0, edge), r1);
-  vec3 rc = vRockCol * mix(facet * crack, 1.0, lod);
-  diffuseColor.rgb = mix(diffuseColor.rgb, rc, rockMask);
-}`;
-
-function cliffRock<T extends THREE.Material>(mat: T): T {
+/** 给材质加一道烘好的金色直射光（顶点属性 aSun，0..1）；雷暴时收掉 */
+export function sunGold<T extends THREE.Material>(mat: T): T {
   const prev = mat.onBeforeCompile;
   const prevKey = mat.customProgramCacheKey.bind(mat);
-  mat.customProgramCacheKey = () => `${prevKey()}:cliffrock`;
+  mat.customProgramCacheKey = () => `${prevKey()}:sungold`;
+  const gold = LOWPOLY.gold.clone().multiplyScalar(LOWPOLY.goldIntensity);
+  const lift = LOWPOLY.lift.clone().multiplyScalar(LOWPOLY.liftIntensity);
   mat.onBeforeCompile = (shader, renderer) => {
     prev.call(mat, shader, renderer);
+    shader.uniforms.uSunGold = { value: gold };
+    shader.uniforms.uLift = { value: lift };
+    shader.uniforms.uStorm = WORLD_UNIFORMS.uStorm;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aRock;\nattribute vec3 aRockCol;\nvarying vec2 vRock;\nvarying vec3 vRockCol;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRock = aRock; vRockCol = aRockCol;');
+      .replace('#include <common>', '#include <common>\nattribute float aSun;\nvarying float vSun;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSun = aSun;');
+    const decl = shader.fragmentShader.includes('uniform float uStorm;') ? '' : '\nuniform float uStorm;';
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vRock;\nvarying vec3 vRockCol;')
-      .replace('void main() {', `${CLIFF_ROCK_LIB}
-void main() {`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-${CLIFF_ROCK_GLSL}`);
+      .replace('#include <common>', `#include <common>\nvarying float vSun;\nuniform vec3 uSunGold;\nuniform vec3 uLift;${decl}`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.directDiffuse += diffuseColor.rgb * uSunGold * pow(max(vSun, 0.0), 1.4) * (1.0 - uStorm);\n  reflectedLight.indirectDiffuse += diffuseColor.rgb * uLift * (1.0 - 0.6 * uStorm) * (1.0 - 0.65 * clamp(vSun * 2.0, 0.0, 1.0));')
+      // 贴地的低雾（概念图 A：山脚、谷地泡在一层蓝雾里，越低、越远越浓）：在场景雾之后再混一层
+      .replace('#include <fog_fragment>', `#include <fog_fragment>
+  { float mistDist = distance(vPfWorld.xz, cameraPosition.xz);
+    float mistTop = mix(${LOWPOLY.mistY[0].toFixed(1)}, ${LOWPOLY.mistY[1].toFixed(1)}, smoothstep(${LOWPOLY.mistD[0].toFixed(1)}, ${LOWPOLY.mistD[1].toFixed(1)}, mistDist));
+    float lowMist = (1.0 - smoothstep(2.0, mistTop, vPfWorld.y)) * smoothstep(${LOWPOLY.mistD[0].toFixed(1)}, ${(LOWPOLY.mistD[0] + 120).toFixed(1)}, mistDist);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, uMistCol, lowMist * ${LOWPOLY.mistK.toFixed(2)}); }`);
+    shader.uniforms.uMistCol = { value: LOWPOLY.mist };
+    shader.fragmentShader = shader.fragmentShader.replace('uniform vec3 uLift;', 'uniform vec3 uLift;\nuniform vec3 uMistCol;');
   };
   mat.needsUpdate = true;
   return mat;
+}
+
+// ───────────────────────────── 建网格 ─────────────────────────────
+
+export function buildCliffs(): THREE.Mesh {
+  const S = shell();
+  const P = S.profiles[0].length, NC = S.angles.length;
+  const pos: number[] = [], col: number[] = [], sky: number[] = [], sun: number[] = [];
+  const n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), mid = new THREE.Vector3();
+  const c = new THREE.Color();
+  const vert = (j: number, i: number): THREE.Vector3 => {
+    const p = S.profiles[j % NC][i]; const [dx, dz] = dirOf(S.angles[j % NC]);
+    return new THREE.Vector3(dx * p.r, p.y, dz * p.r);
+  };
+  // 雪 / 岩按剖面上的段定（台面 = 雪、岩崖 = 岩），只有特别缓的岩崖算雪坡、特别陡的台面算岩：逐面按坡度判会在阈值附近来回跳
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, cc: THREE.Vector3, seed: number, riser: boolean): void => {
+    e1.subVectors(b, a); e2.subVectors(cc, a); n.crossVectors(e1, e2);
+    if (n.lengthSq() < 1e-6) return;                       // 缩成点的级
+    n.normalize();
+    if (n.y < 0) { const t = b; b = cc; cc = t; n.negate(); }
+    const snow = riser ? n.y > 0.8 : n.y > 0.35;
+    if (snow) c.copy(LOWPOLY.snow).lerp(LOWPOLY.snowShade, smoothstep(0.95, 0.6, n.y));
+    else c.copy(LOWPOLY.rock).lerp(LOWPOLY.rockDark, hash(seed, 3));
+    c.multiplyScalar(facetLight(n) * (0.97 + hash(seed, 5) * 0.06));
+    mid.copy(a).add(b).add(cc).multiplyScalar(1 / 3);
+    const facing = Math.max(0, n.dot(SUN));
+    for (const v of [a, b, cc]) { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); sky.push(snow ? 0.95 : 0.8); sun.push(facing && sunOcclusion(v) * facing); }
+  };
+  for (let j = 0; j < NC; j++) for (let i = 0; i + 1 < P; i++) {
+    const v00 = vert(j, i), v01 = vert(j, i + 1), v10 = vert(j + 1, i), v11 = vert(j + 1, i + 1);
+    const seed = j * 131 + i;
+    const kind = S.profiles[j % NC][i + 1].kind;
+    const riser = kind === 'mid' || kind === 'top';
+    // 对角线统一一个方向（交替切的话，扭着的四边形会切出一明一暗两个三角）
+    tri(v00, v10, v11, seed, riser); tri(v00, v11, v01, seed, riser);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aSky', new THREE.Float32BufferAttribute(sky, 1));
+  g.setAttribute('aSun', new THREE.Float32BufferAttribute(sun, 1));
+  g.computeVertexNormals();
+  const mat = sunGold(patchMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { sky: true }));
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = 'cirque-cliffs';
+  mesh.receiveShadow = true;
+  mesh.castShadow = true;
+  return mesh;
 }
