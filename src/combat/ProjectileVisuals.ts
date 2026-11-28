@@ -346,14 +346,17 @@ export class ProjectileView {
       }
       case 'flame': {
         const t = clamp01(age / Math.max(0.05, lifetime));
-        grow = 0.7 + 1.1 * t;
+        // 玩家的火团只留一小簇亮芯：火的形状和颜色交给身后落下的火舌（Projectiles 的 flameShed，docs/art/fx-style.md 5.7——
+        // 加法光团叠多了只剩一整团白）；敌人的火弹保持原来的大光团，好认
+        const own = this.hostile ? 1 : 0.25;
+        grow = (0.7 + 1.1 * t) * own;
         const flick = 0.9 + Math.random() * 0.2;
         this.glow!.scale.setScalar(flick);
         this.accent!.scale.set(0.7 * flick, 0.7 * flick, 1.1 * (0.8 + Math.random() * 0.5));
         const out = 1 - clamp01((t - 0.6) / 0.4);
-        this.glowMat.opacity = this.glowOpacity * (this.hostile ? 1.25 : 1) * out;
-        this.accentMat.opacity = 0.9 * out;
-        this.haloMat.opacity = (this.hostile ? 1 : 0.85) * out;
+        this.glowMat.opacity = this.glowOpacity * (this.hostile ? 1.25 : 0.3) * out;
+        this.accentMat.opacity = (this.hostile ? 0.9 : 0.35) * out;
+        this.haloMat.opacity = this.hostile ? out : 0; // 玩家的不要光晕：一秒十几团飞向同一个准星点，光晕在那里叠成一大团白
         this.halo.scale.setScalar(hs * flick);
         break;
       }

@@ -87,8 +87,12 @@ void main() {
   vSeed = fract(sin(float(gl_VertexID) * 12.9898) * 43758.5453);
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   float depth = -mvPosition.z;
-  // 贴脸的粒子淡掉，避免满屏大光斑
+  // 贴脸的粒子淡掉，避免满屏大光斑（第一人称层的粒子池关掉：枪口离镜头只有半米）
+#ifdef NO_NEAR_FADE
+  vAlpha = aAlpha;
+#else
   vAlpha = aAlpha * smoothstep(0.12, 0.9, depth);
+#endif
   gl_Position = projectionMatrix * mvPosition;
   if (aAlpha <= 0.001 || depth <= 0.05) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -158,7 +162,11 @@ void main() {
     // 三段色阶（软阶梯）：亮芯 / 主色 / 暗边
     float hot = clamp(body * 1.25 * (1.0 - 0.5 * t), 0.0, 1.0);
     vec3 rim = vColor * vec3(0.85, 0.42, 0.28);
+#ifdef FLAME_CORE_MIX
+    vec3 core = mix(vColor, vec3(1.0, 0.86, 0.36), FLAME_CORE_MIX);
+#else
     vec3 core = mix(vColor, vec3(1.0, 0.96, 0.82), 0.78);
+#endif
     col = mix(rim, vColor, smoothstep(0.16, 0.24, hot));
     col = mix(col, core, smoothstep(0.5, 0.6, hot));
     // 遮盖跟着亮度走：主色和亮芯遮住身后七成，暗边不遮、只加光。
@@ -246,7 +254,11 @@ export class ParticlePool {
   private dirtyMin = Infinity;
   private dirtyMax = -1;
 
-  constructor(capacity: number, additive: boolean) {
+  /**
+   * opts.nearFade = false：不做贴脸淡出（第一人称层用，例如喷火器枪口的火舌）；
+   * opts.flameCore：火舌亮芯往金黄混多少（0–1；缺省是往近白混 0.78——离镜头近、又叠泛光时会白成一个洞，第一人称火舌用金黄芯）
+   */
+  constructor(capacity: number, additive: boolean, opts: { nearFade?: boolean; flameCore?: number } = {}) {
     this.capacity = capacity;
     const n = capacity;
     this.pos = new Float32Array(n * 3);
@@ -295,7 +307,11 @@ export class ParticlePool {
       ...(additive
         ? { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }
         : {}),
-      defines: additive ? { ADDITIVE: '' } : {},
+      defines: {
+        ...(additive ? { ADDITIVE: '' } : {}),
+        ...(opts.nearFade === false ? { NO_NEAR_FADE: '' } : {}),
+        ...(opts.flameCore !== undefined ? { FLAME_CORE_MIX: opts.flameCore.toFixed(3) } : {}),
+      },
     });
     // 缩放 uniform 共享同一个对象（merge 会克隆，这里在之后挂上）
     mat.uniforms.uScale = particleScaleUniform;

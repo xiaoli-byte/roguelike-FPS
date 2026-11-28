@@ -25,19 +25,20 @@ interface StyledSpec {
 const loaded = new Map<string, THREE.Group>();
 
 type StyledAnim = (s: Readonly<ViewmodelState>, dt: number, time: number) => void;
-/** 每个实例的活动件动画与独享材质，按 GunModel.root 记 */
-const extras = new WeakMap<THREE.Object3D, { anim: StyledAnim | null; mats: THREE.Material[] }>();
+/** 每个实例的活动件动画、独享材质与其他要释放的东西（特效几何体等），按 GunModel.root 记 */
+const extras = new WeakMap<THREE.Object3D, { anim: StyledAnim | null; mats: THREE.Material[]; cleanup: (() => void)[] }>();
 
 /** 第一人称每帧调一次：驱动新画风枪模的活动件（不是新画风枪模时什么都不做） */
 export function styledAnimate(gun: GunModel, s: Readonly<ViewmodelState>, dt: number, time: number): void {
   extras.get(gun.root)?.anim?.(s, dt, time);
 }
 
-/** 模型移除时调：释放这个实例独享的卡通材质（几何体与贴图是共享的，不动） */
+/** 模型移除时调：释放这个实例独享的卡通材质和特效（枪模几何体与贴图是共享的，不动） */
 export function disposeStyled(gun: GunModel): void {
   const x = extras.get(gun.root);
   if (!x) return;
   for (const m of x.mats) m.dispose();
+  for (const f of x.cleanup) f();
   extras.delete(gun.root);
 }
 const loading = new Map<string, Promise<void>>();
@@ -146,7 +147,8 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   const m = blankStyled(root, node('muzzle'));
   m.mag = gourd;
   // 火舌：从鸟喙喷向准星前方，接上世界里的火焰弹体（只有第一人称每帧驱动它；掉落模型上一直是隐藏的）
-  const jet = new FlameJet(root, m.muzzle, owned);
+  const cleanup: (() => void)[] = [];
+  const jet = new FlameJet(root, m.muzzle, owned, cleanup);
   m.leftHand = new THREE.Vector3().fromArray(ZHUQUE_HAND).multiplyScalar(view.scale);
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
@@ -167,9 +169,9 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     wingR.rotation.set(restR.x - open * ZHUQUE_WING.lift, restR.y, restR.z + a);
     wingL.rotation.set(restL.x - open * ZHUQUE_WING.lift, restL.y, restL.z - a);
     // 射速 14（间隔 0.071 秒）：上一发之后 0.09 秒内都算在喷，连射时火舌不断档
-    jet.update(dt, s.firing || s.sinceShot < 0.09, time);
+    jet.update(dt, s.firing || s.sinceShot < 0.09);
   };
-  extras.set(root, { anim, mats: owned });
+  extras.set(root, { anim, mats: owned, cleanup });
   return m;
 }
 
