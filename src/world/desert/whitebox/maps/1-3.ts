@@ -45,9 +45,26 @@ const off = (at: V2, rot: number, dx: number, dz: number): V2 => {
 const row = (b: WbBlock, n: number): WbBlock[] =>
   Array.from({ length: n }, (_, i) => ({ ...b, at: off(b.at, b.rot ?? 0, (i - (n - 1) / 2) * b.size[0], 0) }));
 
-/** 二层店铺楼 ShopHouse（6.32 × 8 × 3.09）：n 座沿街连排，整体放大 s 倍（进深浅，建议 1.3 倍） */
-const shops = (at: V2, n: number, s: number, rot = 0): WbBlock[] =>
-  row({ kind: 'box', at, size: [6.32 * s, 3.09 * s], top: 8 * s, rot, mat: 'timber', asset: 'SM_Tripo_DesertShopHouse' }, n);
+/**
+ * 二层土坯店铺楼 AdobeShop（Tripo 2026-11-28 发布，6.87 × 8 × 4.35，正面朝 +Z：底层敞开店面 + 布篷，上层木构檐廊，灰瓦顶）× s，n 座沿街连排。
+ * 2026-11-28 白模回补：照构图概念图 ② 把深红褐的旧 ShopHouse 全换成它，并补上瓦顶出檐、屋脊、布篷的轮廓。
+ * at = 这一排实心墙身的中心（和旧体块同一位置，巷口不动），rot 的 +Z 朝街（南排要转 180°）；每座一组同名体块：
+ *   墙身实心（进深 3.35 s，到檐口 6.3 s）+ 出檐的瓦顶（悬空，罩住整件占地，往街上挑出 1 s）+ 屋脊 + 店面前的布篷（悬空，底高 2.8 s，底下能走）。
+ */
+const SHOP = 'SM_Tripo_DesertAdobeShop';
+const shops = (at: V2, n: number, s: number, rot = 0): WbBlock[] => {
+  const W = 6.87 * s, D = 4.35 * s, body = 3.35 * s, lip = D - body;
+  return Array.from({ length: n }, (_, i) => {
+    const dx = (i - (n - 1) / 2) * W, name = uid('店铺');
+    const part = (dz: number, b: Pick<WbBlock, 'size' | 'top' | 'mat'> & Partial<WbBlock>): WbBlock => ({ name, asset: SHOP, kind: 'box', at: off(at, rot, dx, dz), rot, ...b });
+    return [
+      part(0, { size: [W, body], top: 6.3 * s, mat: 'earth' }),
+      part(lip / 2, { size: [W, D], top: 7 * s, clear: 6.3 * s, canopy: true, mat: 'roof' }),
+      part(0, { size: [W, 1.5 * s], top: 8 * s, clear: 7 * s, canopy: true, mat: 'roof' }),
+      part(body / 2 + lip / 2, { size: [W * 0.86, lip], top: 3.1 * s, clear: 2.8 * s, canopy: true, mat: 'plant' }),
+    ];
+  }).flat();
+};
 /**
  * 平顶土坯房 BuriedRoofFlat（3.56 × 3.6 × 3.87，放大 1.8 倍：屋面 3.6 m、屋顶小间 6.5 m）。
  * roof 给了 = 埋到屋檐，屋面在这个高度（比沙面高一脚，走得上去；小间是屋顶上的全身掩体）；不给 = 立在街面上。
@@ -58,15 +75,48 @@ const flatHouse = (at: V2, rot = 0, roof?: number): WbBlock[] => {
     ? [{ name, asset, kind: 'box', at, size: [6.4, 7], h: 3.6, rot, mat: 'mud' }, { name, asset, kind: 'box', at: hut, size: [3, 3.2], h: 6.48, rot, mat: 'mud' }]
     : [{ name, asset, kind: 'box', at, size: [6.4, 7], top: roof, rot, mat: 'earth', sink: 3.3 }, { name, asset, kind: 'box', at: hut, size: [3, 3.2], top: roof + 2.88, rot, mat: 'mud', sink: 3.3 }];
 };
+/** 带瓦顶的房子：墙身实心 + 顶上一层瓦顶（悬空的薄板，同名同件，占地不变——白模里读得出哪些是灰瓦顶、哪些是平顶土坯房） */
+const roofed = (name: string, asset: string, at: V2, size: V2, h: number, rot: number, sink: number): WbBlock[] => sink
+  // 半埋在沙里的：露出来的就是屋顶，整块实心（怪站在上面往下跳，行走面不能动）
+  ? [{ name, asset, kind: 'box', at, size, h, rot, mat: 'roof', sink }]
+  : [
+    { name, asset, kind: 'box', at, size, h: h - 0.6, rot, mat: 'mud' },
+    { name, asset, kind: 'box', at, size, h, rot, canopy: true, mat: 'roof' },
+  ];
 /** 两坡顶民居 BuriedRoofHouse（4.76 × 4.5 × 3.16）× s，往沙里埋 sink 米 */
-const gable = (at: V2, rot = 0, s = 1.6, sink = 0): WbBlock =>
-  ({ kind: 'box', at, size: [4.76 * s, 3.16 * s], h: 4.5 * s - sink, rot, mat: 'mud', asset: 'SM_Tripo_DesertBuriedRoofHouse', ...(sink ? { sink } : {}) });
+const gable = (at: V2, rot = 0, s = 1.6, sink = 0): WbBlock[] =>
+  roofed(uid('民居'), 'SM_Tripo_DesertBuriedRoofHouse', at, [4.76 * s, 3.16 * s], 4.5 * s - sink, rot, sink);
 /** 歇山顶殿堂 BuriedRoofHall（6.48 × 5.5 × 3.7）× s，往沙里埋 sink 米 */
-const hall = (at: V2, rot = 0, s = 1.5, sink = 0): WbBlock =>
-  ({ kind: 'box', at, size: [6.48 * s, 3.7 * s], h: 5.5 * s - sink, rot, mat: 'mud', asset: 'SM_Tripo_DesertBuriedRoofHall', ...(sink ? { sink } : {}) });
-/** 城墙角楼 CornerTower（7.39 × 13 × 5.25）× s；sink = 被墙芯 / 沙埋住的高度 */
-const tower = (at: V2, s = 1, rot = 0, sink = 0): WbBlock =>
-  ({ kind: 'box', at, size: [7.39 * s, 5.25 * s], top: 13 * s, rot, mat: 'earth', asset: 'SM_Tripo_DesertCornerTower', ...(sink ? { sink } : {}) });
+const hall = (at: V2, rot = 0, s = 1.5, sink = 0): WbBlock[] =>
+  roofed(uid('殿'), 'SM_Tripo_DesertBuriedRoofHall', at, [6.48 * s, 3.7 * s], 5.5 * s - sink, rot, sink);
+/**
+ * 夯土墩台 / 城墙角楼 AdobeBastion（Tripo 2026-11-28 发布，10.76 × 13 × 7.7，正面朝 +Z：垛口、飞天壁画）× s，顶在 top（绝对高度）。
+ * 2026-11-28 白模回补：照构图概念图把深红褐的旧角楼 CornerTower 全换成浅黄夯土墩台（宽扁、带垛口），占地按新件的比例重定。
+ * sink = 被墙芯 / 沙埋住的高度；crenel = 顶上画出垛口（实心小块，同名同件——出生第一眼 / ① 进场贴脸看的三座）。
+ */
+const BASTION = 'SM_Tripo_DesertAdobeBastion';
+const bastion = (name: string, at: V2, s: number, rot: number, top: number, sink = 0, crenel = false): WbBlock[] => {
+  const W = 10.76 * s, D = 7.7 * s;
+  const part = (b: Pick<WbBlock, 'at' | 'size' | 'top'>): WbBlock => ({ name, asset: BASTION, kind: 'box', rot, mat: 'earth', ...b, ...(sink ? { sink } : {}) });
+  if (!crenel) return [part({ at, size: [W, D], top })];
+  return [
+    part({ at, size: [W, D], top: top - 1 }),
+    ...[-0.5, -1 / 6, 1 / 6, 0.5].flatMap(k => [-1, 1].map(side => part({ at: off(at, rot, k * (W - 1.5), side * (D / 2 - 0.4)), size: [1.5, 0.8], top }))),
+  ];
+};
+/**
+ * 敌楼（要新做的件）：墩台 / 马面顶上的一座歇山灰瓦小楼。墙身实心（立在墩台顶上），瓦顶出檐悬空。
+ * base = 墩台顶的高度；rot 和墩台一致。
+ */
+const NEED_WATCH = '敌楼：城墙墩台 / 马面顶上的歇山灰瓦小楼（土坯墙身 + 朱柱檐廊 + 灰瓦顶，四面出檐），占地 5.2 × 3.6 m、出檐后 6.8 × 5.2 m，高 4.2 m';
+const watchHouse = (at: V2, rot: number, base: number): WbBlock[] => {
+  const name = uid('敌楼');
+  return [
+    { name, needs: NEED_WATCH, kind: 'box', at, size: [5.2, 3.6], top: base + 2.6, rot, mat: 'earth' },
+    { name, needs: NEED_WATCH, kind: 'box', at, size: [6.8, 5.2], top: base + 3.4, clear: base + 2.6, rot, canopy: true, mat: 'roof' },
+    { name, needs: NEED_WATCH, kind: 'box', at, size: [4.6, 1.6], top: base + 4.2, clear: base + 3.4, rot, canopy: true, mat: 'roof' },
+  ];
+};
 /** 城门 / 门楼 Gateway（13.52 × 11 × 4.01）× s：两座门墩实心，门洞上方悬空 */
 const gateway = (name: string, at: V2, s: number, rot: number): WbBlock[] => {
   const asset = 'SM_Tripo_DesertGateway', W = 13.52 * s, D = 4.01 * s, H = 11 * s, pier = 3 * s;
@@ -88,6 +138,21 @@ const cloister = (at: V2, rot: number): WbBlock[] => {
     { name, asset, kind: 'cyl', at: off(at, rot, L / 2, D / 2 - 0.3), size: [0.3, 0.3], top: H, mat: 'timber' },
     { name, asset, kind: 'box', at, size: [L, D], top: 3.9, clear: 3.6, rot, canopy: true, mat: 'timber' },
     { name, asset, kind: 'box', at, size: [L, D + 0.6], top: H, clear: H - 0.5, rot, canopy: true, mat: 'roof' },
+  ];
+};
+/**
+ * 回廊转角的二层楼阁：月牙阁 CrescentPavilion（8.53 × 11 × 7.63）× 1.1 = 9.38 × 12.1 × 8.39，正面朝南。
+ * 构图概念图 ④：西回廊北头接着一座高出廊顶约 3 m 的二层歇山楼（二层平座栏杆）。一层敞廊（四角柱 + 后墙实心，廊下接着西回廊能走），二层平座、楼身、歇山顶悬空。
+ */
+const cornerPavilion = (at: V2): WbBlock[] => {
+  const name = '转角楼阁', asset = 'SM_Tripo_DesertCrescentPavilion', s = 1.1, W = 8.53 * s, D = 7.63 * s, H = 11 * s;
+  return [
+    { name, asset, kind: 'box', at: [at[0], at[1] - D / 2 + 0.4], size: [W, 0.8], top: 8.6, mat: 'earth' },
+    ...[-1, 1].flatMap(i => [-1, 1].map((k): WbBlock => ({ name, asset, kind: 'cyl', at: [at[0] + i * (W / 2 - 0.6), at[1] + k * (D / 2 - 0.6)], size: [0.4, 0.4], top: 4.6, mat: 'timber' }))),
+    { name, asset, kind: 'box', at, size: [W, D], top: 5, clear: 4.6, canopy: true, mat: 'timber' },
+    { name, asset, kind: 'box', at, size: [W - 2, D - 2], top: 8.6, clear: 5, canopy: true, mat: 'earth' },
+    { name, asset, kind: 'box', at, size: [W, D], top: 10.4, clear: 8.6, canopy: true, mat: 'roof' },
+    { name, asset, kind: 'box', at, size: [W * 0.55, 1.6], top: H, clear: 10.4, canopy: true, mat: 'roof' },
   ];
 };
 /** 院墙 PosthouseWall（4.87 × 3.2 × 0.99）× s，n 段连排成一道（一个体块） */
@@ -114,6 +179,20 @@ const goods = (at: V2, rot = 0, full = false): WbBlock => full
 const coverWall = (at: V2, rot = 0, full = false): WbBlock => full
   ? { kind: 'box', at, size: [4.91, 0.99], h: 2.6, rot, mat: 'earth', asset: 'SM_Tripo_DesertCoverWall' }
   : { kind: 'box', at, size: [4.91, 0.99], h: 1.05, rot, mat: 'earth', asset: 'SM_Tripo_DesertCoverWall', sink: 1.55 };
+/** 彩绘土坯矮墙 AdobeLowWall（Tripo 2026-11-28 发布，3.92 × 1.15 × 1.31，朱红波纹带）：半身掩体，n 段连排 */
+const lowWall = (at: V2, rot = 0, n = 1): WbBlock[] =>
+  row({ kind: 'box', at, size: [3.92, 1.31], h: 1.1, rot, mat: 'earth', asset: 'SM_Tripo_DesertAdobeLowWall', sink: 0.05 }, n);
+/**
+ * 带垛口的院墙：城墙段 Rampart（7.97 × 9 × 2.85）缩到 0.5 倍（3.99 × 4.5 × 1.43），n 段连排成一道（城里地面是平的 0 m）；
+ * 垛口画成墙顶上的小块（同名同件）。构图概念图「出口」：塌坑北沿上是一道带垛口的墙。
+ */
+const crenelWall = (at: V2, n: number, rot = 0): WbBlock[] => {
+  const name = uid('院墙'), asset = 'SM_Tripo_DesertRampart', L = 3.985;
+  return [
+    { name, asset, kind: 'box', at, size: [L * n, 1.43], top: 3.7, rot, mat: 'earth' },
+    ...Array.from({ length: n }, (_, i): WbBlock => ({ name, asset, kind: 'box', at: off(at, rot, (i - (n - 1) / 2) * L, 0), size: [2, 1.43], top: 4.5, rot, mat: 'earth' })),
+  ];
+};
 /** 倒伏石柱 ColumnRuin（4.24 × 1.56 × 3.36）：埋 0.5 m，半身 */
 const columnRuin = (at: V2, rot = 0): WbBlock => ({ kind: 'box', at, size: [4.24, 3.36], h: 1.06, rot, mat: 'stone', asset: 'SM_Tripo_DesertColumnRuin', sink: 0.5 });
 /** 驼队残车 CaravanWreck（3.79 × 1.82 × 4.03）：埋 0.75 m 是半身；放大 1.3 倍是全身 */
@@ -134,7 +213,16 @@ const burner = (at: V2): WbBlock => ({ kind: 'cyl', at, size: [0.65, 0.65], h: 2
 const brazier = (at: V2): WbBlock => ({ kind: 'cyl', at, size: [0.65, 0.65], h: 2.4, mat: 'rock', asset: 'SM_Tripo_DesertBrazier' });
 const tamarisk = (at: V2): WbBlock => ({ kind: 'cyl', at, size: [1.3, 1.3], h: 3.4, mat: 'plant', asset: 'SM_Env_DesertTamarisk' });
 /** 龟趺碑 Stele（1.68 × 3.8 × 2.14）：全身 */
-const stele = (at: V2, rot = 0): WbBlock => ({ kind: 'box', at, size: [1.68, 2.14], h: 3.8, rot, mat: 'stone', asset: 'SM_Prop_DesertStele' });
+const stele = (at: V2, rot = 0, s = 1): WbBlock => ({ kind: 'box', at, size: [1.68 * s, 2.14 * s], h: 3.8 * s, rot, mat: 'stone', asset: 'SM_Prop_DesertStele' });
+/**
+ * 白杨（程序化的树，同 1-4 / 1-A）：细高的干（挡路）+ 悬空的柱状树冠（只画不挡路）。2026-11-28 白模回补：构图概念图六个机位里城中都立着成簇的白杨。
+ * tall = 树高，base = 树脚下的地面高度（街面 0、沙台 4）。都种在路线和视线之外（树干是实心的，探针会当成遮挡）。
+ */
+const NEED_POPLAR = '白杨：通直灰白树干 + 柱状树冠，黄绿叶，高 11–17 m（程序化的树，同 1-4）';
+const poplar = (x: number, z: number, tall = 13, base = 0): WbBlock[] => [
+  { kind: 'cyl', at: [x, z], size: [0.45, 0.45], top: base + tall - 1, mat: 'plant', needs: NEED_POPLAR },
+  { kind: 'cyl', at: [x, z], size: [1.8, 1.8], top: base + tall, clear: base + 3.5, canopy: true, mat: 'plant', needs: NEED_POPLAR },
+];
 
 /**
  * 坐像殿（新做的程序化木构件，坐标和 pieces/ 里的件一一对应）。用户 2026-11-25「和概念图不一样的两处你也要补齐」——照概念图给坐像罩一座殿：
@@ -153,7 +241,8 @@ const colossusHall = (): WbBlock[] => {
   ];
 };
 
-const PAGODA = 'SM_Tripo_DesertTemplePagoda', WELL = 'SM_Tripo_DesertWell', SHRINE = 'SM_Tripo_DesertPortalShrine';
+const TIMBER_GATE = 'SM_Tripo_DesertTimberGate';
+const PAGODA = 'SM_Tripo_DesertTemplePagoda', WELL = 'SM_Tripo_DesertWellPavilion', SHRINE = 'SM_Tripo_DesertPortalShrine';
 /** 寺塔的层檐（悬空，只画不挡路） */
 const eave = (size: number, top: number): WbBlock => ({ name: '寺塔', asset: PAGODA, kind: 'box', at: [230, 246], size: [size, size], top, clear: top - 0.5, canopy: true, mat: 'roof' });
 
@@ -231,13 +320,24 @@ export const WB_1_3: WhiteboxSpec = {
   ],
   blocks: [
     // ── 城墙：残门楼（角楼被沙和墙芯埋住 8 m）、角楼、马面、南门 ──
-    { ...tower([112, 120], 1.2, 36, 8), name: '西残门楼' },
-    { ...tower([140, 100], 1, 36, 8), name: '东残门楼' },
-    { ...tower([88, 160], 1.2, 0, 8), name: '西角楼（坐在墙芯上，把西墙墙头截断）' },
-    { ...tower([250, 71.3]), name: '北墙马面' },
-    { ...tower([328, 97]), name: '东北角楼' },
-    { ...tower([323.5, 299.5]), name: '东南角楼' },
-    { ...tower([96.5, 289.5]), name: '西南角楼' },
+    // 两座残门楼：正面（壁画）朝西北，对着从丘顶冲下来的玩家；沙和墙芯埋住下半截，露出地面 5–7 m
+    ...bastion('西残门楼', [112, 120], 0.85, 216, 15.6, 2, true),
+    ...bastion('东残门楼', [140, 100], 0.72, 216, 12, 2.4, true),
+    ...bastion('西角楼（坐在墙芯上，把西墙墙头截断）', [88, 160], 0.85, 180, 15.6, 0, true),
+    // 北墙两座马面（贴在墙外皮，高出墙头 5 m）：西边一座正好从长街西口越过沙台望得见（构图概念图 ② 左上的敌楼）
+    ...bastion('北墙马面', [223.5, 72], 1, 183, 13),
+    ...watchHouse([223.5, 72], 183, 13),
+    ...bastion('北墙东马面', [269, 73.3], 1, 171, 13),
+    // 东墙马面 + 敌楼：③ 进场望过去立在集市后面的墙上（构图概念图 ③ 左侧）
+    ...bastion('东墙马面', [343.6, 173.9], 1, 95, 13),
+    ...watchHouse([343.6, 173.9], 95, 13),
+    // 三座角楼：斜着骑在城墙转角外侧，顶上各一座敌楼（东北角楼正对长街尽头，是 ② 的对景）
+    ...bastion('东北角楼', [327.3, 97.8], 1, 129, 13),
+    ...watchHouse([327.3, 97.8], 129, 13),
+    ...bastion('东南角楼', [322.3, 299.2], 1, 40, 13),
+    ...watchHouse([322.3, 299.2], 40, 13),
+    ...bastion('西南角楼', [96.5, 288], 1, -54, 13),
+    ...watchHouse([96.5, 288], -54, 13),
     ...gateway('南门', [177, 309], 1, 0),
     // 墙头外沿的垛墙（1.1 m，墙头线的半身掩体）
     parapet([194.6, 80.3], 19, 10.4),
@@ -258,19 +358,36 @@ export const WB_1_3: WhiteboxSpec = {
     coverWall([150, 130], 105),
     columnRuin([142, 133], -40),
 
+    // 城门内的白杨（构图概念图「出生」「①」：东残门楼背后街口两棵、西坊沙台东坡两棵、沙台上靠西墙两棵、沙台东南三棵）
+    ...poplar(163.5, 110.5, 15, 1.9), ...poplar(165, 114.5, 16, 1.3),
+    ...poplar(158.5, 177, 14, 1.1), ...poplar(160, 185, 13, 1),
+    ...poplar(102.5, 214.5, 13, 4), ...poplar(100.5, 208, 12, 4),
+    ...poplar(146.5, 209.5, 12, 4), ...poplar(131, 251, 12, 2.4), ...poplar(134.5, 247.5, 13, 2.9),
+
     // ── ② 三路长街：北排店铺（背后是沙台）、南排店铺（留两处空档：正对寺塔的巷子、去集市的街口）──
-    ...shops([175.9, 111.5], 2, 1.3, 10.6),
-    ...shops([202.4, 106.6], 2, 1.15, 10.6),
-    ...shops([221.2, 105], 2, 1.3),
-    ...shops([245.2, 105], 2, 1.3),
-    ...shops([270.3, 105.45], 2, 1),
-    ...shops([182.55, 130.7], 2, 1.3, 10.6),
-    ...shops([205.1, 126], 2, 1, 10.6),
-    ...shops([230.2, 125], 2, 1.3),
-    ...shops([253.3, 124.55], 2, 1),
-    // 街口东侧、西侧各一排（把长街收向集市西北台阶）
+    // 北排（店面朝南）。第二排是 ② 进场左手贴脸的那座（构图概念图 ② 左：山墙壁画的二层店铺，屋脊高过街面 11 m）——放大到 1.28 倍，往东挪 0.8 m 让开西边巷口沙坡
+    ...shops([175.9, 111.5], 2, 1.2, 10.6),
+    ...shops([203.2, 106.45], 2, 1.28, 10.6),
+    ...shops([221.2, 105], 2, 1.2),
+    ...shops([245.2, 105], 2, 1.2),
+    ...shops([270.3, 105.45], 2, 0.92),
+    // 南排（店面朝北，转 180°）。第二排是 ② 进场右手那座（构图概念图 ② 右：莲花壁画山墙，屋顶上站怪）——放大到 1.06 倍
+    ...shops([182.55, 130.7], 2, 1.2, 190.6),
+    ...shops([206.08, 125.81], 2, 1.06, 190.6),
+    ...shops([230.2, 125], 2, 1.2, 180),
+    ...shops([253.3, 124.55], 2, 0.92, 180),
+    // 街口东侧、西侧各一排（把长街收向集市西北台阶；店面都朝街）：③ 进场两侧框景的高墙（构图概念图 ③ 左右两堵到画面顶的夯土墙），1.0 倍
     ...shops([280.35, 125.1], 2, 1, -55.3),
-    ...shops([264.65, 135.9], 2, 1, -55.3),
+    ...shops([264.65, 135.9], 2, 1, 124.7),
+    // 长街东头的坊门（TimberGate 9.16 × 6.8 × 3.02，朱红木门框，正面朝西）：长街的对景（构图概念图 ② 正中，街尽头一座门）；两柱之间净宽 6.2 m，通东北坊
+    { name: '坊门', asset: TIMBER_GATE, kind: 'box', at: [281, 109.17], size: [1.5, 1.5], h: 6, rot: -90, mat: 'timber' },
+    { name: '坊门', asset: TIMBER_GATE, kind: 'box', at: [281, 116.83], size: [1.5, 1.5], h: 6, rot: -90, mat: 'timber' },
+    { name: '坊门', asset: TIMBER_GATE, kind: 'box', at: [281, 113], size: [9.16, 3.02], top: 6.8, clear: 5, rot: -90, canopy: true, mat: 'timber' },
+    // 坊门背后的东北坊（原来只有一座房，从长街望过去街尽头是空的）：门两侧各一座瓦顶民居、墙根一座平顶屋、门左一棵白杨
+    ...gable([288, 105.5], 4),
+    ...gable([291.5, 121.5], -55),
+    ...flatHouse([312, 107], -30),
+    ...poplar(284.5, 102, 12),
     // 街面掩体：拒马、货堆、货摊、残车（靠两边摆，中间留 8 m 跑道）
     barricade([204.5, 122.5], 60),
     barricade([226, 109], -60),
@@ -288,34 +405,36 @@ export const WB_1_3: WhiteboxSpec = {
     coverWall([254, 95], 90),
 
     // ── 中坊：长街和寺院之间的土坯房（成簇，中间留出正对寺塔的巷子 x 212–226）──
-    hall([184, 139], 10),
+    ...hall([184, 139], 10),
     ...flatHouse([192.7, 139.5], 10),
-    gable([203, 150], 94),
+    ...gable([203, 150], 94),
     ...flatHouse([176, 152], -5),
-    gable([188.5, 158], 10),
+    ...gable([188.5, 158], 10),
     ...flatHouse([181, 168.5]),
-    hall([236, 137], -6),
+    ...hall([236, 137], -6),
     ...flatHouse([244.2, 137.5], -6),
-    gable([232, 150], 84),
+    ...gable([232, 150], 84),
     ...flatHouse([243, 152.5]),
-    gable([254.5, 151], 93, 1.8),
-    gable([241, 165.5]),
+    ...gable([254.5, 151], 93, 1.8),
+    ...gable([241, 165.5]),
     ...flatHouse([197, 163], 6),
     ...flatHouse([231.5, 162], -4),
     // 沙扇脚下半埋的两座
     ...flatHouse([162, 144], 14),
-    gable([155, 163], 82, 1.6, 1.8),
+    ...gable([155, 163], 82, 1.6, 1.8),
 
     // ── ③ 集市井台：井亭（Well 放大 1.8 倍，偏东南；③ 的落点留在井台中间）、货摊、拒马、货堆 ──
     // 井亭（资产放大 2.4 倍，8.2 m）：构成复核（2026-11-26）——1.8 倍时从街口望进下沉的井台只有一个小点，③ 没有中心物
-    { name: '井亭', asset: WELL, kind: 'cyl', at: [295.07, 154.47], size: [0.4, 0.4], top: 6.16, mat: 'timber' },
-    { name: '井亭', asset: WELL, kind: 'cyl', at: [300.93, 154.47], size: [0.4, 0.4], top: 6.16, mat: 'timber' },
-    { name: '井亭', asset: WELL, kind: 'cyl', at: [295.07, 159.53], size: [0.4, 0.4], top: 6.16, mat: 'timber' },
-    { name: '井亭', asset: WELL, kind: 'cyl', at: [300.93, 159.53], size: [0.4, 0.4], top: 6.16, mat: 'timber' },
-    { name: '井亭', asset: WELL, kind: 'cyl', at: [298, 157], size: [1.73, 1.73], top: -0.67, mat: 'stone' },
-    { name: '井亭', asset: WELL, kind: 'box', at: [298, 157], size: [6.77, 5.95], top: 6.16, clear: 3.87, canopy: true, mat: 'roof', landmark: '井亭' },
+    // 2026-11-28 换成朱柱灰瓦四柱井亭 WellPavilion（2.88 × 3.4 × 2.23 → 6.91 × 8.16 × 5.35）：四柱 + 石井栏实心，歇山瓦顶（出檐 + 屋脊）悬空
+    ...([[-2.95, -2.2], [2.95, -2.2], [-2.95, 2.2], [2.95, 2.2]] as V2[]).map(([dx, dz]): WbBlock => ({ name: '井亭', asset: WELL, kind: 'cyl', at: [298 + dx, 157 + dz], size: [0.4, 0.4], top: 3.9, mat: 'timber' })),
+    { name: '井亭', asset: WELL, kind: 'cyl', at: [298, 157], size: [1.5, 1.5], top: -0.9, mat: 'stone' },
+    { name: '井亭', asset: WELL, kind: 'box', at: [298, 157], size: [6.91, 5.35], top: 5.1, clear: 3.87, canopy: true, mat: 'roof', landmark: '井亭' },
+    { name: '井亭', asset: WELL, kind: 'box', at: [298, 157], size: [4.2, 2.2], top: 6.16, clear: 5.1, canopy: true, mat: 'roof' },
     barricade([280.5, 152], 90),
-    barricade([294.5, 164.2], 20),
+    // 井台里贴着台壁的摊棚（构图概念图 ③：井亭两侧一圈带布篷的摊子，篷顶正好齐眼高）：北壁两座、南壁一座（顶替原来的拒马），都在场地中心 11.7 m 之外
+    ...stall([290.9, 139.4], 5),
+    ...stall([297.3, 140.6], -25),
+    ...stall([294.6, 164.4], 15),
     goods([294, 143.5], 15),
     goods([304, 159.5], -20),
     goods([301.5, 143.5], 20, true),
@@ -325,45 +444,58 @@ export const WB_1_3: WhiteboxSpec = {
     ...stall([297, 134]),
     ...stall([309, 164], 60),
     ...stall([296, 171.5]),
+    ...stall([305.8, 140.4], -50),
+    ...stall([309.1, 157.6], 72),
     goods([308, 139], 25, true),
+    // 集市背后的白杨（③ 进场：井亭后面两棵、右手一棵高的）
+    ...poplar(287.5, 173.5, 14), ...poplar(310.5, 178.5, 12), ...poplar(314.5, 175.5, 13),
 
     // ── 东北坊、东坊：马道脚下和去门楼的巷子两侧 ──
     ...flatHouse([305, 116], 20),
-    gable([313.5, 130.5], 106),
-    gable([257.5, 181], 47, 1.8),
-    hall([281, 195], 47),
+    ...gable([313.5, 130.5], 106),
+    ...gable([257.5, 181], 47, 1.8),
+    ...hall([281, 195], 47),
     ...flatHouse([272, 206.5], 47),
-    gable([266, 220]),
-    hall([306, 187], 98),
+    ...gable([266, 220]),
+    ...hall([306, 187], 98),
     ...flatHouse([318, 170], -12),
-    gable([298, 214], 10),
+    ...gable([298, 214], 10),
     ...flatHouse([315, 230], 6),
     ...flatHouse([250.5, 191], 0),
     ...flatHouse([291, 182], 47),
-    gable([318, 201], 80),
-    gable([322, 250], 80),
+    ...gable([318, 201], 80),
+    ...gable([322, 250], 80),
+    // 塌坑北墙背后一座平顶屋（构图概念图「出口」：垛口墙头上方露出一个平顶小间）
+    ...flatHouse([280, 216.5]),
 
     // ── ④ 寺院前庭：坐像殿（北，正面敞开，殿里坐像坐在台基上）、两侧二层回廊（后墙实心，廊下能走）、门楼（东）、围墙 ──
     { name: '坐像', asset: 'SM_Tripo_DesertSeatedColossus', kind: 'box', at: [210, 169], size: [7.18, 5.86], top: 13.72, mat: 'stone', landmark: '坐像' },
     ...colossusHall(),
     ...[184.1, 191.5, 198.9, 206.3].flatMap(z => cloister([180.3, z], 90)),
     ...[183.9, 191.3, 198.7].flatMap(z => cloister([244.3, z], -90)),
-    // 回廊北头各折两跨朝南，和坐像一起围住前庭北面（坐像两侧各留一条 12 m 的巷口）
-    ...cloister([182.3, 178.7], 0), ...cloister([189.7, 178.7], 0),
+    // 回廊北头各折两跨朝南，和坐像一起围住前庭北面（坐像两侧各留一条 12 m 的巷口）；西北转角那一跨换成高出廊顶的二层楼阁（构图概念图 ④ 正中偏右）
+    ...cornerPavilion([183.3, 181.2]), ...cloister([189.7, 178.7], 0),
     ...cloister([234.9, 178.5], 0), ...cloister([242.3, 178.5], 0),
     ...gateway('门楼', [245.4, 208.5], 0.9, 90),
     // 寺院围墙（PosthouseWall 放大 1.4 倍，4.5 m 高）：门楼往南、再折向东隔开塌坑；东回廊往北接到民居（从集市来只能穿门楼）
     yardWall([245.4, 221.4], 2, 1.4, 90),
-    yardWall([268.57, 228.9], 7, 1.4),
+    ...crenelWall([268.57, 228.9], 12),
     yardWall([245.6, 173.4], 2, 1.4, 90),
-    // 前庭掩体：香炉 ×2、碑 ×2、矮墙 ×2、塌柱
-    burner([204, 196]),
-    burner([220, 196]),
+    // 前庭掩体：碑 ×4、香炉、矮墙 ×2、塌柱（构图概念图 ④：门楼内左前一块贴脸的大碑、院里三块碑立在一只冒烟的大香炉两侧；碑面朝东对着门楼）
+    stele([204, 196], 90),
+    stele([220, 196], 90),
+    burner([200.5, 203.5]),
     stele([198, 214]),
-    stele([226, 217]),
-    coverWall([203, 224]),
-    coverWall([233, 199], 90),
+    stele([234.3, 213.6], 90, 0.75),
+    // 彩绘矮墙（构图概念图 ④ 右前：门楼内一道画着飞天的矮墙，两段连排）
+    ...lowWall([203, 224]),
+    ...lowWall([233, 197.5], 90, 2),
     columnRuin([194, 203], 25),
+    // 前庭西南角的配殿（构图概念图 ④ 正中偏左：回廊南头接着一排瓦顶殿）；屋顶线从它北边的巷口插进前庭
+    ...hall([177, 231.5], 90),
+    // 白杨：补给营东墙外一簇三棵（④ 进场左手越过院墙的那簇高树；原来门楼内那棵离机位太近，成了贴脸的一根大柱子）、配殿旁两棵、西回廊背后一排三棵（越过廊顶看得见，也是出生 / ① 望寺塔时塔右的那簇树）
+    ...poplar(205.5, 245.2, 17), ...poplar(207.5, 250.5, 16), ...poplar(200.6, 243.6, 15), ...poplar(184, 228.5, 14), ...poplar(186.5, 233.5, 13),
+    ...poplar(175, 183, 17), ...poplar(175.3, 188.5, 16), ...poplar(174.8, 194, 17), ...poplar(189.5, 173.5, 15),
 
     // ── 寺塔（31 m，全图地标）：下半截塔身 + 收分的上半截，层檐悬空 ──
     // 构成复核（2026-11-26）：22 m 时出生丘顶看过去只高出天际线 2°，城像一条平线；资产整体放大 1.4 倍，出生第一眼高出 4.5°
@@ -371,7 +503,8 @@ export const WB_1_3: WhiteboxSpec = {
     { name: '寺塔', asset: PAGODA, kind: 'box', at: [230, 246], size: [9.2, 9.4], top: 31, mat: 'timber', landmark: '寺塔' },
     eave(17.4, 6.9), eave(16.5, 12.6), eave(15.7, 18.3), eave(12.3, 23), eave(11.5, 27.3), eave(10.4, 31),
     tamarisk([247, 238]),
-    tamarisk([251, 249]),
+    // 坑沿上的两棵白杨（构图概念图「出口」：寺塔左右各一棵）
+    ...poplar(252.5, 246, 11), ...poplar(240, 257, 15),
 
     // ── 塔院补给营：矮院墙（PosthouseWall 缩到 2.4 m）围出的小院，北、东南两处开口；商人的三座货摊 + 四只火盆 ──
     yardWall([179.5, 241], 3, 0.75),
@@ -398,20 +531,20 @@ export const WB_1_3: WhiteboxSpec = {
     // ── 西坊埋屋区（沙台 +4 上）：三簇埋到屋檐的平顶屋，各有一座还露着半截的殿 / 民居 ──
     ...flatHouse([108, 158], 8, ROOF + 0.3),
     ...flatHouse([123, 152], 0, ROOF + 0.3),
-    gable([136, 163], -6, 1.4, 3.3),
+    ...gable([136, 163], -6, 1.4, 3.3),
     ...flatHouse([104, 178], 0, ROOF + 0.3),
     ...flatHouse([119, 181], 5, ROOF + 0.3),
     ...flatHouse([137, 187], 0, ROOF + 0.3),
     ...flatHouse([127, 168], -4, ROOF + 0.3),
     ...flatHouse([134, 176.5], 6, ROOF + 0.3),
-    hall([105, 201], 0, 1.2, 3.6),
+    ...hall([105, 201], 0, 1.2, 3.6),
     ...flatHouse([126, 205], -8, ROOF + 0.3),
     ...flatHouse([140, 203], 3, ROOF + 0.3),
     ...flatHouse([110, 222], 0, ROOF + 0.3),
     ...flatHouse([121, 238], 10, ROOF + 0.3),
-    gable([131, 231], 12, 1.4, 3.3),
+    ...gable([131, 231], 12, 1.4, 3.3),
     // 沙台东沿还露着半截的殿（怪从屋顶跃下寺院西巷）
-    hall([153, 200], 90, 1.5, 3.6),
+    ...hall([153, 200], 90, 1.5, 3.6),
     // 埋屋藏宝：宝藏堆 + 两段矮墙
     { kind: 'box', at: [115, 227.5], size: [2.6, 1.93], h: 1.8, mat: 'timber', asset: 'SM_Tripo_DesertTreasureHoard' },
     coverWall([121, 216], 20),
@@ -420,20 +553,20 @@ export const WB_1_3: WhiteboxSpec = {
     { kind: 'box', at: [235.5, 76.2], size: [1.52, 0.58], h: 2.46, rot: 3, mat: 'timber', asset: 'SM_Prop_DesertReliquary' },
 
     // ── 西南坊、东南角：露在沙外的土坯房 ──
-    hall([112, 264], 8),
+    ...hall([112, 264], 8),
     ...flatHouse([124.5, 274.5], 8),
-    gable([150, 266], 85),
-    hall([141, 290], 6),
+    ...gable([150, 266], 85),
+    ...hall([141, 290], 6),
     ...flatHouse([124, 291], 6),
-    gable([209, 288], -10, 1.8),
+    ...gable([209, 288], -10, 1.8),
     ...flatHouse([219.5, 293.5], -10),
-    hall([252, 290], -12),
-    gable([309, 272], 24),
-    gable([137, 258], -10),
+    ...hall([252, 290], -12),
+    ...gable([309, 272], 24),
+    ...gable([137, 258], -10),
     ...flatHouse([161, 249]),
     ...flatHouse([163.5, 285], 4),
-    gable([193, 289], 5),
-    hall([283, 292], -14),
+    ...gable([193, 289], 5),
+    ...hall([283, 292], -14),
     ...flatHouse([299.5, 297], -20),
   ],
   // 可玩区：城里 + 走得到的墙头 + 城外的沙丘（西北）。别处的城墙外面够不着，南门、东墙豁口外各留一小块

@@ -13,6 +13,14 @@ import type { V2, WbBlock, WbMat, WhiteboxSpec } from '../types';
  *
  * 坡道的折线：每个拐角前后各留一段和半宽一样长的平段（同高），不然拐角内侧两段的高度对不上，会裂出一道迈不过去的坎。
  * 体块尽量对上已有资产（assets.ts）：尺寸直接取资产包围盒 × 缩放，换件时一对一；现有资产里没有的只有九层楼、木栈梯、白杨三样。
+ *
+ * 白模回补（2026-11-28，照玩家视角构图概念图 views/1-A_*.jpg 逐机位放大核对）：
+ *   崖面：光板的旧崖壁段换成佛龛崖壁段，下崖（崖脚 → 窟檐层）和上崖（窟檐层 → 崖顶）各贴一排；崖体的坡边收到 0.6 m（直立）。
+ *   崖顶：崖沿一座小白塔 + 一道女墙（彩绘矮墙连排）、西角崖顶一座小白塔、成簇的金叶白杨（都退在崖沿后面，不占香道）。
+ *   塔院：寺塔换成圆形夯土塔，院墙换成浅黄夯土墙 + 断口；广场 / 塔院 / 渡口台的半身矮墙换成彩绘矮墙；③ 平台外沿的垛墙换成土坯矮墙。
+ *   ① 驼队：朝来路的沙洲西坡上加小帐篷、半埋残车和拒马（原来的件都在洲顶后面，从河槽里看被洲沿挡住），右手近处一棵白杨；出口：路两侧土坯残墩一大一小、路北一排白杨。
+ *   ③ 平台：贴崖一座单层窟檐门廊（要新做的件）、一近一远两通碑；朝西看的河对岸一排白杨、河床里一处残营。④ 北墙外两棵白杨。
+ *   概念图里挪了位的远景（① / ③ /「出口」把九层楼画进了画面——实际在机位侧后方，④ /「出口」远处多画了一道带窟檐的高崖）保持原位，不照摆。
  */
 
 /** 崖面线（18 m 崖顶的南沿），自西向东；第 i 段 = FACE[i] → FACE[i + 1] */
@@ -78,13 +86,23 @@ const ZIG: V2[] = [
 const ZIG_H = [0, 4, 4, 4, 8, 8, 8, 8, 13, 13, 13, 13, 18, 18, 18];
 
 // ───────────── 已有资产 ─────────────
-const CLIFF = 'SM_Env_DesertCliff', PLATFORM = 'SM_Tripo_DesertPlatformBlock', CLOISTER = 'SM_Tripo_DesertCloister', ARCH = 'SM_Tripo_DesertRockArch';
-const POSTWALL = 'SM_Tripo_DesertPosthouseWall', COVERWALL = 'SM_Tripo_DesertCoverWall', PARAPET = 'SM_Tripo_DesertBeaconParapet', GATEWAY = 'SM_Tripo_DesertGateway';
-const PAGODA = 'SM_Tripo_DesertTemplePagoda', FINIAL = 'SM_Tripo_DesertFinial', STUPA = 'SM_Tripo_DesertStupaBuried', SHRINE = 'SM_Tripo_DesertPortalShrine';
+const PLATFORM = 'SM_Tripo_DesertPlatformBlock', CLOISTER = 'SM_Tripo_DesertCloister', ARCH = 'SM_Tripo_DesertRockArch';
+const POSTWALL = 'SM_Tripo_DesertPosthouseWall', PARAPET = 'SM_Tripo_DesertBeaconParapet', GATEWAY = 'SM_Tripo_DesertGateway';
+const FINIAL = 'SM_Tripo_DesertFinial', STUPA = 'SM_Tripo_DesertStupaBuried', SHRINE = 'SM_Tripo_DesertPortalShrine';
 const BUDDHA = 'SM_Tripo_DesertSeatedColossus', STELE = 'SM_Prop_DesertStele', BURNER = 'SM_Prop_DesertIncenseBurner', BRAZIER = 'SM_Tripo_DesertBrazier';
 const COLUMN_RUIN = 'SM_Tripo_DesertColumnRuin', RUIN = 'SM_Env_DesertRuin', BOULDER = 'SM_Env_DesertSandstone';
 const WRECK = 'SM_Tripo_DesertCaravanWreck', GOODS = 'SM_Tripo_DesertGoodsPile', BARRICADE = 'SM_Tripo_DesertBarricade', STALL = 'SM_Tripo_DesertMarketStall';
 const HOARD = 'SM_Tripo_DesertTreasureHoard', RELIQUARY = 'SM_Prop_DesertReliquary';
+const TENT = 'SM_Tripo_DesertCaravanTent', WHITE_STUPA = 'SM_Tripo_DesertWhiteStupa';
+// ───────────── 新件（assets.ts 里还没有：包围盒 [宽, 高, 深] 直接写在这儿，正面朝 +Z）─────────────
+// 夯土墙直段 / 断口 / 彩绘矮墙已发布（尺寸取 public/assets/manifest.json 的 bounds，assets.ts 还没重新生成）；佛龛崖壁、圆形夯土塔、土坯残墩还没发布，照任务说明里的尺寸
+const NICHES = 'SM_Tripo_DesertCliffNiches', ADOBE_PAGODA = 'SM_Tripo_DesertAdobePagoda', ADOBE_WALL = 'SM_Tripo_DesertAdobeWall', ADOBE_END = 'SM_Tripo_DesertAdobeWallEnd';
+const RUIN_BLOCK = 'SM_Tripo_DesertAdobeRuinBlock', LOW_WALL = 'SM_Tripo_DesertAdobeLowWall';
+const NEW_SIZE: Record<string, [number, number, number]> = {
+  [NICHES]: [12.54, 8.63, 3.69], [ADOBE_PAGODA]: [10.47, 22.16, 9.44], [ADOBE_WALL]: [4.5, 2.9, 1.83], [ADOBE_END]: [6.7, 3.5, 2.56],
+  [RUIN_BLOCK]: [3, 2.5, 2.05], [LOW_WALL]: [3.92, 1.15, 1.31],
+};
+const sizeOf = (asset: string): [number, number, number] => NEW_SIZE[asset] ?? WB_ASSETS[asset].size;
 // ───────────── 现有资产里没有、要新做的 ─────────────
 const NEED_PAVILION = '九层楼：贴崖的九层木构楼阁立面（底层是只有柱子的敞厅，正中通高佛龛，龛里坐已有的敦煌坐像）；宽 28 × 深 14 × 高 35 m，敞厅向前再出 12 m';
 const NEED_STAIR = '贴崖木栈梯：立在木柱上的外挂楼梯，两跑一平台、带栏杆；每跑宽 8 m、升 4 m、水平 10–14 m';
@@ -96,7 +114,7 @@ interface PieceOpt { s?: number; n?: number; rot?: number; sink?: number; mat?: 
  * 资产正面朝 +Z、长向沿 X，rot 是俯视逆时针。
  */
 const piece = (asset: string, at: V2, o: PieceOpt = {}): WbBlock => {
-  const [w, h, d] = WB_ASSETS[asset].size, s = o.s ?? 1;
+  const [w, h, d] = sizeOf(asset), s = o.s ?? 1;
   const b: WbBlock = { kind: 'box', at, size: [r2(w * s * (o.n ?? 1)), r2(d * s)], h: r2(h * s - (o.sink ?? 0)), mat: o.mat ?? 'stone', asset };
   if (o.rot) b.rot = o.rot;
   if (o.sink) b.sink = o.sink;
@@ -130,16 +148,51 @@ const caveMouth = (name: string, i: number, t: number): WbBlock[] => {
   return [pier(-1), pier(1), { name, kind: 'box', at: onFace(i, t, 2), size: [r2(w * s), r2(d * s)], top: 18, clear: 14.5, rot, canopy: true, mat: 'rock', asset: ARCH }];
 };
 
-/** 白杨（给尺度的细高柱；现有资产里没有树） */
-const poplar = (x: number, z: number, h = 10): WbBlock => ({ kind: 'cyl', at: [x, z], size: [0.5, 0.5], h, mat: 'plant', needs: NEED_POPLAR });
+/**
+ * 佛龛崖壁段（12.54 × 8.63 × 3.69，正面三个拱形佛龛）沿第 i 段崖面贴一排：从 t0 贴到 t1（编译时按长度自动连排几件）。
+ *   low 下崖：崖脚 → 窟檐层 8 m。foot = 这段崖壁的脚离崖面线多远（窟檐层外沿 12、③ 平台外沿 20、没有窟檐层的月牙两角 0.8）；
+ *       体块跨在崖脚线上、外沿多伸 1 m 踩到崖脚的地面——底才落得到崖脚（体块的底 = 占地里最低的地面）。
+ *   up  上崖：窟檐层 8 m → 崖顶 18 m（件放大 1.16 倍）。体块跨在崖面线上，外沿伸出 1.6 m 踩着窟檐层（NICHE_OUT）；顶和崖顶齐平，不改崖顶的行走面。
+ * 正面比地形的崖面多伸出 1 m：地形网格一格 0.64 m，斜着采样时崖脚会鼓出不到 1 m 的锯齿，件的正面要盖得住。
+ */
+const NICHE_OUT = 1.6;
+const niches = (i: number, t0: number, t1: number, tier: 'low' | 'up', foot = GALLERY_DEPTH): WbBlock => {
+  const [, h, d] = NEW_SIZE[NICHES], up = tier === 'up', depth = r2(d * (up ? 10 / h : 1)), outer = up ? NICHE_OUT : foot + 1;
+  return { name: `佛龛崖壁 ${up ? '上' : '下'} ${i}-${Math.round(t0)}`, kind: 'box', at: onFace(i, (t0 + t1) / 2, outer - depth / 2), size: [r2(t1 - t0), depth], top: up ? 18 : 8, rot: faceRot(i), mat: 'rock', asset: NICHES };
+};
+
+/**
+ * ③ 平台贴崖的窟檐门廊（要新做的件，照概念图 ③：朱柱灰瓦、檐下挂幡，柱间是窟门）：沿第 i 段崖面从 t0 到 t1，
+ * 灰瓦顶从上崖的佛龛崖壁挑出 4.6 m、悬空在 14 → 16.5 m（只画不挡路），一排 5 根 6 m 的檐柱立在窟檐层上，柱间人走得过去。
+ * 西头让开崖沿跃下点（N1 落在第 4 段 t = 17）。
+ */
+const NEED_PORTICO = '窟檐门廊：贴崖的单层木构窟檐（朱红檐柱一排 5 根、柱高 6 m，灰瓦单檐顶从崖面挑出 4.6 m，檐下挂幡，柱后是窟门）；长 17.5 × 进深 4.6 × 高 8.5 m，立在窟檐层 +8 m 上';
+const portico = (i: number, t0: number, t1: number): WbBlock[] => {
+  const name = '窟檐门廊', posts: WbBlock[] = [];
+  for (let k = 0; k <= 4; k++) posts.push({ name, kind: 'cyl', at: onFace(i, r1(t0 + 0.9 + (t1 - t0 - 1.8) * k / 4), NICHE_OUT + 3), size: [0.35, 0.35], h: 6, mat: 'timber', needs: NEED_PORTICO });
+  return [{ name, kind: 'box', at: onFace(i, (t0 + t1) / 2, NICHE_OUT + 2.3), size: [r2(t1 - t0), 4.6], top: 16.5, clear: 14, rot: faceRot(i), canopy: true, mat: 'roof', needs: NEED_PORTICO }, ...posts];
+};
+
+/** 彩绘土坯矮墙（3.92 × 1.15 × 1.31，半身掩体）：连排 n 件、放大 s 倍，底埋一点让露出地面的高度正好 1.1 m */
+const lowWall = (at: V2, o: { n?: number; s?: number; rot?: number } = {}): WbBlock => piece(LOW_WALL, at, { ...o, sink: r2(NEW_SIZE[LOW_WALL][1] * (o.s ?? 1) - 1.1), mat: 'earth' });
+
+/** 白杨：细高的干（挡路）+ 悬空的柱状树冠（只画不挡路）。base = 树脚的地面高度（河滩 0、崖顶 18） */
+const poplar = (x: number, z: number, h = 10, base = 0): WbBlock[] => [
+  { kind: 'cyl', at: [x, z], size: [0.45, 0.45], h: h - 1, mat: 'plant', needs: NEED_POPLAR },
+  { kind: 'cyl', at: [x, z], size: [r1(h * 0.15), r1(h * 0.15)], h, clear: base + 3, canopy: true, mat: 'plant', needs: NEED_POPLAR },
+];
+/** 一片白杨：[x, z, 高] 一棵 */
+const poplars = (base: number, trees: [number, number, number?][]): WbBlock[] => trees.flatMap(([x, z, h]) => poplar(x, z, h ?? 10, base));
 /** 九层楼的零件（同一件新资产） */
 const pavilion = (b: Omit<WbBlock, 'name' | 'needs'>): WbBlock => ({ ...b, name: '九层楼', needs: NEED_PAVILION });
 
 /** 塔院：围墙里沿 x 164…220、z 44…82；塔基台 3 × 3 块台基块 */
 const PLAT_D = WB_ASSETS[PLATFORM].size[2], PLAT_TOP = 2.4, PLAT_SINK = r2(WB_ASSETS[PLATFORM].size[1] - PLAT_TOP);
-const PAGODA_AT: V2 = [192, 54], PAGODA_TOP = r2(18 + PLAT_TOP + WB_ASSETS[PAGODA].size[1]);
+const PAGODA_AT: V2 = [192, 54], PAGODA_TOP = r2(18 + PLAT_TOP + NEW_SIZE[ADOBE_PAGODA][1]);
 /** 山门（城门缩到 0.8 倍）：两侧门墩实心、门楼悬空，门洞约 3.6 m */
 const GATE_S = 0.8, [GATE_W, GATE_H, GATE_D] = WB_ASSETS[GATEWAY].size, GATE_FOOT = GATE_W * GATE_S / 3;
+/** 院墙：夯土墙段 × 1.04（4.68 × 3.02 m），东西墙各 4 段从北墙里沿排到 z 63.4，接一件断口（× 0.88，5.9 m 长）朝南塌下去 */
+const WALL_S = 1.04, END_S = 0.88, END_L = r2(NEW_SIZE[ADOBE_END][0] * END_S), END_Z = r2(54 + NEW_SIZE[ADOBE_WALL][0] * WALL_S * 2 + END_L / 2);
 /** 渡口门架（旧门件）：两根柱 + 门楣，框住对岸的崖 */
 const TIMBER_GATE = 'SM_Tripo_DesertTimberGate';
 
@@ -170,13 +223,13 @@ export const WB_1_A: WhiteboxSpec = {
     // ③ 沙堆坡：一堆靠在崖脚墙角里的沙（圆丘）+ 顶上踩实的一条脊，坡顶和窟檐层齐平。排在窟檐层和崖体前面：只抬不压，沙色不会染到窟檐层和崖顶上
     { op: 'mound', at: [157.3, 122.5], r: [38, 18], h: 7.7, rot: 78, mat: 'dune' },
     { op: 'ramp', pts: DRIFT, hs: [0, 8, 8], half: 5, edge: 4, mode: 'max', mat: 'dune' },
-    // 窟檐层（+8 m）：贴着崖面的一条岩台 / 栈道，外沿直壁（下崖壁用崖壁段贴面）；③ 那段加宽成一块平台，九层楼脚下鼓出一圈前廊
-    { op: 'ramp', pts: GALLERY, hs: GALLERY.map(() => 8), half: 7, edge: 0, mode: 'max', mat: 'timber', asset: CLIFF },
+    // 窟檐层（+8 m）：贴着崖面的一条岩台 / 栈道，外沿直壁（下崖壁贴佛龛崖壁段，见体块里的 niches）；③ 那段加宽成一块平台，九层楼脚下鼓出一圈前廊
+    { op: 'ramp', pts: GALLERY, hs: GALLERY.map(() => 8), half: 7, edge: 0, mode: 'max', mat: 'timber' },
     { op: 'poly', pts: [onFace(4, 2, -2), onFace(4, 34, -2), onFace(4, 34, 20), onFace(4, 2, 20)], h: 8, edge: 0, mode: 'max', mat: 'timber' },
     { op: 'poly', pts: [[194, 103], [236, 103], [236, 120], [194, 120]], h: 8, edge: 0, mode: 'max', mat: 'timber' },
-    // 崖体（+18 m）：月牙形，崖面近乎直立；崖顶是平的砾石台地，北边远处两道矮台地收天际线。
-    // 上崖壁（窟檐层以上 10 m）搭景时还是那件崖壁段放大 1.16 倍贴面——这里不标 asset：复用清单按图章的绝对高度 18 m 算缩放，会误报
-    { op: 'poly', pts: [...FACE, [430, -10], [-10, -10]], h: 18, edge: 1.2, mode: 'max', mat: 'rock' },
+    // 崖体（+18 m）：月牙形，崖面直立（坡边 0.6 m = 一格多一点）；崖顶是平的砾石台地，北边远处两道矮台地收天际线。
+    // 上崖壁（窟檐层以上 10 m）贴佛龛崖壁段放大 1.16 倍（体块里的 niches up）
+    { op: 'poly', pts: [...FACE, [430, -10], [-10, -10]], h: 18, edge: 0.6, mode: 'max', mat: 'rock' },
     { op: 'paint', mat: 'gravel', closed: true, pts: [...FACE.map((p): V2 => [p[0], p[1] - 4.5]), [430, -10], [-10, -10]] },
     // 后崖（构成复核 2026-11-26：只有 18 m 一层崖时，河滩上看是一条矮带）：崖顶台地北边再起一层近乎直立的岩崖，东西各一段到 56–58 m，
     // 中间（塔院正后方）留低到 27 m——寺塔塔尖（42.6 m）衬着天，两段后崖在左右夹住它。崖 18 m → 后崖 56 m，雾里一层比一层淡。
@@ -184,6 +237,10 @@ export const WB_1_A: WhiteboxSpec = {
     { op: 'mound', at: [98, 7], r: [88, 13], h: 38, base: 18, shape: 'mesa', flat: 0.72, mat: 'rock' },
     { op: 'mound', at: [338, 6], r: [86, 13], h: 40, base: 18, shape: 'mesa', flat: 0.72, mat: 'rock' },
     { op: 'mound', at: [214, -6], r: [40, 11], h: 9, base: 18, shape: 'mesa', mat: 'rock' },
+    // 月牙两角的崖顶各再起一级台地（+16 m，到 34 m，四壁陡、上不去，都在软边界外）：照概念图 ③ / ④ /「出口」——朝西、朝东看过去，远处还有一层更高的崖，
+    // 不是一马平川的崖顶。比后崖（56 m）和寺塔塔尖（42.6 m）都低
+    { op: 'mound', at: [34, 152], r: [30, 36], h: 16, base: 18, shape: 'mesa', flat: 0.7, mat: 'rock' },
+    { op: 'mound', at: [384, 100], r: [34, 62], h: 16, base: 18, shape: 'mesa', flat: 0.7, mat: 'rock' },
     // ① 木栈梯：每跑宽 8 m，下跑 17°、上跑 22°，西头一个 4 m 高的平台
     { op: 'ramp', pts: STAIR, hs: STAIR_H, half: 4, edge: 0, mode: 'max', mat: 'timber', piece: '贴崖木栈梯' },
     // ② 崩塌碎石坡：在崖体上豁开一道口子，8 → 12.2 → 18 m（17–19°），两侧是塌下来的碎石斜面
@@ -212,87 +269,118 @@ export const WB_1_A: WhiteboxSpec = {
     // 前廊（窟檐层）外沿的垛墙：俯射广场的远程位
     piece(PARAPET, [205, 119.6], { n: 4, mat: 'timber' }),
     piece(PARAPET, [225, 119.6], { n: 4, mat: 'timber' }),
-    // ② 广场：龟趺碑、香炉、火盆（全身），掩体矮墙半埋、倒伏石柱（半身），中间留跑道
+    // ② 广场：龟趺碑、香炉、火盆（全身），彩绘矮墙、倒伏石柱（半身），中间留跑道
     piece(STELE, [203, 146]),
     piece(STELE, [227, 146]),
     piece(BURNER, [215, 151], { s: 1.3 }),
     piece(BRAZIER, [199, 135]),
     piece(BRAZIER, [231, 135]),
-    piece(COVERWALL, [199, 155], { sink: 1.5 }),
-    piece(COVERWALL, [231, 155], { sink: 1.5 }),
+    lowWall([199, 155], { s: 1.2 }),
+    lowWall([231, 155], { s: 1.2 }),
     piece(COLUMN_RUIN, [195, 143], { s: 0.7, rot: 70 }),
     piece(COLUMN_RUIN, [237, 141], { s: 0.7, rot: -60 }),
-    // 窟檐：贴崖的二层回廊连排（跃下点、洞口那几段留空）；崖脚广场东侧还有一排下寺回廊
-    ...cloister('窟檐回廊 · 西', 4, 22.5, 2, 8, 1),
-    ...cloister('窟檐回廊 · 栈梯后', 5, 3, 4, 8, 1),
-    ...cloister('窟檐回廊 · 东', 7, 4, 4, 8, 1),
+    // 窟檐：贴崖的二层回廊连排（跃下点、洞口那几段留空；背靠上崖的佛龛崖壁）；③ 平台那段是一座单层窟檐门廊（照概念图 ③，原来是两跨二层回廊）；崖脚广场东侧还有一排下寺回廊
+    ...portico(4, 19.5, 37),
+    ...cloister('窟檐回廊 · 栈梯后', 5, 3, 4, 8, NICHE_OUT),
+    ...cloister('窟檐回廊 · 东', 7, 4, 4, 8, NICHE_OUT),
     ...cloister('窟檐回廊 · 东头甲', 8, 2, 1, 8, 1),
     ...cloister('窟檐回廊 · 东头乙', 8, 21.5, 1, 8, 1),
     ...cloister('下寺回廊', 7, 6, 3, 0, GALLERY_DEPTH + 0.1),
+    // 崖面贴佛龛崖壁段（概念图里整面崖都是佛龛、窟门）。下崖：西角、藏经洞段、③ 平台正面、东段、东角（栈梯 / 沙堆 / 九层楼前廊 / 下寺回廊 / 之字石阶那几段不贴）；
+    // 上崖：③ 洞口以东、栈梯后、九层楼以东三段（藏经洞和碎石坡那段、东头洞口那段被岩拱和回廊占满，不贴）
+    niches(2, 5, 30, 'low', 0.8),
+    niches(3, 0.6, 32, 'low'),
+    niches(4, 2.3, 33.7, 'low', 20),
+    niches(8, 1.4, 28.7, 'low'),
+    niches(10, 2, 34, 'low', 0.8),
+    niches(4, 14.3, 46.5, 'up'),
+    niches(5, 0.3, 38.3, 'up'),
+    niches(7, 0.3, 30.1, 'up'),
     // 洞口：藏经洞（窟檐层最西头，封着）、西 / 东两个怪出来的洞口
     ...caveMouth('藏经洞', 3, 6.5),
     ...caveMouth('洞口 · 西', 4, 8),
     ...caveMouth('洞口 · 东', 8, 15),
     piece(RELIQUARY, onFace(3, 6.5, 1.7), { rot: faceRot(3) }),
-    // ③ 西崖窟檐平台：外沿垛墙（半身）、碑和香炉（全身）、货堆（半身）；贴崖一侧留 8 m 跑道
-    piece(PARAPET, onFace(4, 8, 19.6), { n: 4, rot: faceRot(4), mat: 'timber' }),
-    piece(PARAPET, onFace(4, 19, 19.6), { n: 4, rot: faceRot(4), mat: 'timber' }),
-    piece(PARAPET, onFace(4, 29.5, 19.6), { n: 4, rot: faceRot(4), mat: 'timber' }),
-    piece(STELE, onFace(4, 11, 14.5), { rot: faceRot(4) }),
-    piece(BURNER, onFace(4, 26, 14.5), { s: 1.3, rot: faceRot(4) }),
+    // ③ 西崖窟檐平台：外沿三段土坯矮墙（半身；照概念图 ③，原来是木垛墙）、两通碑和香炉（全身）、货堆（半身）；贴崖一侧留 8 m 跑道。
+    // 照概念图 ③：进场时路左手一近一远两通碑（近的在平台东头），香炉挪到平台西半
+    lowWall(onFace(4, 8, 19), { n: 2, rot: faceRot(4) }),
+    lowWall(onFace(4, 19, 19), { n: 2, rot: faceRot(4) }),
+    lowWall(onFace(4, 29.5, 19), { n: 2, rot: faceRot(4) }),
+    piece(STELE, onFace(4, 32.5, 14), { rot: faceRot(4) }),
+    piece(STELE, onFace(4, 26, 14.5), { rot: faceRot(4) }),
+    piece(BURNER, onFace(4, 11, 14.5), { s: 1.3, rot: faceRot(4) }),
     piece(GOODS, onFace(4, 18.5, 15.5), { s: 0.7, n: 2, rot: faceRot(4), mat: 'timber' }),
     piece(GOODS, onFace(4, 4.5, 15.5), { s: 0.7, n: 2, rot: faceRot(4) + 90, mat: 'timber' }),
     // 东段窟檐：洞口旁的货堆
     piece(GOODS, onFace(8, 24.5, 10), { s: 0.7, n: 2, rot: faceRot(8), mat: 'timber' }),
     // ① 木栈梯平台角上的望柱（木栈梯是要新做的件，走的面是上面那条坡道）
     { name: '木栈梯', kind: 'cyl', at: onFace(5, 11.4, 27.2), size: [0.3, 0.3], h: 2.4, mat: 'timber', needs: NEED_STAIR },
-    // 碎石坡两侧的塌石（砂岩巨砾，都在斜面上，不占坡道）
-    piece(BOULDER, [106.5, 124.5], { rot: 30, mat: 'rock' }),
-    piece(BOULDER, [88.5, 124], { rot: -20, mat: 'rock' }),
-    piece(BOULDER, [100, 109], { rot: 15, mat: 'rock' }),
-    // ④ 崖顶塔院：驿站残墙连排的院墙（3.2 m）。北墙和东西墙的北段还在，西南、东南两个墙角整段塌了（各 18 m 宽的豁口，主线从这儿进出）；
-    // 朝南一座山门、两侧各剩一小段墙，北墙下两间残屋
-    piece(POSTWALL, [192, 44], { n: 12, mat: 'earth' }),
-    piece(POSTWALL, [164, 56.7], { n: 5, rot: 90, mat: 'earth' }),
-    piece(POSTWALL, [220, 56.7], { n: 5, rot: 90, mat: 'earth' }),
-    piece(POSTWALL, [181.7, 82], { n: 2, mat: 'earth' }),
-    piece(POSTWALL, [202.3, 82], { n: 2, mat: 'earth' }),
+    // 碎石坡两侧的塌石（砂岩巨砾，在豁口两边的崖顶平地上，不占坡道；原来压在斜面上，换件时被竖着拉长两倍多）
+    piece(BOULDER, [112, 122.5], { rot: 30, mat: 'rock' }),
+    piece(BOULDER, [86, 127], { rot: -20, mat: 'rock' }),
+    piece(BOULDER, [99.5, 103], { rot: 15, mat: 'rock' }),
+    // ④ 崖顶塔院：浅黄夯土墙连排的院墙（3 m，照概念图 ④）。北墙和东西墙的北段还在，西南、东南两个墙角整段塌了（各 18 m 宽的豁口，主线从这儿进出），
+    // 塌口都收在断口件上（断口件假定 −X 一头是整墙、朝 +X 塌下去：东西墙朝南塌，山门两侧朝外塌）；朝南一座山门、两侧各剩一段断墙，北墙下两间残屋
+    // 墙段放大 1.04 倍（3 m 高），北墙 12 段正好 56 m；断口缩到 0.88 倍和墙一样高
+    piece(ADOBE_WALL, [192, 44], { n: 12, s: WALL_S, mat: 'earth' }),
+    piece(ADOBE_WALL, [164, 54], { n: 4, s: WALL_S, rot: 90, mat: 'earth' }),
+    piece(ADOBE_END, [164, END_Z], { s: END_S, rot: -90, mat: 'earth' }),
+    piece(ADOBE_WALL, [220, 54], { n: 4, s: WALL_S, rot: 90, mat: 'earth' }),
+    piece(ADOBE_END, [220, END_Z], { s: END_S, rot: -90, mat: 'earth' }),
+    piece(ADOBE_END, [r2(192 - GATE_W * GATE_S / 2 - END_L / 2), 82], { s: END_S, rot: 180, mat: 'earth' }),
+    piece(ADOBE_END, [r2(192 + GATE_W * GATE_S / 2 + END_L / 2), 82], { s: END_S, mat: 'earth' }),
     ...[-1, 1].map((side): WbBlock => ({ name: '山门', kind: 'box', at: [192 + side * (GATE_W * GATE_S - GATE_FOOT) / 2, 82], size: [r2(GATE_FOOT), r2(GATE_D * GATE_S)], h: r2(GATE_H * GATE_S), mat: 'earth', asset: GATEWAY })),
     { name: '山门', kind: 'box', at: [192, 82], size: [r2(GATE_W * GATE_S), r2(GATE_D * GATE_S)], top: 18 + r2(GATE_H * GATE_S), clear: 23, canopy: true, mat: 'roof', asset: GATEWAY },
     piece(RUIN, [176, 46.5], { mat: 'earth' }),
     piece(RUIN, [208, 46.5], { mat: 'earth' }),
     // 塔基台（+2.4 m）：台基块 3 × 3（每排 3 块连排，下面埋 0.46 m）
     ...[-1, 0, 1].map((row): WbBlock => piece(PLATFORM, [PAGODA_AT[0], PAGODA_AT[1] + row * PLAT_D], { n: 3, sink: PLAT_SINK })),
-    // 寺塔（22 m，立在塔基台上，塔尖 +42.6 m）：塔身实心（圆柱，半径 3.3 m），三层出檐悬空。sink 是负的 = 垫高 2.4 m（站在台上，不是埋进地里）
-    { name: '寺塔', kind: 'cyl', at: PAGODA_AT, size: [3.3, 3.3], top: PAGODA_TOP, sink: -PLAT_TOP, mat: 'earth', landmark: '寺塔', asset: PAGODA },
-    { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [WB_ASSETS[PAGODA].size[0], WB_ASSETS[PAGODA].size[2]], top: 24.6, clear: 23.6, canopy: true, mat: 'roof', asset: PAGODA },
-    { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [8.8, 8.8], top: 30.6, clear: 29.8, canopy: true, mat: 'roof', asset: PAGODA },
-    { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [7.8, 7.8], top: 36.6, clear: 35.8, canopy: true, mat: 'roof', asset: PAGODA },
-    // 塔院里的掩体：香炉、火盆（全身），掩体矮墙半埋、倒伏石柱（半身），碑；两个豁口之间（西南 → ④ → 东南）留 10 m 跑道
+    // 寺塔（照概念图 ④ 换成圆形夯土塔：浅黄塔身、三层灰瓦檐；22 m，立在塔基台上，塔尖 +42.6 m）：塔身实心（圆柱，半径 3.3 m），三层出檐悬空。sink 是负的 = 垫高 2.4 m（站在台上，不是埋进地里）
+    { name: '寺塔', kind: 'cyl', at: PAGODA_AT, size: [3.3, 3.3], top: PAGODA_TOP, sink: -PLAT_TOP, mat: 'earth', landmark: '寺塔', asset: ADOBE_PAGODA },
+    { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [NEW_SIZE[ADOBE_PAGODA][0], NEW_SIZE[ADOBE_PAGODA][2]], top: 24.6, clear: 23.6, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
+    { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [8.8, 8.8], top: 30.6, clear: 29.8, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
+    { name: '寺塔', kind: 'box', at: PAGODA_AT, size: [7.8, 7.8], top: 36.6, clear: 35.8, canopy: true, mat: 'roof', asset: ADOBE_PAGODA },
+    // 塔院里的掩体：香炉、火盆（全身），彩绘矮墙、倒伏石柱（半身），碑；两个豁口之间（西南 → ④ → 东南）留 10 m 跑道
     piece(BURNER, [192, 61.4], { s: 1.3 }),
     piece(BRAZIER, [182, 61]),
     piece(BRAZIER, [202, 61]),
-    piece(COVERWALL, [176, 66], { sink: 1.5 }),
-    piece(COVERWALL, [208, 66], { sink: 1.5 }),
+    lowWall([176, 66], { s: 1.2 }),
+    lowWall([208, 66], { s: 1.2 }),
     piece(COLUMN_RUIN, [192, 77.5], { s: 0.7, rot: 20 }),
     piece(STELE, [172, 53]),
     piece(STELE, [212, 53]),
-    // 崖沿一排小白塔（塔刹，贴着崖沿立 = 从河床看是崖顶天际线上的一排剪影；香道走在塔的北侧）+ 西头碎石坡顶的半埋佛塔
-    piece(FINIAL, [248, 98.8]), piece(FINIAL, [259.5, 100.7]), piece(FINIAL, [271, 104.4]), piece(FINIAL, [282, 108.9]),
+    // 崖沿（从河床看是崖顶天际线上的一排剪影；香道走在它们北侧）：九层楼东边一座小白塔（覆钵塔 × 0.5，9.5 m，照概念图 ②）、两座塔刹、
+    // 出口路南一座大土坯残墩（残墩 × 1.8，4.5 m，照概念图「出口」右侧）；崖沿后 1.4 m 一道彩绘矮墙当女墙（1.1 m，半身）；西头碎石坡顶的半埋佛塔
+    piece(WHITE_STUPA, [244.5, 97], { s: 0.5 }),
+    piece(FINIAL, [259.5, 100.7]), piece(FINIAL, [271, 104.4]),
+    piece(RUIN_BLOCK, [283, 109.5], { s: 1.8, rot: -30, mat: 'earth' }),
+    lowWall(onFace(7, 15.5, -1.4), { n: 6, rot: faceRot(7) }),
+    lowWall(onFace(8, 15, -1.4), { n: 6, rot: faceRot(8) }),
     piece(STUPA, [128, 106], { s: 0.6 }),
+    // 西角崖顶的小白塔（照概念图 ③：窟檐层朝西看，远处崖顶一座塔；在藏经洞上方，给藏宝点指路。软边界外，只是看的）
+    piece(WHITE_STUPA, [75, 151], { s: 0.5 }),
+    // （东台地上原有一座 15 m 白塔：出生第一眼 / ① / 出口三张概念图里那个位置都没有塔——出生 / ① 是远处的台地，出口是崖面——去掉了）
+    // 出口路北一座小土坯残墩（和路南那座一小一大夹着香道）
+    piece(RUIN_BLOCK, [296, 93.5], { rot: 15, mat: 'earth' }),
     // 出口祭坛（传送门缩到 0.8 倍，门面朝西 = 朝来路）
     piece(SHRINE, [312, 101], { s: 0.8, rot: 90, landmark: '出口祭坛' }),
-    // ① 河洲驼队：残车（放大到全身）、货摊、货堆半埋和拒马（半身）
+    // ① 河洲驼队：残车（放大到全身）、帐篷（全身；照概念图「出生第一眼」驼队东头是一顶帐篷）、货摊、货堆半埋和拒马（半身）
     piece(WRECK, [239, 194.5], { s: 1.25, rot: 20, mat: 'timber' }),
-    piece(WRECK, [259.5, 204], { s: 1.25, rot: -30, mat: 'timber' }),
+    piece(TENT, [259.5, 204], { rot: -30, mat: 'dune' }),
     piece(STALL, [253, 189.5], { rot: 10, mat: 'roof' }),
     piece(GOODS, [247, 208.5], { n: 2, sink: 0.5, rot: 10, mat: 'timber' }),
     piece(GOODS, [258, 195], { n: 2, sink: 0.5, rot: -75, mat: 'timber' }),
     piece(BARRICADE, [232, 199.5], { s: 0.9, rot: -70, mat: 'timber' }),
     piece(BARRICADE, [266.5, 196], { s: 0.9, rot: 25, mat: 'timber' }),
-    // S 渡口残台：驿站残墙（全身）、掩体矮墙半埋（半身）、门架（框住对岸的崖）
+    // 照概念图 ①：朝来路的沙洲西坡上也有驼队的东西（洲顶上的件从河槽里看被洲沿挡掉下半截）——路北一顶小帐篷（× 0.8，2.24 m 全身）和一辆半埋的残车（露 1.1 m，半身），
+    // 路南两架拒马；都让开主线 7 m 以上。帐篷、残车都压在崖脚窟檐的下沿以下，不挡后面的崖（第一版残车摆在 7 m 外，把半屏的崖都挡了）
+    piece(TENT, [231.9, 188.2], { s: 0.8, rot: 25, mat: 'dune' }),
+    piece(WRECK, [230.6, 198.3], { rot: 30, sink: 0.72, mat: 'timber' }),
+    piece(BARRICADE, [233, 210.3], { s: 0.9, rot: -38, mat: 'timber' }),
+    piece(BARRICADE, [237.2, 213.4], { s: 0.9, rot: -38, mat: 'timber' }),
+    // S 渡口残台：驿站残墙（全身）、彩绘矮墙（半身）、门架（框住对岸的崖）
     piece(POSTWALL, [155, 252], { n: 2, rot: 90, mat: 'earth' }),
-    piece(COVERWALL, [165, 261], { n: 3, sink: 1.5, mat: 'earth' }),
+    lowWall([165, 261], { n: 3, s: 1.2 }),
     // 渡口门架：照概念图「出生第一眼」换成和 1-1 同一件褪色朱红木门框（Tripo，2026-11-27；9.4 × 6.8 × 2.8，正面朝南对着出生点，旗杆在西端）
     ...[-1, 1].map((side): WbBlock => ({ name: '渡口门架', kind: 'box', at: [168 + side * 3.95, 243.5], size: [1.5, 1.5], h: 6, mat: 'timber', asset: TIMBER_GATE })),
     { name: '渡口门架', kind: 'box', at: [168, 243.5], size: [9.4, 2.8], top: 1.6 + 6.8, clear: 1.6 + 5, canopy: true, mat: 'timber', asset: TIMBER_GATE },
@@ -303,11 +391,26 @@ export const WB_1_A: WhiteboxSpec = {
     piece(BOULDER, [100, 168], { rot: -10, sink: 1.8, mat: 'rock' }),
     piece(BOULDER, [282, 153], { rot: 35, mat: 'rock' }),
     // 南岸白杨林（成簇，出生点到地标的视线上不种）
-    poplar(140, 256), poplar(133, 266, 11), poplar(144, 272), poplar(128, 278, 9), poplar(150, 282, 11), poplar(136, 288), poplar(120, 262, 9),
-    poplar(190, 268, 11), poplar(198, 280), poplar(210, 266, 9), poplar(184, 286), poplar(216, 288, 11),
-    poplar(268, 256), poplar(280, 268, 11), poplar(292, 254, 9), poplar(304, 266), poplar(286, 284, 11), poplar(318, 258), poplar(322, 280, 9),
-    // 崖顶塔院外的树
-    poplar(156, 52, 8), poplar(228, 50, 8), poplar(142, 74, 7),
+    ...poplars(0, [[140, 256], [133, 266, 11], [144, 272], [128, 278, 9], [150, 282, 11], [136, 288], [120, 262, 9],
+      [190, 268, 11], [198, 280], [210, 266, 9], [184, 286], [216, 288, 11],
+      [268, 256], [280, 268, 11], [292, 254, 9], [304, 266], [286, 284, 11], [318, 258], [322, 280, 9]]),
+    // 河滩南岸靠水的一小簇；进场 ① 时右手近处一棵（照概念图 ①：画面右边一棵高过半屏的金叶白杨，立在南股河槽里，离主线 13 m）
+    ...poplars(0, [[275, 236, 11], [281, 240, 9], [268, 241], [244.7, 222.2, 11]]),
+    // 上游南岸一排（照概念图 ③：窟檐上朝西看，河对岸一排金叶白杨）
+    ...poplars(0, [[62, 262, 10], [72, 258, 11], [84, 262, 9], [95, 259, 11], [106, 263, 10]]),
+    // 上游河床里一处残营（照概念图 ③：窟檐上朝西看，左下河滩上两顶帐篷 + 一辆残车；离西线 40 m，只是看的）
+    piece(TENT, [118.5, 227], { rot: 20, mat: 'dune' }),
+    piece(TENT, [109, 232], { rot: -15, mat: 'dune' }),
+    piece(WRECK, [127, 223.5], { s: 1.25, rot: 40, mat: 'timber' }),
+    // 崖顶塔院外的树；西南豁口外三棵（照概念图 ④：进场时左手近处的大白杨）
+    // 北墙外两棵（照概念图 ④：进场时塔左边墙头后面露出两棵金叶白杨）
+    ...poplars(18, [[156, 52, 8], [228, 50, 8], [142, 74, 7], [164.7, 76.9, 11], [160.5, 74.5], [158, 68, 8], [180, 39.5, 11], [186.5, 40.5, 10]]),
+    // 崖顶沿崖的白杨（照概念图：出生第一眼 / ② 看过去崖顶天际线上一簇簇金叶；都退在崖沿后面 6 m 以上，离香道 4.5 m 以上）：
+    // 碎石坡西、半埋佛塔旁、③ 上方、九层楼东、塔刹之间、西角白塔旁、东角
+    ...poplars(18, [[88, 115], [92.5, 109.5, 11], [85, 121, 9], [95, 107, 9], [121, 111, 9], [135.5, 104, 8], [152, 103.5, 9], [156.5, 100], [148, 106.5, 8],
+      [236, 95.5, 9], [253, 97, 8], [256.5, 97.5], [265.5, 100.5, 9], [84, 141, 9], [80, 146.5], [68, 157, 9], [321, 121, 9], [325.5, 118, 8], [350, 152], [356, 157, 9]]),
+    // 出口路北一排（照概念图「出口」：左手一排白杨，近大远小，往北斜着退开——画面中间留给远处的崖）
+    ...poplars(18, [[279.5, 90.8, 11], [283.5, 89.2], [291.5, 86, 9], [298.5, 82.2], [305.5, 80.5, 9]]),
   ],
   play: [[82, 28], [334, 28], [338, 120], [348, 152], [362, 186], [384, 232], [384, 268], [370, 300], [56, 300], [30, 262], [28, 236], [46, 204], [70, 172], [80, 140]],
   // 出生点退到渡口台后半：门架在前面 12 m，正好把九层楼和寺塔框在两根柱子中间
