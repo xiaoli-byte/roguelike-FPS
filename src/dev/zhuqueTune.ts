@@ -6,7 +6,7 @@
  *   /zhuque-tune.html?hero=bear|fox|falcon
  *
  * 渲染借 Game 的渲染器、第一人称场景与灯光（和游戏里同一套卡通材质 + 描边），没有游戏里的泛光后处理。
- * 参数存在本浏览器的 localStorage（zhuqueTune），刷新不丢；window.__zqtune.text() 取当前参数文本。
+ * 参数存在本浏览器的 localStorage（键见 STORE），刷新不丢；window.__zqtune.text() 取当前参数文本。
  */
 import * as THREE from 'three';
 import { Game } from '../core/Game';
@@ -18,7 +18,8 @@ import { AssetLibrary } from '../assets/AssetLibrary';
 import { ZHUQUE_AIM, ZHUQUE_HAND, ZHUQUE_VIEW, styledPending } from '../weapons/styled/StyledWeapons';
 
 const W = 1280, H = 720;
-const STORE = 'zhuqueTune';
+/** 本浏览器存参数的键：模型或默认值换过一版就换键（旧存档里的宽度是相对旧模型的，叠在新模型上会错），v2 = 宽度 0.5 烤进模型 */
+const STORE = 'zhuqueTune.v2';
 const BACKDROP = encodeURI('/docs/art/concepts/weapon-structures/ingame/第一人称调参背景-1-1.jpg');
 const DEG = Math.PI / 180;
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;

@@ -93,16 +93,16 @@ function blankStyled(root: THREE.Group, muzzle: THREE.Object3D): GunModel {
 /** 开火时两翼向外扇开的最大角度（弧度）与扇开 / 收拢的快慢（每秒趋近率） */
 export const ZHUQUE_WING = { open: 0.42, lift: 0.1, flutter: 0.035, flutterHz: 6, openRate: 16, closeRate: 6 } as const;
 /**
- * 第一人称里的大小与摆位（在 WeaponDefs.viewOffset 摆好的位置上再修，所以不碰武器定义）：
+ * 第一人称里的大小与摆位（在 WeaponDefs.viewOffset 摆好的位置上再修，所以不碰武器定义；11-28 用户在调参页定的值）：
  * scale = 整枪缩放（以握把顶端为中心缩，手位跟着缩，右手仍在握把上）；
  * shift = 整把枪连手再挪多少（相机空间米：x 右、y 上、z 朝后）；yaw = 枪口往左偏（指向准星一侧）、pitch = 枪口上扬、
  * roll = 枪身往左翻（左侧面和翼块转向镜头），都是弧度，按 偏航 → 俯仰 → 横滚 的顺序转（绕握把顶端）。
  * 掉落模型按包围盒重新居中，shift / 转角对它不起作用，只有 scale 跟着缩。
  * 这几个对象是活的：摆位与转角每帧读（调参页 zhuque-tune.html 直接改它们）；scale 和左手在建模型时读，改了要重建。
- * width = 枪身横向再缩放（1 = GLB 原样；模型已在 build_zhuque_rifle.py 里收窄过，这里只做微调，调定后烤回模型）。
+ * width = 枪身横向再缩放（1 = GLB 原样；用户定的 0.5 已烤进模型 build_zhuque_rifle.py 的 WIDTH_K，这里只做微调，调定后再烤回模型）。
  * 网址 ?zqview=scale,x,y,z,yaw,pitch,roll,width、?zqaim=x,y,z,yaw,pitch,roll、?zqhand=x,y,z 可以临时覆盖（调参页「在游戏里看」用）
  */
-export const ZHUQUE_VIEW = { scale: 1.05, shift: [0.03, 0.12, 0.1] as [number, number, number], yaw: 0.45, pitch: 0.4, roll: -0.6, width: 1 };
+export const ZHUQUE_VIEW = { scale: 1.04, shift: [0.055, 0.085, 0.185] as [number, number, number], yaw: 0.209, pitch: 0.323, roll: -0.096, width: 1 };
 /**
  * 开镜时的补偿：武器定义里的开镜位置是给细长程序化枪模定的（往左 0.17、往上 0.12、拉近 0.18 米），朱雀块头大，
  * 照搬会盖住半个屏幕。开镜时再往右下推远一些（shift 叠在腰射摆位上），偏航 / 俯仰 / 横滚过渡到这里给的值（不是叠加），
@@ -110,7 +110,7 @@ export const ZHUQUE_VIEW = { scale: 1.05, shift: [0.03, 0.12, 0.1] as [number, n
  */
 export const ZHUQUE_AIM = { shift: [0.1, -0.08, -0.12] as [number, number, number], yaw: 0.12, pitch: 0.15, roll: -0.3 };
 /** 左手托在胸下（枪模坐标、缩放前，原点 = 右手握把顶端，枪口朝 −Z） */
-export const ZHUQUE_HAND: [number, number, number] = [0, -0.062, -0.19];
+export const ZHUQUE_HAND: [number, number, number] = [-0.02, -0.115, -0.335];
 
 /** 网址覆盖（只在模块读入时套一次，写进上面的活对象） */
 function urlNumbers(key: string, min: number): number[] | null {
