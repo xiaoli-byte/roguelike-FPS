@@ -98,6 +98,17 @@ export const REDO_FX: Record<string, RedoFx> = {
       { kind: 'hang', at: [250, 6.8, 107.4], length: 3, width: 0.75, yaw: 0, color: BANNER_COLORS.indigo },
       { kind: 'hang', at: [243.2, 5.2, 203.9], length: 3.4, width: 0.85, yaw: -90 },
       { kind: 'hang', at: [243.2, 5.2, 213.1], length: 3.4, width: 0.85, yaw: -90 },
+      // 白模回补（2026-11-28）照概念图逐机位补的：坐像殿檐柱间两条红底金莲大幡（出生 / ④）、东残门楼背后的大旗（①）、
+      // 南排店铺西山墙出挑横杆上的幡（②）、北墙 / 东墙墙头的小旗（② / ③）、集市东南巷口的旗杆（③）、塌坑北墙头的大小旗（出口）
+      { kind: 'hang', at: [204.1, 15, 175.5], length: 6.5, width: 1.2, yaw: 0 },
+      { kind: 'hang', at: [215.5, 15, 175.5], length: 6.5, width: 1.2, yaw: 0 },
+      { kind: 'pole', at: [163, 111], height: 14, length: 5, width: 1.3 },
+      { kind: 'hang', at: [199.4, 7.5, 127.5], length: 3.5, width: 0.85, yaw: 90 },
+      { kind: 'pole', at: [208, 8.3, 79], height: 4.5, length: 2.2, width: 0.65 },
+      { kind: 'pole', at: [276, 183], height: 11, length: 4.2, width: 1.05, color: BANNER_COLORS.ochre },
+      { kind: 'pole', at: [337.5, 8.3, 154], height: 5.5, length: 2.4, width: 0.7 },
+      { kind: 'pole', at: [286, 228.9], height: 10, length: 4, width: 1.05 },
+      { kind: 'pole', at: [274.5, 228.9], height: 7.5, length: 3, width: 0.85, color: BANNER_COLORS.ochre },
     ],
     // 坐像殿里漏进来的光里浮着的尘
     motes: [{ center: [210, 7, 168], size: [14, 10, 14], count: 160 }],
@@ -150,6 +161,11 @@ export const REDO_FX: Record<string, RedoFx> = {
       { kind: 'pole', at: [230, 127], height: 10, length: 5, width: 1.1 },
       { kind: 'pole', at: [181, 63], height: 7, length: 3.4, width: 0.85, color: BANNER_COLORS.ochre },
       { kind: 'pole', at: [203, 63], height: 7, length: 3.4, width: 0.85, color: BANNER_COLORS.ochre },
+      // 白模回补（2026-11-28）照概念图补的：① 驼队旗（出生、① 都画了）、③ 上游河床残营的旗、② 崖顶白塔两侧的旗
+      { kind: 'pole', at: [234, 207], height: 5, length: 2.4, width: 0.7, swallowtail: true },
+      { kind: 'pole', at: [115, 229], height: 4, length: 2, width: 0.6, swallowtail: true },
+      { kind: 'pole', at: [238, 98], height: 5, length: 2.2, width: 0.65, swallowtail: true },
+      { kind: 'pole', at: [252, 99], height: 5, length: 2.2, width: 0.65, swallowtail: true },
     ],
     leaves: 0xd9a531,
     motes: [{ center: [215, 14, 104.5], size: [9, 12, 5], count: 140 }],

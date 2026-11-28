@@ -139,7 +139,9 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     look: {
       light: {
         sun: { color: [1, 0.92, 0.8], intensity: 1.85, shadowStrength: 1 },
-        ambient: { sky: [0.46, 0.58, 0.84], equator: [0.62, 0.55, 0.47], ground: [0.36, 0.28, 0.22], intensity: 0.8 },
+        // 游戏内复核（2026-11-28）：① 的残门楼、② 的店铺楼朝镜头的立面是擦光 / 背光，环境光 0.8 下发黑成深褐；概念图里背光的立面
+        // 还看得清浅黄夯土和壁画 → 环境光（天光 + 沙地反光）抬高、偏暖
+        ambient: { sky: [0.52, 0.6, 0.8], equator: [0.74, 0.64, 0.52], ground: [0.58, 0.45, 0.33], intensity: 1.8 },
         fog: { color: [0.86, 0.78, 0.66], start: 80, end: 520 },
         // 放大对比（2026-11-28）：概念图是饱和的蓝天（天顶 (119, 166, 222)、地平线 (160, 198, 239)），游戏里暗而灰（亮度低 0.15–0.25、彩度只有一半）
         sky: { top: [0.3, 0.54, 0.92], horizon: [0.8, 0.88, 0.96], bottom: [0.6, 0.5, 0.4], sun: [1, 0.95, 0.82], sharpness: 2.6, horizonGlow: 0.5, sunSize: 0.0011, sunHalo: 0.5, exposure: 1.5 },

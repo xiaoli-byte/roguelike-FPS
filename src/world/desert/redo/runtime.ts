@@ -231,8 +231,39 @@ export function redoArt(id: string): DesertMapArt | null {
       }
       // 特效（fx.ts）：沙脊吹沙、狼烟、尘卷风、落沙、贴地流沙、旗幡、落叶
       parts.push(...redoFx(b, spec, REDO_FX[id], c.field.baseY, c.terrain));
+      parts.push(propAo(b.group));
       return parts;
     },
+  };
+}
+
+/**
+ * Tripo 件自带的 AO 贴图很重（平均只有 0.5–0.6），环境光再被它压掉一半：背光的夯土墙、店铺立面在游戏里发黑成深褐，
+ * 概念图里背光面还看得清浅黄夯土和壁画（2026-11-28 游戏内复核 1-3）。场景里的件是异步载入的，头几秒每秒扫一遍，AO 减半
+ */
+const PROP_AO = 0.5;
+function propAo(group: THREE.Object3D): DesertPart {
+  let wait = 0, left = 12;
+  const done = new WeakSet<THREE.Material>();
+  return {
+    update(dt: number): void {
+      if (left <= 0 || (wait -= dt) > 0) return;
+      wait = 1;
+      left--;
+      let root: THREE.Object3D = group;
+      while (root.parent) root = root.parent;
+      root.traverse(o => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+          const std = m as THREE.MeshStandardMaterial;
+          if (!std.aoMap || done.has(std)) continue;
+          done.add(std);
+          std.aoMapIntensity *= PROP_AO;
+        }
+      });
+    },
+    dispose(): void { left = 0; },
   };
 }
 
