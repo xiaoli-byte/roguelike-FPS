@@ -95,21 +95,50 @@ export const ZHUQUE_WING = { open: 0.42, lift: 0.1, flutter: 0.035, flutterHz: 6
 /** 左手托在胸下（游戏坐标，原点 = 右手握把顶端，枪口朝 −Z） */
 const ZHUQUE_LEFT_HAND = new THREE.Vector3(0, -0.062, -0.19);
 
+/**
+ * 第一人称里的大小与摆位（在 WeaponDefs.viewOffset 摆好的位置上再修，所以不碰武器定义）：
+ * scale = 整枪缩放（以握把顶端为中心缩，手位跟着缩，右手仍在握把上）；
+ * shift = 整把枪连手再挪多少（相机空间米：x 右、y 上、z 朝后）；yaw = 枪口往左偏多少弧度（指向准星一侧）。
+ * 掉落模型按包围盒重新居中，shift / yaw 对它不起作用，只有 scale 跟着缩。
+ * 网址 ?zqview=scale,x,y,z,yaw 可以临时覆盖（调参用）
+ */
+export const ZHUQUE_VIEW = { scale: 0.9, shift: [0, 0.08, 0.06] as [number, number, number], yaw: 0.22 };
+/**
+ * 开镜时的补偿：武器定义里的开镜位置是给细长程序化枪模定的（往左 0.17、往上 0.12、拉近 0.18 米），朱雀块头大，
+ * 照搬会盖住半个屏幕。开镜时再往右下推远一些、偏航收小，净效果是枪轻轻往准星靠一点
+ */
+export const ZHUQUE_AIM = { shift: [0.1, -0.08, -0.12] as [number, number, number], yaw: 0.08 };
+
+function zhuqueView(): typeof ZHUQUE_VIEW {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('zqview') : null;
+  const v = q?.split(',').map(Number);
+  if (!v || v.length < 4 || v.some((n) => !Number.isFinite(n))) return ZHUQUE_VIEW;
+  return { scale: v[0], shift: [v[1], v[2], v[3]], yaw: v[4] ?? 0 };
+}
+
 function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunModel {
   const root = new THREE.Group();
   root.name = 'gun:flamer';
   const model = src.clone(true);
   root.add(model);
+  const view = zhuqueView();
+  model.scale.setScalar(view.scale);
+  root.position.fromArray(view.shift);
+  root.rotation.y = view.yaw;
   const owned: THREE.Material[] = [];
   toonize(model, owned);
   const node = (n: string): THREE.Object3D => model.getObjectByName(n) ?? new THREE.Object3D();
   const wingL = node('wing_l'), wingR = node('wing_r'), gourd = node('gourd');
   const m = blankStyled(root, node('muzzle'));
   m.mag = gourd;
-  m.leftHand = ZHUQUE_LEFT_HAND.clone();
+  m.leftHand = ZHUQUE_LEFT_HAND.clone().multiplyScalar(view.scale);
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
   const anim: StyledAnim = (s, dt, time) => {
+    // 开镜补偿（腰射摆位 → 开镜摆位，和 Viewmodel 一样按 smoothstep 过渡）
+    const t = Math.min(1, Math.max(0, s.aimT)), k = t * t * (3 - 2 * t);
+    root.position.set(view.shift[0] + ZHUQUE_AIM.shift[0] * k, view.shift[1] + ZHUQUE_AIM.shift[1] * k, view.shift[2] + ZHUQUE_AIM.shift[2] * k);
+    root.rotation.y = view.yaw + (ZHUQUE_AIM.yaw - view.yaw) * k;
     // 全自动武器的 s.firing 不置位（只有光束 / 机炮 / 蓄力才置），按「刚开过火」判断：射速 14，两发间隔 0.07 秒
     const firing = s.firing || s.sinceShot < 0.15;
     const target = firing ? 1 : 0;
