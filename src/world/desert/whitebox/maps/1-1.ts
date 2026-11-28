@@ -1,12 +1,114 @@
-import type { WhiteboxSpec } from '../types';
+import type { V2, WbBlock, WhiteboxSpec } from '../types';
 
 /**
  * 1-1 古道穿越戈壁 · 白盒（版面见 docs/art/concepts/ch1-routes/1-1_route_concept.jpg）。
  * 整片能走的戈壁盆地：西边两座石丘夹着驿站，汉长城自北向南横贯（主缺口 / 北豁口 / 南端绕河床三处能过），
  * 干河床从东北斜向西南（下沉的侧翼路），雅丹石阵在北、烽燧台地在全场最高处、驼队营地在东南沙洼，出口在东边两座沙丘的豁口。
  * 风从东北吹向西南：雅丹头朝东北、沙丘落沙面朝西南。
+ *
+ * 2026-11-28 白模回补（照 docs/art/concepts/ch1-routes/views/1-1_<机位>.jpg 逐机位放大对照）：深红褐的汉长城旧件换成浅黄夯土墙新件、
+ * 细圆的旧烽燧换成方形夯土烽燧 + 台沿夯土墙、出生门内外的摊棚 / 残车挪到概念图的位置、① 的卧石换成土坯矮墙 / 残墩、
+ * ② 东沿补营帐摊棚、③ 台脚补戍堡营房、④ 中间一道彩绘土坯矮墙、出口背后补一道远处的残墙；河床边立着的改成活白杨。
  */
 const WIND_ROT = 215; // 雅丹长轴：头（迎风）在东北，尾拖向西南
+
+// ───────────── 体块帮手 ─────────────
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+let seq = 0;
+
+/**
+ * 白模回补用到的新件（Tripo 2026-11-28 发布，尺寸取 public/assets/manifest.json 的 bounds；assets.ts 重新生成前先写数字）。
+ * 宽 × 高 × 深（m，正面朝 +Z）。
+ */
+const ADOBE_WALL = 'SM_Tripo_DesertAdobeWall'; //       浅黄夯土墙直段 4.5 × 2.9 × 1.83，两端平切可连排（墙头没有垛口）
+const ADOBE_END = 'SM_Tripo_DesertAdobeWallEnd'; //     夯土墙断口 6.7 × 3.5 × 2.56：−X 头是整墙，+X 头台阶状塌下去露砖
+const KEEP = 'SM_Tripo_DesertBeaconKeep'; //            方形夯土烽燧 10.42 × 16 × 8.68：收分、垛口、顶上两筐积薪，+Z 面画飞天
+const LOW_WALL = 'SM_Tripo_DesertAdobeLowWall'; //      彩绘土坯矮墙 3.92 × 1.15 × 1.31（朱红波纹带，半身掩体）
+const BASTION = 'SM_Tripo_DesertAdobeBastion'; //       夯土墩台 / 城墙角楼 10.76 × 13 × 7.7（垛口、壁画）
+const RUIN_BLOCK = 'SM_Tripo_DesertAdobeRuinBlock'; //  土坯残墩 3.0 × 2.5 × 2.05（全身掩体；还没发布，尺寸照回补说明）
+
+/**
+ * 夯土墙一道（一个体块，件沿长向连排）：axis = 走向（'z' 南北 / 'x' 东西），露出 h 米；
+ * sink = 往地里（台面里）埋多少（半埋成 1.1 m 的半身矮墙），top = 墙顶的绝对高度（台沿上的墙用）。厚度按件的比例 1.83 × 缩放。
+ */
+const adobeWall = (at: V2, len: number, h: number, axis: 'x' | 'z', o: { sink?: number; top?: number } = {}): WbBlock => {
+  const d = r2(1.83 * (h + (o.sink ?? 0)) / 2.9);
+  return {
+    kind: 'box', at, size: axis === 'x' ? [len, d] : [d, len], ...(o.top !== undefined ? { top: o.top } : { h }),
+    mat: 'earth', asset: ADOBE_WALL, ...(o.sink ? { sink: o.sink } : {}),
+  };
+};
+/** 夯土墙断口：高 h，broken = 塌下去露砖的那头朝哪（件的 +X 头） */
+const wallEnd = (at: V2, h: number, broken: 'n' | 's' | 'e' | 'w'): WbBlock => {
+  const s = h / 3.5;
+  return { kind: 'box', at, size: [r2(6.7 * s), r2(2.56 * s)], h, rot: { e: 0, n: 90, w: 180, s: -90 }[broken], mat: 'earth', asset: ADOBE_END };
+};
+/** 彩绘土坯矮墙：半身 1.1 m；len 给长了按 3.92 m 一段连排（一个体块） */
+const lowWall = (at: V2, rot: number, len = 3.92): WbBlock => ({ kind: 'box', at, size: [len, 1.31], h: 1.1, rot, mat: 'earth', asset: LOW_WALL, sink: 0.05 });
+/** 土坯残墩：全身，露出 h（≥ 2.2） */
+const ruinBlock = (at: V2, rot: number, h = 2.5): WbBlock => ({ kind: 'box', at, size: [r2(3 * h / 2.5), r2(2.05 * h / 2.5)], h, rot, mat: 'earth', asset: RUIN_BLOCK });
+/** 货摊 MarketStall（3.7 × 3.6 × 2.2）× s：柜台实心（半身）+ 篷布悬空（只画不挡路）；rot 的 +Z = 摊面朝向 */
+const stall = (at: V2, rot: number, s = 1): WbBlock[] => {
+  const name = `货摊${++seq}`, asset = 'SM_Tripo_DesertMarketStall';
+  return [
+    { name, asset, kind: 'box', at, size: [r2(3.7 * s), r2(1.4 * s)], h: 1.05, rot, mat: 'timber' },
+    { name, asset, kind: 'box', at, size: [r2(3.7 * s), r2(2.2 * s)], h: r2(3.6 * s), rot, canopy: true, mat: 'roof' },
+  ];
+};
+/** 驼队残车 CaravanWreck（3.79 × 1.82 × 4.03）：埋 0.75 m 是半身 */
+const wreck = (at: V2, rot: number): WbBlock => ({ kind: 'box', at, size: [3.79, 4.03], h: 1.07, rot, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck', sink: 0.75 });
+/** 货堆 GoodsPile（1.68 × 1.6 × 1.28）：埋 0.5 m 是半身 */
+const goods = (at: V2, rot: number): WbBlock => ({ kind: 'box', at, size: [1.7, 1.3], h: 1.1, rot, mat: 'timber', asset: 'SM_Tripo_DesertGoodsPile', sink: 0.5 });
+/** 拒马 Barricade（4.77 × 1.2 × 1.18）：半身 */
+const barricade = (at: V2, rot: number): WbBlock => ({ kind: 'box', at, size: [4.77, 1.18], h: 1.1, rot, mat: 'timber', asset: 'SM_Tripo_DesertBarricade', sink: 0.1 });
+/** 火盆（概念图里是 1.3–1.5 m 的三脚火盆，件按高度等比缩放） */
+const brazier = (at: V2, h = 1.4): WbBlock => ({ kind: 'cyl', at, size: [0.35, 0.35], h, mat: 'stone', asset: 'SM_Tripo_DesertBrazier' });
+/**
+ * 白杨（程序化的树，同 1-4）：细干实心（挡路）+ 柱状树冠悬空。构图概念图 ① 进场：干河床两岸立着的是成株的绿白杨（不是枯木），5–10 m，树冠瘦高。
+ * base = 树脚下的地面高度（河床里 −1.4 ~ −1.6）。
+ */
+const NEED_POPLAR = '白杨：通直灰白树干 + 瘦高柱状树冠，黄绿叶，高 5–10 m（程序化的树，同 1-4）';
+const poplar = (x: number, z: number, tall: number, base = 0): WbBlock[] => [
+  { kind: 'cyl', at: [x, z], size: [0.3, 0.3], top: r2(base + tall - 1), mat: 'plant', needs: NEED_POPLAR },
+  { kind: 'cyl', at: [x, z], size: [r2(Math.max(0.8, tall * 0.11)), r2(Math.max(0.8, tall * 0.11))], top: r2(base + tall), clear: r2(base + tall * 0.25), canopy: true, mat: 'plant', needs: NEED_POPLAR },
+];
+/** 歇山顶殿 BuriedRoofHall（6.48 × 5.5 × 3.7）× s 当营房：墙身实心 + 瓦顶悬空（同名同件） */
+const hall = (at: V2, s: number, rot: number): WbBlock[] => {
+  const name = `营房${++seq}`, asset = 'SM_Tripo_DesertBuriedRoofHall', size: V2 = [r2(6.48 * s), r2(3.7 * s)], h = r2(5.5 * s);
+  return [
+    { name, asset, kind: 'box', at, size, h: r2(h - 0.6), rot, mat: 'earth' },
+    { name, asset, kind: 'box', at, size, h, rot, canopy: true, mat: 'roof' },
+  ];
+};
+
+/**
+ * ③ 烽燧台（x 267–303、z 110–146、台面 9 m）的台沿夯土女墙：AdobeWall 埋进台面 1.8 m、只露 1.1 m（半身：守台时能往台下打援军），
+ * 墙脚往台里收 0.25 m（整段踩在 9 m 台面上，件不会被台沿斜坡拉长）。
+ * 概念图「③ 进场」按现在的机位（站在 9 m 坡道顶段上）反算，左右两道台沿墙顶都只比台面高 1.1–1.3 m——是女墙，不是整墙。
+ * 西坡道口留 z 130.5–141.5，东坡道口留 z 132 以南；南沿 x 293 以东不砌（东南角俯看 ④ 的视线）。
+ */
+const PARAPET_TOP = 9 + 1.1;
+const W_IN = 267.25 + 0.915, N_IN = 110.25 + 0.915, S_IN = 145.75 - 0.915, E_IN = 302.75 - 0.915;
+const parapet = (at: V2, len: number, axis: 'x' | 'z'): WbBlock => adobeWall(at, len, 1.1, axis, { top: PARAPET_TOP, sink: 1.8 });
+const platformWalls = (): WbBlock[] => [
+  parapet([W_IN, 120.38], 20.25, 'z'),
+  parapet([W_IN, 143.63], 4.25, 'z'),
+  parapet([281.04, S_IN], 23.92, 'x'),
+  parapet([285.92, N_IN], 33.67, 'x'),
+  parapet([E_IN, 122.04], 19.92, 'z'),
+];
+
+/** 出口背后（x 416，可玩区外）的一道远处残墙：概念图「出口」祭坛后面横着一线断续的低矮夯土残墙和残墩（墙露 1.2 m、墩 2 m） */
+const farWall = (): WbBlock[] => [
+  ruinBlock([416, 163.5], 90, 2),
+  adobeWall([416.3, 171], 11, 1.2, 'z', { sink: 1.1 }),
+  wallEnd([416.3, 178.3], 1.6, 's'),
+  adobeWall([416.3, 189], 9, 1, 'z', { sink: 1.3 }),
+  adobeWall([416.3, 205], 12, 1.2, 'z', { sink: 1.1 }),
+  ruinBlock([416, 213.6], 90, 2.2),
+  adobeWall([416.3, 222], 10, 1.1, 'z', { sink: 1.2 }),
+  ruinBlock([416, 231], 90, 1.9),
+];
 
 export const WB_1_1: WhiteboxSpec = {
   id: '1-1',
@@ -69,67 +171,87 @@ export const WB_1_1: WhiteboxSpec = {
     { name: '驿站残门', kind: 'box', at: [42, 161.05], size: [1.5, 1.5], h: 6, rot: 180, mat: 'timber', asset: 'SM_Tripo_DesertTimberGate' },
     { name: '驿站残门', kind: 'box', at: [42, 168.95], size: [1.5, 1.5], h: 6, rot: 180, mat: 'timber', asset: 'SM_Tripo_DesertTimberGate' },
     { name: '驿站残门', kind: 'box', at: [42, 165], size: [2.8, 9.4], top: 6.8, clear: 5, rot: 180, canopy: true, mat: 'timber', landmark: '驿站残门', asset: 'SM_Tripo_DesertTimberGate' },
-    // 门两侧的营地（概念图「出生第一眼」）：北边一个带篷的货摊、残车、货堆、火盆；南边两辆散架的车、陶罐、倒了的拒马
-    { name: '门北货摊', kind: 'box', at: [58, 152.5], size: [3.7, 1], h: 1, mat: 'timber', asset: 'SM_Tripo_DesertMarketStall' },
-    { name: '门北货摊', kind: 'box', at: [58, 152.5], size: [3.7, 2.2], h: 3.6, clear: 2.4, canopy: true, mat: 'roof', asset: 'SM_Tripo_DesertMarketStall' },
-    { kind: 'box', at: [50.5, 150], size: [3.8, 4], h: 1.8, rot: 25, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck' },
-    { kind: 'box', at: [55, 148.6], size: [1.7, 1.3], h: 1.1, rot: 10, mat: 'timber', asset: 'SM_Tripo_DesertGoodsPile', sink: 0.5 },
-    { kind: 'box', at: [53.2, 154.6], size: [1.7, 1.3], h: 1.1, rot: -25, mat: 'timber', asset: 'SM_Tripo_DesertGoodsPile', sink: 0.5 },
-    { kind: 'cyl', at: [62, 155.5], size: [0.65, 0.65], h: 2.4, mat: 'stone', asset: 'SM_Tripo_DesertBrazier' },
-    { kind: 'box', at: [60, 178.5], size: [3.8, 4], h: 1.8, rot: -20, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck' },
-    { kind: 'box', at: [66.5, 181.5], size: [3.8, 4], h: 1.8, rot: 45, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck' },
-    { kind: 'cyl', at: [56.5, 176.2], size: [0.45, 0.45], h: 0.84, mat: 'stone', asset: 'SM_Prop_DesertUrns' },
-    { kind: 'cyl', at: [57.6, 177.3], size: [0.45, 0.45], h: 0.84, mat: 'stone', asset: 'SM_Prop_DesertUrns' },
-    { kind: 'box', at: [53, 177.5], size: [4.8, 1.2], h: 1.2, rot: 12, mat: 'timber', asset: 'SM_Tripo_DesertBarricade' },
-    // 汉长城（直段 5.33 m 一段连排）：北段（放大到 4.5 m）→ 角楼墩（转角件 ×1.6）→ 北豁口 → 中段 → 主缺口 12 m（两侧断口件）→ 南段，南端埋进干河床
-    { kind: 'box', at: [86, 70], size: [1.8, 44], h: 4.5, mat: 'earth', asset: 'SM_Tripo_DesertHanWall' },
-    { kind: 'box', at: [86, 96], size: [7.5, 7.5], h: 5.6, mat: 'earth', landmark: '长城角楼', asset: 'SM_Tripo_DesertHanWallCorner' },
-    { kind: 'box', at: [84, 133], size: [1.6, 52], h: 4, mat: 'earth', asset: 'SM_Tripo_DesertHanWall' },
-    { kind: 'box', at: [84, 156.2], size: [2.2, 5.65], h: 3.6, mat: 'earth', asset: 'SM_Tripo_DesertHanWallEnd' },
-    { kind: 'box', at: [83, 173.8], size: [2.2, 5.65], h: 3.5, mat: 'earth', asset: 'SM_Tripo_DesertHanWallEnd' },
-    { kind: 'box', at: [83, 209], size: [1.4, 76], h: 3.5, mat: 'earth', asset: 'SM_Tripo_DesertHanWall' },
-    { kind: 'box', at: [82, 250], size: [1.4, 5.3], h: 1.8, mat: 'earth', asset: 'SM_Tripo_DesertHanWall', sink: 1.7 },
-    // 缺口两侧的半埋矮墙（半身掩体：长城直段埋下去 2.4 m）
-    { kind: 'box', at: [91, 153], size: [5.3, 1.4], h: 1.1, mat: 'earth', asset: 'SM_Tripo_DesertHanWall', sink: 2.4 },
-    { kind: 'box', at: [93, 178], size: [1.4, 5.3], h: 1.1, mat: 'earth', asset: 'SM_Tripo_DesertHanWall', sink: 2.4 },
-    // ① 黑戈壁砾石滩：风蚀卧石 A / B（Tripo，2026-11-27 换掉埋掉 1.8 m 的砂岩巨砾）是低宽的半身掩体，成簇；两块砂岩巨砾露全高当全身掩体
-    { kind: 'box', at: [106, 150], size: [3.65, 1.9], h: 1.0, rot: 25, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
-    { kind: 'box', at: [110.5, 146], size: [1.8, 1.6], h: 1.1, rot: -10, mat: 'rock', asset: 'SM_Tripo_DesertLowRockB', sink: 0.1 },
-    { kind: 'box', at: [126, 182], size: [3.65, 1.9], h: 1.0, rot: -20, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
-    { kind: 'box', at: [131, 178], size: [1.8, 1.6], h: 1.1, rot: 15, mat: 'rock', asset: 'SM_Tripo_DesertLowRockB', sink: 0.1 },
-    { kind: 'box', at: [132, 152], size: [3.65, 1.9], h: 1.0, rot: 40, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
-    { kind: 'box', at: [112, 184], size: [3.4, 2.5], h: 2.6, rot: 10, mat: 'rock', asset: 'SM_Env_DesertSandstone', sink: 0.3 },
-    { kind: 'box', at: [140, 166], size: [3.4, 2.5], h: 2.6, rot: -30, mat: 'rock', asset: 'SM_Env_DesertSandstone', sink: 0.3 },
-    // ② 雅丹石阵：倒伏石柱（残柱件埋 0.5 m）、压低的砂岩
+    // 门两侧的营地（概念图「出生第一眼」放大对照，2026-11-28 挪到概念图的屏幕位置）：
+    // 门北紧挨北门柱一组——左边一辆半埋的残车、草垛货堆、带篷的货摊（摊面朝西对着出生点）、门柱旁一个三脚火盆、北门柱后面一架拒马；
+    // 门南只有一辆散架的车 + 陶罐（原来门南远处的两辆车、拒马在概念图里是空地）
+    ...stall([46.5, 152.5], -90),
+    wreck([44, 149.8], 75),
+    goods([44.4, 153.2], -10),
+    brazier([42.6, 157.6]),
+    barricade([48, 159.2], 75),
+    wreck([44.5, 178.2], -20),
+    { kind: 'cyl', at: [46.4, 180.9], size: [0.45, 0.45], h: 0.84, mat: 'stone', asset: 'SM_Prop_DesertUrns' },
+    { kind: 'cyl', at: [47.4, 181.6], size: [0.45, 0.45], h: 0.84, mat: 'stone', asset: 'SM_Prop_DesertUrns' },
+    // 汉长城 → 浅黄夯土墙（AdobeWall 4.5 × 2.9 × 1.83 连排，按墙高整体放大、厚度跟着放大）：北段 4.5 m → 角楼墩台 → 北豁口 → 中段 4 m →
+    // 主缺口 12 m（两侧夯土断口，塌下去露砖的一头朝缺口）→ 南段 3.8 m，南端埋进干河床。出生第一眼：门洞两侧望出去是连续的夯土墙，墙顶线和概念图对齐
+    adobeWall([86, 70.25], 44.5, 4.5, 'z'),
+    // 角楼（出生第一眼最左沿、墙后探出的垛口墩台）：夯土墩台 ×0.46（4.95 × 6 × 3.54），正面（壁画）朝西
+    { kind: 'box', at: [86, 95], size: [4.95, 3.54], h: 6, rot: -90, mat: 'earth', landmark: '长城角楼', asset: BASTION },
+    // 北豁口南侧的第二座墩台（同件 ×0.4 = 4.3 × 5.2 × 3.08）：出生第一眼最左沿那座「墙后探出的垛口墩台」在 z ≈ 102–107 的方位上（角楼本身出了画框）；
+    // 再往北会把北豁口（侧翼 A 的必经点 (86, 104)）堵窄，收在 z 106.25 以南
+    { kind: 'box', at: [84.5, 108.4], size: [4.3, 3.08], h: 5.2, rot: -90, mat: 'earth', asset: BASTION },
+    adobeWall([84, 131], 40.68, 4, 'z'),
+    wallEnd([84, 155.17], 4, 's'),
+    wallEnd([83, 174.64], 3.8, 'n'),
+    adobeWall([83, 212.64], 68.72, 3.8, 'z'),
+    adobeWall([82, 250], 5.43, 1.8, 'z', { sink: 1.7 }),
+    // 缺口两侧的半埋矮墙（半身掩体：夯土墙直段埋下去 1.8 m，露 1.1 m）
+    adobeWall([91, 153], 4.5, 1.1, 'x', { sink: 1.8 }),
+    adobeWall([93, 178], 4.5, 1.1, 'z', { sink: 1.8 }),
+    // ① 黑戈壁砾石滩（概念图「① 进场」放大对照）：白模里的卧石 / 砂岩在概念图里全是夯土块——
+    // 左前方一段彩绘土坯矮墙（半身）+ 搭在它西头的小篷摊（货摊 ×0.6，2.2 m 高）、残车、火盆、拒马（一组驿路残营，离 ① 中心 15–25 m）；
+    // 路右一座土坯残墩、路中远处一座残墩（全身）；其余三处卧石换成土坯矮墙（半身）
+    lowWall([110, 146.2], -52),
+    ...stall([110, 142.9], -53, 0.6),
+    wreck([107, 143.5], 0),
+    brazier([110.6, 149.8]),
+    barricade([113, 150.5], -50),
+    ruinBlock([110, 182], 55),
+    ruinBlock([140, 166], 90, 2.6),
+    lowWall([132, 152], -74),
+    lowWall([131, 178], 74),
+    lowWall([126, 182], 67),
+    // ② 雅丹石阵：倒伏石柱（残柱件埋 0.5 m）、土坯矮墙、压低的卧石
     { kind: 'box', at: [180, 90], size: [4.2, 3.4], h: 1.05, rot: 30, mat: 'stone', asset: 'SM_Tripo_DesertColumnRuin', sink: 0.5 },
-    { kind: 'box', at: [194, 86], size: [1.8, 1.6], h: 1.1, rot: -15, mat: 'rock', asset: 'SM_Tripo_DesertLowRockB', sink: 0.1 },
+    lowWall([194, 86], -47),
     { kind: 'box', at: [176, 76], size: [3.65, 1.9], h: 1.0, rot: 50, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
-    // ③ 烽燧（19 m = 资产放大 1.36 倍，立在 9 m 台上）+ 台沿垛墙（1.1 m，1.89 m 一段连排，留出两条坡道口）+ 积薪（放大 1.7 倍）
-    // 构成复核（2026-11-26）：原大 14 m 时从出生门框里望过去只有一根火柴，全图的方向感全靠它（狼烟是特效那一步）
-    { kind: 'box', at: [277.5, 119.5], size: [10.2, 7.4], top: 28, mat: 'earth', landmark: '烽燧', asset: 'SM_Tripo_DesertBeaconTower' },
-    { kind: 'box', at: [285, 110.6], size: [36, 0.8], top: 10.1, mat: 'earth', asset: 'SM_Tripo_DesertBeaconParapet' },
-    { kind: 'box', at: [302.4, 121], size: [0.8, 22], top: 10.1, mat: 'earth', asset: 'SM_Tripo_DesertBeaconParapet' },
-    { kind: 'box', at: [280, 145.4], size: [26, 0.8], top: 10.1, mat: 'earth', asset: 'SM_Tripo_DesertBeaconParapet' },
-    { kind: 'box', at: [267.6, 121], size: [0.8, 20], top: 10.1, mat: 'earth', asset: 'SM_Tripo_DesertBeaconParapet' },
+    // ② 东南沿的一处驿卒营帐（概念图「② 进场」右沿：带篷的货摊、旗杆、残车、远一点一个火盆）：离 ② 中心 ≥ 17 m，主线从残车西边 4 m 外过
+    ...stall([187.3, 105.8], -77, 0.65),
+    wreck([184.4, 105.2], 15),
+    brazier([190.6, 100.2]),
+    // ③ 烽燧 → 方形夯土烽燧 BeaconKeep（16 m × 1.1875 = 19 m，立在 9 m 台上，顶 28 m；占地 12.37 × 10.31），飞天壁画那面朝西（出生 / ① / 西坡道都看得见）。
+    // 往西北挪 2 m：离 ③ 中心最近 8.3 m（旧烽燧 8.1 m），台中间留干净。构成复核（2026-11-26）：烽燧要 19 m 才压得住全图的方向感
+    { kind: 'box', at: [275.5, 118.5], size: [12.37, 10.31], top: 28, rot: -90, mat: 'earth', landmark: '烽燧', asset: KEEP },
+    ...platformWalls(),
     { kind: 'box', at: [292, 128], size: [2, 2], top: 11.2, mat: 'timber', asset: 'SM_Tripo_DesertBrushwoodPile' },
     { kind: 'box', at: [284, 138], size: [2, 2], top: 11.2, mat: 'timber', asset: 'SM_Tripo_DesertBrushwoodPile' },
-    // ④ 驼队残骸营地：残车 ×2、货堆（埋 0.5 m 成半身）、拒马、货摊（柜台 + 篷）、驼骨
+    // ③ 台脚的戍堡营房（概念图「① 进场」：烽燧台西脚下一排灰瓦歇山顶营房，朱柱檐廊朝西）：歇山顶殿 ×1.3 两座连排（8.4 × 7.2 × 4.8），
+    // 离台西壁 5 m、南到西坡道口北 5 m（站在西坡道上进 ③ 时它在画框外，不挡「③ 进场」的台沿墙）
+    ...hall([258.5, 113.5], 1.3, -90),
+    ...hall([258.5, 122.2], 1.3, -90),
+    // ④ 驼队残骸营地：残车 ×2、货堆（埋 0.5 m 成半身）、货摊（柜台 + 篷）、驼骨
     { kind: 'box', at: [318, 208], size: [3.8, 4], h: 1.8, rot: 20, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck' },
     { kind: 'box', at: [342, 223], size: [3.8, 4], h: 1.8, rot: -35, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck' },
     { kind: 'box', at: [326, 227], size: [1.7, 1.3], h: 1.1, rot: 10, mat: 'timber', asset: 'SM_Tripo_DesertGoodsPile', sink: 0.5 },
     { kind: 'box', at: [328.2, 228.4], size: [1.7, 1.3], h: 1.1, rot: 70, mat: 'timber', asset: 'SM_Tripo_DesertGoodsPile', sink: 0.5 },
     { kind: 'box', at: [337, 203], size: [1.7, 1.3], h: 1.1, mat: 'timber', asset: 'SM_Tripo_DesertGoodsPile', sink: 0.5 },
-    { kind: 'box', at: [322, 196], size: [4.8, 1.2], h: 1.2, rot: -15, mat: 'timber', asset: 'SM_Tripo_DesertBarricade' },
-    { name: '货摊', kind: 'box', at: [347, 211], size: [3.7, 1], h: 1, rot: 90, mat: 'timber', asset: 'SM_Tripo_DesertMarketStall' },
-    { name: '货摊', kind: 'box', at: [347, 211], size: [2.2, 3.7], h: 3.6, clear: 2.4, canopy: true, mat: 'roof', asset: 'SM_Tripo_DesertMarketStall' },
+    ...stall([347, 211], 90),
     { kind: 'box', at: [330, 234], size: [2.7, 1.8], h: 1.0, rot: 30, mat: 'stone', asset: 'SM_Tripo_DesertCamelSkeleton' },
+    // ④ 进场（概念图放大对照）：营地前沿横在进场路正前方 10 m 的一道彩绘土坯矮墙（6 m，两段连排，半身；原来的拒马位置往进场方向挪 3 m），
+    // 主线照概念图从它东头绕过去；矮墙西头外一辆半埋残车 + 草垛；东侧一架拒马、一辆半埋残车、一个火盆；
+    // 矮墙后面（营地南沿，离中心 13 m）一座放大 1.3 倍的大篷货摊（原「货摊2」挪过来）
+    lowWall([323.5, 192.8], 11, 6),
+    wreck([317.5, 198.5], 60),
+    goods([318.6, 195.4], 5),
+    barricade([339.5, 200.8], -81),
+    wreck([348.3, 205.1], -20),
+    brazier([333.8, 201.9]),
+    ...stall([323.5, 226.5], 175, 1.3),
     // ④ 营地南沿（构成复核 2026-11-26）：从北边进场看过去营地后面只有一道空沙丘线——补一处塌了一角的驿站院墙当背景块面（全身掩体），
-    // 西南角残屋、第二个货摊、一辆整车、红柳收边；营地中心 12 m 内不加东西（交战区留干净）
+    // 西南角残屋、一辆整车、红柳收边；营地中心 12 m 内不加东西（交战区留干净）
     { kind: 'box', at: [322, 243], size: [14.6, 1], h: 3.2, rot: -8, mat: 'earth', asset: 'SM_Tripo_DesertPosthouseWall' },
     { kind: 'box', at: [305.5, 233], size: [9.7, 1], h: 2.6, rot: 75, mat: 'earth', asset: 'SM_Tripo_DesertPosthouseWall' },
     { kind: 'box', at: [310, 240.5], size: [4.8, 1.6], h: 4.3, rot: -20, mat: 'earth', asset: 'SM_Env_DesertRuin' },
-    { name: '货摊2', kind: 'box', at: [309, 219], size: [3.7, 1], h: 1, rot: 70, mat: 'timber', asset: 'SM_Tripo_DesertMarketStall' },
-    { name: '货摊2', kind: 'box', at: [309, 219], size: [2.2, 3.7], h: 3.6, clear: 2.4, canopy: true, rot: -20, mat: 'roof', asset: 'SM_Tripo_DesertMarketStall' },
     { kind: 'box', at: [354, 233], size: [4.93, 5.24], h: 2.37, rot: 55, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck' },
     { kind: 'cyl', at: [298, 213], size: [1.3, 1.3], h: 3.4, mat: 'plant', asset: 'SM_Env_DesertTamarisk' },
     { kind: 'cyl', at: [362, 244], size: [1.3, 1.3], h: 3.4, mat: 'plant', asset: 'SM_Env_DesertTamarisk' },
@@ -147,13 +269,16 @@ export const WB_1_1: WhiteboxSpec = {
     { kind: 'box', at: [96, 91], size: [2.6, 1.9], h: 1.8, mat: 'timber', asset: 'SM_Tripo_DesertTreasureHoard' },
     { kind: 'box', at: [212, 257], size: [2.6, 1.9], h: 1.8, rot: 20, mat: 'timber', asset: 'SM_Tripo_DesertTreasureHoard' },
     { kind: 'box', at: [208, 259], size: [1.7, 1.3], h: 1.1, rot: -20, mat: 'timber', asset: 'SM_Tripo_DesertGoodsPile', sink: 0.5 },
-    // 干河床两岸的枯胡杨（Tripo 件，2026-11-27；圆柱只挡树干，件按高度等比缩放、各转一个方向）
-    { kind: 'cyl', at: [222, 108], size: [0.5, 0.5], h: 5.5, rot: 30, mat: 'plant', asset: 'SM_Tripo_DesertDeadPoplar' },
+    // 干河床两岸的树：枯胡杨（Tripo 件，2026-11-27；圆柱只挡树干，件按高度等比缩放）只留两棵；
+    // 概念图「① 进场」里 ① 望出去河床边四处立的是成株的绿白杨（9.5 / 5 ×2 / 8.8 / 6.8 m），换成程序化白杨
+    ...poplar(222, 108, 9.5, -0.2),
     { kind: 'cyl', at: [214, 146], size: [0.5, 0.5], h: 6, rot: -60, mat: 'plant', asset: 'SM_Tripo_DesertDeadPoplar' },
-    { kind: 'cyl', at: [176, 172], size: [0.5, 0.5], h: 5, rot: 110, mat: 'plant', asset: 'SM_Tripo_DesertDeadPoplar' },
-    { kind: 'cyl', at: [182, 206], size: [0.5, 0.5], h: 6, rot: -150, mat: 'plant', asset: 'SM_Tripo_DesertDeadPoplar' },
-    { kind: 'cyl', at: [140, 222], size: [0.5, 0.5], h: 5.5, rot: 70, mat: 'plant', asset: 'SM_Tripo_DesertDeadPoplar' },
+    ...poplar(176, 172, 6.5, -1.4),
+    ...poplar(177.5, 175.5, 6, -1.6),
+    ...poplar(182, 206, 8.8),
+    ...poplar(140, 222, 6.8, -0.5),
     { kind: 'cyl', at: [138, 256], size: [0.5, 0.5], h: 5, rot: -20, mat: 'plant', asset: 'SM_Tripo_DesertDeadPoplar' },
+    ...farWall(),
   ],
   play: [[6, 148], [46, 132], [66, 60], [96, 34], [150, 40], [205, 28], [262, 36], [318, 28], [372, 42], [394, 70], [410, 110], [406, 164],
     [412, 196], [408, 236], [400, 270], [384, 290], [350, 290], [250, 290], [150, 290], [96, 290], [72, 300], [60, 262], [52, 206], [6, 184]],
