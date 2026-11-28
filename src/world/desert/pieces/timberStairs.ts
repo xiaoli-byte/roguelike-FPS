@@ -20,6 +20,30 @@ export interface StairSpec {
   pts: V2[];
   hs: number[];
   half: number;
+  /**
+   * 这些地方的勾栏让位给别的栏杆件（只留碰撞、不画）：1-4 之字木栈道头一跑南沿换成「栈道栏杆」件（方木柱 + 麻绳），
+   * 两道栏杆不叠；碰撞照留，玩法不变。
+   */
+  skipRail?: (x: number, z: number) => boolean;
+}
+
+/**
+ * 白模里 needs 为「栈道栏杆」的柱子（实心圆柱）两两相邻（≤ 2.6 m）连线两侧 0.6 m 内 → 这条坡道件的勾栏不画。
+ * 没有这种柱子就返回 null（缺省的勾栏照常）。
+ */
+export function railSkipFor(spec: WhiteboxSpec, piece: string): ((x: number, z: number) => boolean) | null {
+  void piece;
+  const posts = spec.blocks.filter(b => (b.needs ?? '').split('：')[0] === '栈道栏杆' && !b.canopy).map(b => b.at);
+  if (!posts.length) return null;
+  const pairs: [V2, V2][] = [];
+  for (let i = 0; i < posts.length; i++) for (let j = i + 1; j < posts.length; j++) {
+    if (Math.hypot(posts[j][0] - posts[i][0], posts[j][1] - posts[i][1]) <= 2.6) pairs.push([posts[i], posts[j]]);
+  }
+  return (x, z) => pairs.some(([a, b]) => {
+    const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
+    return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 0.6;
+  });
 }
 
 interface Seg {
@@ -100,11 +124,25 @@ export function buildTimberStair(ctx: PieceContext, spec: StairSpec): BuiltPiece
     if (len < 0.3) return;
     const k = Math.max(1, Math.ceil(len / 3));
     let runStart = -1;
+    const P = (t: number): V3 => [A[0] + (B[0] - A[0]) * t - n[0] * 0.07, hy(t), A[1] + (B[1] - A[1]) * t - n[1] * 0.07];
+    // 栈道 / 栈梯是素木栏杆（概念图里是风吹日晒的灰褐木，不是朱漆）
+    const rail = (pa: V3, pb: V3, collide: string | false): void => railing(kit, pa, pb, { h: 1.05, col: PAL.weathered, panel: PAL.timberDark, cap: PAL.weathered, collide });
     const flush = (t0: number, t1: number): void => {
-      const pa: V3 = [A[0] + (B[0] - A[0]) * t0 - n[0] * 0.07, hy(t0), A[1] + (B[1] - A[1]) * t0 - n[1] * 0.07];
-      const pb: V3 = [A[0] + (B[0] - A[0]) * t1 - n[0] * 0.07, hy(t1), A[1] + (B[1] - A[1]) * t1 - n[1] * 0.07];
-      // 栈道 / 栈梯是素木栏杆（概念图里是风吹日晒的灰褐木，不是朱漆）
-      railing(kit, pa, pb, { h: 1.05, col: PAL.weathered, panel: PAL.timberDark, cap: PAL.weathered, collide: `${name} 勾栏` });
+      const pa = P(t0), pb = P(t1), skip = req.skipRail;
+      if (!skip) { rail(pa, pb, `${name} 勾栏`); return; }
+      // 有让位段：碰撞照整段给（和不让位时一模一样），画的部分避开让位段
+      kit.collideBeam([pa[0], pa[1] + 0.525, pa[2]], [pb[0], pb[1] + 0.525, pb[2]], 0.16, 1.05, `${name} 勾栏`);
+      const steps = Math.max(1, Math.ceil(Math.hypot(pb[0] - pa[0], pb[2] - pa[2]) / 0.25));
+      let s0 = -1;
+      for (let k = 0; k <= steps; k++) {
+        const m = P(t0 + ((t1 - t0) * (k + 0.5)) / steps);
+        const vis = k < steps && !skip(m[0], m[2]);
+        if (vis && s0 < 0) s0 = k;
+        if (!vis && s0 >= 0) {
+          rail(P(t0 + ((t1 - t0) * s0) / steps), P(t0 + ((t1 - t0) * k) / steps), false);
+          s0 = -1;
+        }
+      }
     };
     for (let c = 0; c < k; c++) {
       const t = (c + 0.5) / k;
@@ -192,7 +230,8 @@ const fromReq = (req: PieceRequest): StairSpec => {
 
 export const REDO_BUILDERS: Record<string, (ctx: PieceContext, req: PieceRequest) => BuiltPiece> = {
   贴崖木栈梯: (ctx, req) => buildTimberStair(ctx, fromReq(req)),
-  之字木栈道: (ctx, req) => buildTimberStair(ctx, fromReq(req)),
+  // 头一跑南沿的勾栏让位给「栈道栏杆」件（watchtower.ts）：只留碰撞
+  之字木栈道: (ctx, req) => buildTimberStair(ctx, { ...fromReq(req), skipRail: railSkipFor(WB_1_4, '之字木栈道') ?? undefined }),
   木栈梯: (ctx, req) => buildTimberStair(ctx, fromReq(req)),
 };
 

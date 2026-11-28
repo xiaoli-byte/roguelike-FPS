@@ -21,7 +21,12 @@ registerHooks({
 });
 
 const { runTimberChecks } = await import('../src/world/desert/pieces/timberChecks.ts');
+// 白模回补的新件（敌楼、瓦顶女儿墙、望楼、望楼栈梯、栈道栏杆、窟檐门廊）：碰撞 = 白模实心体块、面数、绘制次数（pieces/backfillChecks.ts）
+const { runBackfillChecks } = await import('../src/world/desert/pieces/backfillChecks.ts');
 
 for (const r of runTimberChecks()) {
   test(`木构件 · ${r.name}`, () => assert.ok(r.ok, r.detail));
+}
+for (const r of runBackfillChecks()) {
+  test(`回补新件 · ${r.name}`, () => assert.ok(r.ok, r.detail));
 }
