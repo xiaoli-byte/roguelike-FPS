@@ -1,0 +1,726 @@
+[
+ {
+  "map": "1-1",
+  "round": "v61",
+  "pose": "spawn",
+  "game": {
+   "base": 0.646,
+   "mid": 0.352,
+   "accent": 0.002,
+   "accentHue": {
+    "橙红": 0.002
+   },
+   "meanC": 16.4,
+   "meanL": 50.9
+  },
+  "concept": {
+   "base": 0.377,
+   "mid": 0.607,
+   "accent": 0.016,
+   "accentHue": {
+    "金黄": 0.011,
+    "橙红": 0.005
+   },
+   "meanC": 23.2,
+   "meanL": 52.6
+  }
+ },
+ {
+  "map": "1-1",
+  "round": "v61",
+  "pose": "s1",
+  "game": {
+   "base": 0.493,
+   "mid": 0.506,
+   "accent": 0.001,
+   "accentHue": {
+    "金黄": 0.0,
+    "橙红": 0.0
+   },
+   "meanC": 18.5,
+   "meanL": 57.4
+  },
+  "concept": {
+   "base": 0.576,
+   "mid": 0.418,
+   "accent": 0.006,
+   "accentHue": {
+    "金黄": 0.004,
+    "橙红": 0.001
+   },
+   "meanC": 18.6,
+   "meanL": 49.4
+  }
+ },
+ {
+  "map": "1-1",
+  "round": "v61",
+  "pose": "s2",
+  "game": {
+   "base": 0.541,
+   "mid": 0.108,
+   "accent": 0.352,
+   "accentHue": {
+    "橙红": 0.351,
+    "金黄": 0.001
+   },
+   "meanC": 30.0,
+   "meanL": 48.9
+  },
+  "concept": {
+   "base": 0.612,
+   "mid": 0.371,
+   "accent": 0.017,
+   "accentHue": {
+    "橙红": 0.009,
+    "金黄": 0.008
+   },
+   "meanC": 17.8,
+   "meanL": 46.6
+  }
+ },
+ {
+  "map": "1-1",
+  "round": "v61",
+  "pose": "s3",
+  "game": {
+   "base": 0.39,
+   "mid": 0.583,
+   "accent": 0.027,
+   "accentHue": {
+    "橙红": 0.027
+   },
+   "meanC": 20.4,
+   "meanL": 52.0
+  },
+  "concept": {
+   "base": 0.548,
+   "mid": 0.408,
+   "accent": 0.044,
+   "accentHue": {
+    "橙红": 0.032,
+    "金黄": 0.012
+   },
+   "meanC": 21.2,
+   "meanL": 47.9
+  }
+ },
+ {
+  "map": "1-1",
+  "round": "v61",
+  "pose": "s4",
+  "game": {
+   "base": 0.72,
+   "mid": 0.28,
+   "accent": 0.0,
+   "accentHue": {
+    "金黄": 0.0,
+    "橙红": 0.0
+   },
+   "meanC": 16.5,
+   "meanL": 51.6
+  },
+  "concept": {
+   "base": 0.727,
+   "mid": 0.257,
+   "accent": 0.017,
+   "accentHue": {
+    "金黄": 0.012,
+    "橙红": 0.004
+   },
+   "meanC": 14.7,
+   "meanL": 49.1
+  }
+ },
+ {
+  "map": "1-1",
+  "round": "v61",
+  "pose": "exit",
+  "game": {
+   "base": 0.813,
+   "mid": 0.187,
+   "accent": 0.0,
+   "accentHue": {},
+   "meanC": 15.9,
+   "meanL": 51.5
+  },
+  "concept": {
+   "base": 0.634,
+   "mid": 0.314,
+   "accent": 0.052,
+   "accentHue": {
+    "金黄": 0.048,
+    "橙红": 0.004
+   },
+   "meanC": 16.4,
+   "meanL": 46.7
+  }
+ },
+ {
+  "map": "1-2",
+  "round": "v55",
+  "pose": "spawn",
+  "game": {
+   "base": 0.23,
+   "mid": 0.238,
+   "accent": 0.532,
+   "accentHue": {
+    "金黄": 0.429,
+    "橙红": 0.102
+   },
+   "meanC": 31.7,
+   "meanL": 64.0
+  },
+  "concept": {
+   "base": 0.077,
+   "mid": 0.45,
+   "accent": 0.473,
+   "accentHue": {
+    "橙红": 0.349,
+    "金黄": 0.124
+   },
+   "meanC": 36.4,
+   "meanL": 57.1
+  }
+ },
+ {
+  "map": "1-2",
+  "round": "v55",
+  "pose": "s1",
+  "game": {
+   "base": 0.223,
+   "mid": 0.618,
+   "accent": 0.159,
+   "accentHue": {
+    "橙红": 0.105,
+    "金黄": 0.055
+   },
+   "meanC": 26.7,
+   "meanL": 57.8
+  },
+  "concept": {
+   "base": 0.515,
+   "mid": 0.456,
+   "accent": 0.029,
+   "accentHue": {
+    "橙红": 0.02,
+    "金黄": 0.009
+   },
+   "meanC": 22.1,
+   "meanL": 45.5
+  }
+ },
+ {
+  "map": "1-2",
+  "round": "v55",
+  "pose": "s2",
+  "game": {
+   "base": 0.286,
+   "mid": 0.374,
+   "accent": 0.34,
+   "accentHue": {
+    "金黄": 0.18,
+    "橙红": 0.16
+   },
+   "meanC": 31.1,
+   "meanL": 56.2
+  },
+  "concept": {
+   "base": 0.259,
+   "mid": 0.72,
+   "accent": 0.022,
+   "accentHue": {
+    "橙红": 0.017,
+    "金黄": 0.005
+   },
+   "meanC": 26.4,
+   "meanL": 47.5
+  }
+ },
+ {
+  "map": "1-2",
+  "round": "v55",
+  "pose": "s3",
+  "game": {
+   "base": 0.229,
+   "mid": 0.324,
+   "accent": 0.446,
+   "accentHue": {
+    "金黄": 0.383,
+    "橙红": 0.063
+   },
+   "meanC": 31.3,
+   "meanL": 65.7
+  },
+  "concept": {
+   "base": 0.496,
+   "mid": 0.484,
+   "accent": 0.02,
+   "accentHue": {
+    "金黄": 0.01,
+    "橙红": 0.01
+   },
+   "meanC": 20.9,
+   "meanL": 47.5
+  }
+ },
+ {
+  "map": "1-2",
+  "round": "v55",
+  "pose": "s4",
+  "game": {
+   "base": 0.194,
+   "mid": 0.267,
+   "accent": 0.539,
+   "accentHue": {
+    "金黄": 0.332,
+    "橙红": 0.207
+   },
+   "meanC": 34.4,
+   "meanL": 61.3
+  },
+  "concept": {
+   "base": 0.327,
+   "mid": 0.599,
+   "accent": 0.074,
+   "accentHue": {
+    "橙红": 0.053,
+    "金黄": 0.021
+   },
+   "meanC": 26.5,
+   "meanL": 47.0
+  }
+ },
+ {
+  "map": "1-2",
+  "round": "v55",
+  "pose": "exit",
+  "game": {
+   "base": 0.275,
+   "mid": 0.662,
+   "accent": 0.063,
+   "accentHue": {
+    "橙红": 0.063,
+    "金黄": 0.0
+   },
+   "meanC": 25.8,
+   "meanL": 33.1
+  },
+  "concept": {
+   "base": 0.316,
+   "mid": 0.601,
+   "accent": 0.083,
+   "accentHue": {
+    "橙红": 0.074,
+    "金黄": 0.009
+   },
+   "meanC": 27.0,
+   "meanL": 39.3
+  }
+ },
+ {
+  "map": "1-3",
+  "round": "v56",
+  "pose": "spawn",
+  "game": {
+   "base": 0.129,
+   "mid": 0.863,
+   "accent": 0.008,
+   "accentHue": {
+    "橙红": 0.004,
+    "金黄": 0.004
+   },
+   "meanC": 30.9,
+   "meanL": 71.3
+  },
+  "concept": {
+   "base": 0.533,
+   "mid": 0.375,
+   "accent": 0.092,
+   "accentHue": {
+    "金黄": 0.09,
+    "橙红": 0.002
+   },
+   "meanC": 23.0,
+   "meanL": 53.3
+  }
+ },
+ {
+  "map": "1-3",
+  "round": "v56",
+  "pose": "s1",
+  "game": {
+   "base": 0.109,
+   "mid": 0.883,
+   "accent": 0.008,
+   "accentHue": {
+    "金黄": 0.008,
+    "橙红": 0.001
+   },
+   "meanC": 31.3,
+   "meanL": 67.5
+  },
+  "concept": {
+   "base": 0.231,
+   "mid": 0.555,
+   "accent": 0.214,
+   "accentHue": {
+    "金黄": 0.164,
+    "橙红": 0.05
+   },
+   "meanC": 30.1,
+   "meanL": 54.4
+  }
+ },
+ {
+  "map": "1-3",
+  "round": "v56",
+  "pose": "s2",
+  "game": {
+   "base": 0.761,
+   "mid": 0.233,
+   "accent": 0.006,
+   "accentHue": {
+    "橙红": 0.005,
+    "金黄": 0.001
+   },
+   "meanC": 19.6,
+   "meanL": 44.2
+  },
+  "concept": {
+   "base": 0.544,
+   "mid": 0.436,
+   "accent": 0.02,
+   "accentHue": {
+    "橙红": 0.011,
+    "金黄": 0.009
+   },
+   "meanC": 21.5,
+   "meanL": 47.4
+  }
+ },
+ {
+  "map": "1-3",
+  "round": "v56",
+  "pose": "s3",
+  "game": {
+   "base": 0.86,
+   "mid": 0.137,
+   "accent": 0.003,
+   "accentHue": {
+    "金黄": 0.002,
+    "橙红": 0.001
+   },
+   "meanC": 18.7,
+   "meanL": 40.6
+  },
+  "concept": {
+   "base": 0.627,
+   "mid": 0.362,
+   "accent": 0.011,
+   "accentHue": {
+    "金黄": 0.009,
+    "橙红": 0.002
+   },
+   "meanC": 18.2,
+   "meanL": 45.4
+  }
+ },
+ {
+  "map": "1-3",
+  "round": "v56",
+  "pose": "s4",
+  "game": {
+   "base": 0.867,
+   "mid": 0.124,
+   "accent": 0.009,
+   "accentHue": {
+    "金黄": 0.007,
+    "橙红": 0.002
+   },
+   "meanC": 19.7,
+   "meanL": 50.2
+  },
+  "concept": {
+   "base": 0.776,
+   "mid": 0.204,
+   "accent": 0.019,
+   "accentHue": {
+    "橙红": 0.017,
+    "金黄": 0.003
+   },
+   "meanC": 15.4,
+   "meanL": 44.9
+  }
+ },
+ {
+  "map": "1-3",
+  "round": "v56",
+  "pose": "exit",
+  "game": {
+   "base": 0.195,
+   "mid": 0.365,
+   "accent": 0.44,
+   "accentHue": {
+    "橙红": 0.44,
+    "金黄": 0.0
+   },
+   "meanC": 35.4,
+   "meanL": 47.6
+  },
+  "concept": {
+   "base": 0.455,
+   "mid": 0.435,
+   "accent": 0.11,
+   "accentHue": {
+    "金黄": 0.093,
+    "橙红": 0.017
+   },
+   "meanC": 25.1,
+   "meanL": 52.1
+  }
+ },
+ {
+  "map": "1-4",
+  "round": "v50",
+  "pose": "spawn",
+  "game": {
+   "base": 0.238,
+   "mid": 0.756,
+   "accent": 0.006,
+   "accentHue": {
+    "金黄": 0.006,
+    "橙红": 0.0
+   },
+   "meanC": 24.1,
+   "meanL": 58.4
+  },
+  "concept": {
+   "base": 0.502,
+   "mid": 0.473,
+   "accent": 0.025,
+   "accentHue": {
+    "金黄": 0.025,
+    "橙红": 0.0
+   },
+   "meanC": 22.5,
+   "meanL": 52.0
+  }
+ },
+ {
+  "map": "1-4",
+  "round": "v50",
+  "pose": "sB",
+  "game": {
+   "base": 0.511,
+   "mid": 0.453,
+   "accent": 0.035,
+   "accentHue": {
+    "金黄": 0.033,
+    "橙红": 0.002
+   },
+   "meanC": 24.9,
+   "meanL": 64.3
+  },
+  "concept": {
+   "base": 0.577,
+   "mid": 0.386,
+   "accent": 0.037,
+   "accentHue": {
+    "金黄": 0.029,
+    "橙红": 0.008
+   },
+   "meanC": 19.7,
+   "meanL": 48.8
+  }
+ },
+ {
+  "map": "1-4",
+  "round": "v50",
+  "pose": "exit",
+  "game": {
+   "base": 0.732,
+   "mid": 0.25,
+   "accent": 0.018,
+   "accentHue": {
+    "橙红": 0.018,
+    "金黄": 0.0
+   },
+   "meanC": 17.6,
+   "meanL": 26.8
+  },
+  "concept": {
+   "base": 0.412,
+   "mid": 0.495,
+   "accent": 0.094,
+   "accentHue": {
+    "橙红": 0.073,
+    "金黄": 0.021
+   },
+   "meanC": 24.2,
+   "meanL": 42.4
+  }
+ },
+ {
+  "map": "1-A",
+  "round": "v58",
+  "pose": "spawn",
+  "game": {
+   "base": 0.218,
+   "mid": 0.766,
+   "accent": 0.016,
+   "accentHue": {
+    "橙红": 0.011,
+    "金黄": 0.005
+   },
+   "meanC": 24.1,
+   "meanL": 50.9
+  },
+  "concept": {
+   "base": 0.69,
+   "mid": 0.253,
+   "accent": 0.058,
+   "accentHue": {
+    "橙红": 0.039,
+    "金黄": 0.019
+   },
+   "meanC": 16.1,
+   "meanL": 41.5
+  }
+ },
+ {
+  "map": "1-A",
+  "round": "v58",
+  "pose": "s1",
+  "game": {
+   "base": 0.432,
+   "mid": 0.511,
+   "accent": 0.057,
+   "accentHue": {
+    "橙红": 0.032,
+    "金黄": 0.025
+   },
+   "meanC": 23.7,
+   "meanL": 44.1
+  },
+  "concept": {
+   "base": 0.619,
+   "mid": 0.278,
+   "accent": 0.103,
+   "accentHue": {
+    "金黄": 0.055,
+    "橙红": 0.048
+   },
+   "meanC": 19.0,
+   "meanL": 43.8
+  }
+ },
+ {
+  "map": "1-A",
+  "round": "v58",
+  "pose": "s2",
+  "game": {
+   "base": 0.237,
+   "mid": 0.731,
+   "accent": 0.032,
+   "accentHue": {
+    "橙红": 0.025,
+    "金黄": 0.006
+   },
+   "meanC": 24.5,
+   "meanL": 47.2
+  },
+  "concept": {
+   "base": 0.715,
+   "mid": 0.225,
+   "accent": 0.06,
+   "accentHue": {
+    "橙红": 0.044,
+    "金黄": 0.016
+   },
+   "meanC": 15.8,
+   "meanL": 40.2
+  }
+ },
+ {
+  "map": "1-A",
+  "round": "v58",
+  "pose": "s3",
+  "game": {
+   "base": 0.286,
+   "mid": 0.671,
+   "accent": 0.043,
+   "accentHue": {
+    "橙红": 0.04,
+    "金黄": 0.003
+   },
+   "meanC": 24.7,
+   "meanL": 46.8
+  },
+  "concept": {
+   "base": 0.508,
+   "mid": 0.364,
+   "accent": 0.128,
+   "accentHue": {
+    "橙红": 0.065,
+    "金黄": 0.062
+   },
+   "meanC": 22.9,
+   "meanL": 44.7
+  }
+ },
+ {
+  "map": "1-A",
+  "round": "v58",
+  "pose": "s4",
+  "game": {
+   "base": 0.577,
+   "mid": 0.334,
+   "accent": 0.089,
+   "accentHue": {
+    "橙红": 0.073,
+    "金黄": 0.015
+   },
+   "meanC": 21.9,
+   "meanL": 34.6
+  },
+  "concept": {
+   "base": 0.339,
+   "mid": 0.501,
+   "accent": 0.16,
+   "accentHue": {
+    "金黄": 0.096,
+    "橙红": 0.064
+   },
+   "meanC": 27.6,
+   "meanL": 51.4
+  }
+ },
+ {
+  "map": "1-A",
+  "round": "v58",
+  "pose": "exit",
+  "game": {
+   "base": 0.506,
+   "mid": 0.378,
+   "accent": 0.116,
+   "accentHue": {
+    "橙红": 0.069,
+    "金黄": 0.046
+   },
+   "meanC": 23.5,
+   "meanL": 45.9
+  },
+  "concept": {
+   "base": 0.361,
+   "mid": 0.52,
+   "accent": 0.119,
+   "accentHue": {
+    "金黄": 0.076,
+    "橙红": 0.043
+   },
+   "meanC": 25.9,
+   "meanL": 54.5
+  }
+ }
+]
