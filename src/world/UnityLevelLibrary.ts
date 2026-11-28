@@ -42,7 +42,11 @@ export interface UnityWaveEntry {
   arrivalDelay: number;
   lane: number;
   holdBack: boolean;
+  /** 条目要的出场方式（Unity WaveEntry.via = SpawnMode 枚举：0 现身 1 埋伏 2 余烬 3 熔岩爬出 4 飞临 5 跃下 6 增援门） */
   via: number;
+  /** 条目自己的出生距离带（Unity WaveEntry.OwnDistance：只有写了 max > 0 才有这两项；没有 = 用场地的距离带） */
+  minPlayerDistance?: number;
+  maxPlayerDistance?: number;
 }
 
 export interface UnityWave {
@@ -53,7 +57,55 @@ export interface UnityWave {
   entries: UnityWaveEntry[];
 }
 
-export interface UnityEncounter {
+/**
+ * 场地站位（Unity SpawnAnchor；2026-11-29 从 tag unity-final 的场景一次性补齐 elevated 之后的字段）。
+ * 位置 / 方向是网页坐标；没挂 SpawnAnchor 的旧锚点按 Unity SpawnAnchor.Read 的缺省：地面、spread 2.2、现身。
+ */
+export interface UnitySpawnAnchor {
+  position: [number, number, number];
+  /** 进场方向编号（同一波的正面 / 远程 / 辅助走同一条，侧翼走相邻的） */
+  lane: number;
+  /** StationRole 枚举值：0 Auto 1 Assault 2 Flank 3 Ranged 4 Precision 5 Artillery 6 Support */
+  role: number;
+  /** 高台站位（俯射层）：只站地面的敌人不来，远程 / 精确 / 炮击优先 */
+  elevated?: boolean;
+  /** 站位周围散开的半径（米）：中心点被占或不安全时在这一圈上找 */
+  spread?: number;
+  /** 这个站位给哪种出场方式（SpawnMode 枚举，同 UnityWaveEntry.via）；缺省 0 现身 */
+  mode?: number;
+  /** 站位朝向（水平单位向量）：埋伏单位的站岗朝向、跃下的落地朝向 */
+  facing?: [number, number, number];
+  /** 飞临的入场点 / 熔岩爬出的冒出点（没有 = 熔岩爬出时在站位外 3–6 m 自己找熔岩） */
+  entry?: [number, number, number];
+  /** 跃下的起跳高点（站位本身是落点） */
+  dropFrom?: [number, number, number];
+  /** 增援门：门后导航网格上的出生点（没有 = 站位本身；站位本身是门外的集结点） */
+  gate?: [number, number, number];
+  /** 增援门：出怪前先触发的门（scenePath = 门物体的路径，type = Unity 组件类名：MovingPlatform / ForgeWellDirector…） */
+  gateDoor?: { scenePath: string; type: string };
+}
+
+/**
+ * 场地级编排（Unity EncounterSpec 里旧导出器没导的字段 + EncounterSite.armRadius；2026-11-29 补齐）。
+ * 都是可选的：老文档 / 手写文档没有时按 Unity 缺省（括号里）。
+ */
+export interface UnityEncounterSpecFields {
+  /** 开战到第一波的集结秒数（0.4） */
+  gather?: number;
+  /** 开战时从现有单位里升几只精英，总数不变（0；EncounterSpec.Promote） */
+  promote?: number;
+  /** 本场地精英共用的词缀 id（''；SquadAffixes.Resolve：条目 affix → squadAffix → 随机） */
+  squadAffix?: string;
+  /** 全场同时在场上限，含本场地正在预警的（10） */
+  maxAlive?: number;
+  /** 出生点离玩家的水平距离带（10 / 36）；条目自己写了距离带时用条目的 */
+  minPlayerDistance?: number;
+  maxPlayerDistance?: number;
+  /** 同一条目里相邻两只的出场间隔秒数（0.18） */
+  stagger?: number;
+}
+
+export interface UnityEncounter extends UnityEncounterSpecFields {
   title: string;
   position: [number, number, number];
   triggerRadius: number;
@@ -62,8 +114,7 @@ export interface UnityEncounter {
   autoTrigger: boolean;
   arenaRadius: number;
   requires: string[];
-  /** role = Unity StationRole 枚举值（0 = Auto）；elevated = SpawnAnchor.elevated（导出器还没写，缺省地面） */
-  anchors: { position: [number, number, number]; lane: number; role: number; elevated?: boolean }[];
+  anchors: UnitySpawnAnchor[];
   optional: boolean;
   roadside: boolean;
   reward: string;
@@ -71,6 +122,35 @@ export interface UnityEncounter {
   difficulty: number;
   waves: UnityWave[];
   scenePath?: string;
+  /** 埋伏单位预生成的距离（0 = max(60, triggerRadius + 40)） */
+  armRadius?: number;
+}
+
+/** 栖点标记（Unity PerchPoint）：三青鸟 / 毕方找落脚点时先用这些（Unity PerchPoint.Find 的 Marker） */
+export interface UnityPerch {
+  /** 落脚面上的脚底点 */
+  position: [number, number, number];
+  /** 编辑器示意半径（Unity 只用来画圈） */
+  radius: number;
+  facing?: [number, number, number];
+  scenePath?: string;
+  /** 场景里是停用的（自己或祖先 SetActive(false)） */
+  inactive?: boolean;
+}
+
+/**
+ * 导航网格之外的连接（Unity NavMeshLink）：攀爬 / 跳下 / 跳石。start → end 单向，bidirectional 时双向；
+ * area = Unity 导航区域编号（0 Walkable 2 Jump 3 Lava 29 攀爬…，代价表在 UnityNavMesh）；costModifier < 0 = 用区域代价
+ */
+export interface UnityNavLink {
+  start: [number, number, number];
+  end: [number, number, number];
+  width: number;
+  bidirectional: boolean;
+  area: number;
+  costModifier: number;
+  scenePath?: string;
+  inactive?: boolean;
 }
 
 export interface UnityNavigationData {
@@ -240,7 +320,7 @@ export interface UnityLayoutVariant {
   /** 这个走法里改写的场地先后（site / requires 都是据点的 title，同 encounters[].requires） */
   requires: { site: string; requires: string[] }[];
   /** 这个走法里换编制（spec 非 null）/ 换肃清奖励（reward 非 null）的场地 */
-  sites: { site: string; spec: { waves: UnityWave[] } | null; reward: string | null }[];
+  sites: { site: string; spec: ({ waves: UnityWave[] } & UnityEncounterSpecFields) | null; reward: string | null }[];
 }
 
 /** 图内布局变体（Unity LevelLayout）：第一个变体 = 设计稿的走法（主变体） */
@@ -285,6 +365,10 @@ export interface UnitySceneDocument {
   layout?: UnityLevelLayout | null;
   /** 地图机关（熔岩、熔泉、流沙、软边界、天气……；原 Unity 导出的 mechanisms.json 里这一关的那段）；没有 = 这张图没有机关 */
   mechanisms?: SceneMechanisms | null;
+  /** 栖点标记（Unity PerchPoint）；没有 = 老文档 / 手写文档，飞行单位照旧自己找高处 */
+  perches?: UnityPerch[];
+  /** 导航连接（Unity NavMeshLink）；没有 = 只走网格共边 */
+  navLinks?: UnityNavLink[];
 }
 
 const BASE = import.meta.env.BASE_URL;

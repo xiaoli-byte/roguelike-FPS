@@ -730,8 +730,20 @@ export interface WaveEntry {
   elite?: boolean;
   affix?: string;
   placement?: EnemyPlacement;
-  /** Additional arrival delay within a wave, after its ground warning. */
+  /**
+   * Additional arrival delay within a wave, after its ground warning.
+   * < 0 = 按站位角色取默认（Unity WaveEntry.arrivalDelay = -1 → SpawnStations.DefaultArrival，WaveRunner 解析）；没写 = 0。
+   */
   arrivalDelay?: number;
+  /** 进场方向编号（Unity WaveEntry.lane；< 0 / 没写 = 按波次轮换） */
+  lane?: number;
+  /** 近战成群时留一只晚到、走侧翼（Unity WaveEntry.holdBack） */
+  holdBack?: boolean;
+  /** 条目要的出场方式（Unity SpawnMode 枚举整数，同 AdventureSpawnAnchor.mode）；没写 = 现身 */
+  via?: number;
+  /** 条目自己的出生距离带（Unity WaveEntry.OwnDistance）；没写 = 用场地的 */
+  minPlayerDistance?: number;
+  maxPlayerDistance?: number;
 }
 
 export interface WavePlan {
@@ -866,6 +878,33 @@ export interface ThemeDef {
   accent: number;
 }
 
+/** 刷怪站位（Unity SpawnAnchor 的网页形态；场景文档的数组经 LevelTypes.AdventureSpawnAnchor 转来） */
+export interface ArenaSpawnAnchor {
+  position: THREE.Vector3;
+  role: AnchorRole;
+  lane: number;
+  elevated?: boolean;
+  /** 站位周围散开的半径（米）；没有 = 只用站位本身 */
+  spread?: number;
+  /** 这个站位给哪种出场方式（Unity SpawnMode 枚举整数）；没有 = 现身 */
+  mode?: number;
+  /** 站位朝向（水平单位向量） */
+  facing?: THREE.Vector3;
+  /** 飞临入场点 / 熔岩冒出点、跃下起跳点、增援门门后出生点 */
+  entry?: THREE.Vector3;
+  dropFrom?: THREE.Vector3;
+  gate?: THREE.Vector3;
+  /** 增援门要先开的门（门物体的 scenePath） */
+  gateDoor?: string;
+}
+
+/** 栖点标记（Unity PerchPoint） */
+export interface ArenaPerch {
+  /** 落脚面上的脚底点 */
+  position: THREE.Vector3;
+  radius: number;
+}
+
 export interface ArenaInfo {
   minX: number; minZ: number; maxX: number; maxZ: number;
   floorY: number;
@@ -873,8 +912,10 @@ export interface ArenaInfo {
   playerYaw: number;
   /** 敌人刷新点（地面） */
   spawnPoints: THREE.Vector3[];
-  /** elevated = 高台站位（Unity SpawnAnchor.elevated：俯射角色 +3、其它 −1.5，只站地面的敌人不上） */
-  spawnAnchors?: { position: THREE.Vector3; role: AnchorRole; lane: number; elevated?: boolean }[];
+  /** elevated = 高台站位（Unity SpawnAnchor.elevated：俯射角色 +3、其它 −1.5，只站地面的敌人不上）；其余字段见 ArenaSpawnAnchor */
+  spawnAnchors?: ArenaSpawnAnchor[];
+  /** 栖点标记（Unity PerchPoint）：三青鸟 / 毕方找落脚点时先用这些；没有 = 自己找高处 */
+  perches?: ArenaPerch[];
   /** 清关奖励宝箱位置 */
   rewardPoint: THREE.Vector3;
   /** 出口传送门位置（最多 3 个） */

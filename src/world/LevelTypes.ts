@@ -17,9 +17,22 @@ export interface AdventureSpawnAnchor extends P2 {
   role: AnchorRole; lane: number;
   /** World height of a raised station (a deck top); omitted for arena-floor stations. */
   y?: number;
-  /** 高台站位（Unity SpawnAnchor.elevated，WaveRunner.anchorBonus）；场景文档还没导出这一项 */
+  /** 高台站位（Unity SpawnAnchor.elevated，WaveRunner.anchorBonus） */
   elevated?: boolean;
+  /** 站位周围散开的半径（米，Unity SpawnAnchor.spread）；没有 = 只用站位本身 */
+  spread?: number;
+  /** 这个站位给哪种出场方式（Unity SpawnMode 枚举整数，CombatDirector.spawnModeOf 转名字）；没有 = 现身 */
+  mode?: number;
+  /** 站位朝向（水平单位向量 x / z）：埋伏站岗、跃下落地朝向 */
+  facing?: P2;
+  /** 飞临入场点 / 熔岩冒出点、跃下起跳点、增援门门后出生点（世界坐标） */
+  entry?: P3;
+  dropFrom?: P3;
+  gate?: P3;
+  /** 增援门要先开的门（门物体的 scenePath） */
+  gateDoor?: string;
 }
+export interface P3 extends P2 { y: number }
 export interface AdventureEncounter extends P2 {
   id: string;
   label: string;

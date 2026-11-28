@@ -69,6 +69,28 @@ export interface WhiteboxFight {
    */
   entryDepth: number;
   requires: string[];
+  /** 场地级编排（Unity 场景文档的据点才有；白盒手写的场地没有，全按旧规则） */
+  site?: FightSite;
+}
+
+/** Unity 据点的场地级参数（UnityEncounterSpecFields + 清场奖励 / 路遇身份），缺省按 Unity EncounterSpec */
+export interface FightSite {
+  /** 来自关卡场景文档（level.json，原 Unity 场景）：站位选点不查场地半径、不把场地中心当候选（Unity SpawnStations.Safe 不查） */
+  source: 'scene';
+  /** 场地中心高度（场景文档的 position[1]） */
+  y: number;
+  gather: number;
+  promote: number;
+  squadAffix: string;
+  maxAlive: number;
+  minPlayerDistance: number;
+  maxPlayerDistance: number;
+  stagger: number;
+  armRadius: number;
+  /** 清场奖励（Unity EncounterSite.reward 语法：'scroll' / 'weapon:min=1' …；'' = 没有）与宝箱偏移（世界方向，米） */
+  reward: string;
+  chestOffset: { x: number; y: number; z: number };
+  roadside: boolean;
 }
 
 export function whiteboxRoomContains(plan: WhiteboxPlan, roomId: string, point: P2, halfWidth = 0): boolean {
