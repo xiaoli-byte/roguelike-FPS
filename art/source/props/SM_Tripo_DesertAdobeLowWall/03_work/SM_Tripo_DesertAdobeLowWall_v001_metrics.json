@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 4718,
+    "verts": 2636
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 3.91689,
+    "iou": 0.811,
+    "iou_per_view": {
+      "front": 0.906,
+      "left": 0.658,
+      "back": 0.903,
+      "right": 0.731
+    },
+    "size_m": [
+      3.917,
+      1.307,
+      1.15
+    ],
+    "reference_m": [
+      4.03,
+      1.17,
+      1.15
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.704,
+    "samples": 64
+  },
+  "textures": {
+    "size": 1024,
+    "base": "SM_Tripo_DesertAdobeLowWall_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertAdobeLowWall_LOD0",
+      "tris": 4718,
+      "verts": 2636,
+      "uv_min": [
+        0.000732421875,
+        0.000732421875
+      ],
+      "uv_max": [
+        0.999267578125,
+        0.999267578125
+      ],
+      "uv_utilization": 0.834,
+      "bbox_min": [
+        -1.9584,
+        -0.6535,
+        0.0
+      ],
+      "bbox_max": [
+        1.9584,
+        0.6535,
+        1.15
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertAdobeLowWall/04_export/SM_Tripo_DesertAdobeLowWall_v001.glb",
+    "bytes": 215284
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 13.4,
+  "_seconds": 15.2
+}

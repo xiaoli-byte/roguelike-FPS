@@ -5326,6 +5326,7 @@ blockout = { source = "scene", id = "desert.silkroad.adobeWall" }
 reference_mode = "bounds_only"
 reference_dimensions = [5.69, 3.5, 1.63]
 lod_tris = [6000]
+qa_waivers = { "场景高度" = "Tripo 成品的墙身连底部积沙比四视图厚（厚 / 宽 0.41，四视图 0.29）：等比适配先顶到厚度上限 1.83 m，高只有 2.90 m；场景里按 ×1.21 摆回 3.5 m 高（宽 5.43、厚 2.21）（2026-11-28）" }
 architecture_role = "wall"
 keep_glow = "none"
 material = { roughness = 0.95, metallic = 0.0 }

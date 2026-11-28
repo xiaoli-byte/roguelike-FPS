@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "assetId": "SM_Tripo_DesertAdobePagoda",
+  "source": {
+    "kind": "scene",
+    "id": "desert.silkroad.adobePagoda"
+  },
+  "reference_mode": "bounds_only",
+  "bounds": {
+    "min": [
+      -5.235,
+      0.0,
+      -4.72
+    ],
+    "max": [
+      5.235,
+      22.16,
+      4.72
+    ]
+  },
+  "joints": [],
+  "note": "Numeric size/pivot reference only. No blockout mesh; the artistic shape must come from local Hunyuan3D."
+}

@@ -1,0 +1,194 @@
+{
+  "id": "SM_Tripo_DesertAdobeRuinBlock",
+  "display": "土坯残墩（全身掩体：照概念图 1-2 ① ④ 的方形土坯残墩（替换立着的砂岩巨砾 / 石柱））",
+  "kind": "static",
+  "class": "tripo_prop",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:21:57",
+          "files": {
+            "BO_SM_Tripo_DesertAdobeRuinBlock_v001.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertAdobeRuinBlock_v001.json",
+              "sha256": "a7d065fc4b2b263cc81c6722cf98e52acaec0b24777818a06007e82fb7b0682f"
+            },
+            "BO_SM_Tripo_DesertAdobeRuinBlock_v001_views.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertAdobeRuinBlock_v001_views.json",
+              "sha256": "3e18b1987affe8a7af249648c8d4310021de73ba3bbf98727f4dc7ce17508481"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.adobeRuinBlock"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -1.5,
+              0.0,
+              -1.025
+            ],
+            "max": [
+              1.5,
+              2.5,
+              1.025
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:21:58",
+          "files": {
+            "CN_SM_Tripo_DesertAdobeRuinBlock_v001_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeRuinBlock_v001_source.png",
+              "sha256": "758ecd8bc4731457796e83c7422701c798613ad5deba78484cdb47f6b031a38b"
+            },
+            "CN_SM_Tripo_DesertAdobeRuinBlock_v001_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeRuinBlock_v001_front.png",
+              "sha256": "52636f7c12a492d8b4ccd6de1c5932f66bf9e5911f90f6308419dbedaf9bdd6c"
+            },
+            "CN_SM_Tripo_DesertAdobeRuinBlock_v001_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeRuinBlock_v001_left.png",
+              "sha256": "b84a792664a6262eef524c8e75642a6eb16ab39c8a57ac6de2cb577d6775f003"
+            },
+            "CN_SM_Tripo_DesertAdobeRuinBlock_v001_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeRuinBlock_v001_back.png",
+              "sha256": "0205f10ce6ff10110592efc8cd4e049a657e9c88eeada9a24cb79f18f0287b3a"
+            },
+            "CN_SM_Tripo_DesertAdobeRuinBlock_v001_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeRuinBlock_v001_right.png",
+              "sha256": "bde5d4ff3f60aa6d8eca0399e38dcba6d6fc40fa219c45475d6eb609b40c1d84"
+            },
+            "CN_SM_Tripo_DesertAdobeRuinBlock_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeRuinBlock_v001_sheet.png",
+              "sha256": "dde2dbe173185bb8df1e2f87c1af77f787818abb4c6d4e2ff89d2cabc59d496d"
+            },
+            "CN_SM_Tripo_DesertAdobeRuinBlock_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeRuinBlock_v001_prompt.txt",
+              "sha256": "4b45c1277104c6d42b1ee2f2fd683a6a1682be16ccb817d8a05b9122c01fcde5"
+            },
+            "CN_SM_Tripo_DesertAdobeRuinBlock_v001_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeRuinBlock_v001_registration.json",
+              "sha256": "f91a8d459cbc6f1218da75fabfb27ddce0248c40b5f17ee9ce4b5ce83e641ce2"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/edits",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 1109,
+              "input_tokens_details": {
+                "image_tokens": 608,
+                "text_tokens": 501
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 2522
+            },
+            "request_id": "req_ca641e4ecf3345cca072667349e7ef9c",
+            "seconds": 35.5,
+            "reference": "docs/art/concepts/ch1-routes/views/1-2_s1.jpg",
+            "reference_crop": [
+              0.6,
+              0.38,
+              0.88,
+              0.62
+            ],
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "概念图裁块为参考（images/edits）；登记尺寸按画出的比例 3 × 2.5 × 2.05",
+            "source_image": "SM_Tripo_DesertAdobeRuinBlock_r1.png"
+          },
+          "prompt": "The attached picture is a crop of the approved scene concept showing this object in its setting: match its materials, colours, weathering and proportions, but draw ONLY the single object described below as a clean four-view sheet (no scenery, no creatures, no sky, no ground beyond the small sand drift).\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (pale sand-yellow rammed earth and tan mud brick, darker khaki ramming courses, faded malachite-green and vermilion mural traces, sand-yellow drift sand), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, ruined mud-brick pier (3.2m wide x 2.5m tall x 2.6m deep): A ruined free-standing block of an old mud-brick building, the stump of a thick wall corner: a chunky near-cubic mass of tan mud bricks coated with pale rammed-earth plaster that has fallen away in big patches, a ragged broken top stepping down at one corner, a faded band of vermilion and malachite-green painted pattern across the plastered front face. A low sand drift and a few big fallen bricks at the foot. FRONT and BACK views about 1.3 times as wide as tall; LEFT and RIGHT about 1.05 times as wide as tall. One solid heavy block, taller than a person, no openings.",
+          "source_sha256": "758ecd8bc4731457796e83c7422701c798613ad5deba78484cdb47f6b031a38b",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.7603839939169279,
+              "offset": [
+                40,
+                321
+              ],
+              "size": [
+                432,
+                381
+              ],
+              "physical_height_m": 2.5,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.7680491551459292,
+              "offset": [
+                107,
+                321
+              ],
+              "size": [
+                298,
+                381
+              ],
+              "physical_height_m": 2.5,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.7619047619047619,
+              "offset": [
+                34,
+                321
+              ],
+              "size": [
+                444,
+                381
+              ],
+              "physical_height_m": 2.5,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.7649646203863071,
+              "offset": [
+                104,
+                321
+              ],
+              "size": [
+                304,
+                381
+              ],
+              "physical_height_m": 2.5,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-27 第一章重建件第二批：用户授权免审，按推荐方案直接通过；概念图裁块为参考（images/edits）；登记尺寸按画出的比例 3 × 2.5 × 2.05",
+            "time": "2026-11-27 21:21:58"
+          }
+        }
+      ]
+    }
+  }
+}

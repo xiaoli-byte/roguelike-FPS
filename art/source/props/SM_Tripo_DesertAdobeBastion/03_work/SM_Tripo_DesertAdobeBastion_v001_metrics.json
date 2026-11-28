@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 14639,
+    "verts": 7489
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 13.0,
+    "iou": 0.938,
+    "iou_per_view": {
+      "front": 0.954,
+      "left": 0.917,
+      "back": 0.953,
+      "right": 0.918
+    },
+    "size_m": [
+      10.765,
+      7.703,
+      13.0
+    ],
+    "reference_m": [
+      11.27,
+      6.94,
+      13.0
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.617,
+    "samples": 64
+  },
+  "textures": {
+    "size": 2048,
+    "base": "SM_Tripo_DesertAdobeBastion_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertAdobeBastion_LOD0",
+      "tris": 14639,
+      "verts": 7489,
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_utilization": 0.553,
+      "bbox_min": [
+        -5.3823,
+        -3.8517,
+        0.0
+      ],
+      "bbox_max": [
+        5.3823,
+        3.8517,
+        13.0
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertAdobeBastion/04_export/SM_Tripo_DesertAdobeBastion_v001.glb",
+    "bytes": 652416
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 29.3,
+  "_seconds": 31.0
+}

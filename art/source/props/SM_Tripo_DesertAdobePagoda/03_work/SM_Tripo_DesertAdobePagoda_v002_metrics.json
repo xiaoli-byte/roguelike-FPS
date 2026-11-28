@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 15119,
+    "verts": 8503
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 22.16,
+    "iou": 0.895,
+    "iou_per_view": {
+      "front": 0.934,
+      "left": 0.855,
+      "back": 0.923,
+      "right": 0.847
+    },
+    "size_m": [
+      10.144,
+      9.905,
+      22.16
+    ],
+    "reference_m": [
+      10.47,
+      9.44,
+      22.16
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.615,
+    "samples": 64
+  },
+  "textures": {
+    "size": 2048,
+    "base": "SM_Tripo_DesertAdobePagoda_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertAdobePagoda_LOD0",
+      "tris": 15119,
+      "verts": 8503,
+      "uv_min": [
+        0.00146484375,
+        0.00146484375
+      ],
+      "uv_max": [
+        0.998046875,
+        0.99853515625
+      ],
+      "uv_utilization": 0.545,
+      "bbox_min": [
+        -5.0718,
+        -4.9527,
+        0.0
+      ],
+      "bbox_max": [
+        5.0718,
+        4.9527,
+        22.16
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertAdobePagoda/04_export/SM_Tripo_DesertAdobePagoda_v002.glb",
+    "bytes": 1222432
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 30.0,
+  "_seconds": 31.3
+}

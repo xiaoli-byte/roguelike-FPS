@@ -1,0 +1,445 @@
+{
+  "id": "SM_Tripo_DesertAdobeLowWall",
+  "display": "彩绘矮墙（半身掩体：照概念图 1-1 ④ / 1-3 ④ 的土坯矮墙（朱红波纹带；替换埋掉大半的 CoverWall））",
+  "kind": "static",
+  "class": "tripo_prop",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:22:01",
+          "files": {
+            "BO_SM_Tripo_DesertAdobeLowWall_v001.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertAdobeLowWall_v001.json",
+              "sha256": "40126830f2c253923f03a08bbfaa45901fe3bfb1cedace7c94aabf699469cb89"
+            },
+            "BO_SM_Tripo_DesertAdobeLowWall_v001_views.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertAdobeLowWall_v001_views.json",
+              "sha256": "a1e5406c80b8b09f120c4a7f9ce68db0b1d5ddd72e874d92cbc1397045b2c816"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.adobeLowWall"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -2.015,
+              0.0,
+              -0.585
+            ],
+            "max": [
+              2.015,
+              1.15,
+              0.585
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:22:01",
+          "files": {
+            "CN_SM_Tripo_DesertAdobeLowWall_v001_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeLowWall_v001_source.png",
+              "sha256": "5b06384e052bf2686d1478fb20f5f5849715af290f8299e9d66b51ee592bfd44"
+            },
+            "CN_SM_Tripo_DesertAdobeLowWall_v001_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeLowWall_v001_front.png",
+              "sha256": "4ae78015401b681c38997cf22b8d75489482bda413ccbbd5f1969eea07188f07"
+            },
+            "CN_SM_Tripo_DesertAdobeLowWall_v001_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeLowWall_v001_left.png",
+              "sha256": "b2417bb20e6a137fdd173bf78b16ee49a6bf49a3de3875e58edb69bcf5c87851"
+            },
+            "CN_SM_Tripo_DesertAdobeLowWall_v001_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeLowWall_v001_back.png",
+              "sha256": "a0fd4f09669ed538095bced4dada795c2a601544352dfd48f4abef8f9c49d144"
+            },
+            "CN_SM_Tripo_DesertAdobeLowWall_v001_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeLowWall_v001_right.png",
+              "sha256": "42e7d9b6f772999689d8e42722733a81fbd8f7161aceb9c7f4f349e46a0a81e3"
+            },
+            "CN_SM_Tripo_DesertAdobeLowWall_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeLowWall_v001_sheet.png",
+              "sha256": "b55b4662d2f1cf18cfc8439b3ddb5e0ea3c5da50a3cd853cc7e804488ce0f4f9"
+            },
+            "CN_SM_Tripo_DesertAdobeLowWall_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeLowWall_v001_prompt.txt",
+              "sha256": "a8f0ba67c84058f36759b7956f20d67449fe4e35aed5295810cbfb5339cbde7d"
+            },
+            "CN_SM_Tripo_DesertAdobeLowWall_v001_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeLowWall_v001_registration.json",
+              "sha256": "8d1654411d612735e50787317995952f4ea778aac77a20be506d75de24e875b6"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/edits",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 1081,
+              "input_tokens_details": {
+                "image_tokens": 592,
+                "text_tokens": 489
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 2494
+            },
+            "request_id": "req_5ce47236f9e2427db732bb83cf4200e4",
+            "seconds": 31.6,
+            "reference": "docs/art/concepts/ch1-routes/views/1-3_s4.jpg",
+            "reference_crop": [
+              0.62,
+              0.62,
+              1.0,
+              0.86
+            ],
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "概念图裁块为参考（images/edits）；登记尺寸按画出的比例 4.03 × 1.15 × 1.17",
+            "source_image": "SM_Tripo_DesertAdobeLowWall_r1.png"
+          },
+          "prompt": "The attached picture is a crop of the approved scene concept showing this object in its setting: match its materials, colours, weathering and proportions, but draw ONLY the single object described below as a clean four-view sheet (no scenery, no creatures, no sky, no ground beyond the small sand drift).\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (pale sand-yellow rammed earth and tan mud brick, darker khaki ramming courses, faded malachite-green and vermilion mural traces, sand-yellow drift sand), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, low painted mud-brick wall (4.9m wide x 1.15m tall x 1m deep): A low free-standing garden wall of plastered mud brick, waist high: one long straight thick wall with a flat coping of slightly wider tan bricks along the top, pale sand-yellow plaster on both faces with one faded painted band of vermilion wave scrolls running along the middle, plaster broken off at one end showing tan mud bricks and a few fallen bricks on the sand. A thin sand drift along the foot. FRONT and BACK views about 4.3 times as wide as tall; LEFT and RIGHT views: the short end, about 0.9 times as wide as tall. Simple chunky shape.",
+          "source_sha256": "5b06384e052bf2686d1478fb20f5f5849715af290f8299e9d66b51ee592bfd44",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.6153311083317169,
+              "offset": [
+                34,
+                447
+              ],
+              "size": [
+                444,
+                130
+              ],
+              "physical_height_m": 1.15,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.6182473695086445,
+              "offset": [
+                198,
+                447
+              ],
+              "size": [
+                115,
+                130
+              ],
+              "physical_height_m": 1.15,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.6153311083317169,
+              "offset": [
+                36,
+                447
+              ],
+              "size": [
+                439,
+                130
+              ],
+              "physical_height_m": 1.15,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.6211914046015428,
+              "offset": [
+                191,
+                447
+              ],
+              "size": [
+                129,
+                130
+              ],
+              "physical_height_m": 1.15,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-27 第一章重建件第二批：用户授权免审，按推荐方案直接通过；概念图裁块为参考（images/edits）；登记尺寸按画出的比例 4.03 × 1.15 × 1.17",
+            "time": "2026-11-27 21:22:01"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:23:53",
+          "files": {
+            "HP_SM_Tripo_DesertAdobeLowWall_v001_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeLowWall_v001_source.glb",
+              "sha256": "c3cf584f305e6b1d23bc895f2c3ecc2280a3af4fcf8ae9e00719561aa0075fbe"
+            },
+            "HP_SM_Tripo_DesertAdobeLowWall_v001.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeLowWall_v001.glb",
+              "sha256": "88cbf6faadabb1fe56677787eca27647a20ffce162e75856c01019590c19b652"
+            },
+            "HP_SM_Tripo_DesertAdobeLowWall_v001_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeLowWall_v001_graph.json",
+              "sha256": "ed96773768eb8405d957fe99d3ccfdfacabe21dafc0919f1554cab1daca60f59"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/84e06298-2faf-4591-bf91-4438bfd5f11f",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 4718,
+          "source_sha256": "c3cf584f305e6b1d23bc895f2c3ecc2280a3af4fcf8ae9e00719561aa0075fbe"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:28:13",
+          "files": {
+            "HP_SM_Tripo_DesertAdobeLowWall_v002_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeLowWall_v002_source.glb",
+              "sha256": "40edccddaa0440352ae5a296b2cf83cf147575abc08a0da5d87606e4113b3f75"
+            },
+            "HP_SM_Tripo_DesertAdobeLowWall_v002.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeLowWall_v002.glb",
+              "sha256": "5f6769b8fbf3f38eb7f7901a316db349f169309113c2d23ae6777bc559c320a9"
+            },
+            "HP_SM_Tripo_DesertAdobeLowWall_v002_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeLowWall_v002_graph.json",
+              "sha256": "8381f46345b16383f787895f8e58e693c9040a27d429f171ace1326bc6b7c7c6"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 4718,
+          "source_sha256": "40edccddaa0440352ae5a296b2cf83cf147575abc08a0da5d87606e4113b3f75"
+        }
+      ]
+    },
+    "build": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:24:08",
+          "files": {
+            "SM_Tripo_DesertAdobeLowWall_v001.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobeLowWall_v001.blend",
+              "sha256": "6e32f1d9f1f29035ad72f70e4211a779567e8469fed2207d479b7aaa492d3489"
+            },
+            "SM_Tripo_DesertAdobeLowWall_v001.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobeLowWall_v001.glb",
+              "sha256": "43879f5e59a2d66b36242739f6b81b68ded94d23281648dff7e4732bea8dfafd"
+            },
+            "SM_Tripo_DesertAdobeLowWall_v001_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobeLowWall_v001_metrics.json",
+              "sha256": "84e87c7d245ee4caa74495a5d7e884bad8f4191dfec6bb36e783e4161a752a40"
+            },
+            "T_Tripo_DesertAdobeLowWall_BC.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeLowWall_BC.png",
+              "sha256": "5f8f764ad40657a2506fcf51987aa9122fbad05c200e14dfb32d68776bd8afd2"
+            },
+            "T_Tripo_DesertAdobeLowWall_N.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeLowWall_N.png",
+              "sha256": "e18bda729b9589c1654b48f2714aa0618aac806d9b9f5c4ca07d250694b5c615"
+            },
+            "T_Tripo_DesertAdobeLowWall_ORM.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeLowWall_ORM.png",
+              "sha256": "d86ad9b912ce9e43710815ac98e91c7a2629a7a34dc09f18de70f9544c6d3c09"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.811,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 4718,
+              "verts": 2636
+            }
+          ],
+          "export_kb": 210.2,
+          "seconds": 15.2,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:28:28",
+          "files": {
+            "SM_Tripo_DesertAdobeLowWall_v002.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobeLowWall_v002.blend",
+              "sha256": "d50ccdb3868090c143d6fa5862f567823920f44b45fc4a17ad90e0f5c5e50941"
+            },
+            "SM_Tripo_DesertAdobeLowWall_v002.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobeLowWall_v002.glb",
+              "sha256": "e95ea3847c2ff053ec11682fdf81b50de08e516f9353157bdf10838d9aff92fa"
+            },
+            "SM_Tripo_DesertAdobeLowWall_v002_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobeLowWall_v002_metrics.json",
+              "sha256": "f90221d984baeb45c52bab61ced5a3113c73907ed934ac956739b7a27b394dfe"
+            },
+            "T_Tripo_DesertAdobeLowWall_BC.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeLowWall_BC.png",
+              "sha256": "061fa3da6d16298d4db551c8b23f24c93a5c7869885f6eb173d0c3aa7dece7fd"
+            },
+            "T_Tripo_DesertAdobeLowWall_N.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeLowWall_N.png",
+              "sha256": "289b669ecaa6e3145e71e28a9e8c01f440eee3f1e629c119d2dec158b9130158"
+            },
+            "T_Tripo_DesertAdobeLowWall_ORM.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeLowWall_ORM.png",
+              "sha256": "d86ad9b912ce9e43710815ac98e91c7a2629a7a34dc09f18de70f9544c6d3c09"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.811,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 4718,
+              "verts": 2636
+            }
+          ],
+          "export_kb": 206.5,
+          "seconds": 14.2,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:24:09",
+          "files": {
+            "SM_Tripo_DesertAdobeLowWall_v001_validation_v001.json": {
+              "path": "05_review/SM_Tripo_DesertAdobeLowWall_v001_validation_v001.json",
+              "sha256": "64f7e79802a37590b83254e69a49e0d4655ef11c33367cc3f269ded8b94d63f6"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:28:29",
+          "files": {
+            "SM_Tripo_DesertAdobeLowWall_v002_validation_v002.json": {
+              "path": "05_review/SM_Tripo_DesertAdobeLowWall_v002_validation_v002.json",
+              "sha256": "5ef196e8c4758cd236bda29ab5b815e3a20616971ba132fef62b1044521e4f17"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:24:17",
+          "files": {
+            "SM_Tripo_DesertAdobeLowWall_v001_review_v001.png": {
+              "path": "05_review/SM_Tripo_DesertAdobeLowWall_v001_review_v001.png",
+              "sha256": "a921eaaffb4182e2d5623352f17f4dcd3da3eb1b1c88fe520174fc4984e74b62"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:28:56",
+          "files": {
+            "SM_Tripo_DesertAdobeLowWall_v002_review_v002.png": {
+              "path": "05_review/SM_Tripo_DesertAdobeLowWall_v002_review_v002.png",
+              "sha256": "f99845c5dbde8601230d691b7ada3a0fb4370dba7c5844ff13c2f4e53db4ec69"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28：彩绘矮墙：长矮墙、压顶砖、朱红波纹带夹石绿细线、右端塌角露砖，半身掩体高 1.15 m；彩度按分位数匹配四视图（qmap）成 v002，去掉明黄；用户授权免审",
+            "time": "2026-11-28 21:32:46"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:32:46",
+          "files": {
+            "SM_Tripo_DesertAdobeLowWall.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertAdobeLowWall.glb",
+              "sha256": "e95ea3847c2ff053ec11682fdf81b50de08e516f9353157bdf10838d9aff92fa"
+            }
+          },
+          "from_build": 2,
+          "url": "assets/props/SM_Tripo_DesertAdobeLowWall.glb"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,549 @@
+{
+  "id": "SM_Tripo_DesertCliffNiches",
+  "display": "佛龛崖壁段（1-A 千佛崖崖面：照概念图 ③ 的砂岩崖壁段（三个拱形佛龛、壁画残迹；替换光板的崖壁段 SM_Env_DesertCliff，尺寸相同））",
+  "kind": "static",
+  "class": "tripo_architecture",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:22:16",
+          "files": {
+            "BO_SM_Tripo_DesertCliffNiches_v001.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertCliffNiches_v001.json",
+              "sha256": "01c30e933769603aa6998a9d294a4dafb1287438536f4dd3a3d9a711b71b3640"
+            },
+            "BO_SM_Tripo_DesertCliffNiches_v001_views.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertCliffNiches_v001_views.json",
+              "sha256": "6ae17970a1488d1d23f219d2b0554de10d9b7c880b2ed43bbcee43740fb732ce"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.cliffNiches"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -6.27,
+              0.0,
+              -1.845
+            ],
+            "max": [
+              6.27,
+              8.63,
+              1.845
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:22:16",
+          "files": {
+            "CN_SM_Tripo_DesertCliffNiches_v001_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertCliffNiches_v001_source.png",
+              "sha256": "9d56eb2ddc1adcc8c77836cfdd82ac19447baece4237c25bcf946feb6142ea70"
+            },
+            "CN_SM_Tripo_DesertCliffNiches_v001_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertCliffNiches_v001_front.png",
+              "sha256": "f724a97fcbd2c24d222a3787f0de48787a3639752d21920a4addc7a03c051e87"
+            },
+            "CN_SM_Tripo_DesertCliffNiches_v001_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertCliffNiches_v001_left.png",
+              "sha256": "757e256769031d502745bd4cb4f2e81c34d6132bec4bb560bfb538178b052132"
+            },
+            "CN_SM_Tripo_DesertCliffNiches_v001_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertCliffNiches_v001_back.png",
+              "sha256": "0a32fb76df9797126168609ec7dbeb7836a3db2a4ad66693a4a1e5936db6d0a6"
+            },
+            "CN_SM_Tripo_DesertCliffNiches_v001_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertCliffNiches_v001_right.png",
+              "sha256": "4b6506e2f5cc77f293450875fa1eb9b8c3eb1da732af0896e0ac32c930740d7f"
+            },
+            "CN_SM_Tripo_DesertCliffNiches_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertCliffNiches_v001_sheet.png",
+              "sha256": "353ec61421afcc2f870f0274b0504d5d1f1a982acc561699c2c5525befdee1cc"
+            },
+            "CN_SM_Tripo_DesertCliffNiches_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertCliffNiches_v001_prompt.txt",
+              "sha256": "ce5f18104447d866506f3bdbd08c99bb4aebb56034accf0f9e5a6fbbb2cabbb9"
+            },
+            "CN_SM_Tripo_DesertCliffNiches_v001_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertCliffNiches_v001_registration.json",
+              "sha256": "4369e2179af9cf0b2839e2f16dc5a92eefa2063f1cecba0b1e45bcef5d1f4546"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/edits",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 1503,
+              "input_tokens_details": {
+                "image_tokens": 960,
+                "text_tokens": 543
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 2916
+            },
+            "request_id": "req_2f188ab7dd5c44ad899d3fcc111ecebc",
+            "seconds": 33.0,
+            "reference": "docs/art/concepts/ch1-routes/views/1-A_s3.jpg",
+            "reference_crop": [
+              0.55,
+              0.1,
+              1.0,
+              0.72
+            ],
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "概念图裁块为参考（images/edits）；登记尺寸按画出的比例 12.54 × 8.63 × 3.69",
+            "source_image": "SM_Tripo_DesertCliffNiches_r1.png"
+          },
+          "prompt": "The attached picture is a crop of the approved scene concept showing this object in its setting: match its materials, colours, weathering and proportions, but draw ONLY the single object described below as a clean four-view sheet (no scenery, no creatures, no sky, no ground beyond the small sand drift).\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (warm ochre-orange sandstone, paler sand-yellow strata, faded malachite-green and vermilion paint traces), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, sandstone cliff section with Buddha niches (15.11m wide x 8.63m tall x 6.23m deep): One modular section of a sandstone cliff face honeycombed with Buddhist cave shrines: a tall slab of warm ochre-orange sandstone with soft horizontal strata, the front face nearly vertical and rough. Carved into the front are three round-arched niches side by side at slightly different heights and sizes; in each niche sits one simple seated Buddha statue carved from the same stone, with a round halo painted on the niche wall behind it in faded malachite green and vermilion. Around the niches faded mural patches and a row of small square beam holes. A narrow rock ledge along the foot with a little drifted sand. The back is flat rough rock. Both short ends are cut flat and vertical so sections butt together. FRONT view about 1.75 times as wide as tall; LEFT and RIGHT views: the end, about 0.7 times as wide as tall. Bold chunky carving, no tiny details.",
+          "source_sha256": "9d56eb2ddc1adcc8c77836cfdd82ac19447baece4237c25bcf946feb6142ea70",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.6217484062293714,
+              "offset": [
+                34,
+                354
+              ],
+              "size": [
+                444,
+                315
+              ],
+              "physical_height_m": 8.63,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.6217484062293714,
+              "offset": [
+                193,
+                354
+              ],
+              "size": [
+                126,
+                315
+              ],
+              "physical_height_m": 8.63,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.6254566472207992,
+              "offset": [
+                38,
+                354
+              ],
+              "size": [
+                436,
+                315
+              ],
+              "physical_height_m": 8.63,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.6217484062293714,
+              "offset": [
+                190,
+                354
+              ],
+              "size": [
+                131,
+                315
+              ],
+              "physical_height_m": 8.63,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-27 第一章重建件第二批：用户授权免审，按推荐方案直接通过；概念图裁块为参考（images/edits）；登记尺寸按画出的比例 12.54 × 8.63 × 3.69",
+            "time": "2026-11-27 21:22:16"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:11:06",
+          "files": {
+            "HP_SM_Tripo_DesertCliffNiches_v001_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v001_source.glb",
+              "sha256": "9260f3a5c3c96e99fb8c2cfc00e3001ea6539a03ce7417e547e675ccda68db0e"
+            },
+            "HP_SM_Tripo_DesertCliffNiches_v001.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v001.glb",
+              "sha256": "97aef7ee70082e904c76fe071343df06c61998531e3628e43a19437c485a0c66"
+            },
+            "HP_SM_Tripo_DesertCliffNiches_v001_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v001_graph.json",
+              "sha256": "14609afa345f42ab45c9a577aa96f73a2c9f67ad26db175fc4c8187783701725"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/f54e96e7-b76c-4b21-85e9-152ad0bb4ac6",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 17825,
+          "source_sha256": "9260f3a5c3c96e99fb8c2cfc00e3001ea6539a03ce7417e547e675ccda68db0e"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:29:18",
+          "files": {
+            "HP_SM_Tripo_DesertCliffNiches_v002_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v002_source.glb",
+              "sha256": "54b072e7b7d78ad6ec7b73deb1d9246c249143670a8dc9e46af62693fccd375d"
+            },
+            "HP_SM_Tripo_DesertCliffNiches_v002.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v002.glb",
+              "sha256": "c206c0f652516f02e87a4823599ac1f7966bc534966a271d9bab0f252b3b4a94"
+            },
+            "HP_SM_Tripo_DesertCliffNiches_v002_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v002_graph.json",
+              "sha256": "11a6b314263b2a6c46ac75cd51d85afd59059deca9a28c19116d9f194f00558c"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 17825,
+          "source_sha256": "54b072e7b7d78ad6ec7b73deb1d9246c249143670a8dc9e46af62693fccd375d"
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 21:32:05",
+          "files": {
+            "HP_SM_Tripo_DesertCliffNiches_v003_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v003_source.glb",
+              "sha256": "b9b8ba499aeadcc1e92ededcd711c069be07dcecbdced503c77d63b93d409df9"
+            },
+            "HP_SM_Tripo_DesertCliffNiches_v003.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v003.glb",
+              "sha256": "b4f2aa40ebf0048b2da9f842472f7a445928ed67abf286412860b3868eb2ccab"
+            },
+            "HP_SM_Tripo_DesertCliffNiches_v003_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertCliffNiches_v003_graph.json",
+              "sha256": "4364bd21db8410f8eacc9969d5b4b60a52a228d1463340a2239559acea288354"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 17825,
+          "source_sha256": "b9b8ba499aeadcc1e92ededcd711c069be07dcecbdced503c77d63b93d409df9"
+        }
+      ]
+    },
+    "build": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:11:41",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v001.blend": {
+              "path": "03_work/SM_Tripo_DesertCliffNiches_v001.blend",
+              "sha256": "a9d0a3213b2b2cce5103308435d53e671b66aefa6d5f5d54a2bc94c1237fca0e"
+            },
+            "SM_Tripo_DesertCliffNiches_v001.glb": {
+              "path": "04_export/SM_Tripo_DesertCliffNiches_v001.glb",
+              "sha256": "e694a7abf9b093210d95dd5ed6af637c658bb26e2d5f983122eabff8b089571b"
+            },
+            "SM_Tripo_DesertCliffNiches_v001_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertCliffNiches_v001_metrics.json",
+              "sha256": "1264ef8169a4fabb10513911f4db58452c551e0706a7f584ec4ab7f86a1b107b"
+            },
+            "T_Tripo_DesertCliffNiches_BC.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertCliffNiches_BC.png",
+              "sha256": "d53d3cc388567a06bf1dba15b10b4953ab7f420ef1268e3d0bc675c5b1674ef4"
+            },
+            "T_Tripo_DesertCliffNiches_N.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertCliffNiches_N.png",
+              "sha256": "e35ccdcfadedc135a5f0dc303729e785aa4145a406636c291f8c7de4688e3022"
+            },
+            "T_Tripo_DesertCliffNiches_ORM.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertCliffNiches_ORM.png",
+              "sha256": "22b7dca7fdfbcab6dc3a8ffbd6092b324e192f243cb86ab0b038d5c61c4b10c5"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.861,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 17825,
+              "verts": 9663
+            }
+          ],
+          "export_kb": 880.3,
+          "seconds": 34.2,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:29:55",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v002.blend": {
+              "path": "03_work/SM_Tripo_DesertCliffNiches_v002.blend",
+              "sha256": "99698ccc5b54406db6a4dc78ed026558cadcf66596510d96df0c0f271f07de0c"
+            },
+            "SM_Tripo_DesertCliffNiches_v002.glb": {
+              "path": "04_export/SM_Tripo_DesertCliffNiches_v002.glb",
+              "sha256": "5f7eb7e436695207e782775e5db667997ddd3575f7d5a1a605ba80fb2b45ece7"
+            },
+            "SM_Tripo_DesertCliffNiches_v002_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertCliffNiches_v002_metrics.json",
+              "sha256": "307e13f1efbc06d79124a3d5f1c8aa85c24d973cc83469665098ae0c58c8f17a"
+            },
+            "T_Tripo_DesertCliffNiches_BC.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertCliffNiches_BC.png",
+              "sha256": "d0b50fcecf3888be889d3b6b726bd084689e9694dd8dd3c1c929a80ca48b6a13"
+            },
+            "T_Tripo_DesertCliffNiches_N.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertCliffNiches_N.png",
+              "sha256": "6b0e8ea22a850a4b18b8650def076b1c56a0ec5066f8d220c9cb8fdd15522bb0"
+            },
+            "T_Tripo_DesertCliffNiches_ORM.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertCliffNiches_ORM.png",
+              "sha256": "22b7dca7fdfbcab6dc3a8ffbd6092b324e192f243cb86ab0b038d5c61c4b10c5"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.861,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 17825,
+              "verts": 9663
+            }
+          ],
+          "export_kb": 882.0,
+          "seconds": 36.6,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 21:33:00",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v003.blend": {
+              "path": "03_work/SM_Tripo_DesertCliffNiches_v003.blend",
+              "sha256": "05f3bd9c125097ba3a35dea58e6eed9c8e63f9dc6f86427e16d89fb1373589ac"
+            },
+            "SM_Tripo_DesertCliffNiches_v003.glb": {
+              "path": "04_export/SM_Tripo_DesertCliffNiches_v003.glb",
+              "sha256": "8de264cc7beda953ae5f629511d6a1f08e72f7c8d9e1df8434803aa16b949366"
+            },
+            "SM_Tripo_DesertCliffNiches_v003_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertCliffNiches_v003_metrics.json",
+              "sha256": "21494306e223b92490917b1bb7e98cc9eb3bb88db12625c0c9b1a9c8acc84953"
+            },
+            "T_Tripo_DesertCliffNiches_BC.png": {
+              "path": "03_work/textures_v003/T_Tripo_DesertCliffNiches_BC.png",
+              "sha256": "59f3e46bba4939ee1a93b6a6cf0a7a4568793ca8928afa856b6e7289392421ea"
+            },
+            "T_Tripo_DesertCliffNiches_N.png": {
+              "path": "03_work/textures_v003/T_Tripo_DesertCliffNiches_N.png",
+              "sha256": "a3cc1aa971721d7a3ca2fdfe12968b484dcdbd356f68a048457430c115328328"
+            },
+            "T_Tripo_DesertCliffNiches_ORM.png": {
+              "path": "03_work/textures_v003/T_Tripo_DesertCliffNiches_ORM.png",
+              "sha256": "22b7dca7fdfbcab6dc3a8ffbd6092b324e192f243cb86ab0b038d5c61c4b10c5"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 3,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.861,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 17825,
+              "verts": 9663
+            }
+          ],
+          "export_kb": 874.0,
+          "seconds": 53.3,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:11:42",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v001_validation_v001.json": {
+              "path": "05_review/SM_Tripo_DesertCliffNiches_v001_validation_v001.json",
+              "sha256": "c091a2393126fa4f330a19c8df51429e6730af577493db36b3140ba23c3dc734"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:29:55",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v002_validation_v002.json": {
+              "path": "05_review/SM_Tripo_DesertCliffNiches_v002_validation_v002.json",
+              "sha256": "b0c1fe9fc56531cefe548363e1c4b53cf8834a85713cd2995f8ce2f95bf6106a"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 21:33:01",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v003_validation_v003.json": {
+              "path": "05_review/SM_Tripo_DesertCliffNiches_v003_validation_v003.json",
+              "sha256": "2f553a69c24ce556cdd811f35cc3dda0634bb3b3b6653ba5a6f270d6c2e9a2d6"
+            }
+          },
+          "from_build": 3,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:11:52",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v001_review_v001.png": {
+              "path": "05_review/SM_Tripo_DesertCliffNiches_v001_review_v001.png",
+              "sha256": "09142b5622a919f4a838c265e443a594957225bc27be35fefdb22a6e5ecd9c65"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:30:03",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v002_review_v002.png": {
+              "path": "05_review/SM_Tripo_DesertCliffNiches_v002_review_v002.png",
+              "sha256": "fd519b8fecd5cb19e180bc9f39af12a872c75299fc906aeeff98d6b0ba30034b"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 3,
+          "created": "2026-11-28 21:33:11",
+          "files": {
+            "SM_Tripo_DesertCliffNiches_v003_review_v003.png": {
+              "path": "05_review/SM_Tripo_DesertCliffNiches_v003_review_v003.png",
+              "sha256": "e5bc90f31d2c757a9687d1314f1d86a5471aded23021c2ad51f7711e6f36ece2"
+            }
+          },
+          "from_build": 3,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28：佛龛崖壁段：崖壁板、正面三个拱形龛各坐一尊佛且龛有深度、龛周彩绘残迹、背面平，四向一致；去光纹理彩度 ×0.8 成 v003（v002 按分位数匹配仍偏橙红像熔岩，改为均匀 ×0.8 回到暖赭）；用户授权免审",
+            "time": "2026-11-28 21:42:14"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:42:15",
+          "files": {
+            "SM_Tripo_DesertCliffNiches.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertCliffNiches.glb",
+              "sha256": "8de264cc7beda953ae5f629511d6a1f08e72f7c8d9e1df8434803aa16b949366"
+            }
+          },
+          "from_build": 3,
+          "url": "assets/props/SM_Tripo_DesertCliffNiches.glb"
+        }
+      ]
+    }
+  }
+}

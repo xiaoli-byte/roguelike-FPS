@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 13502,
+    "verts": 8610
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 16.0,
+    "iou": 0.941,
+    "iou_per_view": {
+      "front": 0.961,
+      "left": 0.929,
+      "back": 0.941,
+      "right": 0.924
+    },
+    "size_m": [
+      10.419,
+      8.684,
+      16.0
+    ],
+    "reference_m": [
+      10.78,
+      9.77,
+      16.0
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.571,
+    "samples": 64
+  },
+  "textures": {
+    "size": 2048,
+    "base": "SM_Tripo_DesertBeaconKeep_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertBeaconKeep_LOD0",
+      "tris": 13502,
+      "verts": 8610,
+      "uv_min": [
+        0.00146484375,
+        0.00146484375
+      ],
+      "uv_max": [
+        0.99853515625,
+        0.994384765625
+      ],
+      "uv_utilization": 0.522,
+      "bbox_min": [
+        -5.2096,
+        -4.342,
+        0.0
+      ],
+      "bbox_max": [
+        5.2096,
+        4.342,
+        16.0
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertBeaconKeep/04_export/SM_Tripo_DesertBeaconKeep_v002.glb",
+    "bytes": 1113492
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 53.8,
+  "_seconds": 55.6
+}

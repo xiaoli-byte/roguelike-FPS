@@ -1,0 +1,445 @@
+{
+  "id": "SM_Tripo_DesertAdobeWallEnd",
+  "display": "夯土墙断口（1-1 长城缺口两侧：塌成台阶状、露出土坯砖的墙头（替换 HanWallEnd，尺寸相同））",
+  "kind": "static",
+  "class": "tripo_architecture",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:21:51",
+          "files": {
+            "BO_SM_Tripo_DesertAdobeWallEnd_v001.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertAdobeWallEnd_v001.json",
+              "sha256": "d77c5a1f88737982c4d3d393dd502f575d135aca220e551bb56392a67a189a21"
+            },
+            "BO_SM_Tripo_DesertAdobeWallEnd_v001_views.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertAdobeWallEnd_v001_views.json",
+              "sha256": "054a8d1d3426fa312001b729df05a166dec21a72c6d6cfab63b6d03f40e6bce8"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.adobeWallEnd"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -3.75,
+              0.0,
+              -1.445
+            ],
+            "max": [
+              3.75,
+              3.5,
+              1.445
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:21:52",
+          "files": {
+            "CN_SM_Tripo_DesertAdobeWallEnd_v001_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeWallEnd_v001_source.png",
+              "sha256": "a87325ad9ffd071d675a09e4bf102cfcac3a61d2a17eb448002154199b5d0aaa"
+            },
+            "CN_SM_Tripo_DesertAdobeWallEnd_v001_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeWallEnd_v001_front.png",
+              "sha256": "2b900889fb3f16f0dbdd88486a6cfb6b4126df1956df08208d41c87d615de9fc"
+            },
+            "CN_SM_Tripo_DesertAdobeWallEnd_v001_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeWallEnd_v001_left.png",
+              "sha256": "f5b2f240bd22a31af8317b9212d7e80b007b17404863c1c2497ac5836dc80029"
+            },
+            "CN_SM_Tripo_DesertAdobeWallEnd_v001_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeWallEnd_v001_back.png",
+              "sha256": "d5421bb23a7a5c1789b18418b5bd1b893e4e3352032e34f2c38b930e4857fbd1"
+            },
+            "CN_SM_Tripo_DesertAdobeWallEnd_v001_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeWallEnd_v001_right.png",
+              "sha256": "fbfcea3661db3d413c3f0326876d95df590017bd0dd374719f140bd08f225986"
+            },
+            "CN_SM_Tripo_DesertAdobeWallEnd_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeWallEnd_v001_sheet.png",
+              "sha256": "57165469d333851e7432bb57522cae4f6d9f611a122d75d75a38b6b148d44beb"
+            },
+            "CN_SM_Tripo_DesertAdobeWallEnd_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeWallEnd_v001_prompt.txt",
+              "sha256": "7185bd355734963519ae52132741b598d8bb271a018387f775c6a10b88af1245"
+            },
+            "CN_SM_Tripo_DesertAdobeWallEnd_v001_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeWallEnd_v001_registration.json",
+              "sha256": "a7ae4c314d3ba3026647156d1f877271dba5ee2f72f53d958a4710a5070bf243"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/edits",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 860,
+              "input_tokens_details": {
+                "image_tokens": 352,
+                "text_tokens": 508
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 2273
+            },
+            "request_id": "req_11022fbfe55f44fbba303d1ac9271d87",
+            "seconds": 33.7,
+            "reference": "docs/art/concepts/ch1-routes/views/1-1_spawn.jpg",
+            "reference_crop": [
+              0.5,
+              0.42,
+              1.0,
+              0.6
+            ],
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "概念图裁块为参考（images/edits）；登记尺寸按画出的比例 7.5 × 3.5 × 2.89",
+            "source_image": "SM_Tripo_DesertAdobeWallEnd_r1.png"
+          },
+          "prompt": "The attached picture is a crop of the approved scene concept showing this object in its setting: match its materials, colours, weathering and proportions, but draw ONLY the single object described below as a clean four-view sheet (no scenery, no creatures, no sky, no ground beyond the small sand drift).\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (pale sand-yellow rammed earth and tan mud brick, darker khaki ramming courses, faded malachite-green and vermilion mural traces, sand-yellow drift sand), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, collapsed rammed-earth wall end (5.65m wide x 3.5m tall x 2.17m deep): The broken end of a Han-dynasty frontier wall of pale sand-yellow rammed earth where it has collapsed at a breach: the LEFT half (in the FRONT view) is the intact wall at full height with a flat top and horizontal ramming courses; toward the RIGHT the wall steps down in three big ragged steps of exposed tan mud bricks to a low rubble heap of fallen bricks and sand at the right end. Thin darker khaki reed layers between the courses. A sand drift along the foot. The left end is cut flat and vertical to butt against the next wall segment. FRONT view about 1.6 times as wide as tall. Chunky big bricks, no tiny rubble.",
+          "source_sha256": "a87325ad9ffd071d675a09e4bf102cfcac3a61d2a17eb448002154199b5d0aaa",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.6311637080867849,
+              "offset": [
+                44,
+                405
+              ],
+              "size": [
+                423,
+                213
+              ],
+              "physical_height_m": 3.5,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.6311637080867849,
+              "offset": [
+                185,
+                405
+              ],
+              "size": [
+                141,
+                213
+              ],
+              "physical_height_m": 3.5,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.6349206349206349,
+              "offset": [
+                34,
+                405
+              ],
+              "size": [
+                444,
+                213
+              ],
+              "physical_height_m": 3.5,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.6330365974282888,
+              "offset": [
+                170,
+                405
+              ],
+              "size": [
+                171,
+                213
+              ],
+              "physical_height_m": 3.5,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-27 第一章重建件第二批：用户授权免审，按推荐方案直接通过；概念图裁块为参考（images/edits）；登记尺寸按画出的比例 7.5 × 3.5 × 2.89",
+            "time": "2026-11-27 21:21:52"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:05:41",
+          "files": {
+            "HP_SM_Tripo_DesertAdobeWallEnd_v001_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeWallEnd_v001_source.glb",
+              "sha256": "d1e2516691177059aab605f5a740c535b0b4bc779415ca2d199ef881b55ac254"
+            },
+            "HP_SM_Tripo_DesertAdobeWallEnd_v001.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeWallEnd_v001.glb",
+              "sha256": "26cf2a8f8594f44cbed183753a238739cf7929c63c65e4b05a5effd922515916"
+            },
+            "HP_SM_Tripo_DesertAdobeWallEnd_v001_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeWallEnd_v001_graph.json",
+              "sha256": "5c0550e34328848793e50c761476aa49575390a52d4d3b92c6132ca26aba25c2"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/3be173b7-22cf-49fd-9f3a-dcde540c22bd",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 6987,
+          "source_sha256": "d1e2516691177059aab605f5a740c535b0b4bc779415ca2d199ef881b55ac254"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:26:06",
+          "files": {
+            "HP_SM_Tripo_DesertAdobeWallEnd_v002_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeWallEnd_v002_source.glb",
+              "sha256": "88896c819b53498c47d4f09d02ab81329422aef702f898019ff84d2f1c18bcde"
+            },
+            "HP_SM_Tripo_DesertAdobeWallEnd_v002.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeWallEnd_v002.glb",
+              "sha256": "9e87713ced31055723f321ef3311c40ed90db52217f754ea4358f9e826414b73"
+            },
+            "HP_SM_Tripo_DesertAdobeWallEnd_v002_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeWallEnd_v002_graph.json",
+              "sha256": "fa545ed215603bb478fd2d260038784651deef53bfe9a1a2c2d4d16b33609c10"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 6987,
+          "source_sha256": "88896c819b53498c47d4f09d02ab81329422aef702f898019ff84d2f1c18bcde"
+        }
+      ]
+    },
+    "build": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:06:14",
+          "files": {
+            "SM_Tripo_DesertAdobeWallEnd_v001.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobeWallEnd_v001.blend",
+              "sha256": "83a75998d7b40e4cd0c3e2819de02f4f5e5a9449f7d5be3be5a7c2ab2df059fd"
+            },
+            "SM_Tripo_DesertAdobeWallEnd_v001.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobeWallEnd_v001.glb",
+              "sha256": "0b98992b74f20eaf11aa0f5af2732ee6d33fc2d6c34bff919f0a09ec24d9a5bd"
+            },
+            "SM_Tripo_DesertAdobeWallEnd_v001_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobeWallEnd_v001_metrics.json",
+              "sha256": "a7b39cdb2e6dbc9a5c3ec98218a1803b460bf2cbb1e7638f75d7aed7f23a345e"
+            },
+            "T_Tripo_DesertAdobeWallEnd_BC.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeWallEnd_BC.png",
+              "sha256": "a411c30038e11af7ab018fed782da7f36f6352117fc0936e758aaf3167324277"
+            },
+            "T_Tripo_DesertAdobeWallEnd_N.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeWallEnd_N.png",
+              "sha256": "43a3fdeb456dbe7d019985c76b852ba1ca09c73627bf4d4eb02a935c60bd9ec0"
+            },
+            "T_Tripo_DesertAdobeWallEnd_ORM.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeWallEnd_ORM.png",
+              "sha256": "fabf786bc58f13c3ead343532d9fc50226238834063784f8a82e17371f90f3c1"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.889,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 6987,
+              "verts": 3783
+            }
+          ],
+          "export_kb": 550.3,
+          "seconds": 31.6,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:26:40",
+          "files": {
+            "SM_Tripo_DesertAdobeWallEnd_v002.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobeWallEnd_v002.blend",
+              "sha256": "a7567a39673aac8bb5aabcb200b2f2dc70a3307dabdb51ab964fc3e844a82c78"
+            },
+            "SM_Tripo_DesertAdobeWallEnd_v002.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobeWallEnd_v002.glb",
+              "sha256": "87a7a052dd7ab452e92144e4354f0fc534b1c340e886afae2bcce15fb09562fe"
+            },
+            "SM_Tripo_DesertAdobeWallEnd_v002_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobeWallEnd_v002_metrics.json",
+              "sha256": "b758bb9c73a4fe8a7a37428d7ecd0237fd258cd70c18f467793e767f11e0fb2b"
+            },
+            "T_Tripo_DesertAdobeWallEnd_BC.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeWallEnd_BC.png",
+              "sha256": "2b65a79aaa2c8d1ab94e4114e0407e7cb4199f1ef9c7496ad8ed684f9192736c"
+            },
+            "T_Tripo_DesertAdobeWallEnd_N.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeWallEnd_N.png",
+              "sha256": "d00fc6552d8b57aadf8fe851d2608f4a35cb24fa20ab9d6b6f663bfc27b99306"
+            },
+            "T_Tripo_DesertAdobeWallEnd_ORM.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeWallEnd_ORM.png",
+              "sha256": "fabf786bc58f13c3ead343532d9fc50226238834063784f8a82e17371f90f3c1"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.889,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 6987,
+              "verts": 3783
+            }
+          ],
+          "export_kb": 549.7,
+          "seconds": 33.5,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:06:14",
+          "files": {
+            "SM_Tripo_DesertAdobeWallEnd_v001_validation_v001.json": {
+              "path": "05_review/SM_Tripo_DesertAdobeWallEnd_v001_validation_v001.json",
+              "sha256": "4daa690e0bf9eec4bda5a081232eeed60216734bba1a0ff8c47ca6d8d9c350cb"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:26:40",
+          "files": {
+            "SM_Tripo_DesertAdobeWallEnd_v002_validation_v002.json": {
+              "path": "05_review/SM_Tripo_DesertAdobeWallEnd_v002_validation_v002.json",
+              "sha256": "4daa690e0bf9eec4bda5a081232eeed60216734bba1a0ff8c47ca6d8d9c350cb"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:06:25",
+          "files": {
+            "SM_Tripo_DesertAdobeWallEnd_v001_review_v001.png": {
+              "path": "05_review/SM_Tripo_DesertAdobeWallEnd_v001_review_v001.png",
+              "sha256": "9646470c9c57a74851019eb9eff01286e461987c7c01dce454cc1e9f4e4670f8"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:26:48",
+          "files": {
+            "SM_Tripo_DesertAdobeWallEnd_v002_review_v002.png": {
+              "path": "05_review/SM_Tripo_DesertAdobeWallEnd_v002_review_v002.png",
+              "sha256": "65ba442744f8723b2a3f32fe5ba5df8d4c682dfd2683d373299b5ab74b99d0a9"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28：夯土墙断口：左端整墙、右端台阶状塌落露土坯砖、碎砖堆脚，四向一致；彩度按分位数匹配四视图（qmap）成 v002，夯土从明黄回到浅沙黄；用户授权免审",
+            "time": "2026-11-28 21:32:14"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:32:14",
+          "files": {
+            "SM_Tripo_DesertAdobeWallEnd.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertAdobeWallEnd.glb",
+              "sha256": "87a7a052dd7ab452e92144e4354f0fc534b1c340e886afae2bcce15fb09562fe"
+            }
+          },
+          "from_build": 2,
+          "url": "assets/props/SM_Tripo_DesertAdobeWallEnd.glb"
+        }
+      ]
+    }
+  }
+}

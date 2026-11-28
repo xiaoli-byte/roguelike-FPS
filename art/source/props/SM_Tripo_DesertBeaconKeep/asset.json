@@ -1,0 +1,445 @@
+{
+  "id": "SM_Tripo_DesertBeaconKeep",
+  "display": "方烽燧（1-1 主地标：照概念图 ③ 的方形夯土烽燧（垛口、飞天壁画残迹、塌出土坯的墙角、顶上积薪火盆））",
+  "kind": "static",
+  "class": "tripo_architecture",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:21:54",
+          "files": {
+            "BO_SM_Tripo_DesertBeaconKeep_v001.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertBeaconKeep_v001.json",
+              "sha256": "5384d8802e56494d41d3305a34eb61d118b8cba76ea53fb3521a091407275179"
+            },
+            "BO_SM_Tripo_DesertBeaconKeep_v001_views.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertBeaconKeep_v001_views.json",
+              "sha256": "1f91e9e859633ca79b227e410908236d20c430ff34d7ef4fe48e841a2ae19425"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.beaconKeep"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -5.39,
+              0.0,
+              -4.885
+            ],
+            "max": [
+              5.39,
+              16.0,
+              4.885
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:21:55",
+          "files": {
+            "CN_SM_Tripo_DesertBeaconKeep_v001_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertBeaconKeep_v001_source.png",
+              "sha256": "09cca9a9c0a6b070e8ab6384b8be0e7918f3670a69811d9b50d63324203e46b9"
+            },
+            "CN_SM_Tripo_DesertBeaconKeep_v001_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertBeaconKeep_v001_front.png",
+              "sha256": "4727f3f86e2832f956bfd835b6bb4e31742f0269d939107ecb0109d3d7092d1c"
+            },
+            "CN_SM_Tripo_DesertBeaconKeep_v001_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertBeaconKeep_v001_left.png",
+              "sha256": "742ed392be119b6eab039e28ea7a9c5f0b36ea0a6ae9096522fc5dd3036e0134"
+            },
+            "CN_SM_Tripo_DesertBeaconKeep_v001_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertBeaconKeep_v001_back.png",
+              "sha256": "d5b9945bb190d9346aea8a47609ef9cdb6714489ef110ea2d06dccd6e95264bf"
+            },
+            "CN_SM_Tripo_DesertBeaconKeep_v001_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertBeaconKeep_v001_right.png",
+              "sha256": "3174281e2a564dcb023cf444b988a0f9c3bac29712425c6786bb4f315692eeb6"
+            },
+            "CN_SM_Tripo_DesertBeaconKeep_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertBeaconKeep_v001_sheet.png",
+              "sha256": "1559f7faedff5793687dbed8048da8310e7a2fdf5944723eb81480e72dbfcfcd"
+            },
+            "CN_SM_Tripo_DesertBeaconKeep_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertBeaconKeep_v001_prompt.txt",
+              "sha256": "5f1fb72afbc9a3a94e1961f2462ef8b6c13fde803749a979360ceb47d6e3a6a1"
+            },
+            "CN_SM_Tripo_DesertBeaconKeep_v001_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertBeaconKeep_v001_registration.json",
+              "sha256": "d29598e8915557f7f574b1049a323b0d4e61bebf9003a06b90605130c4a80670"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/edits",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 1523,
+              "input_tokens_details": {
+                "image_tokens": 960,
+                "text_tokens": 563
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 2936
+            },
+            "request_id": "req_88bdb4214b594108a9bfacd219ebc974",
+            "seconds": 37.8,
+            "reference": "docs/art/concepts/ch1-routes/views/1-1_s3.jpg",
+            "reference_crop": [
+              0.05,
+              0.0,
+              0.5,
+              0.62
+            ],
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "概念图裁块为参考（images/edits）；登记尺寸按画出的比例 10.78 × 16 × 9.77",
+            "source_image": "SM_Tripo_DesertBeaconKeep_r1.png"
+          },
+          "prompt": "The attached picture is a crop of the approved scene concept showing this object in its setting: match its materials, colours, weathering and proportions, but draw ONLY the single object described below as a clean four-view sheet (no scenery, no creatures, no sky, no ground beyond the small sand drift).\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (pale sand-yellow rammed earth and tan mud brick, darker khaki ramming courses, faded malachite-green and vermilion mural traces, sand-yellow drift sand), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, square rammed-earth beacon tower (9m wide x 16m tall x 9m deep): A Han-dynasty frontier beacon tower: one massive square tower of pale sand-yellow rammed earth, walls leaning slightly inward so the top is a little narrower than the base, built in clear horizontal ramming courses with thin dark reed layers and three rows of protruding timber beam ends. The top has a crenellated parapet of chunky square merlons on all four sides. On the flat roof inside the parapet stand two iron fire baskets piled with brushwood (no flames, no smoke). On the front face a large faded mural of one flying celestial figure with long swirling ribbons in dusty malachite green, ochre and vermilion, half worn away. At one bottom corner the earth skin has fallen off in a big ragged patch showing tan mud bricks. Sand drifted against the foot. All four views show the same square tower, about 0.56 times as wide as tall; the mural only on the FRONT. No door, no windows, no flag.",
+          "source_sha256": "09cca9a9c0a6b070e8ab6384b8be0e7918f3670a69811d9b50d63324203e46b9",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.8376607016062798,
+              "offset": [
+                34,
+                172
+              ],
+              "size": [
+                444,
+                679
+              ],
+              "physical_height_m": 16,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.8376607016062798,
+              "offset": [
+                66,
+                172
+              ],
+              "size": [
+                379,
+                679
+              ],
+              "physical_height_m": 16,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.8355974979077422,
+              "offset": [
+                44,
+                172
+              ],
+              "size": [
+                423,
+                679
+              ],
+              "physical_height_m": 16,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.8397341191845132,
+              "offset": [
+                55,
+                172
+              ],
+              "size": [
+                402,
+                679
+              ],
+              "physical_height_m": 16,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-27 第一章重建件第二批：用户授权免审，按推荐方案直接通过；概念图裁块为参考（images/edits）；登记尺寸按画出的比例 10.78 × 16 × 9.77",
+            "time": "2026-11-27 21:21:55"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:23:09",
+          "files": {
+            "HP_SM_Tripo_DesertBeaconKeep_v001_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertBeaconKeep_v001_source.glb",
+              "sha256": "1ca13bf71065037e358eac777fd2582fa16d19d410612c6966a226fc34ef978c"
+            },
+            "HP_SM_Tripo_DesertBeaconKeep_v001.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertBeaconKeep_v001.glb",
+              "sha256": "f3f8573295aa97367afac65aa6abda4461d73289ee46d77ae31f937ad3a9790c"
+            },
+            "HP_SM_Tripo_DesertBeaconKeep_v001_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertBeaconKeep_v001_graph.json",
+              "sha256": "709f1f1e3a071b81c1c42ab990dcfc5a6e902113e8ccf236ae196f6b0efc9531"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/41095bc4-552a-48e7-8813-738d8f6be60b",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 13502,
+          "source_sha256": "1ca13bf71065037e358eac777fd2582fa16d19d410612c6966a226fc34ef978c"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:26:56",
+          "files": {
+            "HP_SM_Tripo_DesertBeaconKeep_v002_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertBeaconKeep_v002_source.glb",
+              "sha256": "77aed79e0d940080bca6dd1443ae75ff4240777222e8da13098ec2ac68d37b58"
+            },
+            "HP_SM_Tripo_DesertBeaconKeep_v002.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertBeaconKeep_v002.glb",
+              "sha256": "74cfc84d706583da0f0794a857573123a405ebd66db864b828ab9a0226656328"
+            },
+            "HP_SM_Tripo_DesertBeaconKeep_v002_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertBeaconKeep_v002_graph.json",
+              "sha256": "e4ee050366b501fc552e600f4cc2e362b0edbe8f127ccb134f6253f8ac157c11"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 13502,
+          "source_sha256": "77aed79e0d940080bca6dd1443ae75ff4240777222e8da13098ec2ac68d37b58"
+        }
+      ]
+    },
+    "build": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:23:42",
+          "files": {
+            "SM_Tripo_DesertBeaconKeep_v001.blend": {
+              "path": "03_work/SM_Tripo_DesertBeaconKeep_v001.blend",
+              "sha256": "d3b558babd135ea3cafc8cd9bfb87e41540b0035d089721690cd199e2d0faf0d"
+            },
+            "SM_Tripo_DesertBeaconKeep_v001.glb": {
+              "path": "04_export/SM_Tripo_DesertBeaconKeep_v001.glb",
+              "sha256": "f2e8bb8070419959144e9bb2bf1c9d4e8c315bf69f97bf8d57b4fbd1c47092eb"
+            },
+            "SM_Tripo_DesertBeaconKeep_v001_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertBeaconKeep_v001_metrics.json",
+              "sha256": "266677491aed99f1f344c3cf6a5f091517e856a73e90278bd892903dcbb1cff9"
+            },
+            "T_Tripo_DesertBeaconKeep_BC.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertBeaconKeep_BC.png",
+              "sha256": "8881bf00f0f8f8ee4bb93d2dc1c9a38c81920ffef5a4cb13934f43c159e94a94"
+            },
+            "T_Tripo_DesertBeaconKeep_N.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertBeaconKeep_N.png",
+              "sha256": "d834ea627079da73fee29792416e9a8bb2f7bdc81ef3a025a855d9912c7d77c6"
+            },
+            "T_Tripo_DesertBeaconKeep_ORM.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertBeaconKeep_ORM.png",
+              "sha256": "5e924520d9728d501ebf4583e9a42584e177b49ef2431973537ccc60dadade58"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.941,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 13502,
+              "verts": 8610
+            }
+          ],
+          "export_kb": 1086.5,
+          "seconds": 32.0,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:27:52",
+          "files": {
+            "SM_Tripo_DesertBeaconKeep_v002.blend": {
+              "path": "03_work/SM_Tripo_DesertBeaconKeep_v002.blend",
+              "sha256": "f6295d532ed888e1ddd7fa4e3f370d01c5fcc71859779a3b7b009f2f847570b2"
+            },
+            "SM_Tripo_DesertBeaconKeep_v002.glb": {
+              "path": "04_export/SM_Tripo_DesertBeaconKeep_v002.glb",
+              "sha256": "c2c29848966ca68d33ad71c58d1484eee3c64cd5600978388e2385d0a213b48e"
+            },
+            "SM_Tripo_DesertBeaconKeep_v002_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertBeaconKeep_v002_metrics.json",
+              "sha256": "4d3d469788564232bdab5244f5b0880557f27be69097e7863776a713321ade2d"
+            },
+            "T_Tripo_DesertBeaconKeep_BC.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertBeaconKeep_BC.png",
+              "sha256": "26f5a648f21ce47384170ac46a0fe07cfac387d2ae870d217e614664535898db"
+            },
+            "T_Tripo_DesertBeaconKeep_N.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertBeaconKeep_N.png",
+              "sha256": "a49c4a789d3ea4dbd035c0f275003db583d72714c4268305189f4f7106b20518"
+            },
+            "T_Tripo_DesertBeaconKeep_ORM.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertBeaconKeep_ORM.png",
+              "sha256": "5e924520d9728d501ebf4583e9a42584e177b49ef2431973537ccc60dadade58"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.941,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 13502,
+              "verts": 8610
+            }
+          ],
+          "export_kb": 1087.4,
+          "seconds": 55.6,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:23:42",
+          "files": {
+            "SM_Tripo_DesertBeaconKeep_v001_validation_v001.json": {
+              "path": "05_review/SM_Tripo_DesertBeaconKeep_v001_validation_v001.json",
+              "sha256": "5c57b0c2b4678812aab30796f3d13feb6830fd58ab4a986d691e848551ab23de"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:27:52",
+          "files": {
+            "SM_Tripo_DesertBeaconKeep_v002_validation_v002.json": {
+              "path": "05_review/SM_Tripo_DesertBeaconKeep_v002_validation_v002.json",
+              "sha256": "7578c3d4cee080fcae2b15b7baee20a506068d2173df0588374e494a7e05b8e0"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:23:49",
+          "files": {
+            "SM_Tripo_DesertBeaconKeep_v001_review_v001.png": {
+              "path": "05_review/SM_Tripo_DesertBeaconKeep_v001_review_v001.png",
+              "sha256": "04f0030a981a6e01199323417ebdbfae8c830750fa3d9da580de8477738d0557"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:28:02",
+          "files": {
+            "SM_Tripo_DesertBeaconKeep_v002_review_v002.png": {
+              "path": "05_review/SM_Tripo_DesertBeaconKeep_v002_review_v002.png",
+              "sha256": "ad0cc9355956f43846b09f47f3078419dec7b9a5b6db53c7df59616c1ab45e11"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28：方烽燧：方形收分塔身、垛口、顶上积薪火盆、正面飞天壁画、右下墙角露砖，四向一致；去光纹理彩度 ×0.9 成 v002（与夯土墙 / 墩台同一彩度）；用户授权免审",
+            "time": "2026-11-28 21:32:44"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:32:45",
+          "files": {
+            "SM_Tripo_DesertBeaconKeep.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertBeaconKeep.glb",
+              "sha256": "c2c29848966ca68d33ad71c58d1484eee3c64cd5600978388e2385d0a213b48e"
+            }
+          },
+          "from_build": 2,
+          "url": "assets/props/SM_Tripo_DesertBeaconKeep.glb"
+        }
+      ]
+    }
+  }
+}

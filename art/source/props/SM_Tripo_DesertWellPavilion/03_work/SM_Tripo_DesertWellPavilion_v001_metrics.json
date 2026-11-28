@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 7551,
+    "verts": 4729
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 3.4,
+    "iou": 0.867,
+    "iou_per_view": {
+      "front": 0.866,
+      "left": 0.875,
+      "back": 0.843,
+      "right": 0.883
+    },
+    "size_m": [
+      2.8,
+      2.239,
+      3.4
+    ],
+    "reference_m": [
+      2.88,
+      2.23,
+      3.4
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.598,
+    "samples": 64
+  },
+  "textures": {
+    "size": 1024,
+    "base": "SM_Tripo_DesertWellPavilion_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertWellPavilion_LOD0",
+      "tris": 7551,
+      "verts": 4729,
+      "uv_min": [
+        0.001220703125,
+        0.001220703125
+      ],
+      "uv_max": [
+        0.998779296875,
+        0.994873046875
+      ],
+      "uv_utilization": 0.579,
+      "bbox_min": [
+        -1.3999,
+        -1.1197,
+        0.0
+      ],
+      "bbox_max": [
+        1.3999,
+        1.1197,
+        3.4
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertWellPavilion/04_export/SM_Tripo_DesertWellPavilion_v001.glb",
+    "bytes": 383360
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 11.5,
+  "_seconds": 13.5
+}

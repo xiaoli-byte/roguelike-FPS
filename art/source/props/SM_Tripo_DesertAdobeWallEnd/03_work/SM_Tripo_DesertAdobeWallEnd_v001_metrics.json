@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 6987,
+    "verts": 3783
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 6.70206,
+    "iou": 0.889,
+    "iou_per_view": {
+      "front": 0.969,
+      "left": 0.766,
+      "back": 0.924,
+      "right": 0.858
+    },
+    "size_m": [
+      6.702,
+      2.564,
+      3.5
+    ],
+    "reference_m": [
+      7.5,
+      2.89,
+      3.5
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.384,
+    "samples": 64
+  },
+  "textures": {
+    "size": 2048,
+    "base": "SM_Tripo_DesertAdobeWallEnd_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertAdobeWallEnd_LOD0",
+      "tris": 6987,
+      "verts": 3783,
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_utilization": 0.547,
+      "bbox_min": [
+        -3.351,
+        -1.2818,
+        0.0
+      ],
+      "bbox_max": [
+        3.351,
+        1.2818,
+        3.5
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertAdobeWallEnd/04_export/SM_Tripo_DesertAdobeWallEnd_v001.glb",
+    "bytes": 563552
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 30.1,
+  "_seconds": 31.6
+}

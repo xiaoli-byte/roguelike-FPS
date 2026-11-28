@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "assetId": "SM_Tripo_DesertBeaconKeep",
+  "source": {
+    "kind": "scene",
+    "id": "desert.silkroad.beaconKeep"
+  },
+  "reference_mode": "bounds_only",
+  "bounds": {
+    "min": [
+      -5.39,
+      0.0,
+      -4.885
+    ],
+    "max": [
+      5.39,
+      16.0,
+      4.885
+    ]
+  },
+  "joints": [],
+  "note": "Numeric size/pivot reference only. No blockout mesh; the artistic shape must come from local Hunyuan3D."
+}

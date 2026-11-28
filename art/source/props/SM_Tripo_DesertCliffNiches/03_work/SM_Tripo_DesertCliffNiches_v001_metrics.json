@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 17825,
+    "verts": 9663
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 11.49357,
+    "iou": 0.861,
+    "iou_per_view": {
+      "front": 0.968,
+      "left": 0.706,
+      "back": 0.964,
+      "right": 0.752
+    },
+    "size_m": [
+      11.494,
+      3.869,
+      8.63
+    ],
+    "reference_m": [
+      12.54,
+      3.69,
+      8.63
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.668,
+    "samples": 64
+  },
+  "textures": {
+    "size": 2048,
+    "base": "SM_Tripo_DesertCliffNiches_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertCliffNiches_LOD0",
+      "tris": 17825,
+      "verts": 9663,
+      "uv_min": [
+        0.001220703125,
+        0.001220703125
+      ],
+      "uv_max": [
+        0.998779296875,
+        0.995361328125
+      ],
+      "uv_utilization": 0.575,
+      "bbox_min": [
+        -5.7468,
+        -1.9343,
+        0.0
+      ],
+      "bbox_max": [
+        5.7468,
+        1.9343,
+        8.63
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertCliffNiches/04_export/SM_Tripo_DesertCliffNiches_v001.glb",
+    "bytes": 901392
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 32.6,
+  "_seconds": 34.2
+}

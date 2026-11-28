@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 13907,
+    "verts": 8514
+  },
+  "align": {
+    "yaw_deg": 0,
+    "scale": 8.0,
+    "iou": 0.867,
+    "iou_per_view": {
+      "front": 0.971,
+      "left": 0.774,
+      "back": 0.958,
+      "right": 0.715
+    },
+    "size_m": [
+      6.874,
+      4.35,
+      8.0
+    ],
+    "reference_m": [
+      7.1,
+      4.27,
+      8.0
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.5,
+    "samples": 64
+  },
+  "textures": {
+    "size": 2048,
+    "base": "SM_Tripo_DesertAdobeShop_basecolor",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertAdobeShop_LOD0",
+      "tris": 13907,
+      "verts": 8514,
+      "uv_min": [
+        0.00146484375,
+        0.00146484375
+      ],
+      "uv_max": [
+        0.997802734375,
+        0.99853515625
+      ],
+      "uv_utilization": 0.53,
+      "bbox_min": [
+        -3.4372,
+        -2.1749,
+        0.0
+      ],
+      "bbox_max": [
+        3.4372,
+        2.1749,
+        8.0
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertAdobeShop/04_export/SM_Tripo_DesertAdobeShop_v001.glb",
+    "bytes": 1055068
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 30.0,
+  "_seconds": 31.6
+}

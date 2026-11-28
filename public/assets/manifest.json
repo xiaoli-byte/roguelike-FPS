@@ -14666,7 +14666,367 @@
         "checkpoint": "P2.0"
       },
       "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertAdobeWall": {
+      "url": "assets/props/SM_Tripo_DesertAdobeWall.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.adobeWall"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -2.248497486114502,
+          0,
+          -0.9128000140190125
+        ],
+        "max": [
+          2.248497486114502,
+          2.902066707611084,
+          0.9128000140190125
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "6a68c29224ec32b6d373cb3200ff098d5a8a2d8de07638da42b3ea5c071bbad3",
+      "bytes": 507680,
+      "published": "2026-11-28 21:32:12",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertAdobeWallEnd": {
+      "url": "assets/props/SM_Tripo_DesertAdobeWallEnd.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.adobeWallEnd"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -3.3510289192199707,
+          0,
+          -1.2818058729171753
+        ],
+        "max": [
+          3.3510289192199707,
+          3.5,
+          1.2818058729171753
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "87a7a052dd7ab452e92144e4354f0fc534b1c340e886afae2bcce15fb09562fe",
+      "bytes": 562940,
+      "published": "2026-11-28 21:32:14",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertAdobeBastion": {
+      "url": "assets/props/SM_Tripo_DesertAdobeBastion.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.adobeBastion"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -5.382266521453857,
+          0,
+          -3.851734161376953
+        ],
+        "max": [
+          5.382266521453857,
+          13,
+          3.851734161376953
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "c8c3c5ec3a8db13be36c969737a7b66d2c760f480c358b6154a793a1ac3c09bd",
+      "bytes": 645688,
+      "published": "2026-11-28 21:32:24",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertAdobeShop": {
+      "url": "assets/props/SM_Tripo_DesertAdobeShop.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.adobeShop"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -3.437225103378296,
+          0,
+          -2.1748905181884766
+        ],
+        "max": [
+          3.437225103378296,
+          8,
+          2.1748905181884766
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "783dcf8082bdcd7a75ed373d50501980ce4cf5bff40ad5697e3e2550857fdb01",
+      "bytes": 1048676,
+      "published": "2026-11-28 21:32:35",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertBeaconKeep": {
+      "url": "assets/props/SM_Tripo_DesertBeaconKeep.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.beaconKeep"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -5.209575176239014,
+          0,
+          -4.341963291168213
+        ],
+        "max": [
+          5.209575176239014,
+          16,
+          4.341963291168213
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "c2c29848966ca68d33ad71c58d1484eee3c64cd5600978388e2385d0a213b48e",
+      "bytes": 1113492,
+      "published": "2026-11-28 21:32:44",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertAdobeLowWall": {
+      "url": "assets/props/SM_Tripo_DesertAdobeLowWall.glb",
+      "kind": "static",
+      "class": "tripo_prop",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.adobeLowWall"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -1.958444595336914,
+          0,
+          -0.6534528732299805
+        ],
+        "max": [
+          1.958444595336914,
+          1.149999976158142,
+          0.6534528732299805
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "e95ea3847c2ff053ec11682fdf81b50de08e516f9353157bdf10838d9aff92fa",
+      "bytes": 211480,
+      "published": "2026-11-28 21:32:46",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertCliffNiches": {
+      "url": "assets/props/SM_Tripo_DesertCliffNiches.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.cliffNiches"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -5.7467827796936035,
+          0,
+          -1.934310793876648
+        ],
+        "max": [
+          5.7467827796936035,
+          8.630000114440918,
+          1.934310793876648
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 3,
+        "build": 3
+      },
+      "sha256": "8de264cc7beda953ae5f629511d6a1f08e72f7c8d9e1df8434803aa16b949366",
+      "bytes": 894928,
+      "published": "2026-11-28 21:42:15",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertWellPavilion": {
+      "url": "assets/props/SM_Tripo_DesertWellPavilion.glb",
+      "kind": "static",
+      "class": "tripo_prop",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.wellPavilion"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -1.399852991104126,
+          0,
+          -1.119715690612793
+        ],
+        "max": [
+          1.399852991104126,
+          3.4000000953674316,
+          1.119715690612793
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "ed01cdf78ad0e68d81c3d046e603dcaa3a1ca6a9f8ec4f0b0ee3fff911340225",
+      "bytes": 378576,
+      "published": "2026-11-28 21:44:14",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertAdobePagoda": {
+      "url": "assets/props/SM_Tripo_DesertAdobePagoda.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.adobePagoda"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -5.071793079376221,
+          0,
+          -4.95271110534668
+        ],
+        "max": [
+          5.071793079376221,
+          22.15999984741211,
+          4.95271110534668
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "0c6ace31993ddb32299347e8773fc51ad83ad58c88bffe0bc0219a3f81c3ccbb",
+      "bytes": 1222432,
+      "published": "2026-11-28 21:44:15",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
     }
   },
-  "updated": "2026-11-27 01:04:41"
+  "updated": "2026-11-28 21:44:15"
 }

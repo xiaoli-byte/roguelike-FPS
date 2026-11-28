@@ -1,0 +1,445 @@
+{
+  "id": "SM_Tripo_DesertAdobeShop",
+  "display": "土坯店铺楼（1-3 长街两侧：照概念图 ② 的二层土坯店铺（山墙壁画、木构檐廊、灰瓦顶、布篷；替换深色的 ShopHouse，尺寸相同））",
+  "kind": "static",
+  "class": "tripo_architecture",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:22:07",
+          "files": {
+            "BO_SM_Tripo_DesertAdobeShop_v001.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertAdobeShop_v001.json",
+              "sha256": "d67fb281a367bff6c40c707bbe23b33249ade7b421273fa8b6aae7f538535c83"
+            },
+            "BO_SM_Tripo_DesertAdobeShop_v001_views.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertAdobeShop_v001_views.json",
+              "sha256": "31a177fb50995d006a3579091762fd11366aca9f91fc355e7dce04dfb300fb86"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.adobeShop"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -3.55,
+              0.0,
+              -2.135
+            ],
+            "max": [
+              3.55,
+              8.0,
+              2.135
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:22:08",
+          "files": {
+            "CN_SM_Tripo_DesertAdobeShop_v001_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeShop_v001_source.png",
+              "sha256": "6321513d2668567c0e9efc1f7ea9b3e5826a224aa18c66f9585f02f11ade7819"
+            },
+            "CN_SM_Tripo_DesertAdobeShop_v001_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeShop_v001_front.png",
+              "sha256": "1c20cd2e0fca78f3dd5f3c21faca6f06d3a9a65a1ca347e2720f17fbcdd2399c"
+            },
+            "CN_SM_Tripo_DesertAdobeShop_v001_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeShop_v001_left.png",
+              "sha256": "288c52673fdbc05899db6bf621e31272ea02a72849ad391e4f28b9a93b6ea160"
+            },
+            "CN_SM_Tripo_DesertAdobeShop_v001_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeShop_v001_back.png",
+              "sha256": "358bb803f9a9eebf47fd95e1ef4efc2dc79482594a1532d667273ea87491cc60"
+            },
+            "CN_SM_Tripo_DesertAdobeShop_v001_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeShop_v001_right.png",
+              "sha256": "ed472d56ee55146f92d6216f0597fc76d31c074b0fc9450b4efce71d341f555d"
+            },
+            "CN_SM_Tripo_DesertAdobeShop_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeShop_v001_sheet.png",
+              "sha256": "008a98514fce01a111bc071236b9852983c1a0b592c0036b65ccdca6e8884239"
+            },
+            "CN_SM_Tripo_DesertAdobeShop_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeShop_v001_prompt.txt",
+              "sha256": "a2171f70c6587c2dfb468dcf05934648246e6419773603f27afe576567f96c46"
+            },
+            "CN_SM_Tripo_DesertAdobeShop_v001_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertAdobeShop_v001_registration.json",
+              "sha256": "4556590535953a8a77d852c0e18caa72802a0e985ef975184d1b7e4c16f39b00"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/edits",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 2042,
+              "input_tokens_details": {
+                "image_tokens": 1480,
+                "text_tokens": 562
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 3455
+            },
+            "request_id": "req_c3f04f2297e74f968b7d65264d1c5022",
+            "seconds": 35.8,
+            "reference": "docs/art/concepts/ch1-routes/views/1-3_s2.jpg",
+            "reference_crop": [
+              0.06,
+              0.04,
+              0.48,
+              0.62
+            ],
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "概念图裁块为参考（images/edits）；登记尺寸按画出的比例 7.1 × 8 × 4.27",
+            "source_image": "SM_Tripo_DesertAdobeShop_r1.png"
+          },
+          "prompt": "The attached picture is a crop of the approved scene concept showing this object in its setting: match its materials, colours, weathering and proportions, but draw ONLY the single object described below as a clean four-view sheet (no scenery, no creatures, no sky, no ground beyond the small sand drift).\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (tan plastered mud brick, faded vermilion timber, grey roof tiles, ochre cloth, a faded malachite-green accent), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, two-storey mud-brick shop house (6.32m wide x 8m tall x 3.09m deep): A two-storey Silk Road shop house: thick end walls of tan plastered mud brick, between them an open timber front. Ground floor: an open shop bay with two faded-vermilion timber posts, a wooden counter and a striped ochre cloth awning on poles. Upper floor: a timber gallery with a simple balustrade, lattice windows and two round paper lanterns hanging from the eave. On top a low grey-tiled gable roof with slightly upturned eaves and a chunky ridge. The plaster on the walls is cracked and has fallen off low down showing mud bricks; sand drifted against the foot. FRONT view: the long shop front, about 0.8 times as wide as tall. BACK view: a plain plastered wall with two small high windows. LEFT and RIGHT views: the narrow gable end walls, about 0.4 times as wide as tall, the left one with a faded mural of a flying celestial figure. Chunky simplified timber.",
+          "source_sha256": "6321513d2668567c0e9efc1f7ea9b3e5826a224aa18c66f9585f02f11ade7819",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.7586016837401434,
+              "offset": [
+                34,
+                254
+              ],
+              "size": [
+                444,
+                515
+              ],
+              "physical_height_m": 8,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.7586016837401434,
+              "offset": [
+                122,
+                254
+              ],
+              "size": [
+                267,
+                515
+              ],
+              "physical_height_m": 8,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.7586016837401434,
+              "offset": [
+                38,
+                254
+              ],
+              "size": [
+                435,
+                515
+              ],
+              "physical_height_m": 8,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.7586016837401434,
+              "offset": [
+                130,
+                254
+              ],
+              "size": [
+                251,
+                515
+              ],
+              "physical_height_m": 8,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-27 第一章重建件第二批：用户授权免审，按推荐方案直接通过；概念图裁块为参考（images/edits）；登记尺寸按画出的比例 7.1 × 8 × 4.27",
+            "time": "2026-11-27 21:22:08"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:09:58",
+          "files": {
+            "HP_SM_Tripo_DesertAdobeShop_v001_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeShop_v001_source.glb",
+              "sha256": "f3e7de4a9034f75a35fe1eadf93b68232fe050b79e89ed9d1d6415e8adee2da7"
+            },
+            "HP_SM_Tripo_DesertAdobeShop_v001.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeShop_v001.glb",
+              "sha256": "d17797422b1bc709fad1a0536d532525d8cd519ea4136d64b4163570544720ad"
+            },
+            "HP_SM_Tripo_DesertAdobeShop_v001_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeShop_v001_graph.json",
+              "sha256": "a54a18dcb7db65c539b46b9bf6f5794bb3091e5a239490915ad5bcec9a9a5e48"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/fa7ebd52-d5e8-407d-b8d5-12cf83acb444",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 13907,
+          "source_sha256": "f3e7de4a9034f75a35fe1eadf93b68232fe050b79e89ed9d1d6415e8adee2da7"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:28:16",
+          "files": {
+            "HP_SM_Tripo_DesertAdobeShop_v002_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeShop_v002_source.glb",
+              "sha256": "ecca31db9151d768b368954e030e0d89bc7769985d75978d3662fa44e3d12c03"
+            },
+            "HP_SM_Tripo_DesertAdobeShop_v002.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeShop_v002.glb",
+              "sha256": "256fb552cc091f506cdfccea6311dbe6a749e69e5ab66ab272c5b6d10fd3316f"
+            },
+            "HP_SM_Tripo_DesertAdobeShop_v002_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertAdobeShop_v002_graph.json",
+              "sha256": "6f795923798974ab64f376de9f0ad9ce16183db7d32722dc73add55bfa465dde"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 13907,
+          "source_sha256": "ecca31db9151d768b368954e030e0d89bc7769985d75978d3662fa44e3d12c03"
+        }
+      ]
+    },
+    "build": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:10:30",
+          "files": {
+            "SM_Tripo_DesertAdobeShop_v001.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobeShop_v001.blend",
+              "sha256": "d38452ae7bfdbb7aa97bb79e6696932d5fea1b5525f79dbd7993905138287b1b"
+            },
+            "SM_Tripo_DesertAdobeShop_v001.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobeShop_v001.glb",
+              "sha256": "acb53c4a0497985bd8866c9cb8ea543694848175301837f8481c56eee1613271"
+            },
+            "SM_Tripo_DesertAdobeShop_v001_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobeShop_v001_metrics.json",
+              "sha256": "30b5481521c15cd0c3d40e4ea7edc3c91f6edf81410fd4d1830c03acbac4cc95"
+            },
+            "T_Tripo_DesertAdobeShop_BC.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeShop_BC.png",
+              "sha256": "54aa5d35c6509d410463261abc656dbc67aaa0c3d58cd43f63021ae173eb73e6"
+            },
+            "T_Tripo_DesertAdobeShop_N.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeShop_N.png",
+              "sha256": "5025d215a60f59ee2c8ee989c6f1ada57cb3db0c87b17932bcf89baf16623c7d"
+            },
+            "T_Tripo_DesertAdobeShop_ORM.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertAdobeShop_ORM.png",
+              "sha256": "9db062a49a68e58bd6f80a78b53f84625f7e5633fe0cb2781bcc9199741980a8"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.867,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 13907,
+              "verts": 8514
+            }
+          ],
+          "export_kb": 1030.3,
+          "seconds": 31.6,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:28:58",
+          "files": {
+            "SM_Tripo_DesertAdobeShop_v002.blend": {
+              "path": "03_work/SM_Tripo_DesertAdobeShop_v002.blend",
+              "sha256": "a38335692c691f50203c96995b9324b6a53eb90e47ea6105e2226041f1472790"
+            },
+            "SM_Tripo_DesertAdobeShop_v002.glb": {
+              "path": "04_export/SM_Tripo_DesertAdobeShop_v002.glb",
+              "sha256": "783dcf8082bdcd7a75ed373d50501980ce4cf5bff40ad5697e3e2550857fdb01"
+            },
+            "SM_Tripo_DesertAdobeShop_v002_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertAdobeShop_v002_metrics.json",
+              "sha256": "93936ba010c90e1e8949dd960c635a3688bf6c28b07094c01fc3aa7ef20fcd37"
+            },
+            "T_Tripo_DesertAdobeShop_BC.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeShop_BC.png",
+              "sha256": "4879b1acebf93b45fc1628c3284690855dcea6d38558743fa958af690def5ddf"
+            },
+            "T_Tripo_DesertAdobeShop_N.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeShop_N.png",
+              "sha256": "87559a354c9de04ab430eae0b97475bf867cf12eeaef70d0fb18c34f521313cf"
+            },
+            "T_Tripo_DesertAdobeShop_ORM.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertAdobeShop_ORM.png",
+              "sha256": "31a4f3bec24757ba6d6d6a5911d9f9815371d5757e82c0262825cfebf26d96cb"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.867,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 13907,
+              "verts": 8514
+            }
+          ],
+          "export_kb": 1024.1,
+          "seconds": 41.5,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:10:30",
+          "files": {
+            "SM_Tripo_DesertAdobeShop_v001_validation_v001.json": {
+              "path": "05_review/SM_Tripo_DesertAdobeShop_v001_validation_v001.json",
+              "sha256": "79885ad24b43d19e13e50ea3f7c70a784e2a6d72a50990ca30ff6edc3eead517"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:28:59",
+          "files": {
+            "SM_Tripo_DesertAdobeShop_v002_validation_v002.json": {
+              "path": "05_review/SM_Tripo_DesertAdobeShop_v002_validation_v002.json",
+              "sha256": "e5e04d50be69f053e693c18c4bec09a4ea47b9be558c2b400874f45f84e045b5"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:10:37",
+          "files": {
+            "SM_Tripo_DesertAdobeShop_v001_review_v001.png": {
+              "path": "05_review/SM_Tripo_DesertAdobeShop_v001_review_v001.png",
+              "sha256": "e4bdbb0d2a03a66f3c5f299ff4d6c84e2c9f517e23f6e62a4ec289c5badd53a9"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:29:06",
+          "files": {
+            "SM_Tripo_DesertAdobeShop_v002_review_v002.png": {
+              "path": "05_review/SM_Tripo_DesertAdobeShop_v002_review_v002.png",
+              "sha256": "d3e3ba1f33cac1370709d6348c391a129ef9c662672475d3cbb0cc0b91fa783d"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28：土坯店铺楼：底层敞开店面 + 条纹布篷、上层木构檐廊与灯笼、灰瓦顶、山墙飞天壁画，背面实墙；彩度按分位数匹配四视图（qmap）成 v002；用户授权免审",
+            "time": "2026-11-28 21:32:32"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:32:38",
+          "files": {
+            "SM_Tripo_DesertAdobeShop.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertAdobeShop.glb",
+              "sha256": "783dcf8082bdcd7a75ed373d50501980ce4cf5bff40ad5697e3e2550857fdb01"
+            }
+          },
+          "from_build": 2,
+          "url": "assets/props/SM_Tripo_DesertAdobeShop.glb"
+        }
+      ]
+    }
+  }
+}

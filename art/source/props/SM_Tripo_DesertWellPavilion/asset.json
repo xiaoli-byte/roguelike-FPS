@@ -1,0 +1,445 @@
+{
+  "id": "SM_Tripo_DesertWellPavilion",
+  "display": "井亭（1-3 集市井台：照概念图 ③ 的朱柱灰瓦四柱井亭 + 石井栏（替换深色的 Well，尺寸相同））",
+  "kind": "static",
+  "class": "tripo_prop",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:22:11",
+          "files": {
+            "BO_SM_Tripo_DesertWellPavilion_v001.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertWellPavilion_v001.json",
+              "sha256": "379790b4fa8eb85c02fc5bea268712be69bc1056c5ab8eb4f5f3145a046ea051"
+            },
+            "BO_SM_Tripo_DesertWellPavilion_v001_views.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertWellPavilion_v001_views.json",
+              "sha256": "6e85a67692cca7021c57272bb0929832fb10275579592001c9cd04485a6cd630"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.wellPavilion"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -1.44,
+              0.0,
+              -1.115
+            ],
+            "max": [
+              1.44,
+              3.4,
+              1.115
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-27 21:22:12",
+          "files": {
+            "CN_SM_Tripo_DesertWellPavilion_v001_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertWellPavilion_v001_source.png",
+              "sha256": "a7d8395f1e7d35ec329462f87e25bc53a261a608d1c841837608b1bce8b30df3"
+            },
+            "CN_SM_Tripo_DesertWellPavilion_v001_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertWellPavilion_v001_front.png",
+              "sha256": "2d375b5aa2e89d629fcf063c6d4ca4795f07682f17ec6000a05aa09de378e4f3"
+            },
+            "CN_SM_Tripo_DesertWellPavilion_v001_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertWellPavilion_v001_left.png",
+              "sha256": "e5167e247890585f8c0a0bd55d5e029092d9ee6d1923e5dd4dd9b32e5cee141c"
+            },
+            "CN_SM_Tripo_DesertWellPavilion_v001_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertWellPavilion_v001_back.png",
+              "sha256": "df64a293378a9936550b6324c915d0efa66c087b41d39451e507aea75721ccc1"
+            },
+            "CN_SM_Tripo_DesertWellPavilion_v001_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertWellPavilion_v001_right.png",
+              "sha256": "cac13cdcd8a98bf2900cf49ca9dcf46e6a1a0ae2843447d476e72a95dceab7d8"
+            },
+            "CN_SM_Tripo_DesertWellPavilion_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertWellPavilion_v001_sheet.png",
+              "sha256": "61f4d88eec878d7c27cfb28f5d304e321ee7d54cc05752140aa185828f33deb0"
+            },
+            "CN_SM_Tripo_DesertWellPavilion_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertWellPavilion_v001_prompt.txt",
+              "sha256": "9d430c287a255db83f039a6da2abb5bc1e6fbc7b2be1df4952b7c54679fb023b"
+            },
+            "CN_SM_Tripo_DesertWellPavilion_v001_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertWellPavilion_v001_registration.json",
+              "sha256": "bf05d3947e3344d56827e4ea761f931ca7d1e607687db0a7b3e578e3e24dd5a0"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/edits",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 1301,
+              "input_tokens_details": {
+                "image_tokens": 832,
+                "text_tokens": 469
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 2714
+            },
+            "request_id": "req_b65245c751744b9390985d2b1705e97e",
+            "seconds": 38.0,
+            "reference": "docs/art/concepts/ch1-routes/views/1-3_s3.jpg",
+            "reference_crop": [
+              0.3,
+              0.38,
+              0.52,
+              0.64
+            ],
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "概念图裁块为参考（images/edits）；登记尺寸按画出的比例 2.88 × 3.4 × 2.23",
+            "source_image": "SM_Tripo_DesertWellPavilion_r1.png"
+          },
+          "prompt": "The attached picture is a crop of the approved scene concept showing this object in its setting: match its materials, colours, weathering and proportions, but draw ONLY the single object described below as a clean four-view sheet (no scenery, no creatures, no sky, no ground beyond the small sand drift).\n\nMANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (tan plastered mud brick, faded vermilion timber, grey roof tiles, ochre cloth, a faded malachite-green accent), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, well pavilion (2.82m wide x 3.4m tall x 2.48m deep): A small market well pavilion: four faded-vermilion round timber posts on a square stone plinth carry a grey-tiled hip roof with upturned corners, chunky ridge and simple green-and-vermilion painted beams under the eaves. Under the roof, in the middle of the plinth, a round well head of grey stone blocks with a wooden windlass and a rope. The pavilion is open on all four sides. All four views nearly the same: about 0.85 times as wide as tall. Chunky simplified shapes, no tiny ornaments.",
+          "source_sha256": "a7d8395f1e7d35ec329462f87e25bc53a261a608d1c841837608b1bce8b30df3",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.8634920634920634,
+              "offset": [
+                34,
+                242
+              ],
+              "size": [
+                444,
+                540
+              ],
+              "physical_height_m": 3.4,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.8648758648758648,
+              "offset": [
+                84,
+                242
+              ],
+              "size": [
+                344,
+                540
+              ],
+              "physical_height_m": 3.4,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.8634920634920634,
+              "offset": [
+                36,
+                242
+              ],
+              "size": [
+                440,
+                540
+              ],
+              "physical_height_m": 3.4,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.8648758648758648,
+              "offset": [
+                84,
+                242
+              ],
+              "size": [
+                343,
+                540
+              ],
+              "physical_height_m": 3.4,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-27 第一章重建件第二批：用户授权免审，按推荐方案直接通过；概念图裁块为参考（images/edits）；登记尺寸按画出的比例 2.88 × 3.4 × 2.23",
+            "time": "2026-11-27 21:22:12"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:30:23",
+          "files": {
+            "HP_SM_Tripo_DesertWellPavilion_v001_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertWellPavilion_v001_source.glb",
+              "sha256": "fca528f94ef3b657ad5177e1b7afcaeab260f5ab349eb4aed2e21a5aec51f1fc"
+            },
+            "HP_SM_Tripo_DesertWellPavilion_v001.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertWellPavilion_v001.glb",
+              "sha256": "a854b792d3299dd47f19410694f8e397408a0d70b42be04fb5d014c6ec356a58"
+            },
+            "HP_SM_Tripo_DesertWellPavilion_v001_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertWellPavilion_v001_graph.json",
+              "sha256": "e035dac63dfa1176efabd941bde78f5f6efb3d78a71dd93c0f3d7e349007c0d7"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/f17464d1-ba37-4289-bd0e-2c8ca48bd9b8",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 7551,
+          "source_sha256": "fca528f94ef3b657ad5177e1b7afcaeab260f5ab349eb4aed2e21a5aec51f1fc"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:42:23",
+          "files": {
+            "HP_SM_Tripo_DesertWellPavilion_v002_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertWellPavilion_v002_source.glb",
+              "sha256": "a4ec780a8b2b225a9792f7e460fcbcace3cbfe009fc38b2643c731c7577d4a29"
+            },
+            "HP_SM_Tripo_DesertWellPavilion_v002.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertWellPavilion_v002.glb",
+              "sha256": "2e331d07eeb57e98d5821434e253e0da0d9450672510ca6b85375078d3d9ebe1"
+            },
+            "HP_SM_Tripo_DesertWellPavilion_v002_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertWellPavilion_v002_graph.json",
+              "sha256": "632be727bd743c80cea379f87dbfbdd1bd20c8463acabe0e745da832086be303"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 7551,
+          "source_sha256": "a4ec780a8b2b225a9792f7e460fcbcace3cbfe009fc38b2643c731c7577d4a29"
+        }
+      ]
+    },
+    "build": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:30:37",
+          "files": {
+            "SM_Tripo_DesertWellPavilion_v001.blend": {
+              "path": "03_work/SM_Tripo_DesertWellPavilion_v001.blend",
+              "sha256": "06087c501b8d21a1791dbadb3946ce1c4b15265c381bbd42a10f65df2cff2b7f"
+            },
+            "SM_Tripo_DesertWellPavilion_v001.glb": {
+              "path": "04_export/SM_Tripo_DesertWellPavilion_v001.glb",
+              "sha256": "20df6790f6bfc2d9cabcecde35ab96c62a4f23fb8244f7896ef31461df45c70f"
+            },
+            "SM_Tripo_DesertWellPavilion_v001_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertWellPavilion_v001_metrics.json",
+              "sha256": "aee32c12db60d955aeb51a41d43e9fa405e53da47ee8feececbe0758cc6c9530"
+            },
+            "T_Tripo_DesertWellPavilion_BC.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertWellPavilion_BC.png",
+              "sha256": "525879bec194089d7708d38f2c4b2efc6864419ef2b7793fbc5ebc4e07b8a29f"
+            },
+            "T_Tripo_DesertWellPavilion_N.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertWellPavilion_N.png",
+              "sha256": "80af7dea6bd98647e06c560ebdb968dc71e77398717d6a9aeee7e5ba16714d07"
+            },
+            "T_Tripo_DesertWellPavilion_ORM.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertWellPavilion_ORM.png",
+              "sha256": "a04eb2e72e0de9660e96b536fdf838c5d361c761b39025d6774635ac877dfd17"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.867,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 7551,
+              "verts": 4729
+            }
+          ],
+          "export_kb": 374.4,
+          "seconds": 13.5,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:42:33",
+          "files": {
+            "SM_Tripo_DesertWellPavilion_v002.blend": {
+              "path": "03_work/SM_Tripo_DesertWellPavilion_v002.blend",
+              "sha256": "8dd7bef3cce74a3eb577599747e3e1c223ed900ba968de3eea4ea1001c265f9a"
+            },
+            "SM_Tripo_DesertWellPavilion_v002.glb": {
+              "path": "04_export/SM_Tripo_DesertWellPavilion_v002.glb",
+              "sha256": "ed01cdf78ad0e68d81c3d046e603dcaa3a1ca6a9f8ec4f0b0ee3fff911340225"
+            },
+            "SM_Tripo_DesertWellPavilion_v002_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertWellPavilion_v002_metrics.json",
+              "sha256": "8fb83e9f2ad484eb93c6798219f3f1a6b5582798f80d30b9687ab0fbd35d6b68"
+            },
+            "T_Tripo_DesertWellPavilion_BC.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertWellPavilion_BC.png",
+              "sha256": "3f394c5f56b1fa58932c43b0eb55ce9d352c4b64267c3765f553ff445575a5c6"
+            },
+            "T_Tripo_DesertWellPavilion_N.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertWellPavilion_N.png",
+              "sha256": "274c4e80bacc67e1a1a74c7c43396e988a62d7b0c855ff67d398b87e35263e08"
+            },
+            "T_Tripo_DesertWellPavilion_ORM.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertWellPavilion_ORM.png",
+              "sha256": "a04eb2e72e0de9660e96b536fdf838c5d361c761b39025d6774635ac877dfd17"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.867,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 7551,
+              "verts": 4729
+            }
+          ],
+          "export_kb": 369.7,
+          "seconds": 9.9,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:30:37",
+          "files": {
+            "SM_Tripo_DesertWellPavilion_v001_validation_v001.json": {
+              "path": "05_review/SM_Tripo_DesertWellPavilion_v001_validation_v001.json",
+              "sha256": "f597864666285a0ce6ef1e4f08ccf1b15b917f13ad072b93c0ded72e149aea0e"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:42:33",
+          "files": {
+            "SM_Tripo_DesertWellPavilion_v002_validation_v002.json": {
+              "path": "05_review/SM_Tripo_DesertWellPavilion_v002_validation_v002.json",
+              "sha256": "ddb678151459c8f964984084d43085e5d954e5505d4334d7e534a78b04209658"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:30:44",
+          "files": {
+            "SM_Tripo_DesertWellPavilion_v001_review_v001.png": {
+              "path": "05_review/SM_Tripo_DesertWellPavilion_v001_review_v001.png",
+              "sha256": "47a1c0d71713cffaee37bfa57d4d67bb43c50cca3874eb6eeefe52148c0fa9ee"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-28 21:42:41",
+          "files": {
+            "SM_Tripo_DesertWellPavilion_v002_review_v002.png": {
+              "path": "05_review/SM_Tripo_DesertWellPavilion_v002_review_v002.png",
+              "sha256": "4f0e4b3413eb3209fbb933b5c1d5e79f34bc1d7b4a947f77a0546bcd83fcbf6f"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-28：井亭：四根朱柱、灰瓦歇山顶、檐下灯笼、中间石井栏和辘轳，柱间四面通透没被糊住，四向一致；彩度按分位数匹配四视图（qmap）成 v002，朱柱回到褪色朱红；用户授权免审",
+            "time": "2026-11-28 21:44:14"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-28 21:44:14",
+          "files": {
+            "SM_Tripo_DesertWellPavilion.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertWellPavilion.glb",
+              "sha256": "ed01cdf78ad0e68d81c3d046e603dcaa3a1ca6a9f8ec4f0b0ee3fff911340225"
+            }
+          },
+          "from_build": 2,
+          "url": "assets/props/SM_Tripo_DesertWellPavilion.glb"
+        }
+      ]
+    }
+  }
+}
