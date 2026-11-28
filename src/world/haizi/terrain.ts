@@ -73,8 +73,10 @@ export function macroAt(x: number, z: number): Macro {
 }
 
 const PAL = {
-  gravel: new THREE.Color('#bdb0b6'),   // 概念图的碎石滩偏冷紫灰
-  gravelWarm: new THREE.Color('#c8bab6'),
+  // 概念图的碎石滩是中性冷灰（画面上约 #727483）；晨光里地面主要吃天光（偏蓝），底色要偏暖一点、亮一点才出中性灰，
+  // 原来的 #bdb0b6（品红偏）在画面上成了紫灰（2026-11-28 对照概念图改）
+  gravel: new THREE.Color('#d2c8b8'),
+  gravelWarm: new THREE.Color('#d9cdbb'),
   gravelWet: new THREE.Color('#8d877e'),
   bedShallow: new THREE.Color('#6f9d95'),
   bedDeep: new THREE.Color('#2f5a5e'),

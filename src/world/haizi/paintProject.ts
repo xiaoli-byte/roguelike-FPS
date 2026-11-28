@@ -99,23 +99,31 @@ uniform float uPaintOn;
 uniform vec4 uPaintRange;
 uniform vec2 uPaintClip;
 ${stormDecl}
-${flashDecl}`)
+${flashDecl}
+float ppHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ppNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(ppHash(i), ppHash(i + vec2(1.0, 0.0)), f.x), mix(ppHash(i + vec2(0.0, 1.0)), ppHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}`)
         .replace('#include <dithering_fragment>', `{
   // 投影绘景（paintProject.ts）：出生点相机看得见、离湖心够远、离镜头够远的面，最终颜色换成画里的颜色
   vec4 pc = uPaintVP * vec4(vPpWorld, 1.0);
   float w = uPaintOn * step(0.001, pc.w);
   vec3 nd = pc.xyz / max(pc.w, 1e-4);
   vec2 st = nd.xy * 0.5 + 0.5;
-  // 画框边上 6% 渐出：换个方向看时，投影范围的边不会在冰斗壁上切出一条竖直的硬边
-  w *= smoothstep(0.0, 0.06, st.x) * smoothstep(1.0, 0.94, st.x) * smoothstep(0.0, 0.04, st.y) * smoothstep(1.0, 0.96, st.y);
+  // 画框边上宽宽地渐出（左右 20%、上下 10%），边再用世界坐标的噪声打乱：换个方向看时投影范围的边不会在冰斗壁上切出一条竖直的线
+  //（2026-11-27 用户：「两个画风」——原来只渐出 6%，看着就是一条接缝）
+  float jit = (ppNoise(vPpWorld.xz * 0.025) - 0.5) * 0.16 + (ppNoise(vPpWorld.xz * 0.11 + 7.0) - 0.5) * 0.05;
+  w *= smoothstep(0.0, 0.2, st.x + jit) * smoothstep(1.0, 0.8, st.x - jit) * smoothstep(0.0, 0.1, st.y + jit) * smoothstep(1.0, 0.9, st.y - jit);
   if (w > 0.0) {
     // 遮挡：深度图里存的是投影机位看到的最近表面，比它远（超过一点余量）就是被挡住的
     float d = texture2D(uPaintDepth, st).r * 2.0 - 1.0;
     float n = uPaintClip.x, f = uPaintClip.y;
     float seen = 2.0 * n * f / (f + n - d * (f - n));
-    w *= step(pc.w, seen + 1.5 + pc.w * 0.012);
+    // 遮挡也渐变：被前面山脊挡住的地方往后 6 m（远处按比例放宽）里慢慢退回程序着色，不切硬边
+    w *= 1.0 - smoothstep(seen + 1.5 + pc.w * 0.012, seen + 7.5 + pc.w * 0.04, pc.w);
     // 和投影方向几乎平行的面（会拉成长条）不投
-    w *= smoothstep(0.04, 0.2, abs(dot(normalize(vPpN), normalize(uPaintEye - vPpWorld))));
+    w *= smoothstep(0.05, 0.35, abs(dot(normalize(vPpN), normalize(uPaintEye - vPpWorld))));
     w *= smoothstep(uPaintRange.x, uPaintRange.y, length(vPpWorld.xz));
     w *= smoothstep(uPaintRange.z, uPaintRange.w, distance(cameraPosition, vPpWorld));
     vec4 p = texture2D(uPaintTex, st);
