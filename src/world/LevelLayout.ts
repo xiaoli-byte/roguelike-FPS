@@ -74,6 +74,30 @@ export interface AppliedLayout {
   index: number;
   /** 全部据点（含被停用的），已按变体换好编制：战斗导演收怪物表用（Unity 收 GetComponentsInChildren(true)） */
   allEncounters: UnityEncounter[];
+  /**
+   * 这一关的具名随机流（Unity RunState.Stream：局种子 + 关卡代码 + 流名；每次调用现算一条新流，只由这三样决定）：
+   * 据点升精英用 "encounter:" + 场地名（Unity EncounterSite.Rng）。只有 {@link chooseLevelLayout} 拿到局时才有
+   */
+  stream?: (name: string) => RunRng;
+}
+
+/** Unity 布局覆盖整份替换 spec（LevelLayout.Apply：o.site.spec = o.spec）时一起换掉的场地级字段（UnityEncounterSpecFields）：覆盖里没写的回到缺省 */
+const SPEC_FIELDS = ['gather', 'promote', 'squadAffix', 'maxAlive', 'minPlayerDistance', 'maxPlayerDistance', 'stagger'] as const;
+
+/** 换编制（Unity LevelLayout.SiteOverride.replaceSpec）：波次和场地级字段整份换成覆盖里的，覆盖没写的字段删掉（适配层按 Unity 缺省补） */
+function replaceSpec(site: UnityEncounter, spec: NonNullable<UnityLayoutVariant['sites'][number]['spec']>): UnityEncounter {
+  const next: UnityEncounter = { ...site, waves: spec.waves };
+  for (const key of SPEC_FIELDS) {
+    if (spec[key] !== undefined && spec[key] !== null) (next as unknown as Record<string, unknown>)[key] = spec[key];
+    else delete next[key];
+  }
+  return next;
+}
+
+/** 这一局这一关的具名随机流（同 Unity RunState.Stream 的键：「关卡代码/流名」） */
+function stageStreams(run: RunState): (name: string) => RunRng {
+  // 调试 / 测试的局可能还没进关（run.stage 没有）：关卡代码留空，流照样只由种子 + 流名决定
+  return name => RunRng.stream(run.seed, `${run.stage ? stageCodeOf(run) : ''}/${name}`);
 }
 
 /** 层级路径 scenePath 在物体 root 下（等于它或以「它/」开头） */
@@ -84,8 +108,10 @@ export function underPath(scenePath: string | undefined, root: string): boolean 
 /** 按这一局抽变体并摆场景（{@link pickLayoutVariant} + {@link applyLevelLayout}） */
 export function chooseLevelLayout(document: UnitySceneDocument, run: RunState | null, forced = layoutForce()): AppliedLayout {
   const variants = document.layout?.variants;
-  if (!variants || variants.length === 0) return { document, variant: null, index: -1, allEncounters: document.encounters };
-  return applyLevelLayout(document, pickLayoutVariant(variants, forced, run));
+  const applied: AppliedLayout = !variants || variants.length === 0 ? { document, variant: null, index: -1, allEncounters: document.encounters }
+    : applyLevelLayout(document, pickLayoutVariant(variants, forced, run));
+  if (run) applied.stream = stageStreams(run);
+  return applied;
 }
 
 /**
@@ -118,12 +144,14 @@ export function applyLevelLayout(document: UnitySceneDocument, index: number): A
     return true;
   };
 
-  // 场地编制 / 奖励（改的是本局这份拷贝）
+  // 场地编制 / 奖励（改的是本局这份拷贝）：换编制是整份 spec 替换（波次 + 集结 / 升精英 / 小队词缀 / 在场上限 / 距离带 / 出场间隔）
   const overrides = new Map((v.sites ?? []).map(o => [o.site, o]));
   const allEncounters = document.encounters.map(site => {
     const o = overrides.get(site.title);
     if (!o) return site;
-    return { ...site, ...(o.spec ? { waves: o.spec.waves } : {}), ...(o.reward !== null && o.reward !== undefined ? { reward: o.reward } : {}) };
+    const next = o.spec ? replaceSpec(site, o.spec) : { ...site };
+    if (o.reward !== null && o.reward !== undefined) next.reward = o.reward;
+    return next;
   });
   const encounters = allEncounters.filter(active);
   const live = new Set(encounters.map(site => site.title));
@@ -149,6 +177,9 @@ export function applyLevelLayout(document: UnitySceneDocument, index: number): A
     caches: document.caches.filter(active),
     camps: document.camps.filter(active),
     entries: document.entries?.filter(active),
+    // 栖点 / 导航连接：别的走法专属的不漏进来（场景里自身停用的 inactive 由 StageDirector / UnityNavMesh 跳过）；老文档没有这两段就不加键
+    ...(document.perches ? { perches: document.perches.filter(active) } : {}),
+    ...(document.navLinks ? { navLinks: document.navLinks.filter(active) } : {}),
   };
   console.info(`[LevelLayout] ${document.id}：变体 ${v.title ? `${v.id}（${v.title}）` : v.id}（共 ${variants.length} 种）`);
   return { document: result, variant: v, index, allEncounters };

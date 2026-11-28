@@ -4,7 +4,8 @@
  * 跨系统只通过 ctx 接口交互。
  */
 import * as THREE from 'three';
-import type { AdventureInfo, ArenaInfo, GameContext, IEnemy, IStageDirector, StageNode, ThemeDef, WavePlan } from '../core/types';
+import type { AdventureInfo, ArenaInfo, ArenaPerch, ArenaSpawnAnchor, GameContext, IEnemy, ILoot, IStageDirector, RewardType, StageNode, ThemeDef, WavePlan } from '../core/types';
+import type { AdventureSpawnAnchor, P3 } from './LevelTypes';
 import { Rng } from '../core/Rng';
 import { AssetLibrary } from '../assets/AssetLibrary';
 import { buildEncounterWaves, buildWaves } from '../enemies/Waves';
@@ -15,7 +16,7 @@ import { UnityNavigation } from './UnityNavigation';
 import { LavaSystem } from './Lava';
 import { Portal } from './Portal';
 import { redesignThemeDef, themeDef } from './Themes';
-import { BOSS_LEAD, WaveRunner, isBossId } from './WaveRunner';
+import { BOSS_LEAD, WaveRunner, isBossId, type SiteLava } from './WaveRunner';
 import { AdventureBeacon } from './AdventureBeacon';
 import { ChallengeEntrance } from './ChallengeEntrance';
 import { usesAuthoredLayout, usesRedesignLayout } from './WhiteboxMode';
@@ -72,6 +73,50 @@ function insidePlanRoom(plan: WhiteboxPlan, roomId: string, position: { x: numbe
 /** Chapter names shown (stage banner, boss title) on V2 redesign plans, where the chapter got a new identity. */
 const REDESIGN_CHAPTER_NAMES: Readonly<Record<string, string>> = { frost: '昆仑雪墟', inferno: '祝融火狱' };
 
+/** 清场宝箱的档位（Unity LootDirector.TierOf → Chest.Tier） */
+type ChestTier = 'normal' | 'elite' | 'boss';
+/** 清场宝箱先吸到导航面的最远距离（Unity LootDirector.OnSiteCleared：NavMesh.SamplePosition(p, 4)） */
+const CHEST_NAV_SNAP = 4;
+/** 清场宝箱投地的射线（Unity Chest.Spawn：从 p + 4 往下打 12 m） */
+const CHEST_RAY_UP = 4, CHEST_RAY_LENGTH = 12;
+
+/**
+ * 站位（场景文档 / 白盒的 AdventureSpawnAnchor）→ 运行时站位（ArenaSpawnAnchor）：散开半径、出场方式、朝向、入场点 / 起跳点 / 门后出生点、门
+ * 有就原样带上（P3 → Vector3，朝向 P2 → 水平 Vector3）；白盒站位没有这些字段，出来的对象和以前一样。y = 站位高度（各调用点自己定缺省）
+ */
+function arenaAnchor(p: AdventureSpawnAnchor, y: number): ArenaSpawnAnchor {
+  const v3 = (q: P3): THREE.Vector3 => new THREE.Vector3(q.x, q.y, q.z);
+  const out: ArenaSpawnAnchor = { position: new THREE.Vector3(p.x, y, p.z), role: p.role, lane: p.lane, elevated: p.elevated };
+  if (p.spread !== undefined) out.spread = p.spread;
+  if (p.mode !== undefined) out.mode = p.mode;
+  if (p.facing) out.facing = new THREE.Vector3(p.facing.x, 0, p.facing.z);
+  if (p.entry) out.entry = v3(p.entry);
+  if (p.dropFrom) out.dropFrom = v3(p.dropFrom);
+  if (p.gate) out.gate = v3(p.gate);
+  if (p.gateDoor) out.gateDoor = p.gateDoor;
+  return out;
+}
+
+/**
+ * 清场宝箱的奖励串（Unity EconomyConfig.ApplyTier 套档位，再换成网页宝箱认得的写法——同藏宝点的 UnitySceneAdapter.cacheReward）：
+ *   '' / 'none' → 不落箱（路遇的 reward 都是 ''）；
+ *   不带参数的 'weapon' → 按档位写保底：精英 1，首领第一章 3、之后 4（EconomyConfig.WeaponMin；chapter 从 0 数）；带参数的武器 / 灵兽原样；
+ *   秘卷 / 治疗 / 强化按种类，网页没有的退成灵石。
+ * 网页 LootSystem.grant 还不认 'scroll:min=N' / 'coins:tier=…'：秘卷保底、灵石加成仍按关卡类型算（rewardRules / Loot 那一路的事）
+ */
+function siteChestReward(reward: string, tier: ChestTier, chapter: number): RewardType | null {
+  const r = reward.trim();
+  if (!r || r === 'none') return null;
+  const key = r.split(':')[0];
+  if (key === 'weapon') {
+    if (r !== 'weapon') return r as `weapon:${string}`;
+    const min = tier === 'boss' ? (chapter >= 1 ? 4 : 3) : tier === 'elite' ? 1 : 0;
+    return min > 0 ? `weapon:min=${min}` : 'weapon';
+  }
+  if (key === 'pet') return r === 'pet' ? 'pet' : r as `pet:${string}`;
+  return key === 'scroll' || key === 'heal' || key === 'upgrade' ? key : 'coins';
+}
+
 function toArena(L: LevelLayout, theme: ThemeDef): ArenaInfo {
   const v = (p: { x: number; z: number }): THREE.Vector3 => new THREE.Vector3(p.x, L.floorY, p.z);
   return {
@@ -80,7 +125,7 @@ function toArena(L: LevelLayout, theme: ThemeDef): ArenaInfo {
     playerSpawn: v(L.playerSpawn),
     playerYaw: L.playerYaw,
     spawnPoints: L.spawnPoints.map(v),
-    spawnAnchors: L.adventure?.spawnAnchors?.map(p => ({ position: v(p), role: p.role, lane: p.lane, elevated: p.elevated })),
+    spawnAnchors: L.adventure?.spawnAnchors?.map(p => arenaAnchor(p, L.floorY)),
     rewardPoint: v(L.rewardPoint),
     portalPoints: L.portalPoints.map(v),
     shopPoint: v(L.shopPoint),
@@ -146,6 +191,14 @@ export class StageDirector implements IStageDirector {
 
   private layout: LevelLayout | null = null;
   private view: ArenaView | UnitySceneView | null = null;
+  /**
+   * 场景据点的熔岩查询（熔岩爬出：没摆冒出点时找 8 m 内的熔岩、上岸起跳按熔岩面高，Unity LavaField.NearestLava / TrySurfaceHeight）。
+   * 每次调用时现取场景视图的机关系统（MechanismSystem.lava）；没有机关系统时找不到熔岩、熔岩面高为 NaN
+   */
+  private readonly siteLava: SiteLava = {
+    nearestLava: (from, maxDist) => (this.view instanceof UnitySceneView ? this.view.mechanisms?.lava.nearestLava(from, maxDist) : null) ?? null,
+    surfaceHeight: p => (this.view instanceof UnitySceneView ? this.view.mechanisms?.lava.surfaceHeight(p) : undefined) ?? NaN,
+  };
   /** 这张 Unity 场景按图摆的雾带 / 水面雾 / 落叶 / 鸟（docs/art/composition.md 8.5「按图摆位」） */
   private dressing: UnityAtmosphereDressing | null = null;
   private unityDocument: UnitySceneDocument | null = null;
@@ -255,10 +308,12 @@ export class StageDirector implements IStageDirector {
     const L = unityDocument ? unityLayout(unityDocument, stage, objectives)
       : usesAuthoredLayout() && !procedural ? generateWhitebox(stage, { redesign: usesRedesignLayout(stage.theme) }) : generateLevel(rng, stage, { adventure: AssetLibrary.enabled });
     if (unityDocument) {
-      this.whiteboxFights = unityFights(unityDocument, { live: CombatDirector.live(ctx.run), objectives });
       this.director = new CombatDirector(ctx, unityDocument, stage, {
         siteActive: () => this.activeWhiteboxFight !== null, completed: () => this.cleared,
       }, layout?.allEncounters);
+      // 开打用的编制（加量、升精英、小队词缀）。升精英要敌人定义（Unity EnemyRoster.Get）：借战斗导演手里那份查询（缺省 enemies/Registry.getEnemyDef），
+      // StageDirector 不另引敌人登记表（测试按模块名打桩；桩里的 CombatDirector 没有 defOf 就不升精英）；随机流按 Unity "encounter:" + 场地名，由 LevelLayout 给这一关的具名流
+      this.whiteboxFights = unityFights(unityDocument, { live: CombatDirector.live(ctx.run), objectives, defOf: this.director.defOf, stream: layout?.stream });
       if (L.adventure && unityDocument.map) L.adventure.mapImage = { url: unityDocument.map.url, area: unityDocument.map.area };
     } else if (L.whitebox) {
       this.whiteboxFights = buildWhiteboxFights(L, stage);
@@ -272,6 +327,10 @@ export class StageDirector implements IStageDirector {
     const theme = renamed ? { ...base, name: renamed } : base;
     const arena = toArena(L, theme);
     if (unityDocument) arena.killY = Math.min(-60, (unityDocument.navigation?.vertices ?? []).reduce((m, v) => Math.min(m, v[1]), Infinity) - 40);
+    // 栖点（Unity PerchPoint）：走法过滤后的文档里、场景里没停用的那些；三青鸟 / 毕方经 ctx.stage.arena.perches 读。据点的局部 arena 是展开出来的，自动带上
+    const perches: ArenaPerch[] = (unityDocument?.perches ?? []).filter(p => !p.inactive && p.position.every(Number.isFinite))
+      .map(p => ({ position: new THREE.Vector3(p.position[0], p.position[1], p.position[2]), radius: p.radius }));
+    if (perches.length > 0) arena.perches = perches;
     this.arena = arena;
     this.bossPoint.set(L.bossPoint.x, L.floorY, L.bossPoint.z);
 
@@ -307,6 +366,7 @@ export class StageDirector implements IStageDirector {
       console.error('[StageDirector] arena build failed', err);
       this.view = null;
     }
+    // 交给导航的是走法过滤（LevelLayout：别的走法的导航连接已滤掉）+ 美术层改写之后的那份文档；UnityNavMesh 自己跳过场景里停用的连接
     if (ctx.nav instanceof UnityNavigation) ctx.nav.setUnityDocument(unityDocument);
     // Lava has no collision box: navigation blocks it directly (set before the grid is built).
     if (ctx.nav instanceof NavGrid) ctx.nav.setLava(L.whitebox?.lava ?? null);
@@ -550,7 +610,7 @@ export class StageDirector implements IStageDirector {
     const { e, ordinal, info } = candidate;
     const plans = buildEncounterWaves(ctx, stage, e.kind, ordinal);
     if (!plans.length) return;
-    const anchors = e.anchors.map(a => ({ position: new THREE.Vector3(a.x, a.y ?? arena.floorY, a.z), role: a.role, lane: a.lane, elevated: a.elevated }));
+    const anchors = e.anchors.map(a => arenaAnchor(a, a.y ?? arena.floorY));
     const local = { ...arena, center: info.position.clone(), spawnPoints: anchors.map(a => a.position), spawnAnchors: anchors };
     info.phase = 'active'; this.activeEncounterId = e.id;
     this.waveIndex = 0; this.waveCount = plans.length; this.lastProgress = this.t;
@@ -569,8 +629,14 @@ export class StageDirector implements IStageDirector {
       if (this.encounterWaves.current >= 0) this.waveIndex = this.encounterWaves.current;
       if (this.encounterWaves.done && this.t - this.encounterWaves.lastActivity > .4 && ctx.enemies.aliveCount() === 0) {
         const info = state.encounters?.find(e => e.id === this.activeEncounterId);
-        // 据点首领（4-1 三领主）的结算横幅「X · 平息」由关卡目标在倒下 6.3 s 后打：这里不另报「守卫已清除」
-        if (info) { info.phase = 'cleared'; if (!info.id.startsWith('boss:')) ctx.ui.toast(`${info.label} · 守卫已清除`, '#a9dec7'); }
+        const fight = this.activeWhiteboxFight;
+        if (info) {
+          info.phase = 'cleared';
+          // 场景文档的据点：照 Unity 肃清（提示 + 吸取掉落 + 清场宝箱）。
+          // 据点首领（4-1 三领主）的结算横幅「X · 平息」由关卡目标在倒下 6.3 s 后打：这里不另报「守卫已清除」
+          if (fight?.site && fight.id === info.id) this.onSiteCleared(fight, true);
+          else if (!info.id.startsWith('boss:')) ctx.ui.toast(`${info.label} · 守卫已清除`, '#a9dec7');
+        }
         this.encounterWaves = null; this.activeEncounterId = null; this.activeWhiteboxFight = null;
         this.waveIndex = 0; this.waveCount = 0; this.nextEncounterAt = this.t + 1.5;
       }
@@ -608,20 +674,85 @@ export class StageDirector implements IStageDirector {
     const info = state.encounters!.find(e => e.id === candidate.id)!;
     // A shared encounter may be approached through a different room (the inn's north warehouse).
     info.position.set(candidate.position.x, arena.floorY, candidate.position.z);
-    const anchors = candidate.anchors.map(p => ({ position: new THREE.Vector3(p.x, p.y ?? arena.floorY, p.z), role: p.role, lane: p.lane, elevated: p.elevated }));
+    const anchors = candidate.anchors.map(p => arenaAnchor(p, p.y ?? arena.floorY));
     const local: ArenaInfo = { ...arena, center: info.position.clone(), spawnAnchors: anchors,
       spawnPoints: candidate.points.map(p => new THREE.Vector3(p.x, (p as { y?: number }).y ?? arena.floorY, p.z)) };
     info.phase = 'active'; this.activeEncounterId = candidate.id; this.activeWhiteboxFight = candidate; this.lastProgress = this.t;
     const plans = whiteboxPlansForApproach(candidate, this.layout!, player);
     const boss = plans.some(w => w.entries.some(e => isBossId(e.enemyId)));
     this.waveIndex = 0; this.waveCount = boss ? 0 : plans.length;
-    const runner = new WaveRunner(ctx, local, plans, this.t + .4,
+    // 场景文档的据点带上场地级参数（WaveRunner 读距离带 / 在场上限 / 出场间隔，站位选点不查场地半径）和熔岩查询（熔岩爬出站位找冒出点）；白盒场地的区域原样
+    const baseRegion = whiteboxSpawnRegion(candidate, arena.floorY);
+    const region = candidate.site && baseRegion ? { ...baseRegion, site: candidate.site, lava: this.siteLava } : baseRegion;
+    // 开战到第一波：场景据点按 Unity EncounterSpec.gather（EncounterSite.Activate：nextWaveAt = now + max(0, gather)），白盒 / 首领场照旧 0.4 s
+    const runner = new WaveRunner(ctx, local, plans, this.t + (candidate.site ? candidate.site.gather : .4),
       new THREE.Vector3(candidate.position.x, arena.floorY, candidate.position.z),
-      (i, n, hasBoss) => this.onWaveStart(i, n, hasBoss), whiteboxSpawnRegion(candidate, arena.floorY));
+      (i, n, hasBoss) => this.onWaveStart(i, n, hasBoss), region);
     if (candidate.final) { state.phase = 'battle'; this.waves = runner; }
     else this.encounterWaves = runner;
+    // 场景文档的据点照 Unity EncounterSite.Activate 报开战（路遇只一行小提示）；
     // Unity 首领场的 label 是首领 id（boss_kunpeng…），首领刷出时另有名字横幅 / 登场演出的名字卡：这里不再压一条
-    if (!(this.unityDocument && (candidate.final || candidate.id.startsWith('boss:')))) ctx.ui.banner(candidate.label, candidate.final ? '清除终点守卫后开启出口' : '当前房间遭遇 · 清场后可继续选路', 2.5);
+    if (candidate.site) this.announceSiteStart(candidate, plans);
+    else if (!(this.unityDocument && (candidate.final || candidate.id.startsWith('boss:')))) ctx.ui.banner(candidate.label, candidate.final ? '清除终点守卫后开启出口' : '当前房间遭遇 · 清场后可继续选路', 2.5);
+  }
+
+  /**
+   * 场景据点开战（Unity EncounterSite.Activate，EncounterSite.cs:367-371）：当场播 wave_start、报 encounter:started（战鼓等秘卷听它；
+   * 首领战不报，同 onWaveStart 的老规矩）——不等集结（gather）后的第一波，onWaveStart 第一波也就不再播 / 不再报。
+   * 提示：路遇只弹一行「路遇 · 名字」、不弹横幅；普通据点弹横幅「名字」，副标题按第一波：只有一波写提示，多波写「共 N 波 · 提示」（没有提示就只写「共 N 波」）
+   */
+  private announceSiteStart(fight: WhiteboxFight, plans: readonly WavePlan[]): void {
+    const ctx = this.ctx, ui = ctx.ui;
+    if (fight.site?.roadside) ui.toast(`路遇 · ${fight.label}`, '#ffc773');
+    else {
+      const hint = plans[0]?.hint || undefined;
+      ui.banner(fight.label, plans.length > 1 ? `共 ${plans.length} 波${hint ? ` · ${hint}` : ''}` : hint, 2);
+    }
+    ctx.audio.play('wave_start');
+    if (!plans.some(w => w.entries.some(e => isBossId(e.enemyId)))) ctx.events.emit('encounter:started', { id: fight.id, waves: plans.length });
+  }
+
+  /**
+   * 场景据点肃清（Unity EncounterSite.Clear 的提示 + LootDirector.OnSiteCleared）：
+   * 路遇只弹一行「名字 · 肃清」、普通据点弹「区域肃清」横幅，都播 stage_clear（announce = false：终点战的清关横幅已经报过）；
+   * 然后场上掉落 0.8 s 后吸向玩家（每个场地都吸，在看有没有奖励之前），有奖励就落清场宝箱
+   */
+  private onSiteCleared(fight: WhiteboxFight, announce: boolean): void {
+    const site = fight.site;
+    if (!site) return;
+    const ctx = this.ctx;
+    if (announce) {
+      if (site.roadside) ctx.ui.toast(`${fight.label} · 肃清`, '#ffd98c');
+      else ctx.ui.banner('区域肃清', undefined, 2.5);
+      ctx.audio.play('stage_clear');
+    }
+    // LootSystem.vacuum 不在 ILoot 接口上（同 PetBehaviours 的写法）
+    (ctx.loot as ILoot & { vacuum?: (delay: number) => void }).vacuum?.(.8);
+    const chest = this.siteChest(fight);
+    if (!chest) return;
+    ctx.loot.spawnChest(chest.position, chest.reward);
+    ctx.ui.toast('宝箱出现了', '#ffda82');
+  }
+
+  /**
+   * 清场宝箱（Unity LootDirector.OnSiteCleared + TierOf + Chest.Spawn）；没有奖励返回 null。
+   *   位置：场地位置 + chestOffset（世界方向），4 m 内有导航面就吸过去（x / y / z 都换），再从上方 4 m 往下 12 m 投到地面（只改高度）；
+   *   档位：首领关 = 首领档；场地编制里有精英、或写了升精英（promote > 0，EncounterSpec.ToSquads 会补精英记录）= 精英档；其余普通档
+   */
+  private siteChest(fight: WhiteboxFight): { position: THREE.Vector3; reward: RewardType; tier: ChestTier } | null {
+    const site = fight.site;
+    if (!site) return null;
+    const tier: ChestTier = this.stage?.type === 'boss' ? 'boss'
+      : site.promote > 0 || fight.plans.some(w => w.entries.some(e => e.elite)) ? 'elite' : 'normal';
+    const reward = siteChestReward(site.reward, tier, Math.max(0, this.stage?.chapter ?? 0));
+    if (!reward) return null;
+    const ctx = this.ctx;
+    const p = new THREE.Vector3(fight.position.x + site.chestOffset.x, site.y + site.chestOffset.y, fight.position.z + site.chestOffset.z);
+    const snap = new THREE.Vector3();
+    if (ctx.nav.nearestWalkable(p, snap) && snap.distanceTo(p) <= CHEST_NAV_SNAP) p.copy(snap);
+    const ground = ctx.world.groundHeight(p.x, p.z, p.y + CHEST_RAY_UP);
+    if (ground > -Infinity && ground >= p.y + CHEST_RAY_UP - CHEST_RAY_LENGTH) p.y = ground;
+    return { position: p, reward, tier };
   }
 
   private discoverSites(): void {
@@ -749,14 +880,19 @@ export class StageDirector implements IStageDirector {
     this.lastProgress = this.t;
     ctx.events.emit('wave:started', { index, total });
     const runner = this.encounterWaves ?? this.waves;
+    // 场景据点的开战音效 / 事件在开战那一刻就报过了（announceSiteStart）：第一波不再播、不再报（Unity StartWave 只在 index > 0 时播 wave_start）
+    const siteOpening = index === 0 && !!this.activeWhiteboxFight?.site;
     // 据点开战（Unity EncounterSite.Activate → EncounterStarted，战鼓等秘卷听它）：一场只报一次；首领战（Unity BossEncounter）不报
-    if (index === 0 && !runner?.waves.some(w => w.entries.some(e => isBossId(e.enemyId)))) {
+    if (index === 0 && !siteOpening && !runner?.waves.some(w => w.entries.some(e => isBossId(e.enemyId)))) {
       ctx.events.emit('encounter:started', { id: this.activeEncounterId, waves: total });
     }
-    ctx.audio.play('wave_start');
+    if (!siteOpening) ctx.audio.play('wave_start');
     if (!hasBoss) {
       const plan = runner?.waves[index];
-      ctx.ui.toast(plan?.label ? `${plan.label} · 第 ${index + 1} / ${total} 波`
+      if (this.activeWhiteboxFight?.site) {
+        // 场景据点（Unity EncounterSite.StartWave）：第一波不另报（开战提示已经说了，路遇只那一行）；之后每波一条横幅「第 i / n 波 · 标题」，副标题是这一波的提示
+        if (index > 0 && total > 1) ctx.ui.banner(`第 ${index + 1} / ${total} 波${plan?.label ? ` · ${plan.label}` : ''}`, plan?.hint || undefined, 2.2);
+      } else ctx.ui.toast(plan?.label ? `${plan.label} · 第 ${index + 1} / ${total} 波`
         : total > 1 && index === total - 1 ? `第 ${index + 1} / ${total} 波 · 最后一波` : `第 ${index + 1} / ${total} 波`);
     }
   }
@@ -823,6 +959,9 @@ export class StageDirector implements IStageDirector {
     }
     this.beacon?.setPhase('cleared');
     this.waves?.cancel();
+    // 终点战本身也是场景据点（Unity 没有「终点场地」，它和别的据点一样落自己的清场宝箱）：先记下来，清关横幅之后再结算。
+    // 关卡目标触发的清关这时没有在打的据点，自然跳过
+    const finalSite = this.activeWhiteboxFight?.site ? this.activeWhiteboxFight : null;
     this.encounterWaves?.cancel(); this.encounterWaves = null; this.activeEncounterId = null;
     this.activeWhiteboxFight = null;
     this.bosses = [];
@@ -841,6 +980,8 @@ export class StageDirector implements IStageDirector {
       if (stage.reward !== 'none') ctx.loot.spawnChest(arena.rewardPoint.clone(), stage.reward);
       this.portalAt = this.t + PORTAL_DELAY_CLEAR;
     }
+    // 横幅和 stage_clear 上面已经报过：这里只吸取掉落、落场地自己的宝箱
+    if (finalSite) this.onSiteCleared(finalSite, false);
     if (stage.type === 'boss' && ctx.player.alive) ctx.player.heal(ctx.player.maxHp());
   }
 

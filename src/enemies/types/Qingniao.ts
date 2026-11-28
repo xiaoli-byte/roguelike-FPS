@@ -9,8 +9,8 @@
  *   随后一记下扑，从两翼与胸前同时射出 5 根冰羽，排成一道横排扫向玩家（横移从缝里躲开）。
  * - 俯冲换位：累计被打掉 30% 血时尖啸（0.45 秒，昂头张翅，地面在掠过点亮出预警圈），
  *   收翅贴地俯冲、从玩家身侧 1.6 米处掠过（被擦到重伤 + 被撞开，跳开或横移躲开），再拉升到玩家另一侧的高处。
- * - 歇脚：飞满约 12 秒，落到附近的柱顶 / 高台边（没有就落在空地上）歇 3 秒，收翅理羽——输出窗口；
- *   歇脚时被打掉 25% 血或被贴到 2.5 米内会惊飞。
+ * - 歇脚：飞满约 12 秒，落到附近的柱顶 / 高台边（关卡栖点标记优先；没有就落在空地上）歇 3 秒，收翅理羽——输出窗口；
+ *   歇脚时被打掉 25% 血或被贴到 2.5 米内会惊飞。落点和毕方共用一份认领表，两只鸟不落同一处（src/enemies/Perches.ts）。
  * 弱点 = 胸口霜晶；身体、头、内侧翅膀是挂在骨骼上的几颗命中球（展翼的鸟，竖直胶囊包不住）。
  *
  * 状态机：hover → volley → recover → hover
@@ -28,6 +28,7 @@ import { Geo, flat, joint, part } from '../Models';
 import {
   FROST_FX_TIME, Spring, applyFrostGlow, hitAnchor, iceShatter, raycastSpheres, type FrostGlowHandle, type HitSphere,
 } from '../fx/FrostSkirmishFx';
+import { claimPerch, findPerchMarker, isPerchClaimed, newPerchPick, releasePerch } from '../Perches';
 
 export const QINGNIAO_DEF: ScaledEnemyDef = {
   id: 'qingniao',
@@ -88,6 +89,17 @@ const PERCH_TIME = 3;
 const PERCH_STARTLE_HP = 0.25;
 const PERCH_STARTLE_RANGE = 2.5;
 const TAKEOFF_TIME = 0.5;
+/**
+ * 找歇脚点的参数（Unity QingniaoAI.TryPerch：PerchAroundTarget(6, 22, 1.4, 7)、preferRange 13、地面 9–16 m）：
+ * 离玩家的水平距离带、比玩家脚底高多少、理想距离、落脚后看玩家的眼高
+ */
+const PERCH_RANGE = [6, 22] as const;
+const PERCH_RISE = [1.4, 7] as const;
+const PERCH_PREFER = 13;
+const PERCH_GROUND = [9, 16] as const;
+const PERCH_EYE = 1.2;
+/** 找不到歇脚点时隔多久再找（Unity 每帧重试；网页节流，免得每帧扫碰撞盒） */
+const PERCH_RETRY = 0.5;
 /** 霜晶 / 身体中心（模型单位，已含 ART_DROP） */
 const JEWEL = new THREE.Vector3(0, 0.8, 0.5);
 const CHEST = new THREE.Vector3(0, 0.78, 0.28);
@@ -154,6 +166,9 @@ export class Qingniao extends StandardEnemy {
   private hurtSinceSwoop = 0;
   private hurtWhilePerched = 0;
   private readonly perchPoint = new THREE.Vector3();
+  /** 关卡栖点标记的查询结果（Perches.findPerchMarker） */
+  private readonly perchPick = newPerchPick();
+  private perchRetry = 0;
   private readonly swoopLow = new THREE.Vector3();
   private readonly swoopEnd = new THREE.Vector3();
   private swoopHit = false;
@@ -328,6 +343,7 @@ export class Qingniao extends StandardEnemy {
 
   protected override ai(dt: number): void {
     const pl = this.ctx.player;
+    if (this.perchRetry > 0) this.perchRetry -= dt;
     switch (this.state) {
       case 'chase':
       case 'hover': {
@@ -335,9 +351,9 @@ export class Qingniao extends StandardEnemy {
         this.updateAltitude(dt);
         this.glowTarget[0] = 0.15;
         if (this.hurtSinceSwoop >= SWOOP_TRIGGER * this.maxHp && this.startScreech()) break;
-        if (this.flyTime >= this.perchAfter && this.findPerch(this.perchPoint)) {
-          this.setState('toPerch');
-          break;
+        if (this.flyTime >= this.perchAfter && this.perchRetry <= 0) {
+          if (this.tryPerch()) break;
+          this.perchRetry = PERCH_RETRY;
         }
         if (this.seekSight(RANGE[0] - 3, RANGE[1], this.speed, this.altitude)) {
           this.faceMovement(3, dt);
@@ -444,6 +460,8 @@ export class Qingniao extends StandardEnemy {
         break;
       }
       case 'perched': {
+        // 被外力搬离落脚点 1.5 m 以上（关卡回收、传送）：放掉认领，别的鸟可以来落（Unity FlyingEnemyAI.Hold）
+        if (this.position.distanceToSquared(this.perchPoint) > 1.5 * 1.5) releasePerch(this.ctx, this);
         this.stopMoving();
         this.flyTargetY = this.perchPoint.y;
         this.velocity.x = this.velocity.z = 0;
@@ -569,46 +587,84 @@ export class Qingniao extends StandardEnemy {
   }
 
   /**
-   * 歇脚点：玩家 6–22 米内、顶面高 1.4–7 米、顶上有落脚空间且看得到玩家的柱顶 / 高台（取离玩家最近的边上一点）；
-   * 都没有就在玩家 9–16 米外找一块看得到玩家的空地。
+   * 找歇脚点并开始降落（Unity QingniaoAI.TryPerch → FlyingEnemyAI.BeginLanding）：找到、又没被别人抢先认领，
+   * 就认领它（三青鸟 / 毕方共用的认领表，别的鸟不再选它 2.5 m 内）并进入 toPerch。
+   */
+  private tryPerch(): boolean {
+    if (!this.findPerch(this.perchPoint)) return false;
+    if (isPerchClaimed(this.ctx, this.perchPoint, this)) return false;
+    this.setState('toPerch');
+    claimPerch(this.ctx, this, this.perchPoint, this.perchPick.kind === 'marker' ? this.perchPick.marker : null);
+    return true;
+  }
+
+  /**
+   * 歇脚点（流程照 Unity PerchPoint.Find：标记和兜底搜到的高处同台比分）：先挑关卡栖点标记（Perches.findPerchMarker，得分已减 MarkerBonus 6）；
+   * 再扫玩家 6–22 米内、顶面比玩家脚底高 1.4–7 米、顶上有落脚空间且看得到玩家的柱顶 / 高台（取离玩家最近的边上一点，Unity SearchHigh），
+   * 同一套打分（|离玩家 − 13| × 0.6 + 离自己 × 0.15 + 0..2 随机；高度带下限就是 highRise，都算高处、不加 20），比标记好 6 分以上就顶掉标记；
+   * 两步都没有才在玩家 9–16 米外找一块看得到玩家的空地。别的鸟认领着的点（2.5 m 内、高差 3 m 内）都不选。
+   * 高度带的参考是玩家脚底（Unity PerchQuery.around = PlayerPos），不是出生点高度 floorY。盒顶胜出时 perchPick 复位成 none（tryPerch 不认领标记）。
    */
   private findPerch(out: THREE.Vector3): boolean {
     const ctx = this.ctx;
     const pl = ctx.player.position;
+    const pick = this.perchPick;
+    const marker = findPerchMarker(ctx, {
+      around: pl, targetEye: ctx.player.eye, from: this.position,
+      minRange: PERCH_RANGE[0], maxRange: PERCH_RANGE[1], preferRange: PERCH_PREFER,
+      minRise: PERCH_RISE[0], maxRise: PERCH_RISE[1], eyeHeight: PERCH_EYE, owner: this,
+    }, pick);
+    if (marker) out.copy(pick.position);
     const floor = ctx.stage.arena?.floorY ?? 0;
-    let best = Infinity, found = false;
-    const boxes = ctx.world.query(pl.x - 22, pl.z - 22, pl.x + 22, pl.z + 22);
+    let best = marker ? pick.score : Infinity, found = marker, fromBox = false;
+    const boxes = ctx.world.query(pl.x - PERCH_RANGE[1], pl.z - PERCH_RANGE[1], pl.x + PERCH_RANGE[1], pl.z + PERCH_RANGE[1]);
     for (const b of boxes) {
       if (b.noRaycast) continue;
       const top = b.maxY;
-      if (top < floor + 1.4 || top > floor + 7) continue;
+      if (top < pl.y + PERCH_RISE[0] || top > pl.y + PERCH_RISE[1]) continue;
       if (b.maxX - b.minX < 0.7 || b.maxZ - b.minZ < 0.7) continue;
       const x = THREE.MathUtils.clamp(pl.x, b.minX + 0.35, b.maxX - 0.35);
       const z = THREE.MathUtils.clamp(pl.z, b.minZ + 0.35, b.maxZ - 0.35);
       const d = Math.hypot(x - pl.x, z - pl.z);
-      if (d < 6 || d > 22) continue;
+      if (d < PERCH_RANGE[0] || d > PERCH_RANGE[1]) continue;
+      _q.set(x, top, z);
+      if (isPerchClaimed(ctx, _q, this)) continue;
       if (ctx.world.groundHeight(x, z, top + 0.1) < top - 0.05) continue;
       if (ctx.world.overlaps(x - 0.35, top + 0.1, z - 0.35, x + 0.35, top + 2.2, z + 0.35)) continue;
-      _c.set(x, top + 1.2, z);
+      _c.set(x, top + PERCH_EYE, z);
       if (ctx.world.segmentBlocked(_c, ctx.player.eye)) continue;
-      const score = Math.abs(d - 13) + ctx.rng.range(0, 3);
+      // Unity PerchPoint.Score（from = 自己的位置，PerchAroundTarget）
+      const score = Math.abs(d - PERCH_PREFER) * 0.6 + Math.hypot(x - this.position.x, z - this.position.z) * 0.15 + ctx.rng.range(0, 2);
       if (score < best) {
         best = score;
         out.set(x, top, z);
         found = true;
+        fromBox = true;
       }
     }
+    if (fromBox) { pick.kind = 'none'; pick.marker = null; }
     if (found) return true;
     for (let i = 0; i < 6; i++) {
-      if (!ctx.nav.randomWalkable(pl, 9, 16, _p)) continue;
+      if (!ctx.nav.randomWalkable(pl, PERCH_GROUND[0], PERCH_GROUND[1], _p)) continue;
       const gy = ctx.world.groundHeight(_p.x, _p.z, Math.max(pl.y, floor) + 3);
       if (!Number.isFinite(gy)) continue;
-      _c.set(_p.x, gy + 1.2, _p.z);
+      _q.set(_p.x, gy, _p.z);
+      if (isPerchClaimed(ctx, _q, this)) continue;
+      _c.set(_p.x, gy + PERCH_EYE, _p.z);
       if (ctx.world.segmentBlocked(_c, ctx.player.eye)) continue;
-      out.set(_p.x, gy, _p.z);
+      out.copy(_q);
       return true;
     }
     return false;
+  }
+
+  /**
+   * 认领只在降落 / 站着时有效：离开 toPerch / perched（起飞、降落超时回 hover、被眩晕 / 玩家阵亡打断）就放掉
+   * （Unity FlyingEnemyAI 的 TakeOff / CancelLanding / 降落超时都 PerchPoint.Release）
+   */
+  protected override setState(s: string): void {
+    if ((this.state === 'toPerch' || this.state === 'perched') && s !== 'toPerch' && s !== 'perched') releasePerch(this.ctx, this);
+    super.setState(s);
   }
 
   protected override cancelAttack(): void {
@@ -625,8 +681,14 @@ export class Qingniao extends StandardEnemy {
 
   protected override onDeath(r: DamageResult): void {
     super.onDeath(r);
+    releasePerch(this.ctx, this);
     this.getBodyCenter(_c);
     iceShatter(this.ctx, _c, 0.9 * this.sizeScale);
+  }
+
+  protected override onDispose(): void {
+    super.onDispose();
+    releasePerch(this.ctx, this);
   }
 
   protected override animateDeath(t: number): void {

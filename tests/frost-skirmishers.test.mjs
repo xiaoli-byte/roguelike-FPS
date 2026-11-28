@@ -48,7 +48,7 @@ const visualsUrl = await tsModule('../src/enemies/bosses/Visuals.ts');
 const fxUrl = await tsModule('../src/enemies/fx/FrostSkirmishFx.ts', { '../../core/math': mathUrl, '../bosses/Visuals': visualsUrl });
 const enemyImports = {
   '../../core/math': mathUrl, '../StandardEnemy': standardUrl, '../AttackTokens': tokensUrl, '../Hazards': hazardsUrl,
-  '../Models': modelsUrl, '../fx/FrostSkirmishFx': fxUrl,
+  '../Models': modelsUrl, '../fx/FrostSkirmishFx': fxUrl, '../Perches': await tsModule('../src/enemies/Perches.ts'),
 };
 const { Qingniao, QINGNIAO_DEF } = await import(await tsModule('../src/enemies/types/Qingniao.ts', enemyImports));
 const { IcePuffer, ICE_PUFFER_DEF } = await import(await tsModule('../src/enemies/types/IcePuffer.ts', enemyImports));

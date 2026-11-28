@@ -1,10 +1,12 @@
-import type { AnchorRole, EnemyPlacement, StageNode } from '../core/types';
+import type { AnchorRole, EnemyDef, EnemyPlacement, StageNode, WaveEntry, WavePlan } from '../core/types';
 import { yawFromDir } from '../core/math';
-import type { LevelLayout, P2 } from './LevelTypes';
+import type { AdventureSpawnAnchor, LevelLayout, P2, P3 } from './LevelTypes';
 import type { WhiteboxFight } from './WhiteboxEncounters';
+import type { SpawnSite } from './WaveRunner';
 import { buildWhiteboxAdventure } from './WhiteboxEncounters';
 import type { WhiteboxMetadata, WhiteboxPlan, WhiteboxPoint } from './WhiteboxTypes';
-import type { UnityEncounter, UnitySceneDocument } from './UnityLevelLibrary';
+import type { UnityEncounter, UnitySceneDocument, UnitySpawnAnchor, UnityWaveEntry } from './UnityLevelLibrary';
+import type { RunRng } from '../progression/RunRng';
 import { CombatDirector } from './CombatDirector';
 import { ROADSIDE_REWARD_MULT } from '../progression/Economy';
 import { inStrongholdThreshold, objectiveDriven, type LevelObjectivesDoc } from './objectives/LevelObjectives';
@@ -117,34 +119,192 @@ export interface UnityFightOptions {
    * 据点首领（stronghold）不是终点战、按导出的门槛圆触发（Unity ZheduoLevel.strongholds）
    */
   objectives?: LevelObjectivesDoc | null;
+  /**
+   * 敌人定义查询（Unity EnemyRoster.Get）：升精英挑候选 / 算耐久、小队词缀查排除表用。
+   * 没有 = 不升精英（Unity 名册里查不到的不升），词缀不查排除表（EnemyManager.spawn 生成时还会再验一遍）
+   */
+  defOf?: EnemyDefLookup;
+  /** 这一关的具名随机流（Unity RunState.Stream；LevelLayout.chooseLevelLayout 给）：升精英用 "encounter:" + 场地名；没有 = 取候选里的第一个（Unity rng == null） */
+  stream?: (name: string) => Pick<RunRng, 'weighted'>;
+}
+
+// ───────────── 场地级编排（Unity EncounterSpec / EncounterSite / SpawnAnchor 里旧导出器没导、2026-11-29 补进场景文档的字段）─────────────
+
+/** 敌人定义查询（Unity EnemyRoster.Get） */
+export type EnemyDefLookup = (id: string) => EnemyDef | undefined;
+/** Unity SpawnMode 枚举的取值范围（0 现身 … 6 增援门）与埋伏（Ambush = 1：埋伏的条目不参与升精英，EncounterSpec.PromoteIn） */
+const SPAWN_MODE_MAX = 6, AMBUSH = 1;
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const num = (value: unknown, fallback: number): number => finite(value) ? value : fallback;
+const spawnModeValue = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= SPAWN_MODE_MAX;
+/** 场景文档的世界坐标 [x, y, z] → P3；缺 / 坏值 = undefined（按缺省走） */
+const point3 = (value: readonly number[] | null | undefined): P3 | undefined =>
+  value && finite(value[0]) && finite(value[1]) && finite(value[2]) ? { x: value[0], y: value[1], z: value[2] } : undefined;
+
+/**
+ * 文档坐标是不是 Unity 场景镜像来的（导出时 x 取反：public/assets/levels 的 level.json、高原 4-1 的 play.json）。
+ * 第一章重做版（desert/redo/compile.ts）按网页坐标从白盒编出来，scene 写 'Redo/<图>'，不镜像。
+ * WaveRunner 按它决定站位理想方向的偏角往哪边转（SpawnSite.mirrored）
+ */
+function mirroredDocument(document: UnitySceneDocument): boolean {
+  return !(typeof document.scene === 'string' && document.scene.startsWith('Redo/'));
+}
+
+/**
+ * 场地级参数（Unity EncounterSpec 的缺省：gather 0.4、promote 0、squadAffix ''、maxAlive 10、距离带 10–36、stagger 0.18；EncounterSite.armRadius 0）
+ * + 清场奖励 / 宝箱偏移 / 路遇身份 + 坐标是否镜像（mirroredDocument）。夹取同 Unity：EncounterSpec.Gather ≥ 0；Distance：min ≥ 0、max ≥ min；Tick 里的 max(1, maxAlive)
+ */
+function fightSite(site: UnityEncounter, mirrored: boolean): SpawnSite {
+  const min = Math.max(0, num(site.minPlayerDistance, 10));
+  const offset = site.chestOffset;
+  return {
+    source: 'scene', y: num(site.position[1], 0), mirrored,
+    gather: Math.max(0, num(site.gather, .4)),
+    promote: Math.max(0, Math.floor(num(site.promote, 0))),
+    // YAML 里的空词缀解析成 null，Unity 当 "" 处理
+    squadAffix: typeof site.squadAffix === 'string' ? site.squadAffix : '',
+    maxAlive: Math.max(1, Math.floor(num(site.maxAlive, 10))),
+    minPlayerDistance: min, maxPlayerDistance: Math.max(min, num(site.maxPlayerDistance, 36)),
+    stagger: Math.max(0, num(site.stagger, .18)),
+    armRadius: Math.max(0, num(site.armRadius, 0)),
+    reward: typeof site.reward === 'string' ? site.reward : '',
+    // 世界方向的偏移，不随场地旋转（LootDirector.OnSiteCleared：site.position + chestOffset；导出时已和位置一样翻过 x）
+    chestOffset: { x: num(offset?.[0], 0), y: num(offset?.[1], 0), z: num(offset?.[2], 0) },
+    roadside: !!site.roadside,
+  };
+}
+
+/**
+ * 场景文档的站位（Unity SpawnAnchor）→ AdventureSpawnAnchor：位置数组转 P3、朝向转水平单位向量 P2，坏值丢掉按缺省（地面 / 单点 / 现身）。
+ * 增援门（gateDoor）这一轮只记着门物体的 scenePath，不触发门
+ */
+function spawnAnchor(anchor: UnitySpawnAnchor): AdventureSpawnAnchor {
+  const out: AdventureSpawnAnchor = { x: anchor.position[0], y: anchor.position[1], z: anchor.position[2], lane: anchor.lane, role: anchorRole(anchor.role) };
+  // 高台站位（WaveRunner：只站地面的敌人跳过、anchorBonus 俯射角色 +3）
+  if (anchor.elevated) out.elevated = true;
+  // 散开半径（SpawnAnchor.Read 夹到 ≥ 0）
+  if (finite(anchor.spread)) out.spread = Math.max(0, anchor.spread);
+  // 出场方式（SpawnMode 枚举整数，越界当没写 = 现身）
+  if (spawnModeValue(anchor.mode)) out.mode = anchor.mode;
+  // 朝向（站位 Transform.forward）：埋伏站岗 / 跃下落地的朝向，只要水平分量
+  const f = anchor.facing, length = f && finite(f[0]) && finite(f[2]) ? Math.hypot(f[0], f[2]) : 0;
+  if (f && length > 1e-6) out.facing = { x: f[0] / length, z: f[2] / length };
+  const entry = point3(anchor.entry), dropFrom = point3(anchor.dropFrom), gate = point3(anchor.gate);
+  if (entry) out.entry = entry;
+  if (dropFrom) out.dropFrom = dropFrom;
+  if (gate) out.gate = gate;
+  if (anchor.gateDoor?.scenePath) out.gateDoor = anchor.gateDoor.scenePath;
+  return out;
+}
+
+/** 编制条目（Unity WaveEntry）→ WaveEntry */
+function waveEntry(entry: UnityWaveEntry): WaveEntry {
+  const out: WaveEntry = {
+    enemyId: entry.enemy, count: entry.count, elite: entry.elite,
+    affix: entry.affix || undefined, placement: entryPlacement(entry.role),
+    // Unity EncounterSpec.E：< 0 = 按站位角色取默认到场延迟（SpawnStations.DefaultArrival）。-1 原样交给 WaveRunner 解析：
+    // Auto 条目的角色要按敌人定义的站位定，适配层不知道
+    arrivalDelay: Number.isFinite(entry.arrivalDelay) ? entry.arrivalDelay : -1,
+  };
+  // 进场方向（< 0 = 按波次轮换，EncounterSite.StartWave）、近战留一只走侧翼、条目要的出场方式
+  if (Number.isInteger(entry.lane)) out.lane = entry.lane;
+  if (typeof entry.holdBack === 'boolean') out.holdBack = entry.holdBack;
+  if (spawnModeValue(entry.via)) out.via = entry.via;
+  // 条目自己的距离带：max > 0 才算写了（WaveEntry.OwnDistance）；WaveEntry.Distance：min ≥ 0、max ≥ max(min, 0.01)。
+  // 没写的不能拿场地的 10 / 36 补（WaveRunner 按 BandFor 退回场地的）
+  if (finite(entry.maxPlayerDistance) && entry.maxPlayerDistance > 0) {
+    const min = Math.max(0, num(entry.minPlayerDistance, 0));
+    out.minPlayerDistance = min;
+    out.maxPlayerDistance = Math.max(min, .01, entry.maxPlayerDistance);
+  }
+  return out;
+}
+
+/** 天生普通级的敌人（Unity rank == Rank.Normal）：精英级（穷奇）、首领不升 */
+const normalRank = (def: EnemyDef | undefined): boolean => !!def && !def.isBoss && (def.rank ?? 'normal') === 'normal';
+
+/** 升格权重（Unity EncounterSpec.Heft）：越耐打越先升——max(1, 生命 + 护甲 + 护盾)，冲锋型再 ×1.5；名册里没有按 1 */
+function promoteHeft(entry: WaveEntry, defOf: EnemyDefLookup): number {
+  const def = defOf(entry.enemyId);
+  if (!def) return 1;
+  const bulk = Math.max(1, Math.fround(def.hp + (def.armor ?? 0) + (def.shield ?? 0)));
+  return def.charger ? Math.fround(bulk * 1.5) : bulk;
+}
+
+/** 在这一波里升一只（Unity EncounterSpec.PromoteIn）；没有候选返回 false */
+function promoteIn(wave: WavePlan, used: Set<string>, defOf: EnemyDefLookup, rng: Pick<RunRng, 'weighted'> | null | undefined): boolean {
+  // 候选：非精英、只数 > 0、有敌人 id、不是埋伏条目、名册里有、天生普通级
+  const candidates = wave.entries.filter(e => e && !e.elite && e.count > 0 && !!e.enemyId && e.via !== AMBUSH && normalRank(defOf(e.enemyId)));
+  if (candidates.length === 0) return false;
+  // 同一场地先升没升过的种类
+  const fresh = candidates.filter(e => !used.has(e.enemyId));
+  const pool = fresh.length > 0 ? fresh : candidates;
+  const pick = (rng ? rng.weighted(pool, e => promoteHeft(e, defOf)) : pool[0]) ?? pool[0];
+  // 选中的条目少一只，追加一条它的副本：一只、精英、不留作侧翼；只数 ≤ 0 的条目删掉
+  pick.count--;
+  wave.entries = [...wave.entries, { ...pick, count: 1, elite: true, holdBack: false }].filter(e => e && e.count > 0);
+  used.add(pick.enemyId);
+  return true;
+}
+
+/**
+ * 精英升格（Unity EncounterSpec.Promote，逐条照抄）：从现有单位里升 count 只精英，总数不变。第 k 只（从 0 数）先去倒数第 (k mod min(2, 波数)) + 1 波，
+ * 这一波没有候选就往前一波找、绕一圈；哪一波都找不到就停。改的是传入的这份编制（调用方先拷贝），返回实际升了几只
+ */
+export function promoteSite(plans: WavePlan[], count: number, defOf: EnemyDefLookup, rng?: Pick<RunRng, 'weighted'> | null): number {
+  if (plans.length === 0 || count <= 0) return 0;
+  const used = new Set<string>();
+  let done = 0;
+  for (let k = 0; k < count; k++) {
+    const n = plans.length, first = n - 1 - (k % Math.min(2, n));
+    let ok = false;
+    for (let step = 0; step < n && !ok; step++) ok = promoteIn(plans[(first - step + n) % n], used, defOf, rng);
+    if (!ok) break;
+    done++;
+  }
+  return done;
+}
+
+/**
+ * 小队词缀（Unity SquadAffixes.Resolve）：只有精英带、首领不带；依次试条目写的 affix → 场地的 squadAffix → 留空交给 EnemyManager.spawn 随机（Unity Source.Roll）。
+ * 写死的词缀落在这种敌人的排除表里（affixExclusions）就跳到下一级；词缀登记里没有的由 EnemyManager.spawn 再验一遍、退成随机
+ */
+export function resolveSquadAffixes(plans: WavePlan[], squadAffix: string, defOf?: EnemyDefLookup): void {
+  for (const wave of plans) for (const entry of wave.entries) {
+    if (!entry.elite) continue;
+    const def = defOf?.(entry.enemyId);
+    if (def && (def.isBoss || def.rank === 'boss')) { entry.affix = undefined; continue; }
+    const allowed = (id: string | undefined): id is string => !!id && !def?.affixExclusions?.includes(id);
+    entry.affix = allowed(entry.affix) ? entry.affix : allowed(squadAffix) ? squadAffix : undefined;
+  }
 }
 
 function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}): WhiteboxFight[] {
+  const mirrored = mirroredDocument(document);
   const regular = document.encounters.map((site: UnityEncounter, index): WhiteboxFight => {
     const position = { x: site.position[0], z: site.position[2] };
     const facing = { x: position.x, z: position.z + 1 };
-    const plans = site.waves.map(wave => ({
+    const info = fightSite(site, mirrored);
+    // 场地中心候选点带上场地的真实高度（不带的话 StageDirector 会补成关卡 floorY）
+    const ground = { ...position, y: info.y };
+    const plans: WavePlan[] = site.waves.map(wave => ({
       label: wave.label, hint: wave.hint, triggerRemaining: wave.triggerRemaining, delay: wave.delay,
-      entries: wave.entries.map(entry => ({
-        enemyId: entry.enemy, count: entry.count, elite: entry.elite,
-        affix: entry.affix || undefined, placement: entryPlacement(entry.role),
-        arrivalDelay: entry.arrivalDelay >= 0 ? entry.arrivalDelay : undefined,
-      })),
+      entries: wave.entries.map(waveEntry),
     }));
     // 据点加量（每关新建的编制拷贝，改它不动文档）；奖励倍率 = 摊薄 × 驻守点减半
     const factor = CombatDirector.densify(plans, !!options.live) * (site.roadside ? ROADSIDE_REWARD_MULT : 1);
+    // 精英升格（Unity EncounterSite.Activate：Densify 之后，随机流 "encounter:" + title）：开打用的那一份才做（StageDirector 传 defOf / stream）
+    if (info.promote > 0 && options.defOf) promoteSite(plans, info.promote, options.defOf, options.stream?.(`encounter:${site.title}`));
+    // 小队词缀（Unity EncounterSite.StartWave → SquadAffixes.Resolve）：升格出来的精英复制的是原条目的词缀（通常为空），吃的是 squadAffix
+    resolveSquadAffixes(plans, info.squadAffix, options.defOf);
     const fight: WhiteboxFight = {
       id: site.title || `E${index}`, label: site.title, room: site.title || `E${index}`,
       final: false, optional: site.optional, position, facing,
-      anchors: site.anchors.map(anchor => ({
-        x: anchor.position[0], y: anchor.position[1], z: anchor.position[2], lane: anchor.lane, role: anchorRole(anchor.role),
-        // 高台站位：导出器（WebSceneExporter.Encounter）还没写 SpawnAnchor.elevated，导出后这里直接生效
-        ...(anchor.elevated ? { elevated: true } : {}),
-      })),
-      points: [position], radius: site.arenaRadius,
+      anchors: site.anchors.map(spawnAnchor),
+      points: [ground], radius: site.arenaRadius,
       contains: (point, halfWidth = 0) => Math.hypot(point.x - position.x, point.z - position.z) <= site.arenaRadius + halfWidth,
       entryDepth: site.entryDepth, requires: site.requires,
-      plans,
+      plans, site: info,
     };
     if (factor < 1) rewardFactors.set(fight, factor);
     return fight;

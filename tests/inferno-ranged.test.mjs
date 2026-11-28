@@ -45,6 +45,7 @@ const fxUrl = await tsModule('../src/enemies/fx/InfernoRangedFx.ts', {
 const enemyImports = {
   '../../core/math': mathUrl, '../StandardEnemy': standardUrl, '../Models': modelsUrl, '../fx/FrostSkirmishFx': skirmishUrl,
   '../fx/FrostRangedFx': frostRangedUrl, '../frost/PackMotion': packMotionUrl, '../fx/InfernoRangedFx': fxUrl,
+  '../Perches': await tsModule('../src/enemies/Perches.ts'),
 };
 const { Bifang, BIFANG_DEF } = await import(await tsModule('../src/enemies/types/Bifang.ts', enemyImports));
 const { Mamian, MAMIAN_DEF } = await import(await tsModule('../src/enemies/types/Mamian.ts', enemyImports));

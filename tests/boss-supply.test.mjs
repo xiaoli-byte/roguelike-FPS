@@ -33,7 +33,8 @@ const { ShopManager } = await import(await ts('../src/progression/loot/Shop.ts',
 const { CollisionWorld } = await import(await ts('../src/world/Collision.ts', { './UnityTriangles': await ts('../src/world/UnityTriangles.ts'), './UnityHeightSampling': await ts('../src/world/UnityHeightSampling.ts') }));
 const navUrl = await ts('../src/world/NavGrid.ts', { '../core/math': await ts('../src/core/math.ts') });
 const { NavGrid } = await import(navUrl);
-const waveUrl = await ts('../src/world/WaveRunner.ts', { '../enemies/Registry': data(`export function getEnemyDef(id){const boss=id.startsWith('boss_');return {isBoss:boss,radius:boss?2:.6,height:boss?4:1.8};}`) });
+const waveUrl = await ts('../src/world/WaveRunner.ts', { '../enemies/Registry': data(`export function getEnemyDef(id){const boss=id.startsWith('boss_');return {isBoss:boss,radius:boss?2:.6,height:boss?4:1.8};}`),
+  './SpawnModes': await ts('../src/world/SpawnModes.ts') });
 const { StageDirector } = await import(await ts('../src/world/StageDirector.ts', {
   './ChallengeEntrance': await ts('../src/world/ChallengeEntrance.ts'),
   '../core/Rng': rngUrl, '../assets/AssetLibrary': data('export const AssetLibrary={enabled:true};'),

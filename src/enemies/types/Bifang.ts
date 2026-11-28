@@ -5,7 +5,8 @@
  * 动作按真鹤：站着时身体前倾、颈部 S 形缓缓起伏、头稳稳盯住目标；起飞前屈腿下蹲、张翅；滑翔时身体放平、腿向后拖。
  *
  * - 栖高：找玩家 12–28 米外、比玩家所在地面高 3 米以上（找不到就 1.6 米以上的高台，再不行就地面）的落脚点，
- *   扇翅短滑翔过去（滑翔途中不射，从起飞算起 2 秒内不能射）。
+ *   扇翅短滑翔过去（滑翔途中不射，从起飞算起 2 秒内不能射）。关卡有栖点标记时先挑标记；落点和三青鸟共用一份认领表
+ *   （src/enemies/Perches.ts），断腿摔下、被关卡瞬移、死亡时放掉。
  * - 毕方鸣 · 火矛（约每 3.5 秒，拿到远程令牌）：第一声「毕」——脖子缩成 S 形、喙里的炭火越来越亮，喙尖到玩家胸口亮起一根
  *   淡金色瞄准细线（0.8 秒，前 70% 跟着玩家转，之后锁死并转成白热）；第二声「方」——长喙一啄，射出一支快速火矛（直线，不追踪）。
  *   听到第一声就横移或躲进掩体。
@@ -30,6 +31,7 @@ import { Geo, flat, joint, part } from '../Models';
 import { FROST_FX_TIME, applyFrostGlow, hitAnchor, raycastSpheres, type FrostGlowHandle, type HitSphere } from '../fx/FrostSkirmishFx';
 import { SpringTail } from '../frost/PackMotion';
 import { AimLine, INFERNO, launchFireSpear, tickInfernoFx } from '../fx/InfernoRangedFx';
+import { claimPerch, findPerchMarker, isPerchClaimed, newPerchPick, releasePerch, type PerchKind } from '../Perches';
 
 export const BIFANG_DEF: ScaledEnemyDef = {
   id: 'bifang',
@@ -63,6 +65,9 @@ const PERCH_LOW = 1.6;
 const PERCH_MIN_SIZE = 0.6;
 /** 地面落脚点（没有高处时）离玩家的距离 */
 const GROUND_RANGE = [14, 24] as const;
+/** 落脚点高度带上限、理想距离（Unity BifangAI.StartMove：maxRise 14、preferRange 20） */
+const PERCH_MAX_RISE = 14;
+const PERCH_PREFER = 20;
 /** 毕方鸣：前摇、跟踪段比例、出手后的收势、冷却 */
 const CRY_TIME = 0.8;
 const TRACK_FRAC = 0.7;
@@ -126,9 +131,6 @@ const C = {
   ember: 0xff8a20, emberHot: 0xfff0b0,
 };
 
-/** 同时在场的毕方各占一个落脚点（不挤到同一根柱子上）；按 ctx 区分，死掉 / 移除的不算 */
-const claims = new Map<number, { ctx: GameContext; owner: { alive: boolean; removed: boolean }; at: THREE.Vector3 }>();
-
 export class Bifang extends StandardEnemy {
   private readonly hits: HitSphere[] = [];
   private readonly legHits: HitSphere[] = [];
@@ -155,6 +157,8 @@ export class Bifang extends StandardEnemy {
   private glideTime = 1;
   private glideApex = 1;
   private glideToHigh = false;
+  /** 关卡栖点标记的查询结果（Perches.findPerchMarker） */
+  private readonly perchPick = newPerchPick();
   private readonly glideVel = new THREE.Vector3();
   private readonly fallTo = new THREE.Vector3();
   private moveRetry = 0;
@@ -459,6 +463,8 @@ export class Bifang extends StandardEnemy {
       p.set(this.position.x, Number.isFinite(gy) ? gy : this.position.y, this.position.z);
       this.perchHigh = false;
       this.moveRetry = 0;
+      // 旧落脚点不再占着（Unity BifangAI.Hold：PerchPoint.Release）
+      releasePerch(this.ctx, this);
     }
     this.position.copy(p);
     this.velocity.set(0, 0, 0);
@@ -483,6 +489,8 @@ export class Bifang extends StandardEnemy {
       this.fallTo.copy(this.perch);
       this.setState('downed');
     }
+    // 摔下来了：柱顶让给别人（Unity BifangAI.LegBroken：PerchPoint.Release）
+    releasePerch(this.ctx, this);
     this.cooldown = Math.max(this.cooldown, 1.0);
     return true;
   }
@@ -534,11 +542,13 @@ export class Bifang extends StandardEnemy {
     }
     this.glideFrom.copy(this.perch);
     this.glideTo.copy(_q);
-    this.glideToHigh = found === 'high';
+    // Unity BifangAI.StartMove：glideToHigh = kind != Ground && spot.high（标记按它比玩家高多少算高 / 矮）
+    this.glideToHigh = found === 'marker' ? this.perchPick.high : found === 'high';
     const dist = Math.hypot(_q.x - this.perch.x, _q.z - this.perch.z);
     this.glideTime = clamp(dist / GLIDE_SPEED, GLIDE_TIME[0], GLIDE_TIME[1]);
     this.glideApex = 0.8 + 0.06 * dist + Math.max(0, _q.y - this.perch.y) * 0.25;
-    claims.set(this.id, { ctx: this.ctx, owner: this, at: this.glideTo.clone() });
+    // 起飞就认领新落脚点（三青鸟 / 毕方共用的认领表；Unity PerchPoint.Claim，不经 BeginLanding）
+    claimPerch(this.ctx, this, this.glideTo, found === 'marker' ? this.perchPick.marker : null);
     this.hurtSinceMove = 0;
     this.releaseAttack();
     this.clearAim();
@@ -549,20 +559,35 @@ export class Bifang extends StandardEnemy {
   }
 
   /**
-   * 落脚点：玩家 12–28 米内、顶面比玩家脚下高 3.2 米以上（找不到就 1.6 米以上）、顶上有落脚空间、看得到玩家、
-   * 滑翔路线不被挡、不和别的毕方抢同一处；都没有就在玩家 14–24 米外找一块看得到玩家的地面。
+   * 落脚点（参数照 Unity BifangAI.StartMove 的 PerchQuery，流程照 PerchPoint.Find：标记和兜底搜到的高处同台比分）：
+   * ① 关卡栖点标记（Perches.findPerchMarker，同 Unity PerchPoint.Find 的标记段）：玩家 12–28 米内、比玩家脚底高 1.6–14 米、
+   *    看得到玩家（眼高 1.4 × 体型）、不是现在站的地方、滑翔路线不被挡、没被别人认领；比玩家高 3.2 米以上算高处。得分已减 MarkerBonus 6。
+   * ② 再扫碰撞盒顶面（Unity SearchHigh）——顶面比玩家脚下高 1.6–14 米、顶上有落脚空间，其余条件同上，同一套打分
+   *    （高处 0 / 矮处 20 + |离玩家 − 20| × 0.6 + 离现在的落脚点 × 0.15 + 0..2 随机）；比标记好 6 分以上就顶掉标记——
+   *    带内只有矮标记时，附近的高柱顶照样赢（矮处 +20），毕方不会在矮标记之间来回跳；
+   * ③ 两步都没找到才在玩家 14–24 米外找一块看得到玩家的地面。
+   * 别人（三青鸟 / 毕方，共用认领表）认领着的点 2.5 m 内、高差 3 m 内都不选。返回来源：marker 的高 / 矮看 perchPick.high
+   * （盒顶胜出时 perchPick 复位成 none，startMove 不把标记当认领对象）。
    */
-  findPerch(out: THREE.Vector3): 'high' | 'low' | 'ground' | 'none' {
+  findPerch(out: THREE.Vector3): PerchKind {
     const ctx = this.ctx;
     const pl = ctx.player.position;
     const k = this.sizeScale;
-    let best = Infinity, kind: 'high' | 'low' | 'none' = 'none';
+    const pick = this.perchPick;
+    const marker = findPerchMarker(ctx, {
+      around: pl, targetEye: ctx.player.eye, from: this.perch,
+      minRange: PERCH_RANGE[0], maxRange: PERCH_RANGE[1], preferRange: PERCH_PREFER,
+      minRise: PERCH_LOW, maxRise: PERCH_MAX_RISE, highRise: PERCH_HIGH, eyeHeight: 1.4 * k,
+      owner: this, current: this.perch, pathOk: (at) => this.glidePathClear(this.perch, at),
+    }, pick);
+    if (marker) out.copy(pick.position);
+    let best = marker ? pick.score : Infinity, kind: PerchKind = marker ? 'marker' : 'none';
     const boxes = ctx.world.query(pl.x - PERCH_RANGE[1], pl.z - PERCH_RANGE[1], pl.x + PERCH_RANGE[1], pl.z + PERCH_RANGE[1]);
     for (const b of boxes) {
       if (b.noRaycast || b.tag === 'floor') continue;
       const top = b.maxY;
       const rise = top - pl.y;
-      if (rise < PERCH_LOW || rise > 14) continue;
+      if (rise < PERCH_LOW || rise > PERCH_MAX_RISE) continue;
       if (b.maxX - b.minX < PERCH_MIN_SIZE || b.maxZ - b.minZ < PERCH_MIN_SIZE) continue;
       // 落在顶面上离玩家最近的那一侧（站在边上俯视）
       const m = 0.3;
@@ -570,46 +595,36 @@ export class Bifang extends StandardEnemy {
       const d = Math.hypot(x - pl.x, z - pl.z);
       if (d < PERCH_RANGE[0] || d > PERCH_RANGE[1]) continue;
       if (Math.hypot(x - this.perch.x, z - this.perch.z) < 2 && Math.abs(top - this.perch.y) < 0.5) continue;
-      if (this.claimed(x, z)) continue;
+      _u.set(x, top, z);
+      if (isPerchClaimed(ctx, _u, this)) continue;
       if (ctx.world.groundHeight(x, z, top + 0.1) < top - 0.05) continue;
       if (ctx.world.overlaps(x - 0.25, top + 0.1, z - 0.25, x + 0.25, top + 2.0 * k, z + 0.25)) continue;
       _t.set(x, top + 1.4 * k, z);
       if (ctx.world.segmentBlocked(_t, ctx.player.eye)) continue;
       const high = rise >= PERCH_HIGH;
-      // 打分：高处优先、离 20 米越近越好、离自己越近越好（滑翔短）
-      const score = (high ? 0 : 20) + Math.abs(d - 20) * 0.6 + Math.hypot(x - this.position.x, z - this.position.z) * 0.15 + ctx.rng.range(0, 2);
+      // 打分（Unity PerchPoint.Score）：高处优先、离 20 米越近越好、离现在的落脚点越近越好（滑翔短；from = Perch，同标记那一段）
+      const score = (high ? 0 : 20) + Math.abs(d - PERCH_PREFER) * 0.6 + Math.hypot(x - this.perch.x, z - this.perch.z) * 0.15 + ctx.rng.range(0, 2);
       if (score >= best) continue;
-      _u.set(x, top, z);
       if (!this.glidePathClear(this.perch, _u)) continue;
       best = score;
       out.copy(_u);
       kind = high ? 'high' : 'low';
     }
+    if (kind !== 'marker') { pick.kind = 'none'; pick.marker = null; }
     if (kind !== 'none') return kind;
     for (let i = 0; i < 8; i++) {
       if (!ctx.nav.randomWalkable(pl, GROUND_RANGE[0], GROUND_RANGE[1], _u)) continue;
       const gy = ctx.world.groundHeight(_u.x, _u.z, Math.max(pl.y, _u.y) + 3);
       if (!Number.isFinite(gy)) continue;
-      if (this.claimed(_u.x, _u.z)) continue;
+      _u.y = gy;
+      if (isPerchClaimed(ctx, _u, this)) continue;
       _t.set(_u.x, gy + 1.4 * k, _u.z);
       if (ctx.world.segmentBlocked(_t, ctx.player.eye)) continue;
-      _u.y = gy;
       if (!this.glidePathClear(this.perch, _u)) continue;
       out.copy(_u);
       return 'ground';
     }
     return 'none';
-  }
-
-  private claimed(x: number, z: number): boolean {
-    for (const [id, c] of claims) {
-      if (!c.owner.alive || c.owner.removed) {
-        claims.delete(id);
-        continue;
-      }
-      if (id !== this.id && c.ctx === this.ctx && Math.hypot(c.at.x - x, c.at.z - z) < 2.5) return true;
-    }
-    return false;
   }
 
   /** 滑翔弧线（身体中心高度）逐段不被挡、离自己不超过 34 米 */
@@ -686,7 +701,7 @@ export class Bifang extends StandardEnemy {
 
   protected override onDeath(r: DamageResult): void {
     super.onDeath(r);
-    claims.delete(this.id);
+    releasePerch(this.ctx, this);
     this.clearAim();
     this.getBodyCenter(_p);
     this.ctx.fx.burst(_p, INFERNO.ember, 18, 4, 0.7, 0.1, -1);
@@ -695,7 +710,7 @@ export class Bifang extends StandardEnemy {
 
   protected override onDispose(): void {
     super.onDispose();
-    claims.delete(this.id);
+    releasePerch(this.ctx, this);
     this.clearAim();
   }
 

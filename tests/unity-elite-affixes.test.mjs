@@ -6,7 +6,7 @@
 // 只写测试，不改实现。
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { spec, tsGraph } from './unity-parity-kit.mjs';
 
 const graph = await tsGraph({
@@ -24,6 +24,9 @@ const { Rng } = await graph.load('core/Rng.ts');
 const runnerGraph = await tsGraph({ 'enemies/Registry.ts': 'export function getEnemyDef() { return undefined; }\n' });
 after(() => runnerGraph.dispose());
 const W = await runnerGraph.load('world/WaveRunner.ts');
+// 遭遇规格 v2（精英升格 / 小队词缀）：同一张图里的 UnitySceneAdapter；要在登记测试之前载完（after 会删临时目录）
+const S = await runnerGraph.load('world/UnitySceneAdapter.ts');
+const { RunRng } = await runnerGraph.load('progression/RunRng.ts');
 const ts = file => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
 const SPEC = spec('elite-affixes');
 const K = spec('cs-consts');
@@ -106,6 +109,14 @@ test('站位角色的默认到场延迟同 Unity SpawnStations.DefaultArrival：
   assert.deepEqual(web, { assault: 0, ...SPEC.stations.defaultArrival });
   const order = ['assault', 'ranged', 'support', 'flank', 'precision', 'artillery'].map(r => web[r]);
   assert.deepEqual(order, [...order].sort((a, b) => a - b), '前排先到、远程稍晚、侧袭与狙击再晚、炮手最后');
+  // 据点（WaveRunner）的同一张表：条目 arrivalDelay < 0（Unity -1）按解析后的站位角色取默认，没写按 0
+  assert.deepEqual({ ...W.DEFAULT_ARRIVAL }, web, 'WaveRunner.DEFAULT_ARRIVAL 与 Waves.ts 的 ARRIVAL 同表');
+  assert.deepEqual({ ...W.DEFAULT_ARRIVAL }, { assault: 0, ...SPEC.stations.defaultArrival }, 'WaveRunner.DEFAULT_ARRIVAL 同 Unity');
+  for (const role of Object.keys(web)) {
+    assert.equal(W.resolveArrivalDelay(-1, role), web[role], `${role}：-1 = 角色默认`);
+    assert.equal(W.resolveArrivalDelay(undefined, role), 0, `${role}：没写 = 0`);
+    assert.equal(W.resolveArrivalDelay(2, role), 2, `${role}：写了照用`);
+  }
 });
 
 test('锚点加分（角色对 +8 / 不对 −3、同 lane +2、高台对俯射 +3 / 其它 −1.5、Auto 不加不减）与精英体型 ×1.25 同 Unity', () => {
@@ -131,10 +142,104 @@ test('场景文档的站位角色按 Unity StationRole 读（0 = Auto，1–6 = 
   const adapter = ts('world/UnitySceneAdapter.ts');
   assert.deepEqual(JSON.parse(adapter.match(/const ROLES = (\[[^\]]+\]) as const;/)[1].replaceAll("'", '"')), role, '网页的角色表按枚举顺序，0 是 auto');
   assert.match(adapter, /return r === 'auto' \? undefined : r;/, '条目的 Auto 不写死角色');
-  assert.match(ts('world/WaveRunner.ts'), /placement: e\.placement \?\? getEnemyDef\(e\.enemyId\)\?\.placement \?\? defaultPlacement\(e\.enemyId\)/);
+  // WaveRunner.startWave：每条目查一次定义，站位 = 条目写的 ?? 定义的 placementRole ?? 按 id 的旧表（Unity SpawnStations.Resolve）
+  assert.match(ts('world/WaveRunner.ts'), /const def = getEnemyDef\(e\.enemyId\);[\s\S]{0,200}?const placement: EnemyPlacement = e\.placement \?\? def\?\.placement \?\? defaultPlacement\(e\.enemyId\)/);
+});
+
+test('高台站位的数据：关卡文档的 encounters[].anchors 带 elevated（Unity SpawnAnchor.elevated，共 77 个），WaveRunner.anchorBonus 按它加减分', () => {
+  const levels = new URL('../public/assets/levels/', import.meta.url);
+  const ids = readdirSync(levels).filter(id => existsSync(new URL(`${id}/level.json`, levels)));
+  const perLevel = {};
+  let anchors = 0;
+  for (const id of ids) {
+    const doc = JSON.parse(readFileSync(new URL(`${id}/level.json`, levels), 'utf8'));
+    let n = 0;
+    for (const site of doc.encounters ?? []) for (const a of site.anchors ?? []) {
+      anchors++;
+      if (a.elevated !== undefined) assert.equal(typeof a.elevated, 'boolean', `${id}「${site.title}」的 elevated 是布尔`);
+      if (a.elevated === true) n++;
+    }
+    if (n > 0) perLevel[id] = n;
+  }
+  assert.equal(anchors, 773, '站位总数同 Unity 场景（unity-final 的 SpawnAnchor 773 个）');
+  assert.equal(Object.values(perLevel).reduce((s, n) => s + n, 0), 77, `高台站位 77 个：${JSON.stringify(perLevel)}`);
+  // 冰原（第二章）高台最多（2-A 冰碛垄 15 个），3-4 熔流闸口一个都没有
+  assert.equal(perLevel['2-A'], 15);
+  assert.equal(perLevel['3-4'], undefined);
+  // 高台对俯射角色 +3、其它 −1.5（同一站位、同角色同 lane）
+  assert.equal(W.anchorBonus('auto', 0, true, 'artillery', 0) - W.anchorBonus('auto', 0, false, 'artillery', 0), 3);
+  assert.equal(W.anchorBonus('auto', 0, true, 'flank', 0) - W.anchorBonus('auto', 0, false, 'flank', 0), -1.5);
+});
+
+// ───────────── 遭遇规格 v2：精英升格 + 小队词缀（EncounterTests 的 Promotion* / Affix*）─────────────
+// 网页实现在 UnitySceneAdapter.promoteSite / resolveSquadAffixes（场景据点开打那遍调用，接线用例在 tests/scene-site-wiring.test.mjs）。
+// 敌人定义取 Unity 冻结的定义表（tests/fixtures/gameplay-defs.json），随机数用网页 RunRng（同 Unity RunRng 序列）。
+const UNITY_DEFS = new Map(JSON.parse(readFileSync(new URL('./fixtures/gameplay-defs.json', import.meta.url), 'utf8')).enemies
+  .map(e => [e.id, { id: e.id, hp: e.hp, armor: e.armor, shield: e.shield, charger: e.charger, rank: String(e.rank).toLowerCase(), isBoss: e.rank === 'Boss', affixExclusions: e.affixExclusions }]));
+const unityDef = id => UNITY_DEFS.get(id);
+/** EncounterSpec.E / Wave / Of 的网页写法 */
+const E = (enemyId, count, arrivalDelay) => ({ enemyId, count, ...(arrivalDelay !== undefined ? { arrivalDelay } : {}) });
+const wave = (label, ...entries) => ({ label, entries });
+const twoWaves = () => [wave('一', E('jerboa_blade', 3), E('scorpion_archer', 1, .5)), wave('二', E('tomb_beast', 1), E('jerboa_blade', 2))];
+const total = plans => plans.reduce((s, w) => s + w.entries.reduce((t, e) => t + e.count, 0), 0);
+const elites = plans => plans.reduce((s, w) => s + w.entries.filter(e => e.elite).reduce((t, e) => t + e.count, 0), 0);
+
+test('精英升格：不加怪、先落最后一波再落倒数第二波、减到 0 的条目去掉、精英不拆侧翼、模板不动（PromotionReplacesBodiesWithoutAdding）', () => {
+  const template = twoWaves();
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = structuredClone(template);
+    assert.equal(S.promoteSite(s, 2, unityDef, new RunRng(seed)), 2);
+    assert.equal(total(s), total(template), '升格不加怪');
+    assert.equal(elites(s), 2);
+    assert.equal(elites([s[1]]), 1, '第 1 只落在最后一波');
+    assert.equal(elites([s[0]]), 1, '第 2 只落在倒数第二波');
+    assert.ok(!s.some(w => w.entries.some(e => e.count <= 0)), '只数减到 0 的条目要去掉');
+    assert.ok(!s.some(w => w.entries.some(e => e.elite && e.holdBack)), '精英不拆侧翼');
+  }
+  assert.equal(elites(template), 0, '模板不被改动');
+});
+
+test('精英升格：重型优先（镇墓兽远比跳鼠先升）、同一场地先升没升过的种类（PromotionPrefersHeavyAndFreshKinds）', () => {
+  let beastFirst = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const s = [wave('', E('jerboa_blade', 3), E('tomb_beast', 1))];
+    S.promoteSite(s, 1, unityDef, new RunRng(seed));
+    if (s[0].entries.some(e => e.elite && e.enemyId === 'tomb_beast')) beastFirst++;
+  }
+  assert.ok(beastFirst > 170, `镇墓兽（重型、冲锋）应远比跳鼠先升：${beastFirst}/200`);
+  const two = [wave('', E('jerboa_blade', 3), E('tomb_beast', 2))];
+  S.promoteSite(two, 2, unityDef, new RunRng(7));
+  assert.deepEqual(two[0].entries.filter(e => e.elite).map(e => e.enemyId).sort(), ['jerboa_blade', 'tomb_beast'], '同一场地先升没升过的种类');
+});
+
+test('精英升格：未登记的不升，可升的用完就停；空编制升 0 只（PromotionSkipsUnknownAndStopsWhenNothingLeft）', () => {
+  const s = [wave('', E('no_such_enemy', 4), E('fire_rat', 1))];
+  assert.equal(S.promoteSite(s, 3, unityDef, new RunRng(3)), 1, '未登记的不升；可升的用完就停');
+  assert.equal(total(s), 5);
+  assert.equal(S.promoteSite([], 2, unityDef, new RunRng(1)), 0);
+  assert.equal(S.promoteSite([wave('')], 2, unityDef, new RunRng(1)), 0);
+});
+
+test('小队词缀：条目优先 → 场地小队词缀 → 留空交给出生时随机；排除表里的跳过、首领不带（AffixOrderEntryThenSquadThenRoll / AffixRespectsExclusions）', () => {
+  const resolve = (affix, squad, def = unityDef('jerboa_blade'), elite = true) => {
+    const plans = [wave('', { ...E(def.id, 1), elite, ...(affix ? { affix } : {}) })];
+    S.resolveSquadAffixes(plans, squad, id => (id === def.id ? def : undefined));
+    return plans[0].entries[0].affix;
+  };
+  assert.equal(resolve('swift', 'volatile'), 'swift', '条目优先');
+  assert.equal(resolve('', 'volatile'), 'volatile', '其次小队词缀');
+  // Unity 这一步是 Source.Roll；网页留空，由 EnemyManager.spawn 按排除表随机（同一张登记表）
+  assert.equal(resolve('', ''), undefined, '最后随机：留空');
+  const bomber = { id: 'test_bomber', hp: 10, affixExclusions: ['volatile'] };
+  assert.equal(resolve('volatile', 'volatile', bomber), undefined, '排除表里的词缀不给，改随机');
+  assert.equal(resolve('volatile', 'swift', bomber), 'swift', '条目被排除时退到小队词缀');
+  assert.equal(resolve('swift', '', { id: 'test_boss', hp: 10, rank: 'boss', isBoss: true }), undefined, '首领不带词缀');
+  // 普通单位不碰（出生时 EnemyManager.spawn 只给精英词缀）
+  assert.equal(resolve('', 'volatile', unityDef('jerboa_blade'), false), undefined, '普通单位不吃小队词缀');
 });
 
 // ───────────── 网页还没有的（不改实现）─────────────
 
-test.todo('高台站位的数据：关卡文档的 encounters[].anchors 只有 position / lane / role，没有 elevated（网页 WaveRunner.anchorBonus 与 UnitySceneAdapter 已经接好，关卡数据补上这一项就生效）');
-test.todo('遭遇规格 v2（Of / Wave / E、Promote 按重型优先与 RunRng、FromSquads / ToSquads、BandFor 距离带）、小队词缀解析（条目 → 小队 → 随机）、炼狱小队：网页没有对应实现（M4 待办「EncounterSite v2 其余部分」）');
+// BandFor 距离带（条目 → 场地，卡住放宽）已在 WaveRunner 实现，用例在 tests/encounters.test.mjs；Promote / 小队词缀见上面
+// 网页差异：条目写了词缀登记里没有的 id 时，Unity 跳到小队词缀，网页留给 EnemyManager.spawn 随机（关卡数据里没有这种写法）
+test.todo('遭遇规格 v2 的编排工具（Of / Wave / E 构造、Clone / Total、FromSquads / ToSquads 旧编制互转）、炼狱小队（InfernoSquadsTests）：网页没有对应实现');

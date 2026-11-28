@@ -21,6 +21,7 @@ const economyUrl = await ts('../src/progression/Economy.ts');
 const rewardScaleUrl = await ts('../src/progression/RewardScale.ts', { './Economy': economyUrl });
 const combatDirectorUrl = await ts('../src/world/CombatDirector.ts', {
   '../enemies/Registry': data('export function getEnemyDef(){return undefined;}'), '../progression/RewardScale': rewardScaleUrl,
+  './SpawnModes': await ts('../src/world/SpawnModes.ts'),
 });
 const runRngUrl = await ts('../src/progression/RunRng.ts');
 const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts') });

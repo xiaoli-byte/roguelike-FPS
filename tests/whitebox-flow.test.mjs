@@ -37,7 +37,7 @@ const bodyDefs = Object.fromEntries(await Promise.all([
   return [id, { radius: Number(source.match(/radius:\s*([\d.]+)/)[1]), height: Number(source.match(/height:\s*([\d.]+)/)[1]), scale, isBoss: id.startsWith('boss_') }];
 })));
 const registryUrl = moduleUrl(`const defs=${JSON.stringify(bodyDefs)}; export function getEnemyDef(id){return defs[id];}`);
-const waveUrl = await ts('../src/world/WaveRunner.ts', { '../enemies/Registry': registryUrl });
+const waveUrl = await ts('../src/world/WaveRunner.ts', { '../enemies/Registry': registryUrl, './SpawnModes': await ts('../src/world/SpawnModes.ts') });
 const { WaveRunner } = await import(waveUrl);
 const { CollisionWorld } = await import(await ts('../src/world/Collision.ts', { './UnityTriangles': await ts('../src/world/UnityTriangles.ts'), './UnityHeightSampling': await ts('../src/world/UnityHeightSampling.ts') }));
 const navUrl = await ts('../src/world/NavGrid.ts', { '../core/math': await ts('../src/core/math.ts') });

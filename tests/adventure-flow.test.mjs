@@ -14,7 +14,9 @@ async function tsModule(path, imports = {}) {
 const rngUrl = await tsModule('../src/core/Rng.ts');
 const { Rng } = await import(rngUrl);
 const registryUrl = dataModule("export function getEnemyDef(id){ return {isBoss:id.startsWith('boss_')}; }");
-const waveUrl = await tsModule('../src/world/WaveRunner.ts', { '../enemies/Registry': registryUrl });
+// 出场方式（WaveRunner、CombatDirector 共用）只依赖 three
+const spawnModesUrl = await tsModule('../src/world/SpawnModes.ts');
+const waveUrl = await tsModule('../src/world/WaveRunner.ts', { '../enemies/Registry': registryUrl, './SpawnModes': spawnModesUrl });
 const { WaveRunner } = await import(waveUrl);
 const beaconUrl = await tsModule('../src/world/AdventureBeacon.ts');
 const { AdventureBeacon } = await import(beaconUrl);

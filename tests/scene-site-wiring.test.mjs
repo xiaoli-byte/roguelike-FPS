@@ -1,0 +1,501 @@
+// 场景据点的场地级数据从关卡文档一路带到运行时（2026-11-29，接 49eeb36a 补进 level.json 的数据）：
+//   · UnitySceneAdapter.fightsFor：站位新字段 → AdventureSpawnAnchor、条目 → WaveEntry（-1 原样保留）、fight.site（Unity EncounterSpec 缺省）、
+//     场地中心候选点带高度；升精英（Unity EncounterSpec.Promote）+ 小队词缀（SquadAffixes.Resolve）；
+//   · LevelLayout：走法过滤栖点 / 导航连接、换编制整份替换场地级字段、这一关的具名随机流；
+//   · StageDirector：局部 arena 带站位新字段、刷怪区域带 site、集结时间、arena.perches、清场宝箱（LootDirector.OnSiteCleared）与路遇提示。
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { stripTypeScriptTypes } from 'node:module';
+import * as THREE from 'three';
+
+const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
+const data = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+async function ts(path, imports = {}) {
+  let source = await readFile(new URL(path, import.meta.url), 'utf8');
+  for (const [key, value] of Object.entries({ three: threeUrl, ...imports })) source = source.replaceAll(`'${key}'`, `'${value}'`);
+  return data(stripTypeScriptTypes(source, { mode: 'transform' }));
+}
+const levelDoc = async id => JSON.parse(await readFile(new URL(`../public/assets/levels/${id}/level.json`, import.meta.url), 'utf8'));
+
+// 敌人定义表（测试用）：首领 / 精英级 / 冲锋型各一种，其余普通；没登记的按 globalThis.__defaultDef 兜底（StageDirector 那几条用）
+const DEFS = {
+  grunt: { id: 'grunt', hp: 100 },
+  brute: { id: 'brute', hp: 300, armor: 50, shield: 50 },
+  tomb_beast: { id: 'tomb_beast', hp: 200, charger: true },
+  qiongqi: { id: 'qiongqi', hp: 900, rank: 'elite' },
+  boss_x: { id: 'boss_x', hp: 9000, isBoss: true },
+  wisp: { id: 'wisp', hp: 0, affixExclusions: ['volatile'] },
+};
+globalThis.__siteDefs = DEFS;
+const defOf = id => DEFS[id];
+
+const rngUrl = await ts('../src/core/Rng.ts');
+const encountersUrl = await ts('../src/world/WhiteboxEncounters.ts', {
+  './WhiteboxGen': data('export function whiteboxPoint(plan,p){return {x:p[0]-plan.bounds[0]/2,z:p[1]-plan.bounds[1]/2};} export function whiteboxInsidePolygon(){return true;}'),
+});
+const economyUrl = await ts('../src/progression/Economy.ts');
+const rewardScaleUrl = await ts('../src/progression/RewardScale.ts', { './Economy': economyUrl });
+// 出场方式模块（stations 那一路从 CombatDirector 拆出来的 SpawnModes；拆之前没有这个文件就不映射）
+const spawnModesUrl = await ts('../src/world/SpawnModes.ts').catch(() => null);
+const combatDirectorUrl = await ts('../src/world/CombatDirector.ts', {
+  '../enemies/Registry': data('export function getEnemyDef(id){return globalThis.__siteDefs?.[id] ?? globalThis.__defaultDef?.(id);}'),
+  '../progression/RewardScale': rewardScaleUrl,
+  ...(spawnModesUrl ? { './SpawnModes': spawnModesUrl } : {}),
+});
+const runRngUrl = await ts('../src/progression/RunRng.ts');
+const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts') });
+const runRouteUrl = await ts('../src/progression/RunRoute.ts', { './RunRng': runRngUrl, './StagePlan': stagePlanUrl });
+const runPlanUrl = await ts('../src/progression/RunPlan.ts', { './RunRng': runRngUrl, './RunRoute': runRouteUrl, './StagePlan': stagePlanUrl });
+const levelLayoutUrl = await ts('../src/world/LevelLayout.ts', { '../progression/RunRng': runRngUrl, '../progression/RunPlan': runPlanUrl });
+const levelObjectivesUrl = await ts('../src/world/objectives/LevelObjectives.ts', {
+  '../../progression/Economy': economyUrl, './SpiritAltar': await ts('../src/world/objectives/SpiritAltar.ts'),
+  './data': await ts('../src/world/objectives/data.ts'),
+});
+const adapterUrl = await ts('../src/world/UnitySceneAdapter.ts', {
+  './WhiteboxEncounters': encountersUrl, '../core/math': await ts('../src/core/math.ts'),
+  './CombatDirector': combatDirectorUrl, '../progression/Economy': economyUrl, './objectives/LevelObjectives': levelObjectivesUrl,
+});
+// 导航打桩：记下 StageDirector 交过来的场景文档
+const navUrl = data('export class UnityNavigation{ setUnityDocument(doc){ this.document = doc; } }');
+// 刷怪器打桩：只记下 StageDirector 交过来的参数（局部 arena、编制、第一波时间、刷怪区域）
+const waveRunnerUrl = data(`export const BOSS_LEAD = 2;
+export function isBossId(id) { return id.startsWith('boss_'); }
+export class WaveRunner {
+  constructor(ctx, arena, waves, firstAt, bossPoint, onWaveStart, region) {
+    Object.assign(this, { arena, waves, firstAt, region, onWaveStart, current: -1, done: false, lastActivity: 0, waitingForSpace: false });
+    (globalThis.__runners ??= []).push(this);
+  }
+  update() {} cancel() {}
+}`);
+const directorUrl = await ts('../src/world/StageDirector.ts', {
+  './CombatDirector': combatDirectorUrl,
+  './LevelLayout': levelLayoutUrl,
+  './objectives/LevelObjectives': levelObjectivesUrl,
+  './ChallengeEntrance': data('export class ChallengeEntrance{constructor(){}update(){}dispose(){}}'),
+  '../core/Rng': rngUrl,
+  '../assets/AssetLibrary': data('export const AssetLibrary={enabled:true};'),
+  '../enemies/Waves': data('export function buildWaves(){return [];} export function buildEncounterWaves(){return [];}'),
+  './ArenaBuilder': data(`import * as THREE from '${threeUrl}'; export function addCollision(){} export class ArenaView {group=new THREE.Group();artInspectionViews=[];artBrief='';update(){}dispose(){this.group.removeFromParent();}}`),
+  './LevelGen': data('export function generateLevel(){throw new Error("Unexpected legacy map");}'),
+  './NavGrid': data('export class NavGrid{}'),
+  './UnityNavigation': navUrl,
+  './Lava': data('export class LavaSystem{}'),
+  './Portal': data('export class Portal{update(){}dispose(){}}'),
+  './Themes': data('export function themeDef(id){return {id,name:id};} export function redesignThemeDef(id){return {id,name:id};}'),
+  './WaveRunner': waveRunnerUrl,
+  './AdventureBeacon': data('export class AdventureBeacon{constructor(){}}'),
+  './WhiteboxMode': data('export function usesAuthoredLayout(){return false;} export function usesRedesignLayout(){return false;}'),
+  './WhiteboxGen': data('export function generateWhitebox(){throw new Error("Unexpected whitebox");}'),
+  './WhiteboxEncounters': encountersUrl,
+  './UnitySceneAdapter': adapterUrl,
+  './UnitySceneView': data(`import * as THREE from '${threeUrl}'; export class UnitySceneView {group=new THREE.Group();artInspectionViews=[];artBrief='';update(){}dispose(){this.group.removeFromParent();}}`),
+  './unityAtmosphereDressing': data(`import * as THREE from '${threeUrl}'; export class UnityAtmosphereDressing {group=new THREE.Group();update(){}dispose(){this.group.removeFromParent();}}`),
+  './desert': data(`export const desertArt = () => null; export const patchDesertDocument = doc => doc; export const prepareDesertArt = async () => {}; export const desertDocument = () => null;`),
+  './plateau/stage/document': data(`export const plateauDocument = () => null;`),
+  './UnityLevelLibrary': data(`import {readFile} from 'node:fs/promises'; export const UnityLevelLibrary={scene:async id=>JSON.parse(await readFile(process.cwd()+'/public/assets/levels/'+id+'/level.json','utf8'))}; export function unityHeights(){return new Float32Array();} export function unityPoint(v){return {x:v[0],y:v[1],z:v[2]};} export async function prepareUnityScene(){}`),
+});
+const { unityFights, promoteSite, resolveSquadAffixes } = await import(adapterUrl);
+const { applyLevelLayout, chooseLevelLayout } = await import(levelLayoutUrl);
+const { RunRng } = await import(runRngUrl);
+const { CombatDirector } = await import(combatDirectorUrl);
+const { StageDirector } = await import(directorUrl);
+const { UnityNavigation } = await import(navUrl);
+
+// ───────────── 手写的场景文档片段 ─────────────
+
+const entry = (enemy, count, extra = {}) => ({ enemy, count, elite: false, affix: '', role: 0, arrivalDelay: -1, lane: -1, holdBack: false, via: 0, ...extra });
+const wave = (entries, extra = {}) => ({ label: '', hint: '', triggerRemaining: 0, delay: 1, entries, ...extra });
+function site(extra = {}) {
+  return {
+    title: '甲', position: [10, 3.5, -20], triggerRadius: 20, entryDepth: 2, requireSight: true, autoTrigger: true, arenaRadius: 18,
+    requires: [], anchors: [{ position: [12, 4, -18], lane: 0, role: 3 }], optional: false, roadside: false, reward: 'scroll',
+    chestOffset: [0, 0, -8], difficulty: 0, waves: [wave([entry('grunt', 3)])], ...extra,
+  };
+}
+const totals = plans => plans.reduce((n, w) => n + w.entries.reduce((m, e) => m + e.count, 0), 0);
+const elites = plans => plans.flatMap(w => w.entries.filter(e => e.elite));
+
+test('fightsFor：老文档（没有新字段）按 Unity 缺省给 site；场地中心候选点带高度；-1 到场延迟原样保留；首领场没有 site', () => {
+  const doc = { encounters: [site()], bosses: [{ id: 'boss_x', position: [0, 1, 0], center: [0, 1, 0], floorY: 1, radius: 20, reward: [0, 1, 0], stronghold: false }] };
+  for (const options of [{}, { live: true }]) {
+    const [fight, boss] = unityFights(doc, options);
+    assert.deepEqual(fight.site, {
+      source: 'scene', y: 3.5, gather: .4, promote: 0, squadAffix: '', maxAlive: 10, minPlayerDistance: 10, maxPlayerDistance: 36,
+      stagger: .18, armRadius: 0, reward: 'scroll', chestOffset: { x: 0, y: 0, z: -8 }, roadside: false, mirrored: true,
+    }, '手写 / level.json 文档（没有 scene = Unity 导出）的坐标是镜像来的');
+    assert.deepEqual(fight.points, [{ x: 10, z: -20, y: 3.5 }], '场地中心候选点带上场地的真实高度');
+    assert.deepEqual(fight.anchors, [{ x: 12, y: 4, z: -18, lane: 0, role: 'ranged' }], '没有新字段的站位：和以前一样只有位置 / lane / 角色');
+    assert.equal(fight.plans[0].entries[0].arrivalDelay, -1, '-1 交给 WaveRunner 按站位角色取默认');
+    assert.equal(boss.site, undefined, '首领场不是 Unity EncounterSite');
+  }
+  const noDelay = unityFights({ encounters: [site({ waves: [wave([{ ...entry('grunt', 1), arrivalDelay: undefined }])] })], bosses: [] })[0];
+  assert.equal(noDelay.plans[0].entries[0].arrivalDelay, -1, '没写到场延迟 = Unity 缺省 -1');
+});
+
+test('fightsFor：站位 / 条目 / 场地级的新字段都带到 WhiteboxFight（数组 → P2 / P3，坏值按缺省）', () => {
+  const doc = { bosses: [], encounters: [site({
+    gather: 1.5, promote: 0, squadAffix: null, maxAlive: 8, minPlayerDistance: 6, maxPlayerDistance: 4, stagger: .3, armRadius: 70, roadside: true, reward: '',
+    anchors: [
+      { position: [1, 2, 3], lane: 1, role: 2, elevated: true, spread: 3.5, mode: 5, facing: [0, 0, -2], dropFrom: [1, 9, 3], gateDoor: { scenePath: 'World/Gate', type: 'MovingPlatform' } },
+      { position: [4, 5, 6], lane: 0, role: 0, elevated: false, spread: -1, mode: 9, facing: [0, 1, 0], entry: [4, 20, 26], gate: [4, 5, 9], dropFrom: [1, NaN, 3] },
+    ],
+    waves: [wave([
+      entry('grunt', 3, { lane: 2, holdBack: true, via: 3, minPlayerDistance: -2, maxPlayerDistance: 60 }),
+      entry('wisp', 1, { arrivalDelay: .5, minPlayerDistance: 4, maxPlayerDistance: 0, via: 8 }),
+    ])],
+  })] };
+  const [fight] = unityFights(doc);
+  assert.deepEqual(fight.anchors, [
+    { x: 1, y: 2, z: 3, lane: 1, role: 'flank', elevated: true, spread: 3.5, mode: 5, facing: { x: 0, z: -1 }, dropFrom: { x: 1, y: 9, z: 3 }, gateDoor: 'World/Gate' },
+    { x: 4, y: 5, z: 6, lane: 0, role: 'auto', spread: 0, entry: { x: 4, y: 20, z: 26 }, gate: { x: 4, y: 5, z: 9 } },
+  ], '散开半径夹到 ≥ 0；越界的出场方式、竖直朝向、坏坐标都丢掉');
+  const [a, b] = fight.plans[0].entries;
+  assert.deepEqual([a.lane, a.holdBack, a.via, a.minPlayerDistance, a.maxPlayerDistance, a.arrivalDelay], [2, true, 3, 0, 60, -1], '条目距离带：min 夹到 ≥ 0');
+  assert.deepEqual([b.via, b.minPlayerDistance, b.maxPlayerDistance, b.arrivalDelay], [undefined, undefined, undefined, .5], 'max ≤ 0 = 没写自己的距离带；via 越界不写');
+  assert.deepEqual(fight.site, {
+    source: 'scene', y: 3.5, gather: 1.5, promote: 0, squadAffix: '', maxAlive: 8, minPlayerDistance: 6, maxPlayerDistance: 6,
+    stagger: .3, armRadius: 70, reward: '', chestOffset: { x: 0, y: 0, z: -8 }, roadside: true, mirrored: true,
+  }, '空词缀（YAML null）当 ""；距离带 max ≥ min');
+  assert.equal(unityFights({ ...doc, scene: 'Redo/1-1' })[0].site.mirrored, false, '第一章重做版（desert/redo 编的网页原生坐标）不镜像');
+  assert.equal(unityFights({ ...doc, scene: 'plateau:4-1' })[0].site.mirrored, true, '高原 4-1 的玩法数据是 Unity 导出的');
+});
+
+test('升精英（Unity EncounterSpec.Promote）：倒数第一 / 第二波轮流、往前绕一圈；埋伏 / 精英级 / 首领 / 名册里没有的不升；总数不变', () => {
+  const pick0 = { weighted: (list, weight) => { pick0.seen.push(list.map(e => [e.enemyId, weight(e)])); return list[0]; }, seen: [] };
+  const plans = [
+    { entries: [{ enemyId: 'grunt', count: 2, holdBack: true, lane: 1, placement: 'assault' }] },
+    { entries: [{ enemyId: 'grunt', count: 1 }, { enemyId: 'brute', count: 1 }] },
+    { entries: [{ enemyId: 'tomb_beast', count: 2, via: 1 }, { enemyId: 'qiongqi', count: 1 }, { enemyId: 'boss_x', count: 1 }, { enemyId: 'nobody', count: 2 }] },
+  ];
+  const before = totals(plans);
+  assert.equal(promoteSite(plans, 3, defOf, pick0), 3);
+  assert.equal(totals(plans), before, '升格不加怪');
+  // k = 0：最后一波没有候选（埋伏 / 精英级 / 首领 / 查不到）→ 往前一波；k = 1：倒数第二波 → 已升过 grunt，优先没升过的 brute；k = 2：又从最后一波往前绕
+  assert.deepEqual(pick0.seen.map(pool => pool.map(([id]) => id)), [['grunt', 'brute'], ['brute'], ['grunt']]);
+  assert.deepEqual(pick0.seen[0].map(([, w]) => w), [100, 400], '权重 = max(1, 生命 + 护甲 + 护盾)');
+  assert.deepEqual(plans[1].entries.map(e => [e.enemyId, e.count, !!e.elite]), [['grunt', 1, true], ['brute', 1, true]], '只数 ≤ 0 的条目删掉，追加一只精英副本');
+  const promoted = plans[0].entries.find(e => e.elite);
+  assert.deepEqual([promoted.count, promoted.holdBack, promoted.lane, promoted.placement], [1, false, 1, 'assault'], '副本：一只、不留作侧翼，其余照原条目');
+  assert.equal(plans[0].entries.find(e => !e.elite).count, 1);
+  assert.equal(elites([plans[2]]).length, 0, '最后一波一只都没升');
+
+  const charger = [{ entries: [{ enemyId: 'tomb_beast', count: 2 }, { enemyId: 'wisp', count: 2 }] }];
+  const weights = [];
+  promoteSite(charger, 1, defOf, { weighted: (list, weight) => { weights.push(...list.map(weight)); return list[1]; } });
+  assert.deepEqual(weights, [300, 1], '冲锋型 ×1.5；耐久 0 按 1');
+  assert.equal(charger[0].entries.find(e => e.elite).enemyId, 'wisp', '按随机流选中的那一条');
+
+  const none = [{ entries: [{ enemyId: 'boss_x', count: 1 }, { enemyId: 'grunt', count: 1, elite: true }] }];
+  assert.equal(promoteSite(none, 2, defOf, pick0), 0, '找不到候选就停，返回实际升的只数');
+  const noRng = [{ entries: [{ enemyId: 'brute', count: 2 }, { enemyId: 'grunt', count: 3 }] }];
+  promoteSite(noRng, 1, defOf, null);
+  assert.equal(elites(noRng)[0].enemyId, 'brute', '没有随机流 = 候选里的第一个（Unity rng == null）');
+});
+
+test('小队词缀（Unity SquadAffixes.Resolve）：条目写的 → 场地的 → 留空交给 EnemyManager 随机；排除表里的跳下一级；首领 / 普通单位不带', () => {
+  const plans = [{ entries: [
+    { enemyId: 'grunt', count: 1, elite: true, affix: 'swift' },
+    { enemyId: 'grunt', count: 1, elite: true },
+    { enemyId: 'wisp', count: 1, elite: true, affix: 'volatile' },
+    { enemyId: 'boss_x', count: 1, elite: true, affix: 'swift' },
+    { enemyId: 'grunt', count: 2, affix: 'shielded' },
+  ] }];
+  resolveSquadAffixes(plans, 'frenzied', defOf);
+  assert.deepEqual(plans[0].entries.map(e => e.affix), ['swift', 'frenzied', 'frenzied', undefined, 'shielded']);
+  const excluded = [{ entries: [{ enemyId: 'wisp', count: 1, elite: true }] }];
+  resolveSquadAffixes(excluded, 'volatile', defOf);
+  assert.equal(excluded[0].entries[0].affix, undefined, '场地词缀在排除表里 → 随机');
+});
+
+test('fightsFor 开打那一份：加量之后升精英（随机流 "encounter:" + 场地名，可复现）+ 小队词缀；建图那一份（没有敌人定义）不升', () => {
+  const doc = { bosses: [], encounters: [site({ title: '岩拱门', promote: 1, squadAffix: 'volatile',
+    waves: [wave([entry('grunt', 4)]), wave([entry('brute', 2), entry('grunt', 2, { via: 1 })])] })] };
+  const names = [];
+  const stream = name => { names.push(name); return RunRng.stream(7, `1-2/${name}`); };
+  const [plain] = unityFights(doc);
+  assert.equal(elites(plain.plans).length, 0, '建图那一份不升');
+  const [live] = unityFights(doc, { live: true, defOf, stream });
+  const [again] = unityFights(doc, { live: true, defOf, stream });
+  assert.deepEqual(names, ['encounter:岩拱门', 'encounter:岩拱门']);
+  assert.deepEqual(live.plans, again.plans, '同一局同一关同一场地：升哪只是定的');
+  assert.equal(totals(live.plans), 6 + 3 + 3, '先加量（4 → 6、2 → 3）再升格，总数不变');
+  const [elite] = elites(live.plans);
+  assert.equal(elites(live.plans).length, 1);
+  assert.equal(elite.enemyId, 'brute', '第一只先去最后一波；埋伏条目（via 1）不升');
+  assert.equal(elite.affix, 'volatile', '升出来的精英吃场地词缀');
+});
+
+test('真数据：1-2 岩拱门 / 河口三叉的升精英跟着走法走（reverse 换编制整份替换场地级字段）', async () => {
+  const doc = await levelDoc('1-2');
+  const allNormal = id => ({ id, hp: 100 });
+  const stream = name => RunRng.stream(11, `1-2/${name}`);
+  const fights = (d) => Object.fromEntries(unityFights(d, { defOf: allNormal, stream }).map(f => [f.id, f]));
+  const main = fights(applyLevelLayout(doc, 0).document);
+  assert.equal(main['岩拱门'].site.promote, 1);
+  assert.deepEqual(elites(main['岩拱门'].plans).map(e => e.affix), ['volatile']);
+  const reverse = applyLevelLayout(doc, doc.layout.variants.findIndex(v => v.id === 'reverse'));
+  const rev = fights(reverse.document);
+  assert.deepEqual([rev['岩拱门'].site.promote, rev['岩拱门'].site.squadAffix], [0, '']);
+  assert.equal(elites(rev['岩拱门'].plans).length, 0, '反着走时岩拱门不升');
+  assert.deepEqual(elites(rev['河口三叉'].plans).map(e => e.affix), ['volatile'], '精英挪到河口三叉');
+});
+
+test('LevelLayout：栖点 / 导航连接按走法过滤（老文档不加键），换编制整份替换场地级字段，局里有这一关的具名随机流', async () => {
+  const perch = (scenePath, extra = {}) => ({ position: [0, 5, 0], radius: .6, scenePath, ...extra });
+  const link = scenePath => ({ start: [0, 0, 0], end: [0, 3, 2], width: 2, bidirectional: false, area: 29, costModifier: 1, scenePath });
+  const doc = {
+    id: 'x', spawn: { position: [0, 0, 0], forward: [0, 0, 1] }, renderers: [], colliders: [], platforms: [], water: [], activators: [],
+    exits: [], caches: [], camps: [], bosses: [],
+    encounters: [site({ title: 'A', gather: 1.5, promote: 1, squadAffix: 'frenzied', minPlayerDistance: 8, maxPlayerDistance: 30, stagger: .2, maxAlive: 9, armRadius: 50 })],
+    perches: [perch('Markers/P1'), perch('Layout/North/P2'), perch('Layout/South/P3', { inactive: true })],
+    navLinks: [link('World/Link'), link('Layout/South/Drop')],
+    layout: { variants: [
+      { id: 'main', title: '', weight: 1, spawn: null, exit: null, only: ['Layout/North'], hide: [], requires: [], sites: [] },
+      { id: 'reverse', title: '', weight: 1, spawn: null, exit: null, only: ['Layout/South'], hide: ['Markers/P1'], requires: [],
+        sites: [{ site: 'A', spec: { waves: [wave([entry('brute', 1)])], gather: .6, squadAffix: 'swift' }, reward: null }] },
+    ] },
+  };
+  const main = applyLevelLayout(doc, 0).document;
+  assert.deepEqual(main.perches.map(p => p.scenePath), ['Markers/P1', 'Layout/North/P2']);
+  assert.deepEqual(main.navLinks.map(l => l.scenePath), ['World/Link']);
+  assert.equal(main.encounters[0].gather, 1.5, '不换编制的走法保留场地级字段');
+  const rev = applyLevelLayout(doc, 1).document;
+  assert.deepEqual(rev.perches.map(p => p.scenePath), ['Layout/South/P3'], '场景里自身停用的（inactive）留给运行时跳过');
+  assert.deepEqual(rev.navLinks.map(l => l.scenePath), ['World/Link', 'Layout/South/Drop']);
+  const a = rev.encounters[0];
+  assert.deepEqual([a.waves[0].entries[0].enemy, a.gather, a.squadAffix], ['brute', .6, 'swift']);
+  for (const key of ['promote', 'minPlayerDistance', 'maxPlayerDistance', 'stagger', 'maxAlive']) assert.ok(!(key in a), `覆盖没写的 ${key} 回到缺省，不沿用基础版`);
+  assert.equal(a.armRadius, 50, 'armRadius 是 EncounterSite 的字段，不在 spec 里');
+  assert.equal(unityFights(rev)[0].site.promote, 0);
+  assert.equal(doc.encounters[0].promote, 1, '原文档不动');
+
+  const old = { ...doc, perches: undefined, navLinks: undefined };
+  delete old.perches; delete old.navLinks;
+  const applied = applyLevelLayout(old, 0).document;
+  assert.ok(!('perches' in applied) && !('navLinks' in applied), '老文档没有这两段就不加键');
+
+  const run = { seed: 42, stage: { chapter: 0, index: 1, type: 'combat', reward: 'scroll', theme: 'desert' } };
+  const chosen = chooseLevelLayout(doc, run, 'main');
+  const expected = RunRng.stream(42, '1-2/encounter:A');
+  assert.deepEqual([chosen.stream('encounter:A').nextDouble(), chosen.stream('encounter:A').nextDouble()], [expected.nextDouble(), RunRng.stream(42, '1-2/encounter:A').nextDouble()],
+    '键同 Unity RunState.Stream：「关卡代码/流名」，每次现算');
+  assert.equal(chooseLevelLayout(doc, null, 'main').stream, undefined, '没有局就没有流');
+  assert.equal(typeof chooseLevelLayout({ ...old, layout: null }, run).stream, 'function', '没有布局变体的图也有');
+});
+
+// ───────────── StageDirector ─────────────
+
+function context(overrides = {}) {
+  const handlers = new Map();
+  const record = { toasts: [], banners: [], chests: [], sounds: [], vacuums: [] };
+  // 导航是 UnityNavigation（打桩）的实例：StageDirector 会把走法过滤后的场景文档交给它
+  const nav = Object.assign(new UnityNavigation(), {
+    build() {}, nearestWalkable(p, out) { out.copy(p); return false; },
+    findPath(_from, to, out) { out.push(to.clone()); return true; },
+    isWalkable() { return true; }, randomWalkable(center, _min, _max, out) { out.copy(center); return true; },
+  });
+  const ctx = {
+    record,
+    rng: { next: () => .5, int: a => a, pick: list => list[0], weighted: list => list[0] },
+    run: { seed: 5, difficulty: 1, stagesCleared: 0, essence: 0, chapter: 1, stage: { chapter: 1, index: 0, type: 'combat', reward: 'scroll', theme: 'frost', map: '2-1' } },
+    scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), stageGroup: new THREE.Group(), game: { state: 'playing', endRun() {} },
+    player: { alive: true, position: new THREE.Vector3(), yaw: 0, radius: .4, height: 1.8, invulnerableTime: 0,
+      teleport(p, yaw) { this.position.copy(p); this.yaw = yaw; }, heal() {}, maxHp: () => 100 },
+    world: { clear() {}, segmentBlocked() { return false; }, addHeightfield() {}, groundHeight() { return -Infinity; } },
+    nav,
+    interact: { add() { return () => {}; } },
+    loot: { spawnChest(pos, reward) { record.chests.push({ pos: pos.clone(), reward }); }, spawnShop() { return () => {}; }, vacuum(d) { record.vacuums.push(d); } },
+    ui: { toast(text, color) { record.toasts.push([text, color]); }, setBoss() {}, banner(title, sub, d) { record.banners.push([title, sub, d]); } },
+    audio: { play(id) { record.sounds.push(id); } }, fx: { ring() {}, shake() {}, groundWarning() {} },
+    events: { on(name, fn) { if (!handlers.has(name)) handlers.set(name, []); handlers.get(name).push(fn); },
+      emit(name, payload) { for (const fn of handlers.get(name) ?? []) fn(payload); } },
+    enemies: { list: [], aliveCount() { return 0; }, spawn() {}, killAll() {} },
+    runPlan: { nextOptions: () => [], isFinalStage: () => false, rewardLabel: r => r, stageLabel: () => '2-1' },
+    ...overrides,
+  };
+  return ctx;
+}
+
+/** 手搭一场场景据点（只给 siteChest / onSiteCleared / 提示用到的字段） */
+function sceneFight(siteExtra = {}, extra = {}) {
+  return {
+    id: '冰柱林', label: '冰柱林', room: '冰柱林', final: false, optional: false, position: { x: 10, z: -20 }, facing: { x: 10, z: -19 },
+    anchors: [], points: [], radius: 18, contains: () => true, entryDepth: 2, requires: [],
+    plans: [{ entries: [{ enemyId: 'grunt', count: 3 }], label: '冰柱林', hint: '' }],
+    site: { source: 'scene', y: 3, gather: .4, promote: 0, squadAffix: '', maxAlive: 10, minPlayerDistance: 10, maxPlayerDistance: 36, stagger: .18,
+      armRadius: 0, reward: 'weapon', chestOffset: { x: -6, y: 0, z: -2 }, roadside: false, ...siteExtra },
+    ...extra,
+  };
+}
+
+test('清场宝箱（Unity LootDirector.OnSiteCleared）：场地位置 + 偏移，4 m 内吸到导航面，再从上方 4 m 往下 12 m 投地', () => {
+  const ctx = context();
+  const director = new StageDirector(ctx);
+  director.stage = { chapter: 1, index: 0, type: 'combat' };
+  // 导航面在 2 m 外：吸过去（x / y / z 都换）；地面在吸附点下方 1 m
+  ctx.nav.nearestWalkable = (p, out) => { out.set(p.x + 1, p.y - 1, p.z + Math.sqrt(2)); return true; };
+  ctx.world.groundHeight = (_x, _z, fromY) => fromY - 5;
+  let chest = director.siteChest(sceneFight());
+  assert.deepEqual(chest.position.toArray().map(v => +v.toFixed(4)), [5, 1, +(-22 + Math.sqrt(2)).toFixed(4)]);
+  // 导航面在 5 m 外：不吸；地面低于射线够得着的范围（p.y − 8）：高度不动
+  ctx.nav.nearestWalkable = (p, out) => { out.set(p.x + 5, p.y, p.z); return true; };
+  ctx.world.groundHeight = (_x, _z, fromY) => fromY - 13;
+  chest = director.siteChest(sceneFight());
+  assert.deepEqual(chest.position.toArray(), [4, 3, -22]);
+  // 没有导航网格：原点，投到地面
+  ctx.nav.nearestWalkable = () => false;
+  ctx.world.groundHeight = () => 1.25;
+  assert.deepEqual(director.siteChest(sceneFight()).position.toArray(), [4, 1.25, -22]);
+});
+
+test('清场宝箱的档位（Unity TierOf + ApplyTier）：首领关 / 精英（编制里有精英或写了升精英）/ 普通；奖励串换成网页宝箱认得的写法', () => {
+  const ctx = context();
+  const director = new StageDirector(ctx);
+  director.stage = { chapter: 1, index: 0, type: 'combat' };
+  const chest = (siteExtra, extra) => director.siteChest(sceneFight(siteExtra, extra));
+  assert.deepEqual([chest({}).tier, chest({}).reward], ['normal', 'weapon']);
+  assert.deepEqual([chest({ promote: 1 }).tier, chest({ promote: 1 }).reward], ['elite', 'weapon:min=1'], '写了升精英就算精英档（EncounterSpec.ToSquads 补精英记录）');
+  assert.equal(chest({}, { plans: [{ entries: [{ enemyId: 'brute', count: 1, elite: true }] }] }).tier, 'elite', '编制里有精英');
+  director.stage = { chapter: 1, index: 3, type: 'boss' };
+  assert.deepEqual([chest({}).tier, chest({}).reward], ['boss', 'weapon:min=4'], '首领关：第二章起保底传说');
+  director.stage = { chapter: 0, index: 3, type: 'boss' };
+  assert.equal(chest({}).reward, 'weapon:min=3', '首领关：第一章保底史诗');
+  director.stage = { chapter: 0, index: 0, type: 'combat' };
+  assert.equal(chest({ reward: '' }), null, '没有奖励（路遇）不落箱');
+  assert.equal(chest({ reward: 'none' }), null);
+  assert.equal(chest({ reward: 'weapon:min=2', promote: 1 }).reward, 'weapon:min=2', '关卡写死的武器参数原样');
+  assert.equal(chest({ reward: 'pet:rarity=2' }).reward, 'pet:rarity=2');
+  assert.equal(chest({ reward: 'scroll:min=1' }).reward, 'scroll', '秘卷按种类（网页 grant 还不认参数）');
+  assert.equal(chest({ reward: 'upgrade' }).reward, 'upgrade');
+  assert.equal(chest({ reward: 'mystery' }).reward, 'coins', '网页没有的退成灵石');
+});
+
+test('据点提示（Unity EncounterSite.Activate / StartWave / Clear）：路遇只一行小提示、肃清不弹横幅；普通据点横幅 + 清场宝箱', () => {
+  const ctx = context();
+  const director = new StageDirector(ctx);
+  director.stage = { chapter: 1, index: 0, type: 'combat' };
+  const road = sceneFight({ roadside: true, reward: '' }, { id: '驼铃', label: '驼铃' });
+  director.announceSiteStart(road, road.plans);
+  director.onSiteCleared(road, true);
+  assert.deepEqual(ctx.record.toasts, [['路遇 · 驼铃', '#ffc773'], ['驼铃 · 肃清', '#ffd98c']]);
+  assert.deepEqual(ctx.record.banners, [], '路遇不弹横幅');
+  assert.deepEqual(ctx.record.chests, [], '路遇不落宝箱');
+  assert.deepEqual(ctx.record.vacuums, [.8], '每个场地肃清都吸掉落（在看奖励之前）');
+  assert.deepEqual(ctx.record.sounds, ['wave_start', 'stage_clear'], '开战当场播 wave_start（Unity EncounterSite.Activate），不等集结后的第一波');
+
+  ctx.record.toasts.length = 0;
+  const one = sceneFight({}, { plans: [{ entries: [], hint: '先打弩手' }] });
+  director.announceSiteStart(one, one.plans);
+  const two = sceneFight();
+  const plans = [{ entries: [], hint: '小心冲锋' }, { entries: [], label: '增援', hint: '侧翼来人' }];
+  director.announceSiteStart(two, plans);
+  director.announceSiteStart(two, [{ entries: [] }, { entries: [] }]);
+  assert.deepEqual(ctx.record.banners, [['冰柱林', '先打弩手', 2], ['冰柱林', '共 2 波 · 小心冲锋', 2], ['冰柱林', '共 2 波', 2]]);
+
+  // 波次：第一波不另报，之后横幅「第 i / n 波 · 标题」
+  ctx.record.banners.length = 0;
+  director.activeWhiteboxFight = two;
+  director.encounterWaves = { waves: plans };
+  ctx.record.sounds.length = 0;
+  const started = [];
+  ctx.events.on('encounter:started', e => started.push(e));
+  director.announceSiteStart(two, plans);
+  assert.deepEqual(started, [{ id: '冰柱林', waves: 2 }], '开战当场报 encounter:started（战鼓的 8 s 增益从这一刻算）');
+  assert.deepEqual(ctx.record.sounds, ['wave_start']);
+  ctx.record.banners.length = 0;
+  director.onWaveStart(0, 2, false);
+  assert.deepEqual([started.length, ctx.record.sounds.length], [1, 1], '第一波不再报事件、不再播 wave_start');
+  director.onWaveStart(1, 2, false);
+  assert.deepEqual(ctx.record.sounds, ['wave_start', 'wave_start'], '之后每波照播（Unity StartWave index > 0）');
+  assert.deepEqual(ctx.record.banners, [['第 2 / 2 波 · 增援', '侧翼来人', 2.2]]);
+  assert.deepEqual(ctx.record.toasts, [], '场景据点不再弹「X · 第 i / n 波」');
+
+  ctx.record.banners.length = 0;
+  director.onSiteCleared(sceneFight({ promote: 1 }), true);
+  assert.deepEqual(ctx.record.banners, [['区域肃清', undefined, 2.5]]);
+  assert.deepEqual(ctx.record.chests.map(c => [c.reward, c.pos.toArray()]), [['weapon:min=1', [4, 3, -22]]]);
+  assert.deepEqual(ctx.record.toasts.at(-1), ['宝箱出现了', '#ffda82']);
+  ctx.record.banners.length = 0;
+  director.onSiteCleared(sceneFight(), false);
+  assert.deepEqual(ctx.record.banners, [], '终点战：清关横幅已经报过');
+  assert.equal(ctx.record.chests.length, 2, '终点战也落自己的宝箱');
+
+  // 白盒场地（没有 site）照旧每波一条 toast
+  director.activeWhiteboxFight = { ...two, site: undefined };
+  ctx.record.sounds.length = 0;
+  director.onWaveStart(0, 2, false);
+  assert.equal(ctx.record.toasts.at(-1)[0], '第 1 / 2 波');
+  assert.deepEqual([started.length, ctx.record.sounds], [2, ['wave_start']], '白盒场地照旧在第一波报开战、播 wave_start');
+});
+
+test('真图 2-1：arena.perches、走法后的文档交给导航、开战时局部 arena 带站位新字段、刷怪区域带 site、按集结时间开第一波、升精英走战斗导演的敌人定义', async () => {
+  CombatDirector.force = false; // 不加量：只数和文档对得上
+  globalThis.__defaultDef = id => id.startsWith('boss_') ? { id, hp: 9000, isBoss: true } : { id, hp: 100 };
+  globalThis.__runners = [];
+  try {
+    const ctx = context();
+    const director = new StageDirector(ctx);
+    await director.load({ chapter: 1, index: 0, type: 'combat', reward: 'scroll', theme: 'frost', map: '2-1' });
+    const doc = director.unityDocument;
+    assert.equal(ctx.nav.document, doc, '交给导航的是走法过滤后的那份文档');
+    assert.equal(doc.navLinks.length, (await levelDoc('2-1')).navLinks.length);
+    const perches = doc.perches.filter(p => !p.inactive);
+    assert.equal(director.arena.perches.length, perches.length);
+    assert.ok(director.arena.perches.length > 0);
+    assert.ok(director.arena.perches[0].position instanceof THREE.Vector3);
+    assert.deepEqual(director.arena.perches[0].position.toArray(), perches[0].position);
+
+    // 升精英：冰柱林（promote 1 + frenzied）多一只精英、带场地词缀；总数不变
+    const ice = director.whiteboxFights.find(f => f.id === '冰柱林');
+    const source = doc.encounters.find(s => s.title === '冰柱林');
+    assert.equal(ice.site.promote, 1);
+    const sourceElites = source.waves.flatMap(w => w.entries.filter(e => e.elite)).length;
+    assert.equal(elites(ice.plans).length, sourceElites + 1);
+    assert.ok(elites(ice.plans).every(e => e.affix === 'frenzied' || source.waves.some(w => w.entries.some(s => s.elite && s.affix === e.affix))));
+    assert.equal(totals(ice.plans), source.waves.reduce((n, w) => n + w.entries.reduce((m, e) => m + e.count, 0), 0));
+
+    // 开战：站到第一个能开的据点中心
+    const fight = director.whiteboxFights.find(f => f.site && !f.optional && !f.final && f.requires.length === 0);
+    ctx.player.position.set(fight.position.x, fight.site.y, fight.position.z);
+    director.updateWhiteboxEncounters();
+    const active = director.activeWhiteboxFight;
+    assert.ok(active?.site, '开了一场场景据点');
+    const runner = globalThis.__runners.at(-1);
+    assert.equal(runner.firstAt, active.site.gather, '第一波 = 开战 + 集结秒数');
+    assert.equal(runner.region.site, active.site, '刷怪区域带上场地级参数');
+    assert.equal(runner.arena.spawnPoints[0].y, active.site.y, '场地中心候选点的高度');
+    const anchorSource = doc.encounters.find(s => s.title === active.id).anchors;
+    assert.equal(runner.arena.spawnAnchors.length, anchorSource.length);
+    for (const [i, a] of runner.arena.spawnAnchors.entries()) {
+      const s = anchorSource[i];
+      assert.deepEqual(a.position.toArray(), s.position);
+      assert.equal(a.spread, s.spread);
+      assert.equal(a.mode, s.mode);
+      assert.ok(a.facing instanceof THREE.Vector3 && Math.abs(a.facing.x - s.facing[0]) < 1e-6 && a.facing.y === 0);
+      for (const key of ['entry', 'dropFrom', 'gate']) {
+        if (s[key]) assert.deepEqual(a[key].toArray(), s[key], key);
+        else assert.equal(a[key], undefined, key);
+      }
+    }
+    assert.equal(runner.arena.perches, director.arena.perches, '局部 arena 展开时带上栖点');
+    const start = active.site.roadside ? ctx.record.toasts.at(-1)[0] : ctx.record.banners.at(-1)[0];
+    assert.ok(start.includes(active.label), '开战提示');
+
+    // 肃清：清场宝箱落在场地位置 + 偏移附近
+    runner.done = true; runner.lastActivity = -10;
+    director.t = 1;
+    const chestsBefore = ctx.record.chests.length;
+    director.updateWhiteboxEncounters();
+    assert.equal(director.activeWhiteboxFight, null);
+    if (active.site.reward) {
+      const placed = ctx.record.chests.at(-1);
+      assert.equal(ctx.record.chests.length, chestsBefore + 1);
+      assert.deepEqual([placed.pos.x, placed.pos.z], [active.position.x + active.site.chestOffset.x, active.position.z + active.site.chestOffset.z]);
+    } else assert.equal(ctx.record.chests.length, chestsBefore);
+    director.unload();
+  } finally {
+    CombatDirector.force = null;
+    globalThis.__defaultDef = undefined;
+  }
+});

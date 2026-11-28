@@ -5,6 +5,12 @@ import {
   applyRewardScale, claimRoamingCoins, claimRoamingEssence, resetRoamingBudget, roamingCoinsGiven, roamingEssenceGiven,
 } from '../progression/RewardScale';
 import type { UnityEncounter, UnityMonsterEntry, UnitySceneDocument } from './UnityLevelLibrary';
+import { cueTime, enterSpawn, spawnModeOf, spawnReachPath } from './SpawnModes';
+import type { SpawnMode } from './SpawnModes';
+
+// 出场方式的类型 / 预告时长 / 入场动作挪到了 SpawnModes（据点 WaveRunner 共用），这里原样转出
+export { cueTime, enterSpawn, entryFacing, spawnModeOf } from './SpawnModes';
+export type { SpawnMode } from './SpawnModes';
 
 /**
  * 战斗导演（Unity CombatDirector.cs 一比一；docs/level-design/run-variety.md §3，参考《雨中冒险 2》的 Combat Director；
@@ -32,48 +38,15 @@ export const MAX_ALIVE = 12;
 /** 进关后多久开始刷（秒） */
 export const WARMUP = 25;
 const INTERVAL_START = 22, INTERVAL_MIN = 10, INTERVAL_PER_MINUTE = 1.5;
-const NEAR_MIN = 24, NEAR_MAX = 42, SAFE_ZONE_CLEAR = 30, WARN_TIME = 0.8, ENTRY_MIN = 22, ENTRY_MAX = 75;
+const NEAR_MIN = 24, NEAR_MAX = 42, SAFE_ZONE_CLEAR = 30, ENTRY_MIN = 22, ENTRY_MAX = 75;
 /** Unity Color(1, 0.29, 0.23) / (1, 0.76, 0.2)，同 WaveRunner 的出生圈 */
 const WARN_COLOR = 0xff4a3a, WARN_ELITE = 0xffc233;
-/** 入场方式的预告时长（Unity SpawnCues：余烬 1.0 s、熔岩 0.8 s、增援门 1.1 s、飞临 0.8 s） */
-const EMBER_TIME = 1.0, LAVA_TIME = 0.8, GATE_TIME = 1.1, FLY_TIME = 0.8;
 /**
  * 熔岩里游的敌人（Unity：AI 实现 ILavaDweller 的只有火鼍 TuoAI）。M2 把定义表的 ai 导过来之后改读定义
  */
 const LAVA_DWELLERS: ReadonlySet<string> = new Set(['tuo']);
 /** 冲锋型（Unity EnemyDef.charger；defs.json 里有，网页 EnemyDef 还没有这一列） */
 const CHARGERS: ReadonlySet<string> = new Set(['tomb_beast', 'xuangui', 'haozhi', 'aoyin', 'leiyak']);
-
-/** 入场方式（Unity SpawnMode） */
-export type SpawnMode = 'appear' | 'ambush' | 'ember' | 'lavaCrawl' | 'flyIn' | 'drop' | 'gate';
-const SPAWN_MODES: readonly SpawnMode[] = ['appear', 'ambush', 'ember', 'lavaCrawl', 'flyIn', 'drop', 'gate'];
-
-/** 场景文档的 mode（枚举整数，或名字）→ SpawnMode；认不出的按现身 */
-export function spawnModeOf(mode: number | string | null | undefined): SpawnMode {
-  if (typeof mode === 'number') return SPAWN_MODES[mode] ?? 'appear';
-  if (typeof mode === 'string') {
-    const m = SPAWN_MODES.find(name => name.toLowerCase() === mode.toLowerCase());
-    if (m) return m;
-  }
-  return 'appear';
-}
-
-/** 入场方式的预告时长（同据点：现身 0.8 s、余烬 / 熔岩 / 增援门 / 飞临按 SpawnCues） */
-export function cueTime(mode: SpawnMode): number {
-  switch (mode) {
-    case 'ember': return EMBER_TIME;
-    case 'lavaCrawl': return LAVA_TIME;
-    case 'gate': return GATE_TIME;
-    case 'flyIn': return FLY_TIME;
-    default: return WARN_TIME;
-  }
-}
-
-/** 入场点进场后往哪走（水平，Unity MonsterEntry.Facing） */
-export function entryFacing(entry: UnityMonsterEntry): THREE.Vector3 {
-  const f = new THREE.Vector3(entry.forward?.[0] ?? 0, 0, entry.forward?.[2] ?? 1);
-  return f.lengthSq() > 1e-4 ? f.normalize() : new THREE.Vector3(0, 0, 1);
-}
 
 /** 关卡导演提供的现场状态 */
 export interface CombatDirectorHost {
@@ -101,35 +74,6 @@ interface PendingPack {
   /** 入场方式与起点（跃下的墙头 / 增援门后；没有 = 落地点），落地后按它出场（Unity CombatDirector.Enter） */
   mode?: SpawnMode;
   from?: THREE.Vector3;
-}
-
-/** 能做出场位移的敌人（StandardEnemy.beginEntrance，Unity SpawnEntrance） */
-interface EntranceHost {
-  beginEntrance?(kind: 'hop' | 'fly' | 'jump', from: THREE.Vector3, to: THREE.Vector3): boolean;
-}
-
-/**
- * 入场动作（Unity CombatDirector.Enter）：跃下从起跳点跳到落点、飞临从入场点飞进来（落点上方 2 m）；
- * 熔岩爬出 / 余烬起身在 Unity 里只有落点的声光（SpawnCues），这里给一团对应颜色的溅射
- */
-export function enterSpawn(ctx: GameContext, enemy: IEnemy, mode: SpawnMode, from: THREE.Vector3, to: THREE.Vector3): void {
-  const host = enemy as unknown as EntranceHost;
-  switch (mode) {
-    case 'drop':
-      host.beginEntrance?.('jump', from, to);
-      break;
-    case 'flyIn':
-      host.beginEntrance?.('fly', from, to.clone().setY(to.y + 2));
-      break;
-    case 'lavaCrawl':
-      ctx.fx.burst(to, 0xff6a1f, 14, 4, 0.6, 0.14, 8);
-      break;
-    case 'ember':
-      ctx.fx.burst(to, 0xffa040, 16, 2.5, 0.9, 0.08, -2);
-      break;
-    default:
-      break;
-  }
 }
 
 type EnemyDefLookup = (id: string) => EnemyDef | undefined;
@@ -206,7 +150,8 @@ export class CombatDirector {
     private readonly stage: StageNode,
     private readonly host: CombatDirectorHost,
     encounters: readonly UnityEncounter[] = document.encounters,
-    private readonly defOf: EnemyDefLookup = getEnemyDef,
+    /** 敌人定义查询（Unity EnemyRoster.Get，缺省 enemies/Registry.getEnemyDef）。公开只读：StageDirector 拿它给场景据点升精英，免得另引登记表 */
+    readonly defOf: EnemyDefLookup = getEnemyDef,
   ) {
     this.stageStart = this.now;
     this.nextPack = this.now + WARMUP;
@@ -326,7 +271,8 @@ export class CombatDirector {
   /** NavMesh.CalculatePath(...).status == PathComplete */
   private pathComplete(from: THREE.Vector3, to: THREE.Vector3): boolean {
     this.path.length = 0;
-    return this.ctx.nav.findPath(from, to, this.path);
+    // 全部导航区域（Unity CombatDirector 用 LavaField.WalkerFilter）
+    return spawnReachPath(this.ctx.nav, from, to, this.path);
   }
 
   /**

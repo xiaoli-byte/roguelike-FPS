@@ -30,6 +30,92 @@ async function glb(path) {
   return { json: JSON.parse(bytes.subarray(20, 20 + length).toString('utf8')), bytes };
 }
 
+/**
+ * 2026-11-29 从 tag unity-final 的场景补进来的数据（49eeb36a）：站位（高台 / 散开 / 出场方式 / 朝向 / 入场点 / 起跳点 / 门后出生点 / 门）、
+ * 场地级编排（集结 / 升精英 / 小队词缀 / 在场上限 / 距离带 / 出场间隔 / 埋伏距离）、条目（到场延迟 / lane / holdBack / via / 条目距离带）、
+ * 走法变体换编制的同组字段、栖点、导航连接。形状对了运行时（UnitySceneAdapter.fightsFor / StageDirector / UnityNavMesh）才按 Unity 的语义读
+ */
+function checkSceneEncounterData(id, document) {
+  const finite3 = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
+  const spawnMode = value => Number.isInteger(value) && value >= 0 && value <= 6;
+  const where = (...parts) => [id, ...parts].join('/');
+  const specFields = (spec, at) => {
+    assert.ok(Number.isFinite(spec.gather) && spec.gather >= 0, `${at}: gather`);
+    assert.ok(Number.isInteger(spec.promote) && spec.promote >= 0, `${at}: promote`);
+    assert.equal(typeof spec.squadAffix, 'string', `${at}: squadAffix`);
+    assert.ok(Number.isInteger(spec.maxAlive) && spec.maxAlive >= 1, `${at}: maxAlive`);
+    assert.ok(Number.isFinite(spec.minPlayerDistance) && spec.minPlayerDistance >= 0, `${at}: minPlayerDistance`);
+    assert.ok(Number.isFinite(spec.maxPlayerDistance) && spec.maxPlayerDistance >= spec.minPlayerDistance, `${at}: maxPlayerDistance`);
+    assert.ok(Number.isFinite(spec.stagger) && spec.stagger >= 0, `${at}: stagger`);
+  };
+  const entryFields = (entry, at) => {
+    assert.ok(entry.arrivalDelay === -1 || (Number.isFinite(entry.arrivalDelay) && entry.arrivalDelay >= 0), `${at}: arrivalDelay 只能是 -1（按角色默认）或 ≥ 0（${entry.arrivalDelay}）`);
+    assert.ok(Number.isInteger(entry.lane) && entry.lane >= -1, `${at}: lane`);
+    assert.equal(typeof entry.holdBack, 'boolean', `${at}: holdBack`);
+    assert.ok(spawnMode(entry.via), `${at}: via 是 SpawnMode 0–6`);
+    // 条目距离带只有写了才有（Unity WaveEntry.OwnDistance：max > 0），两项成对
+    assert.equal(entry.minPlayerDistance === undefined, entry.maxPlayerDistance === undefined, `${at}: 条目距离带成对`);
+    if (entry.maxPlayerDistance !== undefined) {
+      assert.ok(Number.isFinite(entry.minPlayerDistance) && entry.minPlayerDistance >= 0 && entry.maxPlayerDistance > 0 && entry.maxPlayerDistance >= entry.minPlayerDistance, `${at}: 条目距离带`);
+    }
+  };
+  for (const site of document.encounters) {
+    const at = where(site.title);
+    specFields(site, at);
+    assert.ok(Number.isFinite(site.armRadius) && site.armRadius >= 0, `${at}: armRadius`);
+    assert.ok(finite3(site.position) && finite3(site.chestOffset), `${at}: 位置 / 宝箱偏移`);
+    assert.equal(typeof site.reward, 'string', `${at}: reward`);
+    if (site.roadside) assert.equal(site.reward, '', `${at}: 路遇不落宝箱（Unity AsRoadside）`);
+    for (const [index, anchor] of site.anchors.entries()) {
+      const a = `${at}#${index}`;
+      assert.ok(finite3(anchor.position), `${a}: position`);
+      assert.equal(typeof anchor.elevated, 'boolean', `${a}: elevated`);
+      assert.ok(Number.isFinite(anchor.spread) && anchor.spread >= 0, `${a}: spread`);
+      assert.ok(spawnMode(anchor.mode), `${a}: mode 是 SpawnMode 0–6`);
+      assert.ok(finite3(anchor.facing) && Math.abs(Math.hypot(anchor.facing[0], anchor.facing[2]) - 1) < 1e-3, `${a}: facing 是水平单位向量`);
+      for (const key of ['entry', 'dropFrom', 'gate']) if (anchor[key] !== undefined) assert.ok(finite3(anchor[key]), `${a}: ${key}`);
+      if (anchor.gateDoor !== undefined) assert.ok(typeof anchor.gateDoor.scenePath === 'string' && anchor.gateDoor.scenePath && typeof anchor.gateDoor.type === 'string', `${a}: gateDoor`);
+    }
+    for (const [w, wave] of site.waves.entries()) for (const [e, entry] of wave.entries.entries()) entryFields(entry, `${at}/波${w}#${e}`);
+  }
+  for (const variant of document.layout?.variants ?? []) for (const o of variant.sites ?? []) if (o.spec) {
+    const at = where(variant.id, o.site);
+    specFields(o.spec, at);
+    for (const [w, wave] of o.spec.waves.entries()) for (const [e, entry] of wave.entries.entries()) entryFields(entry, `${at}/波${w}#${e}`);
+  }
+  // 栖点 / 导航连接：坐标有限、水平落在 bounds 里；高度不低于导航网格最低点（3-2 的吊臂跳下连接落在 bounds.min.y 以下的井台上）
+  const navMinY = document.navigation.vertices.reduce((m, v) => Math.min(m, v[1]), Infinity);
+  const inBounds = (p, at) => {
+    assert.ok(finite3(p), `${at}: 坐标`);
+    assert.ok(p[0] >= document.bounds.min[0] && p[0] <= document.bounds.max[0] && p[2] >= document.bounds.min[2] && p[2] <= document.bounds.max[2], `${at}: 水平在 bounds 内 ${p}`);
+    assert.ok(p[1] >= Math.min(document.bounds.min[1], navMinY) - 2 && p[1] <= document.bounds.max[1] + 2, `${at}: 高度 ${p[1]}`);
+  };
+  for (const [index, perch] of (document.perches ?? []).entries()) {
+    inBounds(perch.position, where('perch', index));
+    assert.ok(Number.isFinite(perch.radius) && perch.radius > 0, where('perch', index, 'radius'));
+    if (perch.inactive !== undefined) assert.equal(typeof perch.inactive, 'boolean');
+  }
+  for (const [index, link] of (document.navLinks ?? []).entries()) {
+    inBounds(link.start, where('navLink', index, 'start'));
+    inBounds(link.end, where('navLink', index, 'end'));
+    assert.ok(Number.isFinite(link.width) && link.width > 0, where('navLink', index, 'width'));
+    assert.equal(typeof link.bidirectional, 'boolean');
+    assert.ok(Number.isInteger(link.area) && link.area >= 0 && link.area < 32, where('navLink', index, 'area'));
+    assert.ok(Number.isFinite(link.costModifier), where('navLink', index, 'costModifier'));
+    if (link.inactive !== undefined) assert.equal(typeof link.inactive, 'boolean');
+  }
+}
+
+test('补进来的场景数据都在：栖点、导航连接、升精英 / 小队词缀、条目距离带', () => {
+  const all = [...documents.values()];
+  const sites = all.flatMap(document => document.encounters.map(site => ({ id: document.id, site })));
+  assert.ok(all.reduce((n, document) => n + (document.perches?.length ?? 0), 0) > 0, '栖点');
+  assert.ok(all.reduce((n, document) => n + (document.navLinks?.length ?? 0), 0) > 0, '导航连接');
+  assert.ok(sites.some(({ site }) => site.promote > 0 && site.squadAffix), '有写升精英 + 小队词缀的场地');
+  assert.ok(sites.some(({ site }) => site.waves.some(wave => wave.entries.some(entry => entry.maxPlayerDistance > 0))), '有条目自己的距离带（3-4 熔流闸口）');
+  assert.ok(sites.some(({ site }) => site.anchors.some(anchor => anchor.elevated)), '有高台站位');
+});
+
 test('关卡目录：主线 16 关 + 三张备选图，可用的都有 level.json，4-2 / 4-4 还没有', async () => {
   const main = LEVEL_CATALOG.filter(stage => !stage.pool);
   const pool = LEVEL_CATALOG.filter(stage => stage.pool);
@@ -105,6 +191,7 @@ for (const stage of available) test(`${stage.id}：场景、碰撞、玩法数�
     assert.ok(encounter.waves.length > 0, encounter.title);
     assert.ok(encounter.waves.every(wave => wave.entries.every(entry => entry.enemy && entry.count > 0)));
   }
+  checkSceneEncounterData(stage.id, document);
   assert.ok(document.exits.length > 0 || document.bosses.length > 0);
   // 机关段（原 mechanisms.json 里这一关的）：天气都有，软边界除 2-4 外都有，来源字段都去掉了
   const mech = document.mechanisms;

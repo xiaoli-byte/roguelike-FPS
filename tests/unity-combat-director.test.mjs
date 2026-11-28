@@ -30,6 +30,8 @@ const defs = {
 const combatDirectorUrl = await ts('../src/world/CombatDirector.ts', {
   '../enemies/Registry': data(`const defs=${JSON.stringify(defs)}; export function getEnemyDef(id){return defs[id];}`),
   '../progression/RewardScale': rewardScaleUrl,
+  // 出场方式挪到了 SpawnModes（据点 WaveRunner 共用），CombatDirector 原样转出 cueTime / spawnModeOf / enterSpawn / entryFacing
+  './SpawnModes': await ts('../src/world/SpawnModes.ts'),
 });
 const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts') });
 const runRouteUrl = await ts('../src/progression/RunRoute.ts', { './RunRng': runRngUrl, './StagePlan': stagePlanUrl });
