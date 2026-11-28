@@ -99,9 +99,10 @@ export const ZHUQUE_WING = { open: 0.42, lift: 0.1, flutter: 0.035, flutterHz: 6
  * roll = 枪身往左翻（左侧面和翼块转向镜头），都是弧度，按 偏航 → 俯仰 → 横滚 的顺序转（绕握把顶端）。
  * 掉落模型按包围盒重新居中，shift / 转角对它不起作用，只有 scale 跟着缩。
  * 这几个对象是活的：摆位与转角每帧读（调参页 zhuque-tune.html 直接改它们）；scale 和左手在建模型时读，改了要重建。
- * 网址 ?zqview=scale,x,y,z,yaw,pitch,roll、?zqaim=x,y,z,yaw,pitch,roll、?zqhand=x,y,z 可以临时覆盖（调参页「在游戏里看」用）
+ * width = 枪身横向再缩放（1 = GLB 原样；模型已在 build_zhuque_rifle.py 里收窄过，这里只做微调，调定后烤回模型）。
+ * 网址 ?zqview=scale,x,y,z,yaw,pitch,roll,width、?zqaim=x,y,z,yaw,pitch,roll、?zqhand=x,y,z 可以临时覆盖（调参页「在游戏里看」用）
  */
-export const ZHUQUE_VIEW = { scale: 1.05, shift: [0.03, 0.12, 0.1] as [number, number, number], yaw: 0.45, pitch: 0.4, roll: -0.6 };
+export const ZHUQUE_VIEW = { scale: 1.05, shift: [0.03, 0.12, 0.1] as [number, number, number], yaw: 0.45, pitch: 0.4, roll: -0.6, width: 1 };
 /**
  * 开镜时的补偿：武器定义里的开镜位置是给细长程序化枪模定的（往左 0.17、往上 0.12、拉近 0.18 米），朱雀块头大，
  * 照搬会盖住半个屏幕。开镜时再往右下推远一些（shift 叠在腰射摆位上），偏航 / 俯仰 / 横滚过渡到这里给的值（不是叠加），
@@ -119,7 +120,7 @@ function urlNumbers(key: string, min: number): number[] | null {
 }
 {
   const v = urlNumbers('zqview', 4);
-  if (v) Object.assign(ZHUQUE_VIEW, { scale: v[0], shift: [v[1], v[2], v[3]], yaw: v[4] ?? 0, pitch: v[5] ?? 0, roll: v[6] ?? 0 });
+  if (v) Object.assign(ZHUQUE_VIEW, { scale: v[0], shift: [v[1], v[2], v[3]], yaw: v[4] ?? 0, pitch: v[5] ?? 0, roll: v[6] ?? 0, width: v[7] ?? 1 });
   const a = urlNumbers('zqaim', 4);
   if (a) Object.assign(ZHUQUE_AIM, { shift: [a[0], a[1], a[2]], yaw: a[3], pitch: a[4] ?? 0, roll: a[5] ?? 0 });
   const h = urlNumbers('zqhand', 3);
@@ -146,6 +147,7 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
   const anim: StyledAnim = (s, dt, time) => {
+    model.scale.x = view.scale * view.width; // 横向微调（右手、左手都在中线上，不受影响）
     // 开镜补偿（腰射摆位 → 开镜摆位，和 Viewmodel 一样按 smoothstep 过渡）
     const t = Math.min(1, Math.max(0, s.aimT)), k = t * t * (3 - 2 * t);
     const aim = ZHUQUE_AIM;

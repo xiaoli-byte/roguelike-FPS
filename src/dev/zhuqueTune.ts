@@ -30,7 +30,7 @@ const snapshot = (): Snapshot => structuredClone({ view: ZHUQUE_VIEW, aim: ZHUQU
 /** 原地写回（数组按元素改，滑块绑定的数组引用不变） */
 function apply(s: Snapshot): void {
   const v = ZHUQUE_VIEW;
-  v.scale = s.view.scale; v.yaw = s.view.yaw; v.pitch = s.view.pitch; v.roll = s.view.roll;
+  v.scale = s.view.scale; v.yaw = s.view.yaw; v.pitch = s.view.pitch; v.roll = s.view.roll; v.width = s.view.width ?? 1;
   v.shift.splice(0, 3, ...s.view.shift);
   ZHUQUE_AIM.yaw = s.aim.yaw; ZHUQUE_AIM.pitch = s.aim.pitch ?? 0; ZHUQUE_AIM.roll = s.aim.roll ?? 0;
   ZHUQUE_AIM.shift.splice(0, 3, ...s.aim.shift);
@@ -54,6 +54,7 @@ interface Param {
 const vec = (a: number[], i: number): Pick<Param, 'get' | 'set'> => ({ get: () => a[i], set: (v: number) => { a[i] = v; } });
 const PARAMS: Param[] = [
   { group: '腰射', label: '大小', get: () => ZHUQUE_VIEW.scale, set: (v) => { ZHUQUE_VIEW.scale = v; }, min: 0.5, max: 1.8, step: 0.01, rebuild: true },
+  { group: '腰射', label: '宽度', get: () => ZHUQUE_VIEW.width, set: (v) => { ZHUQUE_VIEW.width = v; }, min: 0.5, max: 1.5, step: 0.01 },
   { group: '腰射', label: '左右', ...vec(ZHUQUE_VIEW.shift, 0), min: -0.4, max: 0.4, step: 0.005 },
   { group: '腰射', label: '上下', ...vec(ZHUQUE_VIEW.shift, 1), min: -0.4, max: 0.4, step: 0.005 },
   { group: '腰射', label: '前后', ...vec(ZHUQUE_VIEW.shift, 2), min: -0.4, max: 0.5, step: 0.005 },
@@ -78,7 +79,7 @@ function paramText(): string {
   const v = ZHUQUE_VIEW, a = ZHUQUE_AIM, h = ZHUQUE_HAND;
   const r = (n: number) => round(n, 3);
   return [
-    `ZHUQUE_VIEW = { scale: ${r(v.scale)}, shift: [${v.shift.map(r).join(', ')}], yaw: ${r(v.yaw)}, pitch: ${r(v.pitch)}, roll: ${r(v.roll)} }`,
+    `ZHUQUE_VIEW = { scale: ${r(v.scale)}, shift: [${v.shift.map(r).join(', ')}], yaw: ${r(v.yaw)}, pitch: ${r(v.pitch)}, roll: ${r(v.roll)}, width: ${r(v.width)} }`,
     `ZHUQUE_AIM = { shift: [${a.shift.map(r).join(', ')}], yaw: ${r(a.yaw)}, pitch: ${r(a.pitch)}, roll: ${r(a.roll)} }`,
     `ZHUQUE_HAND = [${h.map(r).join(', ')}]`,
   ].join('\n');
@@ -86,7 +87,7 @@ function paramText(): string {
 function gameUrl(): string {
   const v = ZHUQUE_VIEW, a = ZHUQUE_AIM, r = (n: number) => round(n, 3);
   const q = new URLSearchParams({
-    zqview: [v.scale, ...v.shift, v.yaw, v.pitch, v.roll].map(r).join(','),
+    zqview: [v.scale, ...v.shift, v.yaw, v.pitch, v.roll, v.width].map(r).join(','),
     zqaim: [...a.shift, a.yaw, a.pitch, a.roll].map(r).join(','),
     zqhand: ZHUQUE_HAND.map(r).join(','),
   });

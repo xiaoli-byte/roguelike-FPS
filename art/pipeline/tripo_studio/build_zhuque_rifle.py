@@ -11,6 +11,10 @@ Tripo 坐标里喙朝 +Y、枪背朝 +X、枪的左侧朝 +Z）。这里做四�
    每件的原点放在它的转轴 / 挂点上，游戏里直接转节点就行。
 3. 加一个空节点 muzzle 放在鸟喙口（火焰从这里喷出）。
 4. 贴图从 4096 缩到 2048（第一人称够用，包体小一半多），材质改成不反光（游戏里另套卡通光照）。
+5. 横向收窄（11-28 用户：「这个模型建出来太宽了」）：Tripo 出的枪从正后方看宽和高差不多（两翼段宽 0.32 m、占全长 1/3），
+   不像步枪。按离中线的距离分段收：枪芯（|x| < NARROW_CORE）只收到 NARROW_K_CORE，外侧收到 NARROW_K_OUT——
+   鸟头、握把基本不变形，翼块往里靠、变薄；葫芦单独整体收 GOURD_K（别压成扁片）。法线按非均匀缩放换算，低多边形的硬边保留。
+   最宽处 0.32 → 约 0.20 m。贴图 UV 不动：侧面（翼上的发光线）不变形，顶 / 底面的贴图横向挤一点。
 
 尺寸与切分阈值来自游戏坐标下的侧视 / 俯视量图（Blender 里前 +Y、上 +Z，单位米，枪托底在 y = 0）：
 握把从枪身下方 y≈0.38 往后下方斜伸到 y≈0.30、z≈−0.10；扳机护圈在 y≈0.435；两翼贴在躯干两侧 y 0.40–0.74、|x| 0.06–0.16；
@@ -31,6 +35,8 @@ WING_HINGE = Vector((0.055, 0.70, 0.12))      # 右翼转轴点（左翼取 x �
 GOURD_Y, GOURD_ZMAX, GOURD_X = (0.47, 0.765), -0.052, 0.085
 GOURD_HANG = Vector((0.0, 0.70, -0.058))      # 葫芦挂点（绳结）
 TEX_SIZE = 2048
+NARROW_CORE, NARROW_K_CORE, NARROW_K_OUT = 0.05, 0.85, 0.53   # 横向收窄：枪芯半宽、枪芯 / 外侧的收缩倍数
+GOURD_K = 0.8
 GLOW_R, GLOW_G, GLOW_B = 0.92, 0.55, 0.42     # 自发光遮罩阈值（贴图 sRGB 值）
 
 src, dst = sys.argv[sys.argv.index("--") + 1:][:2]
@@ -81,9 +87,45 @@ gourd = split(lambda c: GOURD_Y[0] < c.y < GOURD_Y[1] and c.z < GOURD_ZMAX and a
 wing_r = split(lambda c: c.x > WING_X and WING_Y[0] < c.y < WING_Y[1] and c.z > WING_ZMIN, "wing_r")
 wing_l = split(lambda c: c.x < -WING_X and WING_Y[0] < c.y < WING_Y[1] and c.z > WING_ZMIN, "wing_l")
 obj.name = "body"
+
+
+def narrow_x(a):
+    """离中线的距离 a（≥ 0）→ 收窄后的距离；返回 (新距离, 该处的横向缩放倍数)"""
+    if a <= NARROW_CORE:
+        return a * NARROW_K_CORE, NARROW_K_CORE
+    return NARROW_CORE * NARROW_K_CORE + (a - NARROW_CORE) * NARROW_K_OUT, NARROW_K_OUT
+
+
+def squeeze(o, fn):
+    """横向收窄一个物体的网格：fn(x) → (新 x, 该处 x 向缩放倍数)；拐角法线按 (nx / k, ny, nz) 归一化（非均匀缩放的逆转置）"""
+    me = o.data
+    ks = np.ones(len(me.vertices))
+    for v in me.vertices:
+        nx, k = fn(v.co.x)
+        v.co.x = nx
+        ks[v.index] = k
+    if me.has_custom_normals:
+        normals = []
+        for loop in me.loops:
+            n = Vector(me.corner_normals[loop.index].vector)
+            n.x /= ks[loop.vertex_index]
+            normals.append(n.normalized())
+        me.normals_split_custom_set(normals)
+    me.update()
+
+
+def body_fn(x):
+    a, k = narrow_x(abs(x))
+    return (a if x >= 0 else -a), k
+
+
+for o in (obj, wing_r, wing_l):
+    squeeze(o, body_fn)
+squeeze(gourd, lambda x: (x * GOURD_K, GOURD_K))
+hinge_x = narrow_x(WING_HINGE.x)[0]
 set_origin(gourd, GOURD_HANG)
-set_origin(wing_r, WING_HINGE)
-set_origin(wing_l, Vector((-WING_HINGE.x, WING_HINGE.y, WING_HINGE.z)))
+set_origin(wing_r, Vector((hinge_x, WING_HINGE.y, WING_HINGE.z)))
+set_origin(wing_l, Vector((-hinge_x, WING_HINGE.y, WING_HINGE.z)))
 
 # 3. 原点移到握把顶端：整组相对 GRIP_TOP 平移；根节点 + muzzle 空节点
 root = bpy.data.objects.new("SM_Weapon_ZhuqueRifle", None)
