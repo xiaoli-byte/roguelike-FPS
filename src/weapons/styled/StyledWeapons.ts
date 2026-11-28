@@ -105,10 +105,11 @@ export const ZHUQUE_WING = { open: 0.42, lift: 0.1, flutter: 0.035, flutterHz: 6
 export const ZHUQUE_VIEW = { scale: 1.04, shift: [0.055, 0.085, 0.185] as [number, number, number], yaw: 0.209, pitch: 0.323, roll: -0.096, width: 1 };
 /**
  * 开镜时的补偿：武器定义里的开镜位置是给细长程序化枪模定的（往左 0.17、往上 0.12、拉近 0.18 米），朱雀块头大，
- * 照搬会盖住半个屏幕。开镜时再往右下推远一些（shift 叠在腰射摆位上），偏航 / 俯仰 / 横滚过渡到这里给的值（不是叠加），
- * 净效果是枪轻轻往准星靠一点
+ * 照搬会盖住半个屏幕。开镜时 shift 叠在腰射摆位上，偏航 / 俯仰 / 横滚过渡到这里给的值（不是叠加）。
+ * 11-29 定的姿势：枪收到准星右下、偏航归零（鸟喙指向准星，像顺着枪背瞄），枪口上扬一点、留一点左翻露出眼睛的光；
+ * 往下压、往远推，让右手袖子沉到画面外
  */
-export const ZHUQUE_AIM = { shift: [0.1, -0.08, -0.12] as [number, number, number], yaw: 0.12, pitch: 0.15, roll: -0.3 };
+export const ZHUQUE_AIM = { shift: [-0.01, -0.12, -0.1] as [number, number, number], yaw: 0, pitch: 0.2, roll: -0.18 };
 /** 左手托在胸下（枪模坐标、缩放前，原点 = 右手握把顶端，枪口朝 −Z） */
 export const ZHUQUE_HAND: [number, number, number] = [-0.02, -0.115, -0.335];
 
