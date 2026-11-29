@@ -19,7 +19,7 @@ const hash = (i: number, j: number): number => {
 };
 
 // 顶面蓝白、冰崖浅蓝、背阴和朝下的面深一档
-const TOP = new THREE.Color('#f2f8fc'), TOP_SHADE = new THREE.Color('#dcebf6'), FRONT = new THREE.Color('#b9daf0'), FRONT_DEEP = new THREE.Color('#8fbfe2');
+const TOP = new THREE.Color('#f4f9fd'), TOP_SHADE = new THREE.Color('#dcebf6'), FRONT = new THREE.Color('#a8d2ee'), FRONT_DEEP = new THREE.Color('#6fa9d8');
 
 /** 烘进切面颜色的主光：从湖那边的高处来（朝湖、朝上的冰面亮，侧面暗一档） */
 const KEY = new THREE.Vector3(0.3, 0.7, 0.65).normalize();
@@ -68,9 +68,12 @@ export function buildGlacier(): THREE.Mesh {
       return (ground(x1, z1) - ground(x0, z0)) / Math.max(1, rb - ra);
     };
     // 顶面只有山坡坡度的 35%：从上沿往下走，冰面比山坡缓，越往下越厚
+    // 两边（|u| → 1）冰收回坡面：不然两侧各立着一道七八米高的冰墙，看着是一块悬在山坡上的板
     const top = (r: number) => (x: number, z: number, u: number): number => {
       const [xb, zb] = at(rb, u);
-      return Math.max(ground(x, z) + 0.3, ground(xb, zb) + thick(rb, u) - (rb - r) * slopeAt(u) * 0.35);
+      const g0 = ground(x, z);
+      const side = Math.pow(Math.max(0, 1 - u * u), 0.6);
+      return g0 + Math.max(0.3, (ground(xb, zb) + thick(rb, u) - (rb - r) * slopeAt(u) * 0.35 - g0) * side);
     };
     rows.push(rowAt(rb, top(rb), k * 3, k));
     // 中间一排前后、高低都抖开：顶面折成几个朝向不同的切面（晶体那样的棱面，不是一块平板）
@@ -82,21 +85,33 @@ export function buildGlacier(): THREE.Mesh {
 
   const pos: number[] = [], col: number[] = [];
   const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
-  const tri = (a: V, b: V, cc: V, seed: number): void => {
+  const tri = (a: V, b: V, cc: V, seed: number, column: number): void => {
     e1.subVectors(b, a); e2.subVectors(cc, a); n.crossVectors(e1, e2).normalize();
     // 冰崖（立面）的法线接近水平：不按「朝上」翻面，按朝外（离开山坡、朝湖）翻
     const horiz = Math.hypot(n.x, n.z);
     if (n.y < 0 && horiz < 0.9) { [b, cc] = [cc, b]; n.negate(); }
     const k = Math.max(0, n.y);
-    c.copy(TOP).lerp(TOP_SHADE, smoothstep(0.95, 0.7, k)).lerp(FRONT, smoothstep(0.7, 0.4, k)).lerp(FRONT_DEEP, smoothstep(0.35, 0.05, k));
     // 切面明暗烘进颜色：自发光强（冰透光），只靠光照的话切面之间分不开
     const d = n.dot(KEY);
-    c.multiplyScalar((0.9 + hash(seed, 7) * 0.12) * (0.86 + 0.22 * Math.max(0, d) - 0.12 * Math.max(0, -d)));
+    const shade = (0.92 + hash(seed, 7) * 0.08) * (0.88 + 0.2 * Math.max(0, d) - 0.1 * Math.max(0, -d));
+    if (k < 0.5) {
+      // 冰崖：上沿是积雪的白边、往下渐渐变成深蓝（按顶点高度渐变），一列列深浅不同——
+      // 从山下仰着看不到台面，一级级冰阶靠「白边 + 蓝墙」读出来（原来整面一个蓝，近看是一块板）
+      const y0 = Math.min(a.y, b.y, cc.y), y1 = Math.max(a.y, b.y, cc.y);
+      const stripe = 0.86 + 0.26 * hash(column * 13 + 5, 3);
+      for (const v of [a, b, cc]) {
+        const t = (v.y - y0) / Math.max(0.01, y1 - y0);
+        c.copy(FRONT_DEEP).lerp(FRONT, smoothstep(0.0, 0.6, t)).multiplyScalar(stripe).lerp(TOP, smoothstep(0.55, 1.0, t)).multiplyScalar(shade);
+        pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b);
+      }
+      return;
+    }
+    c.copy(TOP).lerp(TOP_SHADE, smoothstep(0.95, 0.7, k)).multiplyScalar(shade);
     for (const v of [a, b, cc]) { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); }
   };
   for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < NU; j++) {
     const a = rows[i][j], b = rows[i][j + 1], cc = rows[i + 1][j + 1], d = rows[i + 1][j];
-    if ((i + j) % 2) { tri(a, b, cc, i * 31 + j); tri(a, cc, d, i * 31 + j + 9); } else { tri(a, b, d, i * 31 + j); tri(b, cc, d, i * 31 + j + 9); }
+    if ((i + j) % 2) { tri(a, b, cc, i * 31 + j, j); tri(a, cc, d, i * 31 + j + 9, j); } else { tri(a, b, d, i * 31 + j, j); tri(b, cc, d, i * 31 + j + 9, j); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

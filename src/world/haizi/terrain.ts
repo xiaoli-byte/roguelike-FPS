@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { HeightGrid } from '../plateau/grid';
 import { fbm, ridged, smoothstep } from '../plateau/terrain';
-import { ISLAND, LAKE, MAP, PEAK_BEARING } from './spec';
+import { GLACIER, ISLAND, LAKE, MAP, PEAK_BEARING } from './spec';
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 /** 两个方位角的差（−π..π） */
@@ -89,6 +89,7 @@ const PAL = {
   rock: new THREE.Color('#8b8e96'),
   rockDark: new THREE.Color('#62666f'),
   rockCool: new THREE.Color('#77808c'),
+  rockLight: new THREE.Color('#a9abb0'),
   snow: new THREE.Color('#f4f7fb'),
   snowShade: new THREE.Color('#d4e0ee'),
   grass: new THREE.Color('#5c9a34'),
@@ -108,24 +109,37 @@ function surface(x: number, z: number, slope: number, m: Macro, c: THREE.Color, 
   const wall = Math.max(0, m.wall);
   c.copy(PAL.gravel).lerp(PAL.gravelWarm, smoothstep(0.4, 0.75, n1) * 0.7);
   // 草甸：可玩区（78 m）外才长，交战区是安静的碎石滩（衬得出怪）；山脚 16–30 m 往上让给岩，缺口里矮坡一直绿上去
-  const low = Math.max(1 - smoothstep(6, 13, wall + (n1 - 0.5) * 5), m.window * (1 - smoothstep(70, 120, wall)));
-  const grass = clamp01(smoothstep(79, 88, r) * low * (1 - smoothstep(0.45 + 0.35 * m.window, 0.7 + 0.3 * m.window, slope)) * (0.8 + 0.4 * smoothstep(0.35, 0.65, n2)));
+  // 缺口里矮坡一直绿上去，但只到 30–60 m 高、而且要在缺口正中那一段：原来放到 120 m，缺口两翼的山壁上
+  // 雪带之间夹着一条条窄草带，灌木和草丛撒上去就是一串串绿点
+  const low = Math.max(1 - smoothstep(6, 13, wall + (n1 - 0.5) * 5), smoothstep(0.55, 0.8, m.window) * (1 - smoothstep(30, 60, wall)));
+  // 草甸靠湖那条边按噪声进进出出（80–90 m 起），不是一个正圆
+  const edge = 80 + 10 * smoothstep(0.3, 0.7, fbm(x * 0.045 + 11, z * 0.045 - 4, 2, 84));
+  const grass = clamp01(smoothstep(edge, edge + 5, r) * low * (1 - smoothstep(0.45 + 0.35 * m.window, 0.7 + 0.3 * m.window, slope)) * (0.8 + 0.4 * smoothstep(0.35, 0.65, n2)));
   // 雪：山腰往上一片片，缓的地方和冲沟里挂得住，陡崖上没有；缺口那边矮，雪少
   // 从湖边只看得到山壁最下面一百来米：雪线放在 40–110 m，画面里山腰往上就是一片片的雪
   const hi = smoothstep(95, 200, wall + (n1 - 0.5) * 60) * (1 - 0.7 * m.window);
   // 山腰上一片片的雪：顺等高线横着走的斑块（方位上一块约 50 m 长、高度上约 14 m 一层——搭在台面上的雪），
   // 不跟着顺坡的山嘴冲沟走（那样雪线上会拉出一排梳齿）
   const ledge = fbm(Math.cos(bearing) * 4 + wall * 0.07, Math.sin(bearing) * 4 - wall * 0.05, 3, 83);
-  const streak = smoothstep(0.5, 0.62, ledge) * smoothstep(24, 55, wall);
+  const streak = smoothstep(0.47, 0.6, ledge) * smoothstep(18, 46, wall) * (1 - smoothstep(0.5, 0.8, m.window));
   // 雪和岩的分界要利落（一片片、一道道，不是薄薄糊一层）：边上再用细噪声咬一下
-  const snowRaw = Math.max(hi, streak) * (1 - smoothstep(1.15, 1.42, slope) * 0.7) + (n2 - 0.5) * 0.22;
-  const snow = smoothstep(0.4, 0.54, snowRaw) * (1 - grass);
-  const rock = clamp01(Math.max(smoothstep(8, 24, wall), smoothstep(0.55, 0.85, slope)) * (1 - grass) * (1 - snow));
+  // 冰瀑两边和脚下一圈积雪（冰是坐在雪沟里的，不是贴在光岩面上的一块板）
+  const gt = (r - GLACIER.r0) / (GLACIER.r1 - GLACIER.r0);
+  const gHalf = GLACIER.halfWidth0 + (GLACIER.halfWidth1 - GLACIER.halfWidth0) * smoothstep(0, 1, gt);
+  const gLat = Math.abs(angDiff(bearing, GLACIER.bearing + Math.sin(gt * 2.4) * 0.05)) * r;
+  const halo = (1 - smoothstep(gHalf * 0.9, gHalf * 1.6, gLat)) * smoothstep(GLACIER.r0 - 12, GLACIER.r0 - 2, r) * (1 - smoothstep(GLACIER.r1, GLACIER.r1 + 20, r));
+  const snowRaw = Math.max(hi, streak, halo * 0.75) * (1 - smoothstep(1.15, 1.42, slope) * 0.7) + (n2 - 0.5) * 0.22;
+  const snow = smoothstep(0.38, 0.56, snowRaw) * (1 - grass);
+  // 坡一陡草就让给岩，中间不留土（原来草在坡度 0.45–0.7 退、岩在 0.55–0.85 才来，山脚和草甸之间夹着一条发白的土带）
+  const rock = clamp01(Math.max(smoothstep(5, 12, wall + (n1 - 0.5) * 5), smoothstep(0.3, 0.5, slope)) * (1 - grass) * (1 - snow));
   if (rock > 0) {
     // 顺坡的深浅条纹（和山嘴冲沟同一个方位噪声）：远处细节贴图淡出以后，岩面靠这个不发平
     const rib = ridged(Math.cos(bearing) * 6.5 + r * 0.004, Math.sin(bearing) * 6.5 - r * 0.003, 3, 67);
     const fine = fbm(Math.cos(bearing) * 26 + r * 0.01, Math.sin(bearing) * 26 - r * 0.012, 2, 79);
     tmp.copy(PAL.rock).lerp(PAL.rockDark, smoothstep(0.35, 0.75, 1 - rib) * 0.7 + smoothstep(0.5, 0.8, fine) * 0.3).lerp(PAL.rockCool, smoothstep(0.5, 0.8, n1) * 0.4);
+    // 层理：顺等高线一层浅一层深（层的高低按噪声起伏），大片岩坡上有了横向的节奏
+    const strata = Math.sin((wall + n1 * 26) * 0.21) * 0.5 + 0.5;
+    tmp.lerp(PAL.rockLight, smoothstep(0.55, 0.9, strata) * 0.55).lerp(PAL.rockDark, smoothstep(0.55, 0.9, 1 - strata) * 0.3);
     c.lerp(tmp, rock);
   }
   if (grass > 0) {

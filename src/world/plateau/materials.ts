@@ -231,7 +231,9 @@ ${wetGlsl(!!opts.splat)}`);
   vec4 w = vMat / max(1e-3, vMat.x + vMat.y + vMat.z + vMat.w);
   float fade = 1.0 - smoothstep(45.0, 160.0, length(vViewPosition));
   vec4 hgt = vec4(gr, rk, sn, di);
-  vec4 sc = w + hgt * 0.5;
+  // 这一处没有的层（权重 ≈ 0）不参加：不然三种地表各占三成的交界上，细节贴图高的那一下会让权重为 0 的层冒出来
+  //（4-4 的雪线上一个个草绿的点）
+  vec4 sc = w + hgt * 0.5 * smoothstep(0.0, 0.06, w);
   float top = max(max(sc.x, sc.y), max(sc.z, sc.w));
   vec4 hw = max(sc - (top - 0.16), 0.0);
   hw /= max(hw.x + hw.y + hw.z + hw.w, 1e-4);
@@ -272,6 +274,15 @@ ${wetGlsl(!!opts.splat)}`);
   reflectedLight.indirectDiffuse += rim * ${opts.rim.toFixed(3)} * diffuseColor.rgb;
 }`;
     fs = fs.replace('#include <lights_fragment_end>', lights);
+    // 掠射角下几乎侧对镜头的三角形：开了多重采样以后，片元在三角形外面取值，顶点色 / 材质权重被外推成极大的正负数，
+    // 写进半精度的 HDR 目标溢出、几个采样一平均就是 NaN（远处山壁、草坡上一串串黑点，带一圈彩边；2026-11-29 在 4-4 查到）。
+    // 插值量先夹回合理范围：最后登记，所以排在别的 color_fragment 段前面执行；出口再兜一道底
+    fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = clamp(diffuseColor.rgb, 0.0, 1.5);');
+    if (opts.splat) {
+      fs = fs.replace(/\bvMat\b/g, 'vMatC').replace('varying vec4 vMatC;', 'varying vec4 vMat;')
+        .replace('void main() {', 'void main() {\n  vec4 vMatC = clamp(vMat, 0.0, 1.0);');
+    }
+    fs = fs.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.rgb = min(max(gl_FragColor.rgb, vec3(0.0)), vec3(64.0));');
     shader.vertexShader = vs;
     shader.fragmentShader = fs;
   };

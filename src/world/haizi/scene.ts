@@ -466,6 +466,9 @@ export interface HaiziScene {
  * 把整张图装进 scene，碰撞体填进 world。
  * reflectW / reflectH：湖面反射贴图的分辨率（建议画布的一半）。
  */
+/** 碎石、灌木只撒到离湖面这么高（m）：再往上是山壁 */
+const SCATTER_MAX_Y = 15;
+
 export function buildHaizi(scene: THREE.Scene, terrain: HaiziTerrain, world: CollisionWorld, reflectW: number, reflectH: number): HaiziScene {
   const terrainGroup = new THREE.Group();
   terrainGroup.name = 'terrain';
@@ -534,6 +537,26 @@ export function buildHaizi(scene: THREE.Scene, terrain: HaiziTerrain, world: Col
 
   const occupied = (x: number, z: number): boolean => world.occupied(x, z);
   const scatter = buildStaticScatter(terrain, occupied);
+  // 山壁上不留碎石和灌木（只留湖岸和草甸上的）：4-1 那套撒点规则在陡坡上撒得最密，从湖边看过去是雪面上一串串黑点
+  {
+    const m4 = new THREE.Matrix4(), at = new THREE.Vector3(), tint = new THREE.Color();
+    scatter.group.traverse(o => {
+      const im = o as THREE.InstancedMesh;
+      if (!im.isInstancedMesh) return;
+      let kept = 0;
+      for (let i = 0; i < im.count; i++) {
+        im.getMatrixAt(i, m4);
+        if (at.setFromMatrixPosition(m4).y > SCATTER_MAX_Y) continue;
+        im.setMatrixAt(kept, m4);
+        if (im.instanceColor) { im.getColorAt(i, tint); im.setColorAt(kept, tint); }
+        kept++;
+      }
+      im.count = kept;
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+    });
+  }
   scene.add(scatter.group);
   const grass = new GrassField(terrain, occupied);
   scene.add(grass.group);

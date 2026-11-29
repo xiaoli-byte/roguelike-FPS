@@ -91,7 +91,7 @@ export function dawnLight<T extends THREE.Material>(mat: T): T {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec2 vSun;\nuniform vec3 uSunGold;\nuniform vec3 uMistCol;${decl}`)
       // 边缘插值会让 vSun 出极小的负数：先夹住（负数进后面的运算会出 NaN 色点）
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n  reflectedLight.directDiffuse *= mix(${L.shadowFloor.toFixed(2)}, 1.0, clamp(vSun.y, 0.0, 1.0));\n  reflectedLight.directDiffuse += diffuseColor.rgb * uSunGold * max(vSun.x, 0.0) * (1.0 - uStorm);`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n  reflectedLight.directDiffuse *= mix(${L.shadowFloor.toFixed(2)}, 1.0, clamp(vSun.y, 0.0, 1.0));\n  reflectedLight.directDiffuse += diffuseColor.rgb * uSunGold * clamp(vSun.x, 0.0, 1.0) * (1.0 - uStorm);`)
       .replace('#include <fog_fragment>', `#include <fog_fragment>
   { float mistDist = distance(vPfWorld.xz, cameraPosition.xz);
     float mistTop = mix(${L.mistY[0].toFixed(1)}, ${L.mistY[1].toFixed(1)}, smoothstep(${L.mistD[0].toFixed(1)}, ${L.mistD[1].toFixed(1)}, mistDist));

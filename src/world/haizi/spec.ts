@@ -93,7 +93,7 @@ export const GLACIER = {
   /** 舌尖 / 舌根的半宽（m） */
   halfWidth0: 12, halfWidth1: 20,
   /** 冰层厚（m）：中线最厚，两边贴回山坡 */
-  thick: 7,
+  thick: 5,
 };
 
 /** 出生点：南岸偏西，面朝湖心岛（南柱在右前方，不挡湖心） */
