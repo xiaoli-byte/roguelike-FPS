@@ -20,7 +20,19 @@ import { WB_ASSETS } from '../assets';
 /** 顺风的雅丹岛：xa = 迎风头（西端）、xb = 背风尾（东端）、z = 轴线、w = 半宽。flat 取大 = 四面都是陡壁（背风尾也 ≥ 60°），岛顶上不去 */
 const isle = (xa: number, xb: number, z: number, w: number, h: number, o: { rot?: number; flat?: number; base?: number; asset?: string } = {}): TerrainOp => {
   const r0 = (xb - xa) / 1.4;
-  return { op: 'mound', shape: 'yardang', at: [xa + r0 * 0.4, z], r: [r0, w], h, rot: o.rot ?? 0, flat: o.flat ?? 0.84, base: o.base ?? 0, mat: 'rock', asset: o.asset };
+  const at: V2 = [xa + r0 * 0.4, z];
+  if (o.asset) return { op: 'mound', shape: 'yardang', at, r: [r0, w], h, rot: o.rot ?? 0, flat: o.flat ?? 0.84, base: o.base ?? 0, mat: 'rock', asset: o.asset };
+  // 没挂模型的岛（2026-11-29 自查）：鲸背丘的两头和肩是一道圆弧、背风尾斜着往下，游戏里读成圆鼓鼓的条纹蛋糕卷；
+  // 概念图的雅丹岛是平顶、直立崖面、轮廓有棱角 → 九边形台地，每个顶点的半径错开 ±12%（按岛的位置定，每次一样）
+  const rot = (o.rot ?? 0) * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot);
+  const pts: V2[] = [];
+  for (let k = 0; k < 9; k++) {
+    const t = (k + 0.5) / 9 * Math.PI * 2, n = Math.sin((xa * 12.9898 + z * 78.233 + k * 37.719) * 0.1) * 43758.5453;
+    const j = 1 + ((n - Math.floor(n)) * 2 - 1) * 0.12;
+    const u = Math.cos(t) * (Math.cos(t) < 0 ? r0 * 0.4 : r0) * j, v = Math.sin(t) * w * j;
+    pts.push([Math.round((at[0] + u * c + v * s) * 10) / 10, Math.round((at[1] - u * s + v * c) * 10) / 10]);
+  }
+  return { op: 'poly', pts, h: (o.base ?? 0) + h * 0.92, edge: 2.2, mode: 'max', mat: 'rock' };
 };
 
 /** 佛塔 / 环台的圆心 */
@@ -28,8 +40,8 @@ const STUPA: V2 = [248, 190];
 /** 屋顶链的走向（西 → 东略偏北），半埋的屋顶都按它转 */
 const ROOF_ROT = 10.6;
 /** 中小岛搭正式场景时用雅丹件沿长向连排（大岛和外崖是高度场） */
-const YARDANG_M = 'SM_Tripo_DesertYardangMedium';
-const YARDANG_S = 'SM_Tripo_DesertYardangSmall';
+// 2026-11-29 自查：Tripo 中 / 小雅丹（SM_Tripo_DesertYardangMedium / Small）不再用——底色贴图是红白两色的粗条纹（中号还夹着蓝色窗格），
+// 轮廓是圆鲸背，游戏里一排排读成条纹蛋糕卷；概念图的雅丹是平顶直壁、层理细密。全换成地形台地（isle），岩面吃地形的岩层贴图
 
 // ── 现成的件（尺寸 = 资产包围盒 × 倍数；sink = 换件时埋进地里几米）──
 const r2 = (v: number): number => Math.round(v * 100) / 100;
@@ -222,23 +234,27 @@ export const WB_1_2: WhiteboxSpec = {
     // ① 河心洲（砾石，+1.3 m，两头缓）
     { op: 'mound', at: [100, 169], r: [13, 5.5], h: 1.3, rot: -8, mat: 'gravel' },
     // 雅丹岛（头西尾东）。屋脊之海南缘一排：A / B / C /（沙垭口）/ C2 / 东北大岛；辫流南边一排：D / E；中、南河道之间的大岛 G（南壁有供养窟）
-    isle(98, 128, 114, 9.5, 11, { asset: YARDANG_M }),
+    isle(99, 128, 114.5, 9, 11),
     isle(138, 176, 114, 10, 15, { base: -1.6, rot: 3 }),
-    isle(184, 203, 114, 9, 11, { base: -1.6, asset: YARDANG_M }),
+    isle(184, 203, 114, 9, 11, { base: -1.6 }),
     isle(214, 246, 113, 11, 13),
     isle(238, 292, 112, 12, 16, { flat: 0.88 }),
     isle(136, 180, 148, 12, 14, { rot: -5, flat: 0.86 }),
-    isle(190, 222, 152, 10, 10, { rot: -6, asset: YARDANG_M }),
+    isle(190, 222, 152, 10, 10, { rot: -6 }),
     isle(96, 200, 206, 26, 20, { rot: -3, flat: 0.92 }),
     isle(150, 206, 205, 17, 14, { rot: -4, flat: 0.88 }),
     // 出生点右手第一座岛：构图概念图里它在画面右缘的顶在 28% 高处（白模原来 11 m 只到 33%）——加到 12.5 m
     isle(46, 90, 196, 13, 12.5),
-    isle(196, 226, 229, 7.5, 8, { asset: YARDANG_M }),
-    isle(280, 314, 210, 9, 10, { rot: 8, asset: YARDANG_M }),
+    isle(196, 226, 229, 7.5, 8),
+    isle(280, 314, 210, 9, 10, { rot: 8 }),
     isle(258, 308, 132, 12, 14, { rot: -4, flat: 0.88 }),
+    // 河道里的雅丹岩丘：把南河道两处宽口劈成两股；④ 北面的小岩丘（原来是 Tripo 中 / 小雅丹的体块，见文件头）
+    isle(55.5, 76.5, 222, 4.2, 13.5),
+    isle(251.5, 272.5, 239, 4.2, 13.5),
+    isle(307.4, 316.6, 110, 2.8, 6.4),
     // 两处矮鲸背丘（高路）：侧壁陡、背风尾缓，尾上再堆一道沙坡
-    { op: 'mound', at: [101.4, 146], r: [18.6, 6.5], h: 4.6, shape: 'yardang', flat: 0.45, mat: 'rock', asset: YARDANG_S },
-    { op: 'mound', at: [288.3, 175], r: [15.7, 6.5], h: 5, shape: 'yardang', flat: 0.45, mat: 'rock', asset: YARDANG_S },
+    { op: 'mound', at: [101.4, 146], r: [18.6, 6.5], h: 4.6, shape: 'yardang', flat: 0.45, mat: 'rock' },
+    { op: 'mound', at: [288.3, 175], r: [15.7, 6.5], h: 5, shape: 'yardang', flat: 0.45, mat: 'rock' },
     // ② → ③ 的岩脊（C 岛和 C2 岛之间的岩坎）+ 沙垭口：一条从沙盆爬上脊、再落到广场北口的缓沙坡，豁口正对塔尖
     { op: 'poly', pts: [[199, 103], [219, 103], [219, 126], [199, 126]], h: 6, edge: 2, mode: 'max', mat: 'rock' },
     { op: 'ramp', pts: [[197, 90], [203, 103]], hs: [-1.6, 1.2], half: 5, edge: 9, mode: 'max', mat: 'dune' },
@@ -398,10 +414,6 @@ export const WB_1_2: WhiteboxSpec = {
     ...rockArch('供养窟', [137, 230.5], 0.8, 'z', '供养窟'),
     { kind: 'box', at: [137, 220.8], size: [1.52, 0.58], h: 2.46, mat: 'timber', asset: 'SM_Prop_DesertReliquary' },
     { kind: 'box', at: [133.6, 223], size: [1.33, 1.16], h: 2.6, mat: 'stone', asset: 'SM_Prop_DesertIncenseBurner' },
-    // 河道里的雅丹岩丘（中形）：把南河道两处宽口劈成两股；④ 北面的小岩丘
-    { kind: 'box', at: [66, 222], size: [9.32, 21.02], rot: 86, h: 13.5, mat: 'rock', asset: YARDANG_M },
-    { kind: 'box', at: [262, 239], size: [9.32, 21.02], rot: 94, h: 13.5, mat: 'rock', asset: YARDANG_M },
-    { kind: 'box', at: [312, 110], size: [6.02, 9.18], rot: 90, h: 6.4, mat: 'rock', asset: YARDANG_S },
     // 北崖顶上的舰形雅丹 ×1.8（远景，天际线的记号）
     { kind: 'box', at: [128, 16], size: [8.08, 24.28], rot: 90, h: 18, mat: 'rock', asset: 'SM_Tripo_DesertYardangFleet' },
     // 东北崖顶（第二级 31 m）：构图概念图出生第一眼 / ① 里这里是一座带垛口的方烽燧（插旗）+ 一长道灰瓦顶的崖顶回廊，原来是舰形雅丹。
