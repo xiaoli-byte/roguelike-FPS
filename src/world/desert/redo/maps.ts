@@ -47,6 +47,8 @@ export interface RedoMapConfig {
    * 验收清单第 10 条（配色）：某张图的地面比概念图艳 / 亮时在这儿单独压，不动别的图
    */
   layerTone?: Partial<Record<'sand' | 'gravel' | 'earth' | 'rock', [number, number]>>;
+  /** 这张图自己的四层颜色倍率 [r, g, b]（乘在全章 LAYER_TINT 上），能挪色相 */
+  layerTint?: Partial<Record<'sand' | 'gravel' | 'earth' | 'rock', [number, number, number]>>;
   /** 光影雾（level-art.md 第二步）：每张图一句话的氛围目标定光、天、雾、调色 */
   look?: RedoLook;
 }
@@ -229,7 +231,10 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
   '1-A': {
     margin: { rise: 4, dunes: 5 }, poplar: 'gold',
     // 配色复量（2026-11-29）：河滩 / 窟前的地面被暖斜阳染成橙褐（平均彩度 24，概念图 16：灰褐砾石地衬着金崖）——砾石、土路再去饱和
-    layerTone: { gravel: [0.7, 0.95], earth: [0.75, 0.95] },
+    layerTone: { gravel: [0.7, 0.95], earth: [0.75, 0.95], rock: [1.1, 1.15] },
+    // 岩层往金赭挪、提亮（2026-11-29 自查）：近处崖面游戏 L 0.39 / S 0.53 / 色相 22，概念图 0.57 / 0.44 / 28——千佛崖是被斜阳照亮的金赭砂岩，
+    // 不是赭红；上一轮只加彩度（不挪色相）近处更红、条纹更硬，退回了。这次绿通道 × 1.12 挪色相、亮度 × 1.15
+    layerTint: { rock: [1, 1.12, 1] },
     // 午后斜阳从西南照过来，把千佛崖照成一面金壁；崖脚的河床还在冷影里，寺塔的塔尖是全场最亮的一点
     look: {
       light: {

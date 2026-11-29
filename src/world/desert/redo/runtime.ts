@@ -41,6 +41,11 @@ function layerTone(id: string): [number, number][] {
   const own = REDO_MAPS[id]?.layerTone;
   return LAYER_TONE.map(([sat, val], k) => { const m = own?.[LAYER_KEYS[k]]; return m ? [sat * m[0], val * m[1]] : [sat, val]; });
 }
+/** 这张图的四层颜色倍率 = 全章的 LAYER_TINT × 这张图自己的（REDO_MAPS[图].layerTint，能挪色相：比如 1-A 的岩层往金赭挪） */
+function layerTint(id: string): [number, number, number][] {
+  const own = REDO_MAPS[id]?.layerTint;
+  return LAYER_TINT.map((t, k) => { const m = own?.[LAYER_KEYS[k]]; return m ? [t[0] * m[0], t[1] * m[1], t[2] * m[2]] : [t[0], t[1], t[2]]; });
+}
 /**
  * 每层的颜色倍率（乘在调过饱和度的贴图上）：五张图的概念图里沙都是偏桃红的（色相 24–25°），游戏里的沙偏黄（31–34°）——
  * 沙层压一点绿、蓝，往橙红里挪；其余三层不动
@@ -240,7 +245,7 @@ export function redoArt(id: string): DesertMapArt | null {
       }
       // 特效（fx.ts）：沙脊吹沙、狼烟、尘卷风、落沙、贴地流沙、旗幡、落叶
       parts.push(...redoFx(b, spec, REDO_FX[id], c.field.baseY, c.terrain));
-      const rock = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[3].url, true), ...layerTone(id)[3], LAYER_TINT[3]);
+      const rock = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[3].url, true), ...layerTone(id)[3], layerTint(id)[3]);
       parts.push(propAo(b.group, { texture: rock, tile: LAYERS[3].tile }));
       return parts;
     },
@@ -257,6 +262,11 @@ const PROP_AO = 0.5;
  * 两边是两大片模糊的红褐色块），旁边地形崖面是清楚的水平岩层，一张图两种画风。底色改成按世界坐标三向投影地形那张岩层图
  * （层理水平、和崖面同一个平铺尺寸、同一套调色），法线贴图照旧用件自己的（形体细节还在）
  */
+/**
+ * 个别 Tripo 件的固有色倍率（2026-11-29 自查）：佛龛崖壁（1-A）按 Tripo 管线压过彩度（v003 ×0.8），贴图仍偏橙红，进游戏后受光处色相 13–15、
+ * 背光处是猪肝红（亮度 0.16、彩度 0.65）；概念图的千佛崖是被斜阳照亮的金赭砂岩（色相 25–28）→ 往黄里挪、提亮。只乘材质颜色，贴图不动
+ */
+const PROP_TINT: Record<string, [number, number, number]> = { SM_Tripo_DesertCliffNiches: [1.08, 1.4, 1.2] };
 const ROCK_SKIN = new Set(['SM_Tripo_DesertRockArch', 'SM_Tripo_DesertYardangFleet', 'SM_Tripo_DesertYardangMedium', 'SM_Tripo_DesertYardangSmall']);
 function rockSkinned(src: THREE.MeshStandardMaterial, rock: { texture: THREE.Texture; tile: number }): THREE.MeshStandardMaterial {
   const m = src.clone();
@@ -290,7 +300,7 @@ function rockSkinned(src: THREE.MeshStandardMaterial, rock: { texture: THREE.Tex
 function propAo(group: THREE.Object3D, rock?: { texture: THREE.Texture; tile: number }): DesertPart {
   let wait = 0, left = 12;
   const done = new WeakSet<THREE.Material>();
-  const skins = new Map<THREE.Material, THREE.MeshStandardMaterial>(), skinned = new WeakSet<THREE.Material>();
+  const skins = new Map<THREE.Material, THREE.MeshStandardMaterial>(), skinned = new WeakSet<THREE.Material>(), tinted = new WeakSet<THREE.Material>();
   return {
     update(dt: number): void {
       if (left <= 0 || (wait -= dt) > 0) return;
@@ -311,6 +321,13 @@ function propAo(group: THREE.Object3D, rock?: { texture: THREE.Texture; tile: nu
             skinned.add(skin);
           }
           mesh.material = skin;
+        }
+        const tint = PROP_TINT[mesh.name.replace(/_LOD\d+$/, '')];
+        if (tint) for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+          const std = m as THREE.MeshStandardMaterial;
+          if (!std.color || tinted.has(std)) continue;
+          tinted.add(std);
+          std.color.multiply(new THREE.Color(...tint));
         }
         for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
           const std = m as THREE.MeshStandardMaterial;
@@ -335,7 +352,8 @@ async function terrainPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE
   control.needsUpdate = true;
   const raw = await Promise.all(LAYERS.map(l => UnityLevelLibrary.loadTexture(l.url, true)));
   const tone = layerTone(doc.id);
-  const layers = raw.map((t, k) => toneTexture(t, ...tone[k], LAYER_TINT[k]));
+  const tint = layerTint(doc.id);
+  const layers = raw.map((t, k) => toneTexture(t, ...tone[k], tint[k]));
   for (const layer of layers) { layer.anisotropy = 8; layer.needsUpdate = true; }
   // 着色器按 vMapUv 采样分层图：材质要挂一张 map 才有这个 varying
   const material = new THREE.MeshStandardMaterial({ map: control });
@@ -446,7 +464,7 @@ async function pavingPart(c: CompiledMap, group: THREE.Group, p: { rect: [number
 
 async function farGroundPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group): Promise<DesertPart> {
   const size = 7000;
-  const sand = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[0].url, true), ...layerTone(doc.id)[0], LAYER_TINT[0]).clone();
+  const sand = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[0].url, true), ...layerTone(doc.id)[0], layerTint(doc.id)[0]).clone();
   sand.wrapS = sand.wrapT = THREE.RepeatWrapping;
   sand.repeat.set(size / LAYERS[0].tile, size / LAYERS[0].tile);
   sand.needsUpdate = true;
