@@ -19,6 +19,10 @@
 3. 加一个空节点 muzzle 放在鸟喙口（火鸟从这里飞出）。
 4. 贴图缩到 2048（第一人称够用），材质改成不反光（游戏里另套卡通光照）。
 5. 自发光遮罩：贴图里画出来的发光线（翼上的金黄线、眼睛、喙内）。
+6. 眼部加立体（11-29 用户：「有没有一种优化方式：增加眼部那块区域的立体性让它出现更多可视化面积？」）：眼睛嵌在眉下的凹槽里，
+   第一人称相机在枪的左后上方，眼后侧的甲片和眉骨把它挡得只剩一条缝。每只眼复制一份眼片，放大 EYE_SCALE、朝腰射相机转 EYE_TURN、
+   往外推 EYE_PUSH，用一圈头部红色的侧壁接回原眼片外缘，成凸起的眼眶：腰射看得到的发光眼面积约是原来的数倍，从正面 / 顶上看
+   只是眉旁一个小红凸起。
 
 尺寸与切分阈值来自游戏坐标下的侧视 / 俯视量图（Blender 里前 +Y、上 +Z，单位米，枪托底在 y = 0）：
 握把从枪身下方 y≈0.38 往后下方斜伸到 y≈0.29、z≈−0.10；扳机护圈在 y≈0.42；两翼贴在躯干两侧 y 0.40–0.74、|x| 0.02–0.087，
@@ -28,7 +32,7 @@ import sys
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 LENGTH = 0.95
 GRIP_TOP = Vector((0.0, 0.375, -0.015))      # Blender 游戏帧（前 +Y、上 +Z）里的右手握把顶端
@@ -37,6 +41,9 @@ WING_HINGE = Vector((0.03, 0.70, 0.11))       # 右翼转轴点（左翼取 x �
 GOURD_HANG = Vector((0.0, 0.68, -0.035))      # 葫芦挂点：球顶（绳环下）
 TEX_SIZE = 2048
 GLOW_R, GLOW_G, GLOW_B = 0.92, 0.55, 0.42     # 自发光遮罩阈值（贴图 sRGB 值）
+# 眼部加立体（见文件头第 6 条）：第一人称腰射相机在 Blender 游戏帧里的位置（游戏里实测：ZHUQUE_VIEW 偏航 0.209 时，相机在枪的左后上方）
+EYE_VIEW = Vector((-0.518, 0.112, 0.271))
+EYE_SCALE, EYE_TURN, EYE_PUSH = 1.5, 0.35, 0.008   # 眼片放大倍数、朝相机转过去的比例（0 不转、1 正对）、沿新朝向外推（米）
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 if "--seg" not in ARGS:
@@ -82,6 +89,11 @@ def role_of(lo, hi, c):
     return ROLE_BODY
 
 
+def is_eye(lo, hi, c):
+    """拆件版的眼片（左右各一件，拆件 63 / 67 号）：鸟头两侧眉下的小件"""
+    return (hi - lo).max() < 0.04 and 0.015 < abs(c[0]) < 0.04 and 0.83 < c[1] < 0.87 and c[2] > 0
+
+
 def label_faces_from_segmentation(path):
     """给原模型每个面写部件组标签（面属性 zq_role），返回各组面数"""
     from mathutils.kdtree import KDTree
@@ -89,14 +101,15 @@ def label_faces_from_segmentation(path):
     mats_before, imgs_before = set(bpy.data.materials), set(bpy.data.images)
     bpy.ops.import_scene.gltf(filepath=path)
     parts = [o for o in bpy.context.scene.objects if o not in before and o.type == "MESH"]
-    cents, roles = [], []
+    cents, roles, eyes = [], [], []
     for o in parts:
         pm = o.data
         pm.transform(TO_GAME @ R @ o.matrix_world)
         pco = np.array([v.co[:] for v in pm.vertices])
         r = role_of(pco.min(0), pco.max(0), pco.mean(0))
+        eye = is_eye(pco.min(0), pco.max(0), pco.mean(0))
         for f in pm.polygons:
-            cents.append(f.center[:]); roles.append(r)
+            cents.append(f.center[:]); roles.append(r); eyes.append(eye)
     for o in [o for o in bpy.context.scene.objects if o not in before]:
         bpy.data.objects.remove(o, do_unlink=True)
     for m in set(bpy.data.materials) - mats_before:
@@ -108,10 +121,12 @@ def label_faces_from_segmentation(path):
         kd.insert(c, i)
     kd.balance()
     attr = me.attributes.new("zq_role", "INT", "FACE")
+    eye_attr = me.attributes.new("zq_eye", "BOOLEAN", "FACE")
     far = 0
     for f in me.polygons:
         _, i, d = kd.find(f.center)
         attr.data[f.index].value = roles[i]
+        eye_attr.data[f.index].value = bool(eyes[i])
         far += d > 1e-3
     counts = np.bincount([a.value for a in attr.data], minlength=4)
     print(f"segmentation labels: {len(parts)} parts, faces body/gourd/wing_r/wing_l = {counts.tolist()}, unmatched {far}")
@@ -119,6 +134,69 @@ def label_faces_from_segmentation(path):
 
 
 label_faces_from_segmentation(SEG)
+
+
+def raise_eyes():
+    """眼部加立体：每只眼复制一份眼片，放大、朝第一人称相机转一点、往外推，再用一圈侧壁把它和原眼片的外缘接起来（凸起的眼眶）。
+
+    原眼片有约 1/4 的边和头部按位置焊着，直接挪会撕开口子，所以留着原件（被罩在里面）、加一份凸出来的；侧壁统一取眼旁头部的红色
+    （逐顶点就近取 UV 会跨 UV 岛、画出条纹），自发光遮罩跟着眼片的 UV 走，凸出来的那份照样发光。
+    """
+    bm = bmesh.new(); bm.from_mesh(me)
+    uv = bm.loops.layers.uv.active
+    eye_layer = bm.faces.layers.bool.get("zq_eye")
+    role_layer = bm.faces.layers.int.get("zq_role")
+    img = next(n.image for m in me.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image)
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+    texel = lambda u: px[min(h - 1, max(0, int(u.y % 1 * h))), min(w - 1, max(0, int(u.x % 1 * w))), :3]
+    pkey = lambda v: (round(v.co.x, 5), round(v.co.y, 5), round(v.co.z, 5))
+    sides = {side: [f for f in bm.faces if f[eye_layer] and f.calc_center_median().x * side > 0] for side in (-1, 1)}
+    for side, faces in sides.items():
+        fset = set(faces)
+        verts = list({v for f in faces for v in f.verts})
+        edges = list({e for f in faces for e in f.edges})
+        c = sum((v.co for v in verts), Vector()) / len(verts)
+        n0 = sum((f.normal * f.calc_area() for f in faces if f.normal.x * side > 0.2), Vector()).normalized()
+        to_cam = (Vector((-side * EYE_VIEW.x, EYE_VIEW.y, EYE_VIEW.z)) - c).normalized()   # 相机在左（x < 0）；右眼按镜像相机算，左右对称
+        q = Quaternion().slerp(n0.rotation_difference(to_cam), EYE_TURN)
+        # 侧壁颜色：眼旁 3 厘米内头部的贴图中位色，取最接近它的那个 UV
+        near = [l for f in bm.faces if f not in fset and (f.calc_center_median() - c).length < 0.03 for l in f.loops]
+        cols = np.array([texel(l[uv].uv) for l in near])
+        rim = near[int(np.argmin(((cols - np.median(cols, axis=0)) ** 2).sum(1)))][uv].uv.copy()
+        # 外缘：按位置焊接后只被一个眼片面用的边（glTF 在 UV 接缝处拆了顶点，按索引数会把接缝当外缘）
+        count = {}
+        for f in faces:
+            for e in f.edges:
+                k = frozenset((pkey(e.verts[0]), pkey(e.verts[1])))
+                count[k] = count.get(k, 0) + 1
+        vmap = bmesh.ops.duplicate(bm, geom=list(faces) + verts + edges)["vert_map"]
+        M = Matrix.Translation(c + (q @ n0) * EYE_PUSH) @ q.to_matrix().to_4x4() @ Matrix.Scale(EYE_SCALE, 4) @ Matrix.Translation(-c)
+        for v in verts:
+            vmap[v].co = M @ v.co
+        walls = 0
+        for f in faces:
+            for l in f.loops:
+                e = l.edge
+                if count[frozenset((pkey(e.verts[0]), pkey(e.verts[1])))] != 1:
+                    continue
+                va, vb = l.vert, l.link_loop_next.vert
+                try:
+                    wf = bm.faces.new((vb, va, vmap[va], vmap[vb]))
+                except ValueError:
+                    continue
+                wf.material_index = f.material_index
+                wf[eye_layer] = False
+                wf[role_layer] = ROLE_BODY
+                for wl in wf.loops:
+                    wl[uv].uv = rim
+                walls += 1
+        print(f"eye {'right' if side > 0 else 'left'}: {len(faces)} faces raised, {walls} wall quads")
+    bm.normal_update()
+    bm.to_mesh(me); bm.free()
+
+
+raise_eyes()
 
 
 def split(name, role):
@@ -211,8 +289,9 @@ for mat in bpy.data.materials:
         prev.filepath_raw = PREVIEW; prev.file_format = "PNG"; prev.save()
 
 for o in bpy.context.scene.objects:
-    if o.type == "MESH" and "zq_role" in o.data.attributes:
-        o.data.attributes.remove(o.data.attributes["zq_role"])   # 拆件标签只在切分时用，不进 GLB
+    for name in ("zq_role", "zq_eye"):   # 拆件标签只在切分时用，不进 GLB
+        if o.type == "MESH" and name in o.data.attributes:
+            o.data.attributes.remove(o.data.attributes[name])
     o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_apply=False,
                           export_image_format="JPEG", export_jpeg_quality=90, export_yup=True)
