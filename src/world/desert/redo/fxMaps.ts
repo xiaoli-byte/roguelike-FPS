@@ -98,6 +98,10 @@ export const REDO_FX: Record<string, RedoFx> = {
       { top: [192, 8.3, 87.6], out: [0.18, 0.98], width: 1.4, flow: 0.45 },
       { top: [98, 8.3, 149.6], out: [0.86, 0.52], width: 2, flow: 0.7 },
       { top: [93, 8.3, 158], out: [0.95, 0.3], width: 1.4, flow: 0.5 },
+      // 塔后塌坑北壁的三股沙瀑（概念图「出口」：坑壁上沙从坑沿倾下来，落在坑底堆成沙锥）
+      { top: [277.4, 0.1, 239.8], out: [0.34, 0.94], width: 3.6, flow: 0.9, opacity: 0.85, bottom: -9.5 },
+      { top: [283.3, 0.1, 238.6], out: [0.03, 1.00], width: 5, flow: 1, opacity: 0.9, bottom: -9.5 },
+      { top: [290.6, 0.1, 239.8], out: [-0.34, 0.94], width: 3, flow: 0.8, opacity: 0.8, bottom: -9.5 },
     ],
     drift: [{ center: [160, 140], size: [50, 22] }, { center: [255, 116], size: [44, 16] }],
     devils: [{ path: [[40, 300], [60, 250], [30, 220]], height: 24 }],

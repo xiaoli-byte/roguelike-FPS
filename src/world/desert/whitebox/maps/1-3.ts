@@ -335,6 +335,13 @@ export const WB_1_3: WhiteboxSpec = {
     { op: 'mound', at: [338, 206], r: [9, 11], h: 2.4, mat: 'rock' },
     // 塔后塌坑（−10 m）+ 贴壁坡道
     { op: 'disc', at: PIT, r: 19, h: -10, edge: 0.8, mode: 'min', mat: 'rock' },
+    // 坑底（2026-11-29 自查）：原来整个坑连底带壁都是岩，出口机位看下去坑底是一片粉色条纹岩面；
+    // 概念图坑底是砾石、通往暗渠口的一道沙，北壁上几股沙瀑落下来堆成沙锥（沙瀑在 fxMaps.ts）
+    { op: 'paint', mat: 'gravel', at: PIT, r: 14 },
+    { op: 'paint', mat: 'sand', pts: [[279, 252], [274, 248]], half: 2.2 },
+    { op: 'mound', at: [278.6, 243.2], r: [4.6, 3.6], h: 1.8, base: -10, rot: 0, mat: 'dune' },
+    { op: 'mound', at: [283.4, 242.2], r: [4.6, 3.6], h: 1.8, base: -10, rot: 0, mat: 'dune' },
+    { op: 'mound', at: [289.4, 243.2], r: [4.6, 3.6], h: 1.8, base: -10, rot: 0, mat: 'dune' },
     { op: 'ramp', pts: PIT_RAMP, hs: PIT_RAMP_H, half: 4.5, mat: 'earth' },
     // 铺地：长街、去门楼的巷子、寺院前庭、南门大道
     { op: 'paint', mat: 'road', half: 7.5, pts: [[166, 123.6], [212, 115], [256, 115], [268, 124], [277, 137]] },
