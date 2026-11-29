@@ -38,12 +38,16 @@ TEXTURES = {
                "slate-grey, warm brown and a few pale tan stones, slightly sunk into the earth, with thin streaks of paler "
                "tan wind-blown sand lying between them. Overall tone: dark warm grey-brown, low saturation. About 3 metres "
                "of ground across the image."),
+    # 2026-11-29 重出（docs/art/stylized-level-art.md 七.2「地面笔触」）：第一版是一片平涂（明暗标准差 0.015），游戏里土路、院子读成光溜的一片；
+    # 概念图近景的土路有细碎砂砾、压进土里的小石子、一块块深浅斑——小、中两个尺度都要有
     "earth": ("压实的土路 / 夯土地面（概念图里古道和院子的地面）",
-              "SUBJECT: a hard-packed dirt road surface of a desert caravan trail. Smooth compacted muted tan-brown earth "
-              "(#a3835f) with soft darker and lighter dusty patches, a sparse scatter of tiny pebbles and grit pressed into "
-              "it, a few very fine hairline cracks, and faint streaks of pale wind-blown sand. NO large cracks, NO polygon "
-              "mud-crack pattern, NO wheel ruts, NO stones bigger than a walnut. Overall tone: muted tan-brown, low "
-              "saturation. About 5 metres of ground across the image."),
+              "SUBJECT: a hard-packed dirt road surface of a desert caravan trail, painted with visible texture at two scales. "
+              "Compacted muted tan-brown earth (#a3835f). Small scale: dense grit and many small pebbles pressed into the "
+              "dirt (pea-size to thumb-size, darker brown-grey and a few pale tan ones, each with a soft darker contact edge), "
+              "fine darker specks, a few short hairline cracks. Medium scale: clearly visible blotchy patches a hand to an arm "
+              "wide, some darker and more compacted, some paler and dustier, and faint streaks of pale wind-blown sand. "
+              "NO large cracks, NO polygon mud-crack pattern, NO wheel ruts, NO stones bigger than a walnut. Overall tone: "
+              "muted tan-brown, low saturation, medium contrast. About 5 metres of ground across the image."),
     # 石板铺地：四层地形没有铺地层，月泉阁庭院 / 长廊底下另铺一张面片（redo/runtime.ts 的 paving）。概念图 1-4 出口：
     # 灰褐的大块不规则石板、缝里积沙、边角磨圆，日光下 (176, 137, 111) 左右
     "paving": ("石板铺地（月泉阁庭院、长廊底下）",
@@ -121,6 +125,19 @@ def bake(names: list[str]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for n in names:
         im = tileable(Image.open(SRC / f"{n}.png")).resize((1024, 1024), Image.LANCZOS)
+        if n in ("gravel", "earth"):
+            # 地面笔触（2026-11-29，stylized-level-art.md 七.2）：细节对比按局部均值放大（砾石 × 1.5、土路 × 1.6），
+            # 宏观斑块（48 px 以上）再 × 1.3；平均色对齐上一版（各图 layerTone / layerTint 照它调的）
+            from PIL import ImageFilter
+            arr = np.asarray(im.convert("RGB"), dtype=np.float32)
+            base = np.asarray(im.convert("RGB").filter(ImageFilter.GaussianBlur(12)), dtype=np.float32)
+            macro = np.asarray(im.convert("RGB").filter(ImageFilter.GaussianBlur(48)), dtype=np.float32)
+            mean = arr.reshape(-1, 3).mean(0)
+            k = 1.5 if n == "gravel" else 1.6
+            arr = mean + (macro - mean) * 1.3 + (base - macro) + (arr - base) * k
+            ref = {"gravel": [114.6, 93.3, 78.2], "earth": [164.3, 122.2, 85.0]}[n]
+            arr *= np.array(ref, dtype=np.float32) / arr.reshape(-1, 3).mean(0)
+            im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
         if n == "sand":
             # 平均色对齐老沙图（Unity 导出那张，均值 (219.1, 170.5, 114.6)）：各图 layerTone / LAYER_TINT 是照它调的
             # 风纹对比压到七成（按 12 px 的局部均值压，大块的深浅留着）：原样进游戏脚边像搓衣板，概念图的风纹是柔的
