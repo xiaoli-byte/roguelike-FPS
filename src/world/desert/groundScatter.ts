@@ -37,6 +37,11 @@ export interface GroundScatterOptions {
   shoulder?: { width: number; grass: number; pebbles: number };
   /** 这些圆里密度减半（据点场地中心：交战区不要满地碎东西） */
   calm?: { x: number; z: number; r: number }[];
+  /**
+   * 芦苇（2026-11-29 自查：概念图 1-4 泉心机位，月牙泉岸边一圈带穗的芦苇丛）：只种在地面高度落在 band（世界 y）里的地方
+   * ——水面上下一小段 = 浅水里和岸边那一圈。复用枯草的实例网格，放大成 1 m 多高、换黄绿色，不加绘制次数
+   */
+  reeds?: { density: number; band: [number, number]; scale?: number; color?: Rgb };
   /** 草丛整体缩放（缺省 1）：概念图近景的枯草丛 0.4–0.6 m 高、一丛丛很显眼（2026-11-28） */
   grassScale?: number;
   /** 枯草颜色：根、梢（sRGB） */
@@ -257,6 +262,17 @@ export class GroundScatter implements DesertPart {
     const inShoulder = (road: number): boolean => road > -0.6 && road < shoulder.width;
     place(1.4, (kind, road) => (o.grass?.[kind] ?? 0) + (inShoulder(road) ? shoulder.grass : 0) * (kind === 'rock' ? 0 : 1), 'grass');
     place(1, (kind, road) => (o.pebbles?.[kind] ?? 0) + (inShoulder(road) ? shoulder.pebbles : 0), 'pebbles');
+    if (o.reeds) {
+      const reeds = o.reeds, [lo, hi] = reeds.band, rc = reeds.color ?? [0.62, 0.6, 0.32], rs = reeds.scale ?? 3.2;
+      for (let z = z0; z < z1; z += 0.7) for (let x = x0; x < x1; x += 0.7) {
+        const px = x + r() * 0.7, pz = z + r() * 0.7;
+        if (!surface.kind(px, pz)) continue;
+        const y = surface.height(px, pz);
+        if (!Number.isFinite(y) || y < lo || y > hi || r() > reeds.density * 0.49 * thin) continue;
+        const k = 0.85 + r() * 0.3;
+        tileOf(px, pz).grass.push({ x: px, y: y - 0.05, z: pz, s: rs * (0.75 + r() * 0.5), yaw: r() * Math.PI * 2, tilt: 0, c: [rc[0] * k, rc[1] * k, rc[2] * k] });
+      }
+    }
 
     const tuft = tuftGeometry(), pebble = pebbleGeometry(5);
     const grassMat = scatterMaterial(this.uniforms, [55, 75], true), pebbleMat = scatterMaterial(this.uniforms, [70, 92], false);

@@ -212,7 +212,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
           // 照概念图一层层退远的沙山 + 地平线上的台地重定
           { distance: 950, height: [300, 400], kind: 'dunes', density: 0.85, aerial: 0.12 },
           { distance: 1500, height: [380, 500], kind: 'dunes', density: 0.65, aerial: 0.24 },
-          { distance: 2300, height: [440, 560], kind: { mesas: 3, dunes: 1 }, density: 0.5, aerial: 0.42 },
+          // 2026-11-29 自查：台地为主时最远一排在出生台上看是两块平顶方块，很假 → 沙山为主、少量台地，空气透视加重
+          { distance: 2300, height: [420, 560], kind: { dunes: 3, mesas: 1 }, density: 0.6, aerial: 0.5 },
         ],
         // 游戏内复核（2026-11-28）：出生观景台比碗底高得多，「相机升高往雾里推」把三排远景洗成一片白；概念图出生第一眼是一层层清楚的沙山 + 地平线上的台地
         look: { heightHaze: 0.1 },

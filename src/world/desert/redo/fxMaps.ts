@@ -131,6 +131,8 @@ export const REDO_FX: Record<string, RedoFx> = {
       grass: { sand: 0.0096, mud: 0.08, gravel: 0.08 },
       pebbles: { sand: 0.015, mud: 0.08, gravel: 0.26, stone: 0.02 },
       shoulder: { width: 2, grass: 0.1, pebbles: 0.3 },
+      // 月牙泉岸边一圈芦苇丛（概念图泉心机位）
+      reeds: { density: 0.55, scale: 3.4 },
     },
     // 鸣沙山：四面刀刃脊上一直在吹沙（这张图的招牌）；出生观景台一带不吹
     // 2026-11-28：天提亮以后，大团的扬沙衬在亮天上读成褐色的烟；概念图里沙脊上只是一缕淡淡的亮沙 → 个头、浓度降下来

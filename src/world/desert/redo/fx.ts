@@ -53,7 +53,10 @@ export interface RedoFx {
   /** 天边的沙暴墙（圆心 = 图中心，墙脚 = 远景地面高度，受光朝白盒的太阳） */
   storm?: Omit<StormWallOptions, 'center' | 'baseY' | 'sunAzimuth'>;
   /** 地面散布（groundScatter.ts）：枯草、碎石按白盒地面材质的密度撒；路 = 白盒里路材质的涂抹 / 坡道，自动出车辙和砾石路肩 */
-  ground?: Pick<GroundScatterOptions, 'grass' | 'pebbles' | 'shrubs' | 'shoulder' | 'grassScale' | 'grassColor' | 'pebbleColors' | 'ruts' | 'rutTint'>;
+  ground?: Pick<GroundScatterOptions, 'grass' | 'pebbles' | 'shrubs' | 'shoulder' | 'grassScale' | 'grassColor' | 'pebbleColors' | 'ruts' | 'rutTint'> & {
+    /** 芦苇：沿白盒水面（spec.water）的岸边一圈，density 丛 / m²，band = 水面以下 / 以上多少米（缺省 0.35 / 0.6） */
+    reeds?: { density: number; below?: number; above?: number; scale?: number };
+  };
 }
 
 /** 白盒里的路：mat = road 的涂抹带（折线 + 半宽）和坡道 */
@@ -145,6 +148,10 @@ export function redoFx(b: DesertBuild, spec: WhiteboxSpec, fx: RedoFx | undefine
       // 据点场地中心密度减半：交战区不要满地碎东西
       calm: spec.strongholds.map(s => ({ x: s.at[0], z: s.at[1], r: (s.r ?? 24) * 0.45 })),
       low: b.low,
+      reeds: fx.ground.reeds && spec.water?.length ? {
+        density: fx.ground.reeds.density, scale: fx.ground.reeds.scale,
+        band: [spec.water[0].level - (fx.ground.reeds.below ?? 0.35), spec.water[0].level + (fx.ground.reeds.above ?? 0.6)],
+      } : undefined,
     });
     b.group.add(scatter.group);
     parts.push(scatter);
