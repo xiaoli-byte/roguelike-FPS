@@ -46,11 +46,11 @@ export function disposeStyled(gun: GunModel): void {
 }
 const loading = new Map<string, Promise<void>>();
 
-/** 卡通光照的三阶明暗（暗 / 中 / 亮），最近邻取样，阶与阶之间是硬边 */
+/** 卡通光照的三阶明暗（暗 / 中 / 亮），最近邻取样，阶与阶之间是硬边；暗阶压得比较深，块面的明暗对比才出得来 */
 let gradient: THREE.DataTexture | null = null;
 function toonGradient(): THREE.DataTexture {
   if (gradient) return gradient;
-  gradient = new THREE.DataTexture(new Uint8Array([96, 176, 255]), 3, 1, THREE.RedFormat);
+  gradient = new THREE.DataTexture(new Uint8Array([70, 160, 255]), 3, 1, THREE.RedFormat);
   gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
   gradient.generateMipmaps = false;
   gradient.needsUpdate = true;
@@ -60,7 +60,41 @@ function toonGradient(): THREE.DataTexture {
 /** 自发光放大倍数：贴图里画的发光线要亮过泛光阈值，才有截图里那种光晕 */
 export const STYLED_EMISSIVE_GAIN = 2.4;
 
-/** 把 GLB 的标准材质换成卡通材质（保留底色贴图与自发光遮罩）；每个实例一份，记进 owned 随模型释放 */
+/**
+ * 体积感（11-29 用户：「现在看感觉会不会太扁平了」）：第一人称场景的半球天光很强，卡通材质的三阶明暗只作用在主光上，
+ * 天光均匀铺上去，红色大面一片同色、看不出块面；场景主光又从右上来，玩家看的左侧面（美术重点）照不到。这里在光照算完后：
+ * 环境光只留 ambient，补一盏左上前方的「补主光」（key，两档硬边：亮面 / 中间面 / 不加），朝下的面压到 under（甲片上亮下暗），
+ * 轮廓边缘加一圈硬边的暖色亮边（rim × rimColor）。方向用相机空间：第一人称相机不转，就是世界方向。
+ */
+export const STYLED_VOLUME = {
+  ambient: 0.5, under: 0.55, rim: 0.45, rimColor: [1, 0.75, 0.45] as [number, number, number],
+  key: 0.42, keyDir: [-0.55, 0.75, 0.35] as [number, number, number],
+} as const;
+
+function addVolume(m: THREE.MeshToonMaterial): void {
+  const V = STYLED_VOLUME;
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uStyAmbient = { value: V.ambient };
+    shader.uniforms.uStyUnder = { value: V.under };
+    shader.uniforms.uStyRim = { value: new THREE.Color(V.rimColor[0], V.rimColor[1], V.rimColor[2]).multiplyScalar(V.rim) };
+    shader.uniforms.uStyKey = { value: V.key };
+    shader.uniforms.uStyKeyDir = { value: new THREE.Vector3(V.keyDir[0], V.keyDir[1], V.keyDir[2]).normalize() };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform float uStyAmbient;\nuniform float uStyUnder;\nuniform vec3 uStyRim;\nuniform float uStyKey;\nuniform vec3 uStyKeyDir;\nvoid main() {')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.indirectDiffuse *= uStyAmbient;
+        float styShade = mix(uStyUnder, 1.0, smoothstep(-0.55, 0.35, normal.y));
+        reflectedLight.directDiffuse *= styShade;
+        reflectedLight.indirectDiffuse *= styShade;
+        float styKey = dot(normal, uStyKeyDir);
+        reflectedLight.directDiffuse += diffuseColor.rgb * uStyKey * (styKey > 0.45 ? 1.0 : (styKey > 0.05 ? 0.5 : 0.0));
+        float styRim = smoothstep(0.58, 0.66, 1.0 - abs(dot(normal, normalize(vViewPosition))));
+        reflectedLight.directDiffuse += diffuseColor.rgb * uStyRim * styRim;`);
+  };
+  m.customProgramCacheKey = () => 'styled-volume';
+}
+
+/** 把 GLB 的标准材质换成卡通材质（保留底色贴图与自发光遮罩，加体积感）；每个实例一份，记进 owned 随模型释放 */
 function toonize(root: THREE.Object3D, owned: THREE.Material[]): void {
   const made = new Map<THREE.Material, THREE.MeshToonMaterial>();
   root.traverse((o) => {
@@ -79,6 +113,7 @@ function toonize(root: THREE.Object3D, owned: THREE.Material[]): void {
         gradientMap: toonGradient(),
         side: THREE.DoubleSide, // 活动件拆下来的接缝处看得到背面：画背面，别露空洞
       });
+      addVolume(m);
       made.set(src, m);
       owned.push(m);
     }
