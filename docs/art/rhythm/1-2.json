@@ -4,10 +4,17 @@
   "name": "雅丹迷城",
   "length": 447,
   "meanOpen": 30,
-  "cv": 0.324,
-  "tight": 25,
+  "cv": 0.332,
+  "tight": 26,
   "wide": 0,
-  "reveals": [],
+  "reveals": [
+   {
+    "from": 159,
+    "at": 177,
+    "before": 15,
+    "after": 40
+   }
+  ],
   "flats": [],
   "entries": [
    {
@@ -24,9 +31,9 @@
     "name": "屋脊之海",
     "onRoute": true,
     "at": 210,
-    "squeezeBefore": 29,
+    "squeezeBefore": 26,
     "openInside": 34,
-    "contrast": 1.2
+    "contrast": 1.3
    },
    {
     "id": "3",
@@ -106,7 +113,7 @@
      135,
      150
     ],
-    "open": 20
+    "open": 19
    },
    {
     "title": "沙垭口",
@@ -598,7 +605,7 @@
    "x": 101.4,
    "z": 104.3,
    "open": 21,
-   "ahead": 102,
+   "ahead": 40,
    "wall": 8.8,
    "marks": 0,
    "site": null
@@ -608,7 +615,7 @@
    "x": 103.8,
    "z": 102.5,
    "open": 20,
-   "ahead": 102,
+   "ahead": 38,
    "wall": 8.7,
    "marks": 1,
    "site": null
@@ -618,7 +625,7 @@
    "x": 106.2,
    "z": 100.7,
    "open": 20,
-   "ahead": 102,
+   "ahead": 36,
    "wall": 8.7,
    "marks": 1,
    "site": null
@@ -628,7 +635,7 @@
    "x": 108.7,
    "z": 99.1,
    "open": 22,
-   "ahead": 104,
+   "ahead": 40,
    "wall": 8.8,
    "marks": 1,
    "site": null
@@ -677,7 +684,7 @@
    "s": 147,
    "x": 121.6,
    "z": 91.6,
-   "open": 20,
+   "open": 18,
    "ahead": 116,
    "wall": 24.8,
    "marks": 1,
@@ -687,7 +694,7 @@
    "s": 150,
    "x": 124.4,
    "z": 90.6,
-   "open": 23,
+   "open": 21,
    "ahead": 116,
    "wall": 24.8,
    "marks": 1,
@@ -697,7 +704,7 @@
    "s": 153,
    "x": 127.3,
    "z": 89.5,
-   "open": 23,
+   "open": 22,
    "ahead": 114,
    "wall": 25.2,
    "marks": 1,
@@ -707,7 +714,7 @@
    "s": 156,
    "x": 130.1,
    "z": 88.5,
-   "open": 21,
+   "open": 18,
    "ahead": 19,
    "wall": 25.6,
    "marks": 1,
@@ -717,7 +724,7 @@
    "s": 159,
    "x": 132.9,
    "z": 87.4,
-   "open": 19,
+   "open": 15,
    "ahead": 15,
    "wall": 25.9,
    "marks": 0,
@@ -727,7 +734,7 @@
    "s": 162,
    "x": 135.7,
    "z": 86.4,
-   "open": 20,
+   "open": 16,
    "ahead": 11,
    "wall": 26,
    "marks": 0,
@@ -737,7 +744,7 @@
    "s": 165,
    "x": 138.5,
    "z": 85.3,
-   "open": 20,
+   "open": 16,
    "ahead": 10,
    "wall": 25.5,
    "marks": 1,
@@ -747,9 +754,9 @@
    "s": 168,
    "x": 141.3,
    "z": 84.3,
-   "open": 36,
+   "open": 22,
    "ahead": 30,
-   "wall": 18.8,
+   "wall": 22.9,
    "marks": 1,
    "site": null
   },
@@ -757,9 +764,9 @@
    "s": 171,
    "x": 144.1,
    "z": 83.2,
-   "open": 32,
+   "open": 26,
    "ahead": 104,
-   "wall": 0.9,
+   "wall": 16.5,
    "marks": 1,
    "site": null
   },
@@ -767,9 +774,9 @@
    "s": 174,
    "x": 146.9,
    "z": 82.2,
-   "open": 29,
+   "open": 28,
    "ahead": 100,
-   "wall": 0,
+   "wall": 14.5,
    "marks": 1,
    "site": null
   },
@@ -779,7 +786,7 @@
    "z": 81.1,
    "open": 40,
    "ahead": 98,
-   "wall": 0,
+   "wall": 14.4,
    "marks": 1,
    "site": null
   },
@@ -789,7 +796,7 @@
    "z": 80.5,
    "open": 40,
    "ahead": 88,
-   "wall": 0,
+   "wall": 14.4,
    "marks": 2,
    "site": null
   },
@@ -799,7 +806,7 @@
    "z": 80,
    "open": 38,
    "ahead": 84,
-   "wall": 0,
+   "wall": 14.1,
    "marks": 2,
    "site": null
   },
