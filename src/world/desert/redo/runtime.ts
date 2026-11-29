@@ -358,7 +358,9 @@ async function terrainPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE
   // 着色器按 vMapUv 采样分层图：材质要挂一张 map 才有这个 varying
   const material = new THREE.MeshStandardMaterial({ map: control });
   // 暗部色调缺省比沙漠章原来的 [0.7, 0.64, 0.82] 暖一档：铺地在阴影里不发紫灰
-  const style = terrainStyle(doc.id), shadow = REDO_MAPS[doc.id]?.look?.terrainShadow ?? ([0.7, 0.65, 0.72, 1] as [number, number, number, number]);
+  // 地形暗部色调缺省 [0.7, 0.65, 0.72] → [0.52, 0.62, 0.98]（2026-11-29 冷暖分离：原来偏暖紫，影子成了暖灰；概念图影子是冷的蓝灰。
+  // 暗部 = 暗部色调 × 主光色 × 抬亮，主光挪到金色以后要更蓝才抵得掉）
+  const style = terrainStyle(doc.id), shadow = REDO_MAPS[doc.id]?.look?.terrainShadow ?? ([0.52, 0.62, 0.98, 1] as [number, number, number, number]);
   // 陡坡三平面（2026-11-28 游戏内复核 1-1 ②）：雅丹陡壁、千佛崖、塌坑坑壁上分层权重混进了砾石 / 沙，从顶上往下投、被竖着拉成碎砾纹；
   // 打开后陡坡上的砾石 / 沙退给岩层（水平层理的岩层贴图三向投影），其余层也按三平面采样，不再拉长
   stylizeTerrain(material, { control, layers, tiles: LAYERS.map(l => l.tile) }, { ...style, shadowTint: shadow, steepTriplanar: true }, doc.environment);
@@ -415,7 +417,11 @@ function waterParts(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group)
  * 全章共用的调色（各图 look.grade 可以再盖）：暗前景（2026-11-29 自查）——概念图 631 构图的前景大多落在影里，
  * 五张图 27 个机位画面底部 15% / 中景的亮度比平均 0.73，游戏 0.94（加了以后 0.82）。下沿压暗 25%、去一点饱和、偏冷，到画面 45% 高处收掉，枪模不压
  */
-const CHAPTER_GRADE: VolumeOverrides = { GroundShade: { intensity: 0.25, height: 0.45, desaturate: 0.2, tint: [0.93, 0.96, 1.04, 1] } };
+// 暗调偏冷（2026-11-29 冷暖分离，docs/art/stylized-level-art.md 2.3）：分离色调——暗部往蓝压，亮部留给金色主光
+const CHAPTER_GRADE: VolumeOverrides = {
+  GroundShade: { intensity: 0.25, height: 0.45, desaturate: 0.2, tint: [0.93, 0.96, 1.04, 1] },
+  ShadowsMidtonesHighlights: { shadows: [0.93, 0.98, 1.1, 0] },
+};
 function mergeGrade(base: VolumeOverrides | undefined, over: VolumeOverrides | undefined): VolumeOverrides | undefined {
   if (!over) return base;
   const out: Record<string, Record<string, unknown>> = structuredClone((base ?? {}) as Record<string, Record<string, unknown>>);

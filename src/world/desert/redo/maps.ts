@@ -89,11 +89,14 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     look: {
       light: {
         // 日光收一点橙（概念图里天和太阳是金的，地面还是灰褐）
-        sun: { color: [1, 0.91, 0.8], intensity: 1.6, shadowStrength: 0.9 },
+        sun: { color: [1, 0.84, 0.6], intensity: 1.65, shadowStrength: 0.9 },
         // 高保真对照概念图「出生第一眼」（2026-11-27）：逆光的门框、营地在概念图里还看得出朱红和木色——背光面的环境光抬高；
         // 天顶是干净的蓝、地平线发金、低空一团团暖白的积云；空气比之前通透
         // 放大对比（2026-11-27）：逆光的木门框贴图本色 (151, 90, 68)，概念图里背光面还有 (94, 45, 33)，游戏里只剩三分之一——环境光（地面反光）再抬
-        ambient: { sky: [0.5, 0.6, 0.8], equator: [0.8, 0.63, 0.46], ground: [0.56, 0.41, 0.28], intensity: 2.1 },
+        // 冷暖分离（2026-11-29，docs/art/stylized-level-art.md 2.3 / 七.1）：五张图环境光的地平线色红 × 0.9、蓝 × 1.2，地面反光红 × 0.82、蓝 × 1.25，
+        // 天色略偏蓝——影子从暖灰挪向冷灰（量表影子 b* 11.7、冷暖分离 8.2，目标 ≤ 8 / ≥ 15）；强度不动（背光面别回到发黑）
+        // 主光往金挪（1-1 / 1-2 / 1-3 / 1-4 的主光原来近白，亮处不够暖：只冷影子时冷暖分离反而 8.2 → 7.7）；1-A 原本就是金色
+        ambient: { sky: [0.48, 0.6, 0.85], equator: [0.72, 0.63, 0.55], ground: [0.46, 0.4, 0.35], intensity: 2.1 },
         fog: { color: [0.9, 0.74, 0.56], start: 80, end: 520 },
         // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
         // 量色（2026-11-28）：天顶左概念图是蓝 (154, 170, 198)、彩度 0.28，游戏是灰紫 (169, 163, 167)、彩度 0.03；太阳旁概念图是饱和暖金（彩度 0.5–0.95），游戏发白 → 天顶加深加蓝、日晕加强偏金
@@ -119,7 +122,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         // 调色回到接近原场景的偏冷（原值色温 −9.5、饱和度 −11）：做光影那一步改成了 +8 / +10，砾石贴图本色 (115, 93, 78) 进游戏被染成 (179, 112, 51)
         ColorAdjustments: { postExposure: -0.88, saturation: 0, contrast: 26 }, WhiteBalance: { temperature: -2, tint: 0 },
         // 高光偏暖（2026-11-29 自查）：概念图整张是晨光金调、太阳周围橙金，游戏里太阳和亮天是白的
-        ShadowsMidtonesHighlights: { active: true, shadows: [1.08, 1, 0.94, 0.14], midtones: [1, 1, 1, 0], highlights: [1.08, 1, 0.84, 0], shadowsStart: 0, shadowsEnd: 0.32, highlightsStart: 0.6, highlightsEnd: 1 },
+        ShadowsMidtonesHighlights: { active: true, shadows: [0.97, 0.99, 1.08, 0.14], midtones: [1, 1, 1, 0], highlights: [1.08, 1, 0.84, 0], shadowsStart: 0, shadowsEnd: 0.32, highlightsStart: 0.6, highlightsEnd: 1 },
       },
     },
   },
@@ -133,9 +136,9 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     // 起风的上午，太阳在前进方向右前方：扬沙贴着河道往前流、逆光发亮，岩墙一面暖橙一面冷影，塔尖和岩拱是沙雾里的剪影
     look: {
       light: {
-        sun: { color: [1, 0.86, 0.66], intensity: 1.7, shadowStrength: 0.8 },
+        sun: { color: [1, 0.83, 0.58], intensity: 1.72, shadowStrength: 0.8 },
         // 游戏内复核（2026-11-28）：白模回补换上的河口墩台、残墩在逆光里黑成剪影，概念图里背光面还透着浅黄夯土 → 环境光（沙地反光）抬高、偏暖
-        ambient: { sky: [0.56, 0.6, 0.76], equator: [0.8, 0.66, 0.52], ground: [0.62, 0.48, 0.34], intensity: 1.8 },
+        ambient: { sky: [0.54, 0.6, 0.81], equator: [0.72, 0.66, 0.62], ground: [0.51, 0.47, 0.43], intensity: 1.8 },
         fog: { color: [0.88, 0.72, 0.54], start: 50, end: 320 },
         // 放大对比（2026-11-28）：概念图迎着太阳是一片暖奶油色的天（地平线 (234, 196, 167)），游戏里是淡紫灰 (179, 168, 172)、满天斑块云——
         // 天顶提亮往暖白里收，地平线和日晕加强
@@ -166,10 +169,10 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     // 午后高日：街巷里是又深又冷的影，沙瀑从墙头倾进城里发亮；寺塔始终立在天际线上
     look: {
       light: {
-        sun: { color: [1, 0.92, 0.8], intensity: 1.85, shadowStrength: 1 },
+        sun: { color: [1, 0.85, 0.62], intensity: 1.9, shadowStrength: 1 },
         // 游戏内复核（2026-11-28）：① 的残门楼、② 的店铺楼朝镜头的立面是擦光 / 背光，环境光 0.8 下发黑成深褐；概念图里背光的立面
         // 还看得清浅黄夯土和壁画 → 环境光（天光 + 沙地反光）抬高、偏暖
-        ambient: { sky: [0.52, 0.6, 0.8], equator: [0.74, 0.64, 0.52], ground: [0.58, 0.45, 0.33], intensity: 1.8 },
+        ambient: { sky: [0.5, 0.6, 0.85], equator: [0.67, 0.64, 0.62], ground: [0.48, 0.44, 0.41], intensity: 1.8 },
         fog: { color: [0.86, 0.78, 0.66], start: 80, end: 520 },
         // 放大对比（2026-11-28）：概念图是饱和的蓝天（天顶 (119, 166, 222)、地平线 (160, 198, 239)），游戏里暗而灰（亮度低 0.15–0.25、彩度只有一半）
         sky: { top: [0.3, 0.54, 0.92], horizon: [0.8, 0.88, 0.96], bottom: [0.6, 0.5, 0.4], sun: [1, 0.95, 0.82], sharpness: 2.6, horizonGlow: 0.5, sunSize: 0.0011, sunHalo: 0.5, exposure: 1.5 },
@@ -201,10 +204,10 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     // 烈日下的露天沙洼：四面刀刃脊的沙山一面亮一面暗，月牙泉是全画面唯一的冷色，影子就是掩体
     look: {
       light: {
-        sun: { color: [1, 0.95, 0.86], intensity: 2.2, shadowStrength: 1 },
+        sun: { color: [1, 0.88, 0.68], intensity: 2.25, shadowStrength: 1 },
         // 放大对比（2026-11-28）：出口长廊檐下概念图还看得出朱红梁枋 (86, 40, 21)、铺地一半在日光里，游戏里檐下 (22, 11, 9) 近乎全黑；
         // 沙山背阳坡概念图是透着暖的淡紫褐 → 环境光（天光 + 沙地反光）抬高
-        ambient: { sky: [0.56, 0.64, 0.84], equator: [0.78, 0.66, 0.52], ground: [0.6, 0.47, 0.34], intensity: 2.2 },
+        ambient: { sky: [0.54, 0.64, 0.89], equator: [0.7, 0.66, 0.62], ground: [0.49, 0.46, 0.43], intensity: 2.2 },
         fog: { color: [0.94, 0.86, 0.72], start: 90, end: 600 },
         // 天：概念图天顶中间是干净的淡蓝 (189, 206, 234)、两侧和地平线近白 (236, 235, 240)，游戏里整片灰蓝 (130, 145, 174)
         sky: { top: [0.54, 0.71, 0.96], horizon: [1, 0.97, 0.93], bottom: [0.76, 0.64, 0.5], sun: [1, 0.97, 0.88], sharpness: 2.4, horizonGlow: 0.85, sunSize: 0.0012, sunHalo: 0.75, exposure: 1.55 },
@@ -218,7 +221,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       rimBack: 0.3,
       // 沙山一面亮一面暗：背阳坡压深、偏冷（太阳也从 46° 压到 34°，和旱魃一阶段推到的 30° 接得上）
       // 背阳坡压深但不发紫（长廊铺地在阴影里一度显成紫灰）
-      terrainShadow: [0.62, 0.58, 0.64, 1],
+      terrainShadow: [0.5, 0.6, 0.96, 1],
       // 远景：沙山外面一层层更远、更高的沙海（鸣沙山的大沙山相对高 100–250 m），最远一排台地。
       // 构成复核（2026-11-26）：50–180 m 时全被 30–44 m 的近环挡住，出生台上只看得见一道碗沿；现在从出生台望出去，远沙山一层层高出近环 1–5°
       far: {
@@ -249,7 +252,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         // 2026-11-29 自查：概念图的千佛崖是被斜阳照亮的一面金壁，游戏里远处崖面发灰发粉 → 日光加强、更暖，低雾减薄
         sun: { color: [1, 0.78, 0.5], intensity: 2.05, shadowStrength: 0.95 },
         // 游戏内复核（2026-11-28）：背光的土坯殿、崖面阴影里黑成剪影，概念图背光面还透着暖色 → 环境光抬高、偏暖（同 1-2 / 1-3 / 1-4）
-        ambient: { sky: [0.52, 0.58, 0.78], equator: [0.76, 0.64, 0.52], ground: [0.58, 0.45, 0.33], intensity: 1.8 },
+        ambient: { sky: [0.5, 0.58, 0.83], equator: [0.68, 0.64, 0.62], ground: [0.48, 0.44, 0.41], intensity: 1.8 },
         fog: { color: [0.86, 0.72, 0.58], start: 80, end: 520 },
         // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
         // 天顶往青里挪（2026-11-29 自查）：出调色（饱和 −8、色调 +3）后天是灰紫（色相 266、彩度 0.06），概念图 ① ② 的天是干净的蔚蓝（色相 220、彩度 0.35–0.45）
