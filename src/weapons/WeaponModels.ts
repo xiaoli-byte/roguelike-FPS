@@ -38,6 +38,11 @@ export interface GunModel {
   /** 左手握点与所在父节点（霰弹枪挂在护木上随泵动） */
   leftHand: THREE.Vector3 | null;
   leftParent: THREE.Object3D | null;
+  /**
+   * 换弹时左手抓弹匣的位置：相对 mag 节点的偏移（根节点坐标）。不给时按持握表的 load 点（它是给程序化枪模定的）；
+   * 新画风的独立枪模（weapons/styled）结构不同，自己给，左手才会真的托着弹匣走（朱雀步枪的葫芦）
+   */
+  loadGrab?: THREE.Vector3;
   /** 美术枪模的实例材质（带自发光遮罩时）：自发光颜色 = 元素色（无元素时稀有度色）；userData.glowBase 是基准色，第一人称在其上做脉动 */
   artGlow: THREE.MeshStandardMaterial | null;
   /** 碎刃的静态整刀（掉落 / 商店展示；第一人称另由 demonBlade/BladeView 构建）；其他武器为 null */

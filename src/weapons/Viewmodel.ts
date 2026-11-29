@@ -622,6 +622,8 @@ export class Viewmodel {
       gun.root.worldToLocal(_v);
       loadOffset.sub(_v);
     }
+    // 枪模自己给了抓弹匣的位置（新画风的独立枪模）：换弹时左手就落在弹匣上、跟着它走，不按持握表的 load 点
+    if (gun.mag && gun.loadGrab) loadOffset.copy(gun.loadGrab);
     let rounds: THREE.Group | null = null;
     let breech: THREE.Group | null = null;
     const ownedGeometry: THREE.BufferGeometry[] = [];
