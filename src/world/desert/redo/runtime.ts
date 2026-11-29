@@ -240,7 +240,8 @@ export function redoArt(id: string): DesertMapArt | null {
       }
       // 特效（fx.ts）：沙脊吹沙、狼烟、尘卷风、落沙、贴地流沙、旗幡、落叶
       parts.push(...redoFx(b, spec, REDO_FX[id], c.field.baseY, c.terrain));
-      parts.push(propAo(b.group));
+      const rock = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[3].url, true), ...layerTone(id)[3], LAYER_TINT[3]);
+      parts.push(propAo(b.group, { texture: rock, tile: LAYERS[3].tile }));
       return parts;
     },
   };
@@ -251,9 +252,45 @@ export function redoArt(id: string): DesertMapArt | null {
  * 概念图里背光面还看得清浅黄夯土和壁画（2026-11-28 游戏内复核 1-3）。场景里的件是异步载入的，头几秒每秒扫一遍，AO 减半
  */
 const PROP_AO = 0.5;
-function propAo(group: THREE.Object3D): DesertPart {
+/**
+ * Tripo 岩件换上地形的岩层（2026-11-29 自查）：岩拱、雅丹这几件自带的底色贴图是糊的红白粗条纹（1-2 出口机位站在岩拱两条拱脚中间，
+ * 两边是两大片模糊的红褐色块），旁边地形崖面是清楚的水平岩层，一张图两种画风。底色改成按世界坐标三向投影地形那张岩层图
+ * （层理水平、和崖面同一个平铺尺寸、同一套调色），法线贴图照旧用件自己的（形体细节还在）
+ */
+const ROCK_SKIN = new Set(['SM_Tripo_DesertRockArch', 'SM_Tripo_DesertYardangFleet', 'SM_Tripo_DesertYardangMedium', 'SM_Tripo_DesertYardangSmall']);
+function rockSkinned(src: THREE.MeshStandardMaterial, rock: { texture: THREE.Texture; tile: number }): THREE.MeshStandardMaterial {
+  const m = src.clone();
+  m.map = rock.texture;
+  m.onBeforeCompile = shader => {
+    shader.uniforms.uRockTile = { value: 1 / rock.tile };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRockPos;\nvarying vec3 vRockN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRockPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = mat3(modelMatrix) * objectNormal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRockPos;\nvarying vec3 vRockN;\nuniform float uRockTile;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += rockLift;')
+      .replace('#include <map_fragment>', [
+        // 地形的岩面在影里有一层暖色抬亮（stylizeTerrain 的 shadowTint），这几件是普通材质没有：拱脚内侧背光时黑成猪肝色（亮度 0.12–0.15、
+        // 色相 9–11），概念图背光的崖壁还是暖橙（0.27–0.35、色相 18–20）→ 底色往橙里推一点 + 一层随岩色的暖自发光
+        'vec3 rockLift = vec3(0.0);',
+        '#ifdef USE_MAP',
+        '  vec3 rockW = pow(abs(normalize(vRockN)), vec3(4.0));',
+        '  rockW /= max(1e-4, rockW.x + rockW.y + rockW.z);',
+        '  vec3 rockC = texture2D(map, vec2(vRockPos.z, vRockPos.y) * uRockTile).rgb * rockW.x',
+        '    + texture2D(map, vRockPos.xz * uRockTile).rgb * rockW.y',
+        '    + texture2D(map, vec2(vRockPos.x, vRockPos.y) * uRockTile).rgb * rockW.z;',
+        '  diffuseColor.rgb *= rockC * vec3(1.18, 1.04, 0.9);',
+        '  rockLift = rockC * vec3(0.3, 0.19, 0.11);',
+        '#endif',
+      ].join('\n'));
+  };
+  m.customProgramCacheKey = () => 'desert-rock-skin';
+  return m;
+}
+function propAo(group: THREE.Object3D, rock?: { texture: THREE.Texture; tile: number }): DesertPart {
   let wait = 0, left = 12;
   const done = new WeakSet<THREE.Material>();
+  const skins = new Map<THREE.Material, THREE.MeshStandardMaterial>(), skinned = new WeakSet<THREE.Material>();
   return {
     update(dt: number): void {
       if (left <= 0 || (wait -= dt) > 0) return;
@@ -264,6 +301,17 @@ function propAo(group: THREE.Object3D): DesertPart {
       root.traverse(o => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
+        if (rock && !Array.isArray(mesh.material) && (mesh.material as THREE.MeshStandardMaterial).isMeshStandardMaterial
+          && ROCK_SKIN.has(mesh.name.replace(/_LOD\d+$/, '')) && !skinned.has(mesh.material)) {
+          const src = mesh.material as THREE.MeshStandardMaterial;
+          let skin = skins.get(src);
+          if (!skin) {
+            skin = rockSkinned(src, rock);
+            skins.set(src, skin);
+            skinned.add(skin);
+          }
+          mesh.material = skin;
+        }
         for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
           const std = m as THREE.MeshStandardMaterial;
           if (!std.aoMap || done.has(std)) continue;
