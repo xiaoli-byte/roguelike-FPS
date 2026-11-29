@@ -42,6 +42,11 @@ export interface RedoMapConfig {
    * 庭院 / 长廊底下另铺一张贴地面片（public/assets/desert/terrain/paving.webp）
    */
   paving?: { rect: [number, number, number, number]; tile?: number }[];
+  /**
+   * 这张图地形四层贴图的调色倍率 [饱和度, 明度]，乘在 runtime.ts 全章的 LAYER_TONE 上（不给 = 1）。
+   * 验收清单第 10 条（配色）：某张图的地面比概念图艳 / 亮时在这儿单独压，不动别的图
+   */
+  layerTone?: Partial<Record<'sand' | 'gravel' | 'earth' | 'rock', [number, number]>>;
   /** 光影雾（level-art.md 第二步）：每张图一句话的氛围目标定光、天、雾、调色 */
   look?: RedoLook;
 }
@@ -73,6 +78,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       { name: '远景坐佛', asset: 'SM_Tripo_DesertSeatedColossus', at: [283, -47], scale: 3, yaw: -50, sink: 2, mound: { r: 70, h: 10 } },
     ],
     storm: { site: '4', from: [1, 0], radius: 30 },
+    // 配色复量（2026-11-29）：② 左手整面红砂岩崖被低角度的暖光再染一遍，全章岩层压到 0.6 以后这里仍有三分之一画面在点缀档——这张图的岩再压一档
+    layerTone: { rock: [0.7, 0.9] },
     // 破晓后一小时，迎着朝阳向东赶路：长影朝玩家倒过来，烽燧逆光成剪影，天在太阳那一侧最亮、发金，东边天际压着沙暴
     look: {
       light: {
@@ -84,11 +91,13 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         ambient: { sky: [0.5, 0.6, 0.8], equator: [0.8, 0.63, 0.46], ground: [0.56, 0.41, 0.28], intensity: 2.1 },
         fog: { color: [0.9, 0.74, 0.56], start: 80, end: 520 },
         // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
-        sky: { top: [0.42, 0.6, 0.84], horizon: [0.98, 0.82, 0.62], bottom: [0.62, 0.48, 0.34], sun: [1, 0.86, 0.6], sharpness: 2.2, horizonGlow: 0.8, sunSize: 0.0012, sunHalo: 0.55, exposure: 1.45 },
+        // 量色（2026-11-28）：天顶左概念图是蓝 (154, 170, 198)、彩度 0.28，游戏是灰紫 (169, 163, 167)、彩度 0.03；太阳旁概念图是饱和暖金（彩度 0.5–0.95），游戏发白 → 天顶加深加蓝、日晕加强偏金
+        // 天顶加蓝反而更紫（色调映射把饱和的蓝往紫推，再叠上偏暖的白平衡）→ 往青里挪、曝光收一点
+        sky: { top: [0.24, 0.56, 0.82], horizon: [1, 0.8, 0.56], bottom: [0.62, 0.48, 0.34], sun: [1, 0.78, 0.45], sharpness: 2.2, horizonGlow: 1, sunSize: 0.0012, sunHalo: 0.9, exposure: 1.3 },
       },
       atmosphere: { mistDensity: 0.0024, mistScaleHeight: 16, sunScatter: 0.55, airSkyBlend: 0.4, cloudShadow: 0.5 },
       // 概念图里是一团团暖白的积云（不是细丝）
-      clouds: { low: 0.95, mid: 0.1, high: 0.3, height: 260, sunGlow: 0, white: 1, shade: 1.02, lit: 1.5, ember: [0.1, 0.05, 0], puff: 0.6, crisp: 0.15, bulk: 0.6, cover: 0.06, reach: 3.2 },
+      clouds: { low: 0.95, mid: 0.05, high: 0.08, height: 260, sunGlow: 0, white: 1, shade: 1.02, lit: 1.5, ember: [0.1, 0.05, 0], puff: 0.6, crisp: 0.15, bulk: 0.6, cover: 0.06, reach: 3.2 },
       shafts: { strength: 0.32 },
       rimBack: 1.3,
       // 远景：近排低沙丘，二排台地（太阳底下钉一座逆光方山），三排更高更淡的台地；东边天际压一道沙暴纱幕
@@ -103,7 +112,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       // 暗部抬一点、偏暖：逆光的门框 / 车 / 烽燧在概念图里是看得出颜色的暖褐，不是死黑的剪影
       grade: {
         // 调色回到接近原场景的偏冷（原值色温 −9.5、饱和度 −11）：做光影那一步改成了 +8 / +10，砾石贴图本色 (115, 93, 78) 进游戏被染成 (179, 112, 51)
-        ColorAdjustments: { postExposure: -0.88, saturation: -5, contrast: 26 }, WhiteBalance: { temperature: 2, tint: 0 },
+        ColorAdjustments: { postExposure: -0.88, saturation: 0, contrast: 26 }, WhiteBalance: { temperature: -2, tint: 0 },
         ShadowsMidtonesHighlights: { active: true, shadows: [1.08, 1, 0.94, 0.14], midtones: [1, 1, 1, 0], highlights: [1, 1, 1, 0], shadowsStart: 0, shadowsEnd: 0.32, highlightsStart: 0.55, highlightsEnd: 1 },
       },
     },
@@ -141,6 +150,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
   },
   '1-3': {
     margin: { rise: 5, dunes: 8 },
+    // 配色复量（2026-11-29）：出生丘顶 / ① 的前景沙坡比概念图亮一大截（明度 68–71，概念图 53–54）——沙压暗一档
+    layerTone: { sand: [0.92, 0.88] },
     // 午后高日：街巷里是又深又冷的影，沙瀑从墙头倾进城里发亮；寺塔始终立在天际线上
     look: {
       light: {
@@ -152,7 +163,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         // 放大对比（2026-11-28）：概念图是饱和的蓝天（天顶 (119, 166, 222)、地平线 (160, 198, 239)），游戏里暗而灰（亮度低 0.15–0.25、彩度只有一半）
         sky: { top: [0.3, 0.54, 0.92], horizon: [0.8, 0.88, 0.96], bottom: [0.6, 0.5, 0.4], sun: [1, 0.95, 0.82], sharpness: 2.6, horizonGlow: 0.5, sunSize: 0.0011, sunHalo: 0.5, exposure: 1.5 },
       },
-      atmosphere: { mistDensity: 0.0022, mistScaleHeight: 20, sunScatter: 0.3, airSkyBlend: 0.6 },
+      // 云影加重（缺省 0.38）：概念图出生第一眼的前景横着一大块云影，游戏里沙坡是一整片平光
+      atmosphere: { mistDensity: 0.0022, mistScaleHeight: 20, sunScatter: 0.3, airSkyBlend: 0.6, cloudShadow: 0.6 },
       clouds: { low: 0.95, mid: 0.2, high: 0.3, height: 240, sunGlow: 0, white: 1, shade: 1.02, lit: 1.55, puff: 1, crisp: 0.35, bulk: 1, cover: 0.22, reach: 2.8 },
       rimBack: 0.4,
       // 远景：城泡在沙海里——近排、二排都是沙丘，最远一排台地
@@ -209,6 +221,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
   },
   '1-A': {
     margin: { rise: 4, dunes: 5 }, poplar: 'gold',
+    // 配色复量（2026-11-29）：河滩 / 窟前的地面被暖斜阳染成橙褐（平均彩度 24，概念图 16：灰褐砾石地衬着金崖）——砾石、土路再去饱和
+    layerTone: { gravel: [0.7, 0.95], earth: [0.75, 0.95] },
     // 午后斜阳从西南照过来，把千佛崖照成一面金壁；崖脚的河床还在冷影里，寺塔的塔尖是全场最亮的一点
     look: {
       light: {
