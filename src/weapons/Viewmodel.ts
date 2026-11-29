@@ -18,7 +18,7 @@
  * 主场景不再放枪口点光源（主场景点光源数量会让所有受光材质的片元开销上升，集成阶段要求压缩）。
  */
 import * as THREE from 'three';
-import type { Element, GameContext, Rarity, WeaponInstance } from '../core/types';
+import type { Element, GameContext, Rarity, SfxId, WeaponInstance } from '../core/types';
 import { ELEMENT_COLORS } from '../core/types';
 import { clamp, clamp01, damp, DEG, lerp, TAU } from '../core/math';
 import { getWeaponDef, type WeaponDef } from './WeaponDefs';
@@ -368,6 +368,8 @@ export class Viewmodel {
   private readonly vmLight: THREE.PointLight;
   /** 弹匣入位的加弹事件（WeaponSystem.commitLoad；Unity WeaponHandRig → WeaponStateMachine.CommitLoad） */
   onCommitLoad: (() => void) | null = null;
+  /** 新画风枪模的动画在动作节点上出声（朱雀吐息换弹：摘葫芦、点火；weapons/styled） */
+  private readonly styledSfx = (id: SfxId, volume: number, pitch: number): void => this.ctx.audio.play(id, { volume, pitch });
 
   // 动画状态（Unity FirstPersonViewmodel）
   private bobPhase = 0;
@@ -919,7 +921,7 @@ export class Viewmodel {
 
     e.original?.update(dt, s);
     this.animateParts(dt, e, s, time);
-    styledAnimate(e.gun, s, dt, time);
+    styledAnimate(e.gun, s, dt, time, this.styledSfx);
     this.animateHands(dt, e, s);
     this.updateFlash(dt, e, s);
     this.updateLights(dt, s);

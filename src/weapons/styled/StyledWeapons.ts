@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Element, Rarity } from '../../core/types';
+import type { Element, Rarity, SfxId } from '../../core/types';
 import type { GunModel } from '../WeaponModels';
 import type { ViewmodelState } from '../Viewmodel';
 import { FlameJet } from './FlameJet';
@@ -27,13 +27,15 @@ interface StyledSpec {
 
 const loaded = new Map<string, THREE.Group>();
 
-type StyledAnim = (s: Readonly<ViewmodelState>, dt: number, time: number) => void;
+/** 动画在动作节点上出声（Viewmodel 给，接到 ctx.audio） */
+export type StyledSfx = (id: SfxId, volume: number, pitch: number) => void;
+type StyledAnim = (s: Readonly<ViewmodelState>, dt: number, time: number, sfx?: StyledSfx) => void;
 /** 每个实例的活动件动画、独享材质与其他要释放的东西（特效几何体等），按 GunModel.root 记 */
 const extras = new WeakMap<THREE.Object3D, { anim: StyledAnim | null; mats: THREE.Material[]; cleanup: (() => void)[] }>();
 
 /** 第一人称每帧调一次：驱动新画风枪模的活动件（不是新画风枪模时什么都不做） */
-export function styledAnimate(gun: GunModel, s: Readonly<ViewmodelState>, dt: number, time: number): void {
-  extras.get(gun.root)?.anim?.(s, dt, time);
+export function styledAnimate(gun: GunModel, s: Readonly<ViewmodelState>, dt: number, time: number, sfx?: StyledSfx): void {
+  extras.get(gun.root)?.anim?.(s, dt, time, sfx);
 }
 
 /** 模型移除时调：释放这个实例独享的卡通材质和特效（枪模几何体与贴图是共享的，不动） */
@@ -273,7 +275,7 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   m.loadGrab = m.leftHand.clone().sub(gourd.position.clone().multiply(model.scale));
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
-  const anim: StyledAnim = (s, dt, time) => {
+  const anim: StyledAnim = (s, dt, time, sfx) => {
     model.scale.x = view.scale * view.width; // 横向微调（右手、左手都在中线上，不受影响）
     // 开镜补偿（腰射摆位 → 开镜摆位，和 Viewmodel 一样按 smoothstep 过渡）
     const t = Math.min(1, Math.max(0, s.aimT)), k = t * t * (3 - 2 * t);
@@ -312,6 +314,10 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     wingL.rotation.set(restL.x - open * ZHUQUE_WING.lift, restL.y, restL.z - a);
     // 刚射出一发（sinceShot 归零）或换弹点火（进度跨过 0.8）：鸟喙口迸一簇火舌
     const ignite = p >= 0.8 && prevP < 0.8;
+    // 换弹的声音节点：摘葫芦（脱开绳结的一下）、甩出去、点火（挂上卡死那一声是加弹事件放的 reload_end）
+    if (p >= 0.16 && prevP < 0.16) sfx?.('weapon_switch', 0.35, 0.8);
+    if (p >= 0.27 && prevP < 0.27) sfx?.('blade_throw', 0.22, 1.35);
+    if (ignite) sfx?.('skill_fire', 0.45, 1.15);
     prevP = p;
     jet.update(dt, s.sinceShot < lastSince || ignite);
     lastSince = s.sinceShot;
