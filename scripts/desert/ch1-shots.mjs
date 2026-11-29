@@ -18,7 +18,7 @@
 // 记录写到 <输出目录>/shots.json：每张图的载入耗时、控制台报错、每个机位的实际眼位 / 修正 / 视线遮挡 / 帧时间 / 绘制调用。
 // 全程只开一个 Chromium，几张图在同一个标签页里轮流载入（中间先回 about:blank）；页面卡死时杀掉重起一个、这张图重拍一次；
 // 结束时把这个进程起过的 Chromium 全部杀掉（同 post-shots.mjs）。
-// 环境变量：CH1_POSE=<正则> 只补拍名字匹配的机位（拼图按目录里现有的截图重拼，shots.json 里其它机位的记录保留）；CH1_SETTLE=<秒> 每个机位推进的时长（缺省 2.5）；CH1_FOES=0 不刷怪；CH1_GUN=0 不画枪；CH1_NOFOG=0 俯瞰不加拍关雾图。
+// 环境变量：CH1_POSE=<正则> 只补拍名字匹配的机位（拼图按目录里现有的截图重拼，shots.json 里其它机位的记录保留）；CH1_SETTLE=<秒> 每个机位推进的时长（缺省 2.5）；CH1_FOES=0 不刷怪；CH1_FOE_DIST=<米> 怪刷在离镜头这么远处（缺省 0 = 刷在看点；验敌人对比用 12）；CH1_GUN=0 不画枪；CH1_NOFOG=0 俯瞰不加拍关雾图。
 // CH1_ASSETS=0 不等美术资产库：AssetLibrary 在后台读约 350 件角色 / 首领 / 道具 / 枪模 GLB（开发服务器上 1–4 分钟），
 //   Game.startRun 开局前会 await AssetLibrary.preload()。这时不再等「[assets] 已加载」，开局前把页面里那份 AssetLibrary 的
 //   ready 换成已完成的 Promise（按页面实际载入的模块地址 import 同一个实例），开局只等场景本身。后台照样在读，读到一半时
@@ -39,6 +39,7 @@ const poseFilter = process.env.CH1_POSE ? new RegExp(process.env.CH1_POSE) : nul
 const SETTLE = Number(process.env.CH1_SETTLE ?? 2.5);
 const GUN = process.env.CH1_GUN !== '0';
 const FOES = process.env.CH1_FOES !== '0';
+const FOE_DIST = Number(process.env.CH1_FOE_DIST ?? 0);
 const NOFOG = process.env.CH1_NOFOG !== '0';
 const ASSETS = process.env.CH1_ASSETS !== '0';
 const HMR = process.env.CH1_HMR === '1';
@@ -180,10 +181,12 @@ const PAGE_TOOLS = `(() => {
     return { eye: e.toArray().map(r2), drift: r2(e.distanceTo(new V(eye[0], eye[1], eye[2]))), blocked: w.segmentBlocked(e, L1), dist: r2(d) };
   };
   /** 在看点附近刷几只本章敌人（沿视线方向前后、左右错开，贴到导航 / 地面上） */
-  window.__foes = (eye, lookAt, ids) => {
+  window.__foes = (eye, lookAt, ids, dist = 0) => {
     const f = new V(lookAt[0] - eye[0], 0, lookAt[2] - eye[2]);
     if (f.lengthSq() < 1e-6) f.set(0, 0, -1);
     f.normalize();
+    // dist > 0：不刷在看点，刷在离镜头 dist 米处（看点常在 30–40 m 外，怪只占画面千分之几，量不出对比）
+    if (dist > 0) lookAt = [eye[0] + f.x * dist, lookAt[1], eye[2] + f.z * dist];
     const right = new V(-f.z, 0, f.x);
     const offs = [[0, -3.5], [3, 3], [-1.5, 5.5], [-4, 1], [2, -6]];
     const made = [];
@@ -379,7 +382,7 @@ async function shootMap(map, rec) {
       if (pr.blocked) pr.notes.push('眼位 → 看点的直线被碰撞体挡住');
       log(map, stem, pr.mode, JSON.stringify(pr.eye), pr.notes.length ? pr.notes.join('；') : '', `帧 ${pr.frame.median} ms / ${pr.frame.calls} 次调用`);
       if (FOES && isEncounter(pose)) {
-        pr.foes = await ev(`window.__foes(${E}, ${L}, ${JSON.stringify(FOE_IDS)})`);
+        pr.foes = await ev(`window.__foes(${E}, ${L}, ${JSON.stringify(FOE_IDS)}, ${FOE_DIST})`);
         await step(1);
         await ev(`window.__aim(${E}, ${L})`);
         await step(2 / 60);
