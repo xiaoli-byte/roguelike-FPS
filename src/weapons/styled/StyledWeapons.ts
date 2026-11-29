@@ -152,6 +152,81 @@ export const ZHUQUE_VIEW = { scale: 1.04, shift: [0.055, 0.085, 0.185] as [numbe
 export const ZHUQUE_AIM = { shift: [-0.01, -0.12, -0.1] as [number, number, number], yaw: 0, pitch: 0.2, roll: -0.18 };
 /** 左手托在胸下（枪模坐标、缩放前，原点 = 右手握把顶端，枪口朝 −Z） */
 export const ZHUQUE_HAND: [number, number, number] = [-0.02, -0.115, -0.335];
+/**
+ * 换弹分镜（11-29 用户：「换弹动作要考虑到武器的结构」，参考《枪火重生》的换弹：起势 → 一个干脆的主动作 → 接住时的过冲 → 回落，
+ * 弹数在回落那一下才加）。朱雀吐息的「弹匣」是绳结挂在鸟头下的火葫芦，火从葫芦进鸟身、从鸟喙出，所以换弹按这条结构走：
+ *   0–0.12 起势：枪口一沉、两翼收拢贴身、身上的火光暗下去（火用完了）
+ *   0.14–0.24 摘葫芦：左手托住往下一拽（脱开绳结）、底朝镜头这边一歪、带一点拧
+ *   0.24–0.40 甩掉：空葫芦往左下甩出画面，边甩边往左滚（不整个翻过去：底面朝镜头会落进卡通光照的暗阶，黑成一团）
+ *   0.40–0.55 左手在画面下面取新葫芦
+ *   0.55–0.70 新葫芦从下面送上来（歪着、拧着）
+ *   0.70–0.78 挂上：往上一顶（顶过头再落回）、扶正拧回卡死；0.78 加弹 + 枪身一顿（WeaponHandling 的 loadAt / seatAt，不在这里）
+ *   0.78–0.95 点火：火光从暗涌到过亮再回落、两翼猛地一张再收、鸟喙喷一口火、枪口一扬再落
+ *   0.78–1.00 葫芦挂在绳上晃两下停住，枪回持枪位（Viewmodel 的换弹包络 0.82 起退出）
+ * 时间点是换弹进度（0–1，总长 WeaponDefs.reloadTime）。左手跟着葫芦走：Viewmodel 按 gun.mag 的位置 + loadGrab 摆手，
+ * 这里在 Viewmodel 摆完弹匣之后、摆手之前改葫芦的位置，手就跟着拧、甩、取、挂。
+ * 位移是枪模坐标（x 右、y 上、z 朝后，缩放前），角度是弧度
+ */
+export const ZHUQUE_RELOAD = {
+  dip: 0.07,                                              // 起势枪口下沉
+  tuck: 0.14,                                             // 两翼收拢（向内）
+  dim: 0.2,                                               // 火光暗到原来的多少
+  pull: 0.025,                                            // 摘下时往下拽
+  tip: 0.35,                                              // 摘下 / 送上时底朝镜头歪的角度
+  twist: 0.5,                                             // 摘 / 挂时拧的角度
+  toss: [-0.1, -0.48, 0.08] as [number, number, number],  // 空葫芦甩出去的位移
+  roll: 0.9,                                              // 甩出时往左滚
+  tumble: 0.6,                                            // 甩出时往镜头翻
+  from: [-0.04, -0.42, 0.05] as [number, number, number], // 新葫芦从哪送上来
+  seat: 0.006,                                            // 挂上时顶过头多少
+  flare: 0.7,                                             // 点火时两翼张开
+  flash: 2.6,                                             // 点火时火光过亮倍数
+  pop: 0.1,                                               // 点火时枪口上扬
+  swing: 0.22,                                            // 挂上后葫芦在绳上晃的幅度
+} as const;
+
+const clamp01 = (t: number): number => Math.min(1, Math.max(0, t));
+/** a → b 之间 0 → 1 的平滑过渡 */
+const ramp = (a: number, b: number, p: number): number => { const t = clamp01((p - a) / (b - a)); return t * t * (3 - 2 * t); };
+/** a → b 之间 0 → 1 的加速（甩出去） */
+const rampIn = (a: number, b: number, p: number): number => { const t = clamp01((p - a) / (b - a)); return t * t; };
+/** 0 → 1 → 0 的脉冲：a 起、peak 到顶、b 落回 */
+const pulse = (a: number, peak: number, b: number, p: number): number => (p < peak ? ramp(a, peak, p) : 1 - ramp(peak, b, p));
+/** 过冲到位（卡死那一下） */
+const backOut = (t: number): number => { const u = clamp01(t) - 1, c = 1.9; return 1 + (c + 1) * u * u * u + c * u * u; };
+/** 从 a 开始的衰减摆动（每单位进度 hz 个来回） */
+const wobble = (a: number, p: number, hz: number, decay: number): number => (p < a ? 0 : Math.sin((p - a) * hz * Math.PI * 2) * Math.exp(-(p - a) * decay));
+
+/** 换弹进度 p 时葫芦相对挂点的位移 / 转角与是否显示（p < 0 = 没在换弹） */
+function zhuqueGourdPose(p: number, out: { pos: THREE.Vector3; rot: THREE.Vector3; visible: boolean }): void {
+  const R = ZHUQUE_RELOAD;
+  out.pos.set(0, 0, 0); out.rot.set(0, 0, 0); out.visible = true;
+  if (p < 0) return;
+  if (p < 0.4) {
+    // 摘：往下一拽、底朝镜头（−x）歪、带一点拧；甩：加速往左下飞、往左滚
+    const un = ramp(0.14, 0.24, p), t = rampIn(0.24, 0.4, p);
+    out.pos.set(R.toss[0] * t, -R.pull * un + R.toss[1] * t, R.toss[2] * t);
+    out.rot.set(R.tumble * t, -R.twist * un, -R.tip * un - R.roll * t);
+  } else if (p < 0.55) {
+    // 画面外：手从甩出去的地方挪到取新葫芦的地方（葫芦藏着，手跟着它的位置走）
+    const t = ramp(0.4, 0.55, p);
+    out.pos.set(R.toss[0] + (R.from[0] - R.toss[0]) * t, R.toss[1] + (R.from[1] - R.toss[1]) * t, R.toss[2] + (R.from[2] - R.toss[2]) * t);
+    out.visible = false;
+  } else if (p < 0.7) {
+    // 送上来：减速停在挂点下面，还歪着、拧着
+    const t = 1 - (1 - ramp(0.55, 0.7, p)) ** 2;
+    out.pos.set(R.from[0] * (1 - t), -R.pull + (R.from[1] + R.pull) * (1 - t), R.from[2] * (1 - t));
+    out.rot.set(0, -R.twist, -R.tip);
+  } else if (p < 0.78) {
+    // 挂上：往上一顶（顶过头再落回）、扶正、拧回
+    const k = backOut((p - 0.7) / 0.08);
+    out.pos.set(0, -R.pull * (1 - k) + R.seat * Math.max(0, k - 1) * 8, 0);
+    out.rot.set(0, -R.twist * (1 - k), -R.tip * (1 - k));
+  } else {
+    const w = wobble(0.78, p, 7, 9);
+    out.rot.set(0.35 * R.swing * w, 0, R.swing * w);
+  }
+}
 
 /** 网址覆盖（只在模块读入时套一次，写进上面的活对象） */
 function urlNumbers(key: string, min: number): number[] | null {
@@ -180,8 +255,13 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   root.rotation.set(view.pitch, view.yaw, view.roll);
   const owned: THREE.Material[] = [];
   toonize(model, owned);
+  // 换弹时火光明暗按卡通材质的原始自发光强度乘（FlameJet 的材质后加进 owned，不在这里）
+  const glowMats = owned.map((mat) => ({ mat: mat as THREE.MeshToonMaterial, base: (mat as THREE.MeshToonMaterial).emissiveIntensity }));
   const node = (n: string): THREE.Object3D => model.getObjectByName(n) ?? new THREE.Object3D();
   const wingL = node('wing_l'), wingR = node('wing_r'), gourd = node('gourd');
+  const gourdBase = gourd.position.clone(), gourdRot = gourd.rotation.clone();
+  const gourdPose = { pos: new THREE.Vector3(), rot: new THREE.Vector3(), visible: true };
+  let prevP = -1;
   const m = blankStyled(root, node('muzzle'));
   m.mag = gourd;
   // 口焰：每发火球从鸟喙迸一簇火舌（只有第一人称每帧驱动它；掉落模型上什么都不画）
@@ -198,19 +278,42 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     // 开镜补偿（腰射摆位 → 开镜摆位，和 Viewmodel 一样按 smoothstep 过渡）
     const t = Math.min(1, Math.max(0, s.aimT)), k = t * t * (3 - 2 * t);
     const aim = ZHUQUE_AIM;
-    root.position.set(view.shift[0] + aim.shift[0] * k, view.shift[1] + aim.shift[1] * k, view.shift[2] + aim.shift[2] * k);
-    root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
+    // 换弹分镜（ZHUQUE_RELOAD）：p < 0 = 没在换弹
+    const p = s.reloading && !s.shellMode ? s.reloadP : -1;
+    const R = ZHUQUE_RELOAD;
+    const rp = Math.max(0, p);
+    const live = p >= 0 ? 1 : 0;
+    // 枪：起势一沉，点火一扬再微微回落
+    const pitchR = live * (-R.dip * pulse(0, 0.06, 0.16, rp) + R.pop * pulse(0.78, 0.83, 0.93, rp) - 0.3 * R.pop * pulse(0.9, 0.95, 1, rp));
+    const liftR = live * (-0.012 * pulse(0, 0.06, 0.16, rp) + 0.014 * pulse(0.78, 0.83, 0.93, rp));
+    root.position.set(view.shift[0] + aim.shift[0] * k, view.shift[1] + aim.shift[1] * k + liftR, view.shift[2] + aim.shift[2] * k);
+    root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k + pitchR, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
+    // 葫芦：摘、甩、取、挂、晃（Viewmodel 先按通用弹匣偏移摆过，这里整套覆盖；左手随后按它的位置摆）
+    zhuqueGourdPose(p, gourdPose);
+    gourd.position.copy(gourdBase).add(gourdPose.pos);
+    gourd.rotation.set(gourdRot.x + gourdPose.rot.x, gourdRot.y + gourdPose.rot.y, gourdRot.z + gourdPose.rot.z);
+    gourd.visible = gourdPose.visible;
+    // 火光：起势暗下去，挂上后涌到过亮再回落
+    const glow = live
+      ? 1 - (1 - R.dim) * ramp(0.02, 0.14, rp) * (1 - ramp(0.77, 0.8, rp)) + (R.flash - 1) * pulse(0.78, 0.81, 0.95, rp)
+      : 1;
+    for (const g of glowMats) g.mat.emissiveIntensity = g.base * glow;
     // 全自动武器的 s.firing 不置位（只有光束 / 机炮 / 蓄力才置），按「刚开过火」判断：每发火球后两翼扇开 0.15 秒再收拢
     const firing = s.firing || s.sinceShot < 0.15;
     const target = firing ? 1 : 0;
     open += (target - open) * (1 - Math.exp(-dt * (target > open ? ZHUQUE_WING.openRate : ZHUQUE_WING.closeRate)));
     const flutter = firing ? Math.sin(time * Math.PI * 2 * ZHUQUE_WING.flutterHz) * ZHUQUE_WING.flutter : 0;
-    const a = open * ZHUQUE_WING.open + flutter;
+    // 换弹：起势收拢贴身，点火时猛地一张再带两下余颤收回
+    const wingReload = live * (-R.tuck * ramp(0.02, 0.12, rp) * (1 - ramp(0.76, 0.8, rp))
+      + R.flare * pulse(0.78, 0.82, 0.94, rp) + 0.25 * R.flare * wobble(0.9, rp, 9, 14));
+    const a = open * ZHUQUE_WING.open + flutter + wingReload;
     // 绕枪身长轴（z）向外翻：右翼 +、左翼 −；再绕横轴（x）微微上抬
     wingR.rotation.set(restR.x - open * ZHUQUE_WING.lift, restR.y, restR.z + a);
     wingL.rotation.set(restL.x - open * ZHUQUE_WING.lift, restL.y, restL.z - a);
-    // 刚射出一发（sinceShot 归零）：鸟喙口迸一簇火舌
-    jet.update(dt, s.sinceShot < lastSince);
+    // 刚射出一发（sinceShot 归零）或换弹点火（进度跨过 0.8）：鸟喙口迸一簇火舌
+    const ignite = p >= 0.8 && prevP < 0.8;
+    prevP = p;
+    jet.update(dt, s.sinceShot < lastSince || ignite);
     lastSince = s.sinceShot;
   };
   extras.set(root, { anim, mats: owned, cleanup });
