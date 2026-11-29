@@ -142,6 +142,10 @@ export const WB_1_1: WhiteboxSpec = {
     // 矮丘往西挪 14 m、往南 3 m（2026-11-29 自查）：主线（G1 → ② 的最短路）从它东侧擦过，② 机位崖面贴脸 3–4 m、占半个画面；
     // 概念图那道红岩崖在路左手十几米外，崖脚和路之间是砾石和落石。挪 7 m 时最短路跟着贴过去，要让出 G1 → ② 的直线 10 m 以上
     { op: 'mound', at: [156, 101], r: [17, 7], h: 6.5, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangSmall' },
+    // 空间节奏：① 东北出口两座顺风的小雅丹夹出一条 12 m 宽的夹道（主线 108–126 m），出夹道是 G1 倒毙驼队、再往前是 ② 雅丹石阵；
+    // 原来 ① → ② 是 190 m 的平段（开阔度一直 76–120 m）
+    { op: 'mound', at: [143.6, 150], r: [12, 5], h: 5.5, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock' },
+    { op: 'mound', at: [128, 134.4], r: [12, 5], h: 5.5, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock' },
     { op: 'mound', at: [193, 68], r: [21, 8], h: 6, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangMedium' },
     { op: 'mound', at: [214, 50], r: [25, 9.5], h: 9, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangMedium' },
     // 上顶坡用碎石（2026-11-28 游戏内复核）：原来是沙，mode max 把矮丘大半盖成沙色，② 机位顺着它看过去整座雅丹读成沙包；概念图是红岩崖 + 崖脚碎石
@@ -151,12 +155,22 @@ export const WB_1_1: WhiteboxSpec = {
     { op: 'poly', pts: [[267, 110], [303, 110], [303, 146], [267, 146]], h: 9, edge: 1.2, mode: 'max', mat: 'earth' },
     // 西坡道的坡顶多铺 3 m 平段伸进台面：原来 28 m 爬 9 m，最后一格和台面差 0.48 m（> 0.45 m 的迈步高度），探针和怪都上不去，主线被迫绕到东坡道
     { op: 'ramp', pts: [[239, 136], [267, 136], [270, 136]], hs: [0, 9, 9], half: 4.5, edge: 2, mode: 'max', mat: 'earth' },
+    // 空间节奏（2026-11-29，docs/art/rhythm）：西坡道夹在两道土坎中间（比坡面高 3 m 左右），上坡时只看得见前方一条天；
+    // 爬到顶豁然看到整个台面和烽燧（全场最高最开阔）——先收后放。北坎从 x 247 起，让出 ② 下来沿 x 240 拐进坡道的路
+    { op: 'ramp', pts: [[247, 126.5], [267, 126.5]], hs: [5.5, 12], half: 2, edge: 3, mode: 'max', mat: 'earth' },
+    { op: 'ramp', pts: [[238, 145.5], [267, 145.5]], hs: [3.5, 12], half: 2, edge: 3, mode: 'max', mat: 'earth' },
+    // 坡道前的拐角（② 下来沿 x 240 往南）两侧各一小段 3 m 土坎，打断 ② → 坡脚 135 m 的平段；只收十几米，别把整段做成走廊（开放式关卡）
+    { op: 'ramp', pts: [[232.5, 117], [232.5, 131]], hs: [3, 3.2], half: 2, edge: 3, mode: 'max', mat: 'earth' },
+    { op: 'ramp', pts: [[247.5, 113], [247.5, 124]], hs: [3, 5], half: 2, edge: 3, mode: 'max', mat: 'earth' },
     { op: 'ramp', pts: [[302, 138], [331, 152]], hs: [9, 0], half: 4.5, edge: 2, mode: 'max', mat: 'earth' },
     // 台后的岩台地：在出生点 → 烽燧的视线延长线上、图的东沿（离烽燧 100 m），出生点望过去烽燧立在它前面；从 ③ 看它退在远处，不压台面
     { op: 'mound', at: [377, 101], r: [30, 16], h: 21, rot: 10, shape: 'mesa', flat: 0.76, mat: 'rock' },
     // ④ 驼队残骸营地：沙洼（−2.5 m），南、东有沙丘围着
     // 营地沙洼的底是砾石（概念图 ④：深色砾石地上的营地；亮黄的沙只在南边的沙丘上）
     { op: 'disc', at: [330, 215], r: 30, h: -2.5, edge: 16, mode: 'min', mat: 'gravel' },
+    // 空间节奏：下了 ③ 东坡道，两座沙丘夹出一道 10 m 宽、20 m 长的沙沟（眼高处约 15 m），出沟是 G3 戍卒残营、再往前是 ④ 营地沙洼
+    { op: 'mound', at: [317, 162], r: [10, 6.5], h: 6, rot: 90, mat: 'dune' },
+    { op: 'mound', at: [339, 162], r: [10, 6.5], h: 6, rot: 90, mat: 'dune' },
     { op: 'ridge', pts: [[286, 250], [316, 262], [350, 258], [374, 242]], h: [3, 6, 5, 3], stoss: 16, side: 1, mat: 'dune' },
     // 南戈壁的孤岩（商队遗货藏在背风面）
     { op: 'mound', at: [204, 246], r: [17, 8], h: 6, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangSmall' },
@@ -200,6 +214,10 @@ export const WB_1_1: WhiteboxSpec = {
     wallEnd([83, 174.64], 3.8, 'n'),
     adobeWall([83, 212.64], 68.72, 3.8, 'z'),
     adobeWall([82, 250], 5.43, 1.8, 'z', { sink: 1.7 }),
+    // 空间节奏：主缺口做成关口门道——缺口两侧各接一道东西向的夯土墙（14 m 长、4.5 m 高），门道净宽约 8 m；
+    // 出生 → 门道是一段收（开阔度从 60 m 掉到 10 m 上下），出门道 ① 砾石滩一下子放开，迎面正对 ③ 烽燧的狼烟
+    adobeWall([84, 159.6], 14, 4.5, 'x'),
+    adobeWall([84, 170.4], 14, 4.5, 'x'),
     // 缺口两侧的半埋矮墙（半身掩体：夯土墙直段埋下去 1.8 m，露 1.1 m）
     adobeWall([91, 153], 4.5, 1.1, 'x', { sink: 1.8 }),
     adobeWall([93, 178], 4.5, 1.1, 'z', { sink: 1.8 }),
