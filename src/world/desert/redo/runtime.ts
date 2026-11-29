@@ -48,9 +48,11 @@ function layerTint(id: string): [number, number, number][] {
 }
 /**
  * 每层的颜色倍率（乘在调过饱和度的贴图上）：五张图的概念图里沙都是偏桃红的（色相 24–25°），游戏里的沙偏黄（31–34°）——
- * 沙层压一点绿、蓝，往橙红里挪；其余三层不动
+ * 沙层压一点绿、蓝，往橙红里挪。
+ * 土层（土路的八成）往黄挪一点（2026-11-29 冷暖分离之后）：环境光和暗部色调调冷以后，受光的土路色相从 21 掉到 17–18（概念图 24–26），
+ * 再往下就读成粉灰
  */
-const LAYER_TINT: [number, number, number][] = [[1, 0.89, 0.85], [1, 1, 1], [1, 1, 1], [1, 1, 1]];
+const LAYER_TINT: [number, number, number][] = [[1, 0.89, 0.85], [1, 1, 1], [1, 1.03, 0.92], [1, 1, 1]];
 
 /** 贴图在 canvas 上按亮度往灰里收（sat）、整体压暗（val），出一张新贴图（原图是缓存里共用的，不改它） */
 function toneTexture(src: THREE.Texture, sat: number, val: number, tint: readonly number[] = [1, 1, 1]): THREE.Texture {
@@ -419,8 +421,10 @@ function waterParts(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group)
  */
 // 暗调偏冷（2026-11-29 冷暖分离，docs/art/stylized-level-art.md 2.3）：分离色调——暗部往蓝压，亮部留给金色主光
 const CHAPTER_GRADE: VolumeOverrides = {
-  GroundShade: { intensity: 0.25, height: 0.45, desaturate: 0.2, tint: [0.93, 0.96, 1.04, 1] },
-  ShadowsMidtonesHighlights: { shadows: [0.93, 0.98, 1.1, 0] },
+  // 暗前景色调 [0.93, 0.96, 1.04] → [0.95, 0.96, 1.0]、暗调范围 0.3 → 0.12（线性亮度）：0.3 时受光的中间调路面也被压蓝，
+  // 橙褐 + 蓝 = 紫灰（1-1 出生路面色相 21 → 15、1-A ④ 21 → 10）——只冷真正的影子
+  GroundShade: { intensity: 0.25, height: 0.45, desaturate: 0.2, tint: [0.95, 0.96, 1.0, 1] },
+  ShadowsMidtonesHighlights: { shadows: [0.93, 0.98, 1.1, 0], shadowsEnd: 0.12 },
 };
 function mergeGrade(base: VolumeOverrides | undefined, over: VolumeOverrides | undefined): VolumeOverrides | undefined {
   if (!over) return base;

@@ -122,7 +122,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         // 调色回到接近原场景的偏冷（原值色温 −9.5、饱和度 −11）：做光影那一步改成了 +8 / +10，砾石贴图本色 (115, 93, 78) 进游戏被染成 (179, 112, 51)
         ColorAdjustments: { postExposure: -0.88, saturation: 0, contrast: 26 }, WhiteBalance: { temperature: -2, tint: 0 },
         // 高光偏暖（2026-11-29 自查）：概念图整张是晨光金调、太阳周围橙金，游戏里太阳和亮天是白的
-        ShadowsMidtonesHighlights: { active: true, shadows: [0.97, 0.99, 1.08, 0.14], midtones: [1, 1, 1, 0], highlights: [1.08, 1, 0.84, 0], shadowsStart: 0, shadowsEnd: 0.32, highlightsStart: 0.6, highlightsEnd: 1 },
+        ShadowsMidtonesHighlights: { active: true, shadows: [0.97, 0.99, 1.08, 0.14], midtones: [1, 1, 1, 0], highlights: [1.08, 1, 0.84, 0], shadowsStart: 0, shadowsEnd: 0.16, highlightsStart: 0.6, highlightsEnd: 1 },
       },
     },
   },
