@@ -32,7 +32,8 @@ const isle = (xa: number, xb: number, z: number, w: number, h: number, o: { rot?
     const u = Math.cos(t) * (Math.cos(t) < 0 ? r0 * 0.4 : r0) * j, v = Math.sin(t) * w * j;
     pts.push([Math.round((at[0] + u * c + v * s) * 10) / 10, Math.round((at[1] - u * s + v * c) * 10) / 10]);
   }
-  return { op: 'poly', pts, h: (o.base ?? 0) + h * 0.92, edge: 2.2, mode: 'max', mat: 'rock' };
+  // 崖脚过渡 2.2 → 1.4 m（2026-11-29 第二轮）：2.2 m 时台顶的肩是一道圆弧，① ④ 机位一座座岛读成条纹面包；概念图是直立崖面、顶边利落
+  return { op: 'poly', pts, h: (o.base ?? 0) + h * 0.92, edge: 1.4, mode: 'max', mat: 'rock' };
 };
 
 /** 佛塔 / 环台的圆心 */
