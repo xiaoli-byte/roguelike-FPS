@@ -290,8 +290,10 @@ export const WB_1_1: WhiteboxSpec = {
     { kind: 'box', at: [405, 196], size: [3.3, 9.7], h: 11, mat: 'stone', landmark: '出口祭坛', asset: 'SM_Tripo_DesertPortalShrine' },
     // 驻守点的摆件：倒毙驼队（残车）、戍卒残营（拒马 + 火盆）
     { kind: 'box', at: [158, 122], size: [3.8, 4], h: 1.8, rot: 60, mat: 'timber', asset: 'SM_Tripo_DesertCaravanWreck' },
-    { kind: 'box', at: [316, 171], size: [4.8, 1.2], h: 1.2, rot: 40, mat: 'timber', asset: 'SM_Tripo_DesertBarricade' },
-    { kind: 'cyl', at: [327, 180], size: [0.65, 0.65], h: 2.4, mat: 'stone', asset: 'SM_Tripo_DesertBrazier' },
+    // 戍卒残营挪到烽燧东坡道的坡脚东侧（2026-11-29 遭遇节奏）：原来在沙沟出口，离 ④ 只有 18 m，高潮战前没有喘气；
+    // 现在下坡道先打这一小仗，再安静地走过沙沟，出沟看见 ④ 营地——戍卒守在烽燧坡下也更合理
+    { kind: 'box', at: [340.5, 151], size: [4.8, 1.2], h: 1.2, rot: 80, mat: 'timber', asset: 'SM_Tripo_DesertBarricade' },
+    { kind: 'cyl', at: [348, 140], size: [0.65, 0.65], h: 2.4, mat: 'stone', asset: 'SM_Tripo_DesertBrazier' },
     // 藏宝：戍卒窖藏（角楼背后的宝藏堆）、商队遗货（孤岩背风面的宝藏堆 + 货堆）
     { kind: 'box', at: [96, 91], size: [2.6, 1.9], h: 1.8, mat: 'timber', asset: 'SM_Tripo_DesertTreasureHoard' },
     { kind: 'box', at: [212, 257], size: [2.6, 1.9], h: 1.8, rot: 20, mat: 'timber', asset: 'SM_Tripo_DesertTreasureHoard' },
@@ -319,7 +321,7 @@ export const WB_1_1: WhiteboxSpec = {
   guards: [
     { id: 'G1', name: '倒毙驼队', at: [152, 126], note: '跳鼠 ×3 + 蝎卫' },
     { id: 'G2', name: '河源沙洲', at: [240, 104], note: '蜃楼蟾 + 跳鼠 ×3' },
-    { id: 'G3', name: '戍卒残营', at: [322, 176], note: '火浣鼠 ×2 + 跳鼠 ×2 + 蝎卫' },
+    { id: 'G3', name: '戍卒残营', at: [342, 145], note: '火浣鼠 ×2 + 跳鼠 ×2 + 蝎卫（烽燧东坡脚；打完安静走过沙沟再进 ④）' },
     { id: 'G4', name: '商队遗货守军', at: [218, 262], note: '跳鼠 ×2 + 蝎卫（守藏宝）' },
   ],
   entries: [
@@ -336,7 +338,7 @@ export const WB_1_1: WhiteboxSpec = {
   ],
   exit: { id: 'E', name: '出口祭坛', at: [398, 196] },
   routes: [
-    { id: 'main', name: '古道主线', kind: 'main', via: ['S', [84, 165], '1', 'G1', '2', 'G2', [240, 136], '3', [331, 152], 'G3', '4', 'E'] },
+    { id: 'main', name: '古道主线', kind: 'main', via: ['S', [84, 165], '1', 'G1', '2', 'G2', [240, 136], '3', [331, 152], 'G3', [328, 157], '4', 'E'] },
     { id: 'A', name: '北线：长城北豁口 → 戍卒窖藏 → ②', kind: 'alt', via: ['S', [72, 104], [86, 104], 'C1', '2'] },
     { id: 'B', name: '南线：绕长城南端下河床 → 商队遗货 → ④', kind: 'alt', via: ['1', [96, 230], [112, 262], 'C2', '4'] },
     { id: 'C', name: '古道线：浅滩 → 烽燧西坡道（先打 ③）', kind: 'alt', via: ['1', [188, 163], [240, 136], '3'] },

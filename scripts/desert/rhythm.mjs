@@ -9,7 +9,9 @@
 //   · 「收→放」转折（开阔度在 30 m 内从 < 25 m 涨到 > 2.5 倍）——塞尔达出洞、利耶尼亚那种豁然开朗
 //   · 平段：连续 ≥ 90 m 开阔度在 ±35% 内不变——没有节奏
 //   · 据点前 40 m 有没有先收一下（先压后放，进场才有冲击）
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { existsSync } from 'node:fs';
@@ -35,7 +37,16 @@ registerHooks({
   },
 });
 
-const { WHITEBOXES, buildTerrain, probeWhitebox } = await import('../../src/world/desert/whitebox/index.ts');
+const { WHITEBOXES } = await import('../../src/world/desert/whitebox/index.ts');
+const { compileWhitebox } = await import('../../src/world/desert/redo/compile.ts');
+// 怪的血量（src/enemies/types 里的 id / hp），遭遇强度按「跳鼠当量」= 总血量 / 跳鼠血量算，精英 ×2.6（EnemyBase）
+const HP = {};
+for (const f of readdirSync('src/enemies/types')) {
+  const src = readFileSync(`src/enemies/types/${f}`, 'utf8');
+  const id = src.match(/id: '([a-z_]+)'/)?.[1], hp = src.match(/\bhp: (\d+)/)?.[1];
+  if (id && hp) HP[id] = +hp;
+}
+const UNIT = HP.jerboa_blade ?? 42;
 const args = process.argv.slice(2);
 const oi = args.indexOf('--out');
 const outDir = oi >= 0 ? args.splice(oi, 2)[1] : 'docs/art/rhythm';
@@ -47,7 +58,7 @@ const r1 = v => Math.round(v * 10) / 10;
 
 for (const id of ids) {
   const spec = WHITEBOXES[id];
-  const t = buildTerrain(spec), report = probeWhitebox(t);
+  const compiled = compileWhitebox(spec), t = compiled.terrain, report = compiled.report;
   const main = report.routes.find(r => r.kind === 'main');
   if (!main?.pts?.length) { console.log(id, '没有主线'); continue; }
   const [W, D] = spec.size;
@@ -151,12 +162,39 @@ for (const id of ids) {
   const mean = opens.reduce((a, v) => a + v, 0) / opens.length;
   const sd = Math.sqrt(opens.reduce((a, v) => a + (v - mean) ** 2, 0) / opens.length);
   const tight = opens.filter(v => v < 25).length / opens.length, wide = opens.filter(v => v >= 80).length / opens.length;
-  const summary = { id, name: spec.name, length: Math.round(total), meanOpen: Math.round(mean), cv: r1(sd / mean * 100) / 100, tight: Math.round(tight * 100), wide: Math.round(wide * 100), reveals, flats, entries };
+  // 遭遇（编译出来的正式波次）：投到主线上，算强度、场地开阔度、两场之间隔多远
+  const fights = (compiled.doc.encounters ?? []).map(e => {
+    let n = 0, w = 0;
+    for (const wave of e.waves) for (const en of wave.entries) { n += en.count; w += en.count * (HP[en.enemy] ?? 60) * (en.elite ? 2.6 : 1) / UNIT; }
+    const at = [e.position[0], e.position[2]], R = e.arenaRadius, dist = p => Math.hypot(p.x - at[0], p.z - at[1]);
+    const near = samples.filter(p => dist(p) < R * 0.6);
+    let zone = near.length ? [near[0].s, near.at(-1).s] : null;
+    if (!zone) { const best = samples.reduce((a, p) => dist(p) < dist(a) ? p : a); if (dist(best) < R + 8) zone = [best.s, best.s]; }
+    const inZone = zone ? samples.filter(p => p.s >= zone[0] - 3 && p.s <= zone[1] + 3) : [];
+    return {
+      title: e.title, optional: e.optional, waves: e.waves.length, enemies: n, weight: Math.round(w),
+      zone, open: inZone.length ? Math.round(inZone.reduce((a, p) => a + p.open, 0) / inZone.length) : null,
+    };
+  });
+  const onRoute = fights.filter(f => f.zone).sort((a, b) => a.zone[0] - b.zone[0]);
+  const gaps = onRoute.slice(1).map((f, i) => ({ from: onRoute[i].title, to: f.title, gap: Math.round(f.zone[0] - onRoute[i].zone[1]) }));
+  const climax = onRoute.length ? onRoute.reduce((a, f) => f.weight > a.weight ? f : a) : null;
+  const summary = {
+    id, name: spec.name, length: Math.round(total), meanOpen: Math.round(mean), cv: r1(sd / mean * 100) / 100, tight: Math.round(tight * 100), wide: Math.round(wide * 100), reveals, flats, entries,
+    fights, gaps, climax: climax && { title: climax.title, weight: climax.weight, at: climax.zone[0], open: climax.open, lastThird: climax.zone[0] >= total * 0.55 },
+  };
   writeFileSync(`${outDir}/${id}.json`, JSON.stringify({ summary, samples }, null, 1));
   console.log(`\n## ${id} ${spec.name}：主线 ${summary.length} m，平均开阔度 ${summary.meanOpen} m，起伏（变异系数）${summary.cv}，收（< 25 m）${summary.tight}%，放（≥ 80 m）${summary.wide}%`);
   console.log(`  收→放转折 ${reveals.length} 处：${reveals.map(r => `${Math.round(r.at)} m（${r.before} → ${r.after}）`).join('、') || '无'}`);
   console.log(`  平段 ${flats.length} 段：${flats.map(f => `${Math.round(f.from)}–${Math.round(f.to)} m（约 ${f.open} m）`).join('、') || '无'}`);
   for (const e of entries) console.log(`  据点 ${e.id} ${e.name}：${e.onRoute ? `${Math.round(e.at)} m 进场，进场前 40 m 最窄 ${e.squeezeBefore} m，场内 ${e.openInside} m（反差 ${e.contrast}×）` : '主线不经过'}`);
+  if (fights.length) {
+    console.log(`  遭遇 ${fights.length} 场（主线经过 ${onRoute.length} 场），强度 = 跳鼠当量（总血量 / ${UNIT}，精英 ×2.6）：`);
+    for (const f of onRoute) console.log(`    ${String(Math.round(f.zone[0])).padStart(3)} m ${f.optional ? '驻守' : '据点'} ${f.title}：${f.waves} 波 ${f.enemies} 只，当量 ${f.weight}，场地开阔 ${f.open} m`);
+    for (const f of fights.filter(f => !f.zone)) console.log(`    （不在主线上）${f.optional ? '驻守' : '据点'} ${f.title}：当量 ${f.weight}`);
+    console.log(`  两场之间：${gaps.map(g => `${g.gap} m`).join('、') || '—'}${gaps.some(g => g.gap < 25) ? '（有 < 25 m 的连打）' : ''}${gaps.some(g => g.gap > 150) ? '（有 > 150 m 的空走）' : ''}`);
+    if (climax) console.log(`  高潮：${climax.title}（当量 ${climax.weight}）在 ${Math.round(climax.zone[0])} m，${summary.climax.lastThird ? '在后半程' : '不在后半程'}，场地开阔 ${climax.open} m（全图平均 ${summary.meanOpen} m）`);
+  }
 }
 
 // 曲线图（matplotlib）
@@ -167,12 +205,20 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 plt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'SimHei', 'DejaVu Sans']
 plt.rcParams['axes.unicode_minus'] = False
-out = sys.argv[1]
-for id in sys.argv[2:]:
+out, tmp = sys.argv[1], sys.argv[2]
+for id in sys.argv[3:]:
     d = json.load(open(f'{out}/{id}.json', encoding='utf8'))
     S, sm = d['samples'], d['summary']
     s = [p['s'] for p in S]
-    fig, ax = plt.subplots(figsize=(13, 4.2), dpi=110)
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(13, 5.6), dpi=110, sharex=True, gridspec_kw={'height_ratios': [3, 1.1]})
+    for f in sm.get('fights', []):
+        if not f.get('zone'): continue
+        a, b = f['zone'][0] - 2, f['zone'][1] + 2
+        bx.bar((a + b) / 2, f['weight'], width=max(4, b - a), color='#e09040' if f['optional'] else '#c03030', alpha=0.85)
+        bx.text((a + b) / 2, f['weight'] + 1, f"{f['title'][:6]} {f['weight']}", ha='center', va='bottom', fontsize=7.5)
+    bx.set_ylabel('强度（跳鼠当量）', fontsize=8)
+    top = max([f['weight'] for f in sm.get('fights', [])] + [10])
+    bx.set_ylim(0, top * 1.35)
     ax.fill_between(s, [p['open'] for p in S], color='#d9a35a', alpha=0.35, label='开阔度（m）')
     ax.plot(s, [p['open'] for p in S], color='#b07020', lw=1.4)
     ax.plot(s, [min(200, p['ahead']) / 2 for p in S], color='#4a7fb0', lw=0.9, alpha=0.8, label='前方视距 / 2')
@@ -189,12 +235,15 @@ for id in sys.argv[2:]:
         ax.plot([f['from'], f['to']], [3, 3], color='#606060', lw=5, alpha=0.5, solid_capstyle='butt')
     ax2 = ax.twinx(); ax2.step(s, [p['marks'] for p in S], color='#20a0a0', lw=0.8, where='mid'); ax2.set_ylim(0, 8); ax2.set_ylabel('看得见的地标数', color='#20a0a0')
     ax.set_title(f"{id} {sm['name']}　主线 {sm['length']} m · 平均开阔 {sm['meanOpen']} m · 起伏 {sm['cv']} · 收 {sm['tight']}% / 放 {sm['wide']}%　（红 = 据点，绿箭头 = 收→放，灰条 = 平段）", fontsize=10)
-    ax.set_xlabel('沿主线的距离（m）'); ax.legend(loc='upper left', fontsize=8, ncol=3)
-    fig.tight_layout(); fig.savefig(f'{out}/{id}.png'); plt.close(fig)
-    print(f'{out}/{id}.png')
+    bx.set_xlabel('沿主线的距离（m）'); ax.legend(loc='upper left', fontsize=8, ncol=3)
+    fig.tight_layout(); fig.savefig(f'{tmp}/{id}.png'); plt.close(fig)
 `;
 try {
-  console.log(execFileSync('python', ['-c', py, outDir, ...ids], { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } }).trim());
+  // 图先画到临时目录再拷回（这台机器上 Python 覆盖仓库里已有的文件会被拦）
+  const tmp = mkdtempSync(join(tmpdir(), 'rhythm-'));
+  execFileSync('python', ['-c', py, outDir, tmp, ...ids], { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+  for (const id of ids) { copyFileSync(join(tmp, `${id}.png`), `${outDir}/${id}.png`); console.log(`${outDir}/${id}.png`); }
+  rmSync(tmp, { recursive: true, force: true });
 } catch (e) {
   console.log('画图失败：', e.message);
 }
