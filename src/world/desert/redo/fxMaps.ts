@@ -140,7 +140,8 @@ export const REDO_FX: Record<string, RedoFx> = {
     },
     // 鸣沙山：四面刀刃脊上一直在吹沙（这张图的招牌）；出生观景台一带不吹
     // 2026-11-28：天提亮以后，大团的扬沙衬在亮天上读成褐色的烟；概念图里沙脊上只是一缕淡淡的亮沙 → 个头、浓度降下来
-    ridges: { reach: 1, opacity: 0.5, size: 0.85, minHeight: 15, skip: [{ at: [95, 80], r: 34 }] },
+    // 2026-11-29 自查：出生机位太阳在背后（322°），扬沙是背光的一面，0.5 浓度 / 0.85 个头时左右天边仍是几团灰褐色的脏烟 → 再减到一缕
+    ridges: { reach: 1, opacity: 0.28, size: 0.55, minHeight: 15, skip: [{ at: [95, 80], r: 34 }] },
     // 烈日下沙色对沙色：向阳偏置拉满、沙带拉长一点，脊顶上那一溜才读得出来
     ridgeOptions: { lit: 1.5, stretch: 4 },
     banners: [

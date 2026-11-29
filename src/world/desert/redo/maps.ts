@@ -198,7 +198,9 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       },
       atmosphere: { mistDensity: 0.002, mistScaleHeight: 26, sunScatter: 0.25, airSkyBlend: 0.5 },
       // 概念图：蓝天上几团白积云（云底不再压成灰）
-      clouds: { low: 0.95, mid: 0.08, high: 0.15, height: 360, sunGlow: 0, white: 1, shade: 1.02, lit: 1.6, puff: 1, crisp: 0.35, bulk: 1, cover: 0.3, reach: 2.8, round: 1, lobe: 1, flat: 1 },
+      // 2026-11-29 自查：出生机位左右天边几团灰紫的糊团（关掉扬沙还在 = 远处的低云，团底压平成云底色、贴着地平线）；
+      // 概念图天边是一层亮的薄霾 + 远方台地，云只在上半边天 → 低云只画到 1.8 格、团底不压那么灰、云底提亮
+      clouds: { low: 0.95, mid: 0.08, high: 0.15, height: 360, sunGlow: 0, white: 1, shade: 1.3, lit: 1.6, puff: 1, crisp: 0.35, bulk: 1, cover: 0.3, reach: 1.8, round: 1, lobe: 1, flat: 0.4 },
       shafts: false,
       rimBack: 0.3,
       // 沙山一面亮一面暗：背阳坡压深、偏冷（太阳也从 46° 压到 34°，和旱魃一阶段推到的 30° 接得上）
