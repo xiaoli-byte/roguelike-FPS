@@ -149,6 +149,9 @@ const goods = (at: V2, rot: number): WbBlock =>
 const urn = (at: V2): WbBlock => ({ kind: 'box', at, size: [1.03, 0.99], h: 1.05, mat: 'earth', asset: 'SM_Prop_DesertUrns' });
 // 生活痕迹小件（2026-11-29 验收清单第 9 条：① ② ④ 三个据点不足三样）：都贴着现有的墙 / 屋摆，离场地中心 12 m 以外
 /** 拒马（4.77 × 1.18，半身） */
+// 日常小件（2026-11-29，pieces/dailyLife.ts；验收清单第 9 条）：晾布绳、梯子、石磨、灯笼、桌凳、苇席——杆、绳、布、席不挡人，石磨和桌子是矮障碍
+const NEED_LINE = '晾布绳：两根叉杆拉一道麻绳，晾着几块褪色的布', NEED_LADDER = '梯子：斜靠在墙 / 屋檐上的木梯', NEED_MILL = '石磨：土坯墩上的两扇磨盘和推杆';
+const NEED_LANTERN = '灯笼：木杆挑出横臂吊一只纸灯笼', NEED_TABLE = '桌凳：矮桌、两条长凳、茶壶和碗', NEED_MAT = '苇席：铺在地上晒枣和粮的席子';
 const barricade = (at: V2, rot: number): WbBlock => ({ kind: 'box', at, size: [4.77, 1.18], h: 1.1, rot, mat: 'timber', asset: 'SM_Tripo_DesertBarricade', sink: 0.1 });
 /** 火盆 ×0.58（1.4 m） */
 const brazier = (at: V2): WbBlock => ({ kind: 'cyl', at, size: [0.35, 0.35], h: 1.4, mat: 'stone', asset: 'SM_Tripo_DesertBrazier' });
@@ -307,6 +310,7 @@ export const WB_1_2: WhiteboxSpec = {
     barricade([73.5, 147.5], 15),
     brazier([80.8, 150.2]),
     urn([103.2, 153.2]),
+    { needs: NEED_LANTERN, kind: 'cyl', at: [77.5, 146.2], size: [0.15, 0.15], h: 2.7, rot: -60, mat: 'timber' },
     ...lowWall([78, 152], 60),
     ...lowWall([84, 174], -20, 0.8),
     ...lowWall([99, 169], 10, 0.8),
@@ -344,6 +348,10 @@ export const WB_1_2: WhiteboxSpec = {
     brushwood([208.5, 92.5], 20),
     brushwood([209.7, 93.3], -30),
     // 盆底南沿（沙垭口坡脚东侧）：概念图 ② 远处画的是一座两坡顶小屋（原来是塔刹）——两坡顶 ×1.1 露 2.4 m（全身）
+    // 屋顶上还晾着布、晒着粮（落在平顶屋的屋面 0.6 m 上，靠北沿女儿墙，不挡屋顶链的走法）；盆底小屋檐下靠着一架梯子
+    { needs: NEED_LINE, kind: 'box', at: off([160.03, 79.12], ROOF_ROT, 0, -2.3), size: [4.4, 0.4], top: 3, clear: 0.6, canopy: true, rot: ROOF_ROT, mat: 'timber' },
+    { needs: NEED_MAT, kind: 'box', at: off([170.05, 77.25], ROOF_ROT, -1.2, -1.7), size: [1.9, 1.25], top: 0.86, clear: 0.76, canopy: true, rot: ROOF_ROT + 8, mat: 'plant' },
+    { needs: NEED_LADDER, kind: 'box', at: off([213, 96], -12, -0.9, 2.1), size: [0.6, 1], h: 2.2, rot: -12, mat: 'timber' },
     { name: '盆底小屋', kind: 'box', at: [213, 96], size: [4.24, 2.48], h: 2.4, rot: -12, mat: 'earth', asset: 'SM_Tripo_DesertBuriedRoofHouse', sink: 2.55 },
     { name: '盆底小屋', kind: 'box', at: [213, 96], size: [5.24, 3.48], h: 2.45, rot: -12, clear: -0.5, canopy: true, mat: 'roof', asset: 'SM_Tripo_DesertBuriedRoofHouse' },
     finial([152, 93]),
