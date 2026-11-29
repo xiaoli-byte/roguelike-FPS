@@ -59,6 +59,18 @@ export interface CloudSkyProfile {
   cover?: number;
   /** 低云一直画到多远（水平距离，云影图格数）。原来 3.4 格外淡掉交给中云；团块云想一排排压到地平线就给大一点 */
   reach?: number;
+  /**
+   * 团更大更圆、成簇 0..1：团的外形改由一层圆团（云底上约 300 m 一个）决定，云影图只管「这一片云多不多」——云影密处圆团长大并成一簇，
+   * 稀处缩小或没有；不再有云块连成的长链（拉丝）和碎块。0 = 现在的样子；建议 0 或 1（中间值两套都要算，贵一些）
+   */
+  round?: number;
+  /**
+   * 画面上圆的鼓包 0..1：鼓包噪声改在天球坐标上取（画面上各向同性，低仰角也不压成横丝），跟着云飘；数值是鼓包的强弱。
+   * 0 = 现在的平面鼓包噪声
+   */
+  lobe?: number;
+  /** 团底平 0..1：团底那一圈不长鼓包、轮廓顺着团体走，整片压成云底色（淡紫灰），边缘留软。0 = 现在的样子 */
+  flat?: number;
 }
 
 /**
@@ -123,19 +135,49 @@ float highCloud( vec2 q ) {
 }
 #ifdef CLOUD_PUFF
 uniform vec4 uPuff;  // x 团块化, y 轮廓锐度, z 体积感, w 云量
-uniform vec4 uPuff2; // x 低云画到多远（格）
+uniform vec4 uPuff2; // x 低云画到多远（格）, y 团更大更圆, z 画面上圆的鼓包, w 团底平
+uniform sampler2D tPuff; // 圆球堆的鼓包图（r 三层球叠起来、g 只有大球那层），见 puffTexture()
 // 团块积云的「体」：同一张云影图取两级模糊——糊得多的那级把相邻的云块并成一大团（团的外形），糊得少的那级留着团里
 // 一个个云块（团边上的大鼓包）；远处（fd → 1）只剩大团。团块化为 0 时两级都退回原来的 3.6 级（= 原来的那一个取样）
 float puffBody( vec2 uv, float fd ) {
-	float mc = 1.0 - texture2D( sfCloudTex, uv, mix( 3.6, 4.0, uPuff.x ) ).r;
-	float mb = 1.0 - texture2D( sfCloudTex, uv, mix( 3.6, 2.4, uPuff.x ) ).r;
-	return 0.5 * ( mc + mb ) + uPuff.x * ( 0.05 * mc + 0.15 * mb + ( mc - mb ) * 0.6 * fd );
+	float b = 0.0;
+	if ( uPuff2.y < 1.0 ) {
+		float mc = 1.0 - texture2D( sfCloudTex, uv, mix( 3.6, 4.0, uPuff.x ) ).r;
+		float mb = 1.0 - texture2D( sfCloudTex, uv, mix( 3.6, 2.4, uPuff.x ) ).r;
+		b = 0.5 * ( mc + mb ) + uPuff.x * ( 0.05 * mc + 0.15 * mb + ( mc - mb ) * 0.6 * fd );
+	}
+	// 团更大更圆（uPuff2.y）：团的外形改由鼓包图里那层大圆球（云底平面上约 300 m 一个，画面上是扁圆）决定，
+	// 云影图糊到只剩「这一片云影多不多」——云影密的地方圆团长大、并成一簇，稀的地方缩小或没有（和地上的影子大体对得上）
+	if ( uPuff2.y > 0.0 ) {
+		float dens = 1.0 - texture2D( sfCloudTex, uv, 5.2 ).r;
+		float ball = texture2D( tPuff, uv * 0.6 + vec2( 0.13, 0.71 ) ).g;
+		b = mix( b, 1.25 * ball * ( 0.35 + 0.9 * dens ), uPuff2.y );
+	}
+	return b;
 }
 // 体 → 轮廓：门槛附近拉成一道固定宽度的坡（−1 云外 … 1 云里）。鼓包噪声只能在这道坡里推轮廓：
 // 晴空里不会冒出碎云点，糊开的大团也不会被噪声撕成一片碎鳞
 float puffBand( float m, float macro ) { return smoothstep( -1.0, 1.0, ( m + macro ) / 0.45 ) * 2.0 - 1.0; }
 // 鼓包：噪声 a 通道是脊状 fbm，0.5 − a 就是「圆鼓包 + 尖折痕」——轮廓长出一个个圆鼓的小团（花椰菜边），折痕处凹进去
 float puffLobes( vec4 n, float fd ) { return ( ( 0.5 - n.a ) * 0.9 + ( n.r - 0.5 ) * 0.25 + ( n.b - 0.5 ) * 0.1 ) * ( 1.0 - 0.6 * fd ); }
+// 画面上圆的鼓包（uPuff2.z）：平面上的噪声在低仰角被压成横丝，而且噪声里本来就没有「圆球」。改用一张圆球堆的高度图
+// （大中小三层圆球叠起来：球上长小球，就是花椰菜），取在天球的「方位角 × 墨卡托仰角」上——这套坐标在画面上各向同性，
+// 鼓包在哪个仰角都是圆的；方位角一圈正好 7 格（无缝，大球约 5°、小球 1° 多）。云在飘：按这一点上云的角速度做两相交替的
+// 流动贴图（每相 8 秒，交叉淡入淡出、按方差补回对比度），鼓包跟着团一起走
+const float SKY_LOBE_S = 1.11408; // 7 / 2π
+// 返回 xy 处、和往 dir 挪一步处的鼓包高度（同一套两相，每个小球的亮暗面拿这两份比）
+vec2 skyPuff( vec2 xy, vec2 vel, vec2 dir ) {
+	float t = sfWind.w / 8.0;
+	float p1 = fract( t ), p2 = fract( t + 0.5 );
+	float k1 = floor( t ), k2 = floor( t + 0.5 ) + 17.0;
+	vec2 c1 = xy - vel * ( p1 * 8.0 ) + fract( vec2( 0.754877, 0.569840 ) * k1 ) * 7.0;
+	vec2 c2 = xy - vel * ( p2 * 8.0 ) + fract( vec2( 0.754877, 0.569840 ) * k2 ) * 7.0;
+	float w = abs( 2.0 * p1 - 1.0 ); // 第一相在 p1 = 0.5 时最满，换相的那一刻权重是 0（看不出跳）
+	float norm = 1.0 / sqrt( w * w + ( 1.0 - w ) * ( 1.0 - w ) );
+	// 取样糊半级多：球与球之间的折痕不硬，亮暗面是圆的
+	vec2 hh = vec2( mix( texture2D( tPuff, c1, 0.7 ).r, texture2D( tPuff, c2, 0.7 ).r, w ), mix( texture2D( tPuff, c1 + dir, 0.7 ).r, texture2D( tPuff, c2 + dir, 0.7 ).r, w ) );
+	return 0.58 + ( hh - 0.58 ) * norm;
+}
 #endif
 // 低云 / 中云返回的是「云量超出门槛多少」：刚过门槛就不透明（云的轮廓），再往里才慢慢变厚（明暗的渐变）
 float cloudAlpha( float raw ) { return smoothstep( -0.04, 0.4, raw ); }
@@ -206,7 +248,7 @@ void main() {
 			float fd = smoothstep( 0.25 * far, 0.75 * far, dist ) * uPuff.x;
 			// 一片片的疏密（约 400 m 一块）：团扎堆、中间空出大块蓝天，也打散平铺的重复
 			float region = texture2D( tNoise, uv * 0.29 + vec2( 0.53, 0.21 ) ).g - 0.5;
-			float macro = -0.34 + ( uPuff.w - 0.5 ) * 1.4 + ( region * 0.9 - smoothstep( 0.3 * far, far, dist ) ) * uPuff.x;
+			float macro = -0.34 + ( uPuff.w - 0.5 ) * 1.4 + ( region * ( 0.9 + 0.3 * uPuff2.y ) - smoothstep( 0.3 * far, far, dist ) ) * uPuff.x;
 			// 光从哪边来（在云底这张面上）：太阳的水平方向 + 「上方」——从下往上看一团云，团的上半在画面上方，
 			// 落到面上就是离相机更近的一侧（−视线水平方向）。高日时光从团顶照下来，低日时从太阳那侧照过来
 			vec2 L = sun.xz - ( d.xz / max( flatLen, 1e-3 ) ) * ( sun.y * smoothstep( 0.05, 0.35, flatLen ) );
@@ -217,15 +259,38 @@ void main() {
 			float s3 = puffBand( puffBody( uv + ( d.xz / max( flatLen, 1e-3 ) ) * 0.06, fd ), macro );
 			float litEdge = 1.0 - smoothstep( -0.7, 0.5, s2 ), darkEdge = 1.0 - smoothstep( -0.7, 0.6, s3 );
 			float m0 = puffBody( uv, fd ), s0 = puffBand( m0, macro );
-			vec2 nuv = uv * 3.3 + vec2( 0.37, 0.11 );
-			vec4 n = texture2D( tNoise, nuv );
-			// 鼓包长在迎光的团顶上（花椰菜顶），背光的团底收平
-			float lobes = puffLobes( n, fd ) * ( 0.5 + 1.5 * litEdge );
+			vec4 n;
+			float lobe0, bump;
+			if ( uPuff2.z > 0.0 ) {
+				// 画面上圆的鼓包：天球坐标 + 这一点上云的角速度（风吹着云底平面上的点走，换算成方位角 / 仰角的变化率）
+				float cosE = max( flatLen, 0.05 ), sinE = clamp( up, 0.0, 0.98 );
+				vec2 xy = vec2( atan( d.z, d.x ), 0.5 * log( ( 1.0 + sinE ) / ( 1.0 - sinE ) ) ) * SKY_LOBE_S;
+				vec2 rh = d.xz / max( flatLen, 1e-3 ), wv = sfWind.xy * sfWind.z;
+				float R = max( reach * flatLen, 1.0 ), hr = max( h - cameraPosition.y, 1.0 );
+				vec2 vel = vec2( dot( wv, vec2( -rh.y, rh.x ) ) / R, -hr * dot( wv, rh ) / ( ( R * R + hr * hr ) * cosE ) ) * SKY_LOBE_S;
+				// 每个小球朝光的一面亮：天球坐标里往太阳那边挪一小步再取一次，比两处的高低
+				float sunE = clamp( sun.y, 0.0, 0.98 ), dPhi = atan( sun.z, sun.x ) - atan( d.z, d.x );
+				dPhi -= 6.2831853 * floor( ( dPhi + 3.1415927 ) / 6.2831853 );
+				vec2 toSunSky = vec2( dPhi * SKY_LOBE_S, 0.5 * log( ( 1.0 + sunE ) / ( 1.0 - sunE ) ) * SKY_LOBE_S - xy.y );
+				toSunSky /= max( length( toSunSky ), 1e-3 );
+				vec2 ph = skyPuff( xy, vel, toSunSky * 0.012 );
+				n = vec4( ph.x );
+				lobe0 = ( ph.x - 0.58 ) * 1.1 * uPuff2.z * ( 1.0 - 0.6 * fd );
+				// 团里面的小球亮暗压轻一点（团顶那一圈最清楚），不然整团满是小折痕
+				bump = clamp( ( ph.x - ph.y ) * 9.0 * uPuff2.z, -0.22, 0.22 ) * ( 0.45 + 0.55 * litEdge );
+			} else {
+				vec2 nuv = uv * 3.3 + vec2( 0.37, 0.11 );
+				n = texture2D( tNoise, nuv );
+				lobe0 = puffLobes( n, fd );
+				// 朝光一小步看鼓包：每个小团朝光的一面亮、背光的一面（团与团之间的折痕）暗
+				bump = clamp( ( lobe0 - puffLobes( texture2D( tNoise, nuv + L * 0.033 ), fd ) ) * 2.2, -0.28, 0.28 );
+			}
+			// 鼓包长在迎光的团顶上（花椰菜顶），背光的团底收平；团底平（uPuff2.w）：团底那一圈不长鼓包、轮廓顺着团体走
+			float bottom = darkEdge * ( 1.0 - litEdge );
+			float lobes = lobe0 * ( 0.5 + 1.5 * litEdge ) * ( 1.0 - uPuff2.w * bottom );
 			float erode = ( n.r * 0.6 + n.b * 0.4 - 0.5 ) * 0.6 + ( n.a - 0.5 ) * 0.22;
 			// 折痕只把轮廓往里压，团里面不会被压出窟窿
 			float raw = mix( m0 + erode + macro, max( s0 * 0.5 + lobes * smoothstep( -1.0, -0.3, s0 ), s0 * 0.5 - 0.12 ), uPuff.x );
-			// 朝光一小步看鼓包：每个小团朝光的一面亮、背光的一面（团与团之间的折痕）暗
-			float bump = clamp( ( puffLobes( n, fd ) - puffLobes( texture2D( tNoise, nuv + L * 0.033 ), fd ) ) * 2.2, -0.28, 0.28 );
 			// 轮廓：锐度给的窄窗 + 至少一个多像素宽（不闪）；背光的那道边（团底）留软
 			float lo = mix( -0.04, 0.0, uPuff.y ), wid = mix( 0.44, 0.06, uPuff.y ) * ( 1.0 + darkEdge * ( 1.0 - litEdge ) * 5.0 * uPuff.y );
 			wid = max( wid, fwidth( raw ) * 1.5 );
@@ -234,6 +299,8 @@ void main() {
 			// 明暗：团身是亮的；迎光的那道边最亮，背光的那道边（高日下就是团底）退到云底色，小鼓包朝光的一面亮、背光的一面暗
 			// 体积感 = 这套明暗的对比：0 时整团都是亮面色
 			float bright = 1.0 - uPuff.z * ( 1.0 - clamp( 0.58 + 0.42 * litEdge - 0.8 * darkEdge * ( 1.0 - litEdge ) + bump, 0.0, 1.0 ) );
+			// 团底平：底下那一圈整片压成云底色（淡紫灰），和上面亮的团身分开
+			bright *= 1.0 - 0.5 * uPuff2.w * uPuff.z * smoothstep( 0.2, 0.7, bottom );
 			// 云底：云底色往淡紫蓝里偏，并且不比亮面暗太多（概念图的云底是淡紫灰，不是灰板）
 			vec3 under = mix( shade, lit * vec3( 0.74, 0.76, 0.88 ), 0.4 );
 			float thin = 1.0 - cloudThick( raw );
@@ -268,6 +335,58 @@ void main() {
 	gl_FragColor = vec4( color, alpha ); // 预乘：云盖住后面的天，日晕加上去
 }
 `;
+
+let puffTex: THREE.DataTexture | null = null;
+
+/**
+ * 团块积云的鼓包图（RG8，256² 可平铺，第一次要的时候才生成）：大中小三层圆球，每层是一片抖动网格上的球（同层取最高）。
+ * r = 三层的球面高度 √(r² − d²) 按 1 : 0.55 : 0.2 叠起来——大球上长中球、中球上长小球（花椰菜）；g = 只有大球那一层（圆团的外形）。
+ * 确定性（整数哈希）。
+ */
+function puffTexture(): THREE.DataTexture {
+  if (puffTex) return puffTex;
+  const N = 256, SOFT = 10, total = new Float32Array(N * N), layerH = new Float32Array(N * N), big = new Float32Array(N * N);
+  const hash = (x: number, y: number, s: number): number => {
+    let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const layer = (cells: number, r0: number, r1: number, weight: number, seed: number): void => {
+    layerH.fill(0);
+    for (let cj = 0; cj < cells; cj++) for (let ci = 0; ci < cells; ci++) {
+      const cx = (ci + 0.5 + (hash(ci, cj, seed) - 0.5) * 0.9) / cells * N, cy = (cj + 0.5 + (hash(ci, cj, seed + 1) - 0.5) * 0.9) / cells * N;
+      const r = (r0 + (r1 - r0) * hash(ci, cj, seed + 2)) * N, rr = r * r;
+      for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy, q = rr - dx * dx - dy * dy;
+        if (q <= 0) continue;
+        const k = (((y % N) + N) % N) * N + (((x % N) + N) % N);
+        layerH[k] += Math.exp(SOFT * Math.sqrt(q) / (r1 * N));
+      }
+    }
+    // 同层的球取「软的最高」（log Σ exp）：球与球之间的折痕是圆的，打亮暗面时不出硬棱
+    for (let k = 0; k < N * N; k++) layerH[k] = Math.max(0, Math.log(Math.max(layerH[k], 1)) / SOFT);
+    for (let k = 0; k < N * N; k++) total[k] += layerH[k] * weight;
+    if (weight === 1) big.set(layerH);
+  };
+  layer(5, 0.1, 0.16, 1, 11);
+  layer(10, 0.05, 0.08, 0.55, 23);
+  layer(20, 0.025, 0.04, 0.2, 37);
+  let hi = 0;
+  for (let k = 0; k < N * N; k++) hi = Math.max(hi, total[k]);
+  const px = new Uint8Array(N * N * 2);
+  for (let k = 0; k < N * N; k++) {
+    px[k * 2] = Math.round(255 * total[k] / hi);
+    px[k * 2 + 1] = Math.round(255 * Math.min(1, big[k]));
+  }
+  puffTex = new THREE.DataTexture(px, N, N, THREE.RGFormat, THREE.UnsignedByteType);
+  puffTex.wrapS = puffTex.wrapT = THREE.RepeatWrapping;
+  puffTex.magFilter = THREE.LinearFilter;
+  puffTex.minFilter = THREE.LinearMipmapLinearFilter;
+  puffTex.generateMipmaps = true;
+  puffTex.colorSpace = THREE.NoColorSpace;
+  puffTex.needsUpdate = true;
+  return puffTex;
+}
 
 /** 给了团块积云的参数（任一个大于 0）：着色器编进 CLOUD_PUFF 分支 */
 function puffy(p: CloudSkyProfile): boolean {
@@ -312,7 +431,7 @@ export class CloudSky {
       uniforms: {
         tNoise: { value: atmosphereNoise() }, uOn: { value: 0 },
         uCover: { value: new THREE.Vector4() }, uShape: { value: new THREE.Vector4() }, uEmber: { value: new THREE.Vector3() },
-        uPuff: { value: new THREE.Vector4() }, uPuff2: { value: new THREE.Vector4() },
+        uPuff: { value: new THREE.Vector4() }, uPuff2: { value: new THREE.Vector4() }, tPuff: { value: null as THREE.Texture | null },
       },
       vertexShader: VERTEX, fragmentShader: FRAGMENT,
       // 团块积云的分支只在给了 puff / crisp / bulk 时编进去；不给时预处理后就是原来的着色器
@@ -347,7 +466,8 @@ export class CloudSky {
       }
       if (on) {
         u.uPuff.value.set(clamp01(p.puff ?? 0), clamp01(p.crisp ?? 0), clamp01(p.bulk ?? 0), clamp01(p.cover ?? 0.5));
-        u.uPuff2.value.set(Math.max(0.5, p.reach ?? 3.4), 0, 0, 0);
+        u.uPuff2.value.set(Math.max(0.5, p.reach ?? 3.4), clamp01(p.round ?? 0), clamp01(p.lobe ?? 0), clamp01(p.flat ?? 0));
+        if (((p.lobe ?? 0) > 0 || (p.round ?? 0) > 0) && !u.tPuff.value) u.tPuff.value = puffTexture();
       }
     };
   }
