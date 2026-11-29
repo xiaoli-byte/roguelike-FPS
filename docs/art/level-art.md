@@ -1,7 +1,7 @@
 # 场景搭建 / 地编准则
 
 2026-11-21 用户确认：场景搭建、地编按这份准则做；**氛围、打光、光影、构图、特效和几何同等重要**，验收时逐项看，不能只看模型摆得对不对。
-相关：构图细则 [composition.md](composition.md)、特效风格 [fx-style.md](fx-style.md)、参考拆解《听雨园》[reference-tingyuyuan.md](reference-tingyuyuan.md)（出图、柔光、材质、地表、雨、流程的具体手段和落地清单）。
+相关：**画风（我们游戏的风格化地编：形、笔触、冷暖、空气、配色的标准和量法）[stylized-level-art.md](stylized-level-art.md)**、构图细则 [composition.md](composition.md)、特效风格 [fx-style.md](fx-style.md)、参考拆解《听雨园》[reference-tingyuyuan.md](reference-tingyuyuan.md)（出图、柔光、材质、地表、雨、流程的具体手段和落地清单）。
 
 2026-11-29 用户确认：场景按《明日方舟：终末地》的思路做——**先定基调、用原型做出「熟悉又陌生」、配色守纪律、概念先过可行性再进引擎**（下文标「终末地」的条目）。学的是方法，不是画风：画风仍是游戏现有画风，不改写实。
 出处：[Apple 开发者专访](https://developer.apple.com/news/?id=cpt08xv8)（环境概念的类型学方法和流程）、[Unite Seoul 2026 演讲报道](https://www.invenglobal.com/articles/24006/the-know-how-behind-arknights-endfield-seamlessly-implementing-fields-and-factories-with-unity)（规范前置）。配色那条是我看成品归纳的，不是官方说法。
