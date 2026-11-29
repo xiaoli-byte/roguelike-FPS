@@ -16,6 +16,9 @@ const WARM = new THREE.Color(0xffd9a0);
 /** 火鸟兜底火球的芯往这个金黄混 */
 const FIREBALL_HOT = new THREE.Color(1.0, 0.72, 0.14);
 
+/** 火鸟扇翅：每秒几下、下扇占一个周期的比例、翅尖最高 / 最低角（弧度）、身子起伏（翼展 ±1 的单位） */
+const FIREBIRD_FLAP = { hz: 3.5, down: 0.38, high: 0.9, low: -0.75, bob: 0.1 } as const;
+
 /** 火鸟模型（weapons/styled 读进来后交过来）：几何体与贴图共享、常驻 */
 let fireBird: { geometry: THREE.BufferGeometry; map: THREE.Texture | null } | null = null;
 /** 交火鸟模型（朱雀吐息的弹体）；已经在飞的火鸟下一帧换上 */
@@ -420,7 +423,7 @@ export class ProjectileView {
       shader.vertexShader = shader.vertexShader
         .replace('void main() {', 'uniform float uFlap;\nvoid main() {')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-          float fbA = uFlap * (transformed.x >= 0.0 ? 1.0 : -1.0) * smoothstep(0.12, 1.0, abs(transformed.x));
+          float fbA = uFlap * (transformed.x >= 0.0 ? 1.0 : -1.0) * smoothstep(0.06, 0.8, abs(transformed.x));
           float fbC = cos(fbA), fbS = sin(fbA);
           transformed.xy = vec2(transformed.x * fbC - transformed.y * fbS, transformed.x * fbS + transformed.y * fbC);`);
     };
@@ -434,10 +437,13 @@ export class ProjectileView {
     if (!this.bird) this.attachBird();
     _col.copy(this.glowMat.color); // setup 把投射物主色写进了 glowMat
     if (this.bird) {
-      // 每秒扇 5.5 下、带一点上扬；身子跟着上下起伏
-      const w = age * Math.PI * 2 * 5.5 + this.phase;
-      this.flap.value = 0.55 * Math.sin(w) + 0.12;
-      this.bird.position.y = 0.05 * Math.sin(w + 1.2);
+      // 扇翅（11-29 用户：「扇翅动作再明显一点」）：每秒 3.5 下，下扇快（占一个周期的 38%）、上抬慢，
+      // 翅尖从约 +52° 扇到约 −43°；下扇时身子被托起来
+      const cyc = (age * FIREBIRD_FLAP.hz + this.phase / (Math.PI * 2)) % 1;
+      const ease = (x: number): number => x * x * (3 - 2 * x);
+      const up = cyc < FIREBIRD_FLAP.down ? 1 - ease(cyc / FIREBIRD_FLAP.down) : ease((cyc - FIREBIRD_FLAP.down) / (1 - FIREBIRD_FLAP.down));
+      this.flap.value = FIREBIRD_FLAP.low + (FIREBIRD_FLAP.high - FIREBIRD_FLAP.low) * up;
+      this.bird.position.y = FIREBIRD_FLAP.bob * (1 - up) - FIREBIRD_FLAP.bob * 0.4;
       // 高亮：贴图色往主色混一点再整体提亮到 1 以上（不做色调映射，泛光会把它烧亮；太亮会白成一团、看不清羽毛）
       (this.bird.material as THREE.MeshBasicMaterial).color.setRGB(1, 1, 1).lerp(_col, 0.2).multiplyScalar(1.25);
     } else {

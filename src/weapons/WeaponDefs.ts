@@ -450,19 +450,19 @@ export const WEAPON_DEFS: readonly WeaponDef[] = [
     // 11-29 用户：「火焰改成射出火球，根据距离由小变大，火球造成大范围爆炸并附带火属性伤害」——不再走喷火锥（FlameCone 只接 visual 'flame'）；
     // 同日又改：「子弹不要用火球，而是改为飞出去的火鸟」——弹体是 Tripo 建模的火鸟（visual 'firebird'）。
     // 火鸟飞得越远越大（Projectiles 的 FIREBIRD：约 18 米长到 4 倍，碰撞半径一起长），爆炸半径从 45% 长到 explosionRadius；
-    // 用户要看清火鸟：出膛翼展约 0.45 米、长到约 1.8 米，弹速 16（飞满 2.2 秒约 35 米）；
+    // 用户要看清火鸟：出膛翼展约 0.45 米、长到约 1.8 米；弹速试过 16 又还原回 28（飞满 1.5 秒约 42 米）；
     // 命中或飞满寿命就炸。秒伤按原来的喷火器（7.5 × 14 ≈ 105）定：42 × 2.4 ≈ 100，但变成范围伤害
     id: 'flamer', name: '朱雀吐息', category: '火球铳', kind: 'heavy', mode: 'auto',
     damage: 42, fireRate: 2.4, mag: 16, reserve: 96, reloadTime: 2.6, reloadStyle: 'cell',
     spreadTs: { hip: 0.012, aim: 0.004, perShot: 0.01, max: 0.03, recovery: 0.25 },
     recoil: { pitch: 0.022, yaw: 0.006, bias: 0, climb: 0 },
     critMult: 1.5, range: 60,
-    projectile: { speed: 16, gravity: 0, radius: 0.12, explosionRadius: 4.5, lifetime: 2.2, visual: 'firebird', scale: 1.9, explodeOnExpire: true, color: 0xff7a2a },
+    projectile: { speed: 28, gravity: 0, radius: 0.12, explosionRadius: 4.5, lifetime: 1.5, visual: 'firebird', scale: 1.9, explodeOnExpire: true, color: 0xff7a2a },
     element: 'fire', elementChance: 0.75, aimFov: -6, sfx: 'shot_launcher', sfxVolume: 0.42, knockback: 3,
     tracerWidth: 0, impactSize: 0.9, kick: { back: 0.035, rot: 0.06 }, shake: 0.05, flash: 0.18,
     viewOffset: [0.24, -0.25, -0.54], aimOffset: [0.12, -0.2, -0.48], worldScale: 1.3,
     description: '朱雀吐出一只只火鸟，越飞越大，落处炸开一片烈焰。',
-    notes: ['火鸟飞得越远越大，约 18 米长到最大；爆炸范围随之从 2 米扩到 4.5 米', '命中或飞满 2.2 秒后爆炸，附带火属性（75% 点燃）'],
+    notes: ['火鸟飞得越远越大，约 18 米长到最大；爆炸范围随之从 2 米扩到 4.5 米', '命中或飞满 1.5 秒后爆炸，附带火属性（75% 点燃）'],
   }),
   def({
     id: 'stormpod', name: '青冥雷蛊', category: '发射器', kind: 'launcher', mode: 'semi',
