@@ -16,7 +16,7 @@
   python scripts/backup/backup_art.py --restore --dest E:/roguelike-art-backup    # 新电脑上从备份拷回仓库
 
 再跑一次只补新增和改过的文件（按大小和修改时间判断），不会删目标里多出来的东西。
-注意：备份里有 art/pipeline/.env（OpenAI key），备份目录要往网盘传的话先想好要不要带它。
+注意：备份里默认有 art/pipeline/.env（OpenAI key）；备份目录要往网盘传的话加 --no-env，.env 另外单独保管。
 """
 from __future__ import annotations
 
@@ -178,6 +178,7 @@ def main() -> None:
     ap.add_argument('--restore', action='store_true', help='反过来：从备份目录拷回仓库（不覆盖仓库里更新的文件）')
     ap.add_argument('--dry-run', action='store_true', help='只列清单和大小，不拷')
     ap.add_argument('--match', help='只处理路径里含这段文字的文件（试跑用）')
+    ap.add_argument('--no-env', action='store_true', help='不带 art/pipeline/.env（备份目录要传网盘时用）')
     args = ap.parse_args()
 
     dest = Path(args.dest).expanduser().resolve()
@@ -209,6 +210,8 @@ def main() -> None:
     picked = sorted(p for p, lv in level.items() if rank[lv] <= rank[args.level])
     if args.match:
         picked = [p for p in picked if args.match in p]
+    if args.no_env:
+        picked = [p for p in picked if p != 'art/pipeline/.env']
     sizes = {p: os.path.getsize(ROOT / p) for p in picked}
 
     table: dict[tuple[str, str], list[int]] = collections.defaultdict(lambda: [0, 0])
