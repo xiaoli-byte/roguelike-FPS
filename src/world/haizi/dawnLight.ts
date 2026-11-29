@@ -22,16 +22,16 @@ export const SUN = new THREE.Vector3(...DAWN.sunDir).normalize();
 export const DAWN_LIGHT = {
   /** 晨光直射（线性色 × 强度，片元里加在 directDiffuse 上） */
   gold: new THREE.Color('#ffc063'),
-  goldIntensity: 1.4,
+  goldIntensity: 2.4,
   /** 金光只给高处（离湖面这么高才开始、到这么高给满）：概念图里金色在山脊和上半截，山脚和湖岸是白天的正常光 */
-  goldY: [30, 105] as const,
+  goldY: [18, 85] as const,
   /** 山脊影子里直射光留多少（地面、雪面的反光） */
   shadowFloor: 0.5,
   /** 贴地低雾：颜色、雾顶 [近, 远]（m）、离镜头 [起雾, 雾顶升满]（m）、最浓多少 */
   mist: new THREE.Color('#c8d8ec'),
-  mistY: [12, 55] as const,
-  mistD: [110, 420] as const,
-  mistK: 0.6,
+  mistY: [16, 60] as const,
+  mistD: [100, 420] as const,
+  mistK: 0.72,
 };
 
 // 地平线高度图：max_t 大形高(p + L·t) − L.y·t。从 30 m 外开始查（脚边的起伏不算遮挡，不然缓坡会把自己挡掉）
@@ -96,7 +96,10 @@ export function dawnLight<T extends THREE.Material>(mat: T): T {
   { float mistDist = distance(vPfWorld.xz, cameraPosition.xz);
     float mistTop = mix(${L.mistY[0].toFixed(1)}, ${L.mistY[1].toFixed(1)}, smoothstep(${L.mistD[0].toFixed(1)}, ${L.mistD[1].toFixed(1)}, mistDist));
     float lowMist = (1.0 - smoothstep(1.0, mistTop, vPfWorld.y)) * smoothstep(${L.mistD[0].toFixed(1)}, ${(L.mistD[0] + 80).toFixed(1)}, mistDist);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, uMistCol, lowMist * ${L.mistK.toFixed(2)}); }`);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, uMistCol, lowMist * ${L.mistK.toFixed(2)}); }
+  // 透明通道当标记用（不透明材质，画面上没影响）：湖面反射贴图里 0.5 = 布景（山体 / 远处地形），湖面着色器据此让金顶的倒影盖过缺口那片坡
+  //（scene.ts 的 LAKE_FS；原来是投影绘景写的这个标记，拆掉以后山体全算成近处的东西，把神山的倒影挡掉了）。湖岸以内算近处（1）
+  gl_FragColor.a = mix(1.0, 0.5, smoothstep(55.0, 65.0, length(vPfWorld.xz)));`);
   };
   mat.needsUpdate = true;
   return mat;

@@ -43,7 +43,7 @@ export function buildPlateau44(): PlateauWorld & { haizi: Haizi44 } {
       { position: [46, LAKE.level + 0.8, -14], halfWidth: 12, size: 26, halfHeight: 1.5, opacity: 0 },
     ],
   }], { renderOrder: 2 });
-  const footMist = new MistStreams([{ opacity: 0.16, speed: 0.5, keys: ringKeys(96, -2.1, 2.1, 11) }]);
+  const footMist = new MistStreams([{ opacity: 0.36, speed: 0.5, keys: ringKeys(96, -2.1, 2.1, 11) }]);
   const clouds = new CloudSky({ ...cloudSkyForChapter(4), low: 0.08, mid: 0.22, high: 0.5, sunGlow: 0 });
   // 湖面反射贴图的透明通道是标记：云和雾不改它
   for (const m of [lakeMist.mesh, footMist.mesh, clouds.mesh]) {

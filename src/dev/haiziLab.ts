@@ -135,8 +135,8 @@ const lakeMist = new MistStreams([{
     { position: [46, LAKE.level + 0.8, -14], halfWidth: 12, size: 26, halfHeight: 1.5, opacity: 0 },
   ],
 }], { renderOrder: 2 });
-// 冰斗壁和缺口上已经是投影上去的画（paintProject.ts），画里山脚有雾；这里只留薄薄一层会动的，不然叠成一堵白墙
-const footMist = new MistStreams([{ opacity: 0.16, speed: 0.5, keys: ringKeys(96, -2.1, 2.1, 11) }]);
+// 山脚一圈会动的雾（概念图乙：草甸后面、山脚下一条雾带）
+const footMist = new MistStreams([{ opacity: 0.36, speed: 0.5, keys: ringKeys(96, -2.1, 2.1, 11) }]);
 // 黎明的天：低云很少（云影已经压低）、中高处几缕被晨光照暖的丝云（概念图）；天空盒自己画了太阳，不再画日晕
 const clouds = new CloudSky({ ...cloudSkyForChapter(4), low: 0.08, mid: 0.22, high: 0.5, sunGlow: 0 });
 // 湖面反射贴图的透明通道是标记（scene.ts 的 LAKE_FS：天 0、布景 0.5、近处的东西 1）：云和雾不改它，不然远山的倒影会被云雾挖出洞
