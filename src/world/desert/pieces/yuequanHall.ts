@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { PieceRequest } from '../redo/compile';
 import { Kit, PAL, bracket, deck, hash01, lattice, pentRoof, post, railing, roof, roofHeightAt, stairRun, type RoofOpts } from './timber';
 import type { BuiltPiece, LabPiece, PieceContext, V3 } from './types';
@@ -163,14 +164,27 @@ export function buildYuequanHall(ctx: PieceContext): BuiltPiece {
   roof(kit, { x: (169.2 + 194.9) / 2, z: 160.2, kind: 'gable', hx: (194.9 - 169.2) / 2, hz: 4.3, eave: 3.6, ridge: 5.72, ridgeH: 0.28, ridgeW: 0.32, curve: 0.7, rafterOut: 0.9, rafterStep: 0.45, collideSlopes: '长廊 屋面' });
   // 宫灯 + 檐枋彩画（2026-11-29 自查：概念图出口机位，长廊每一跨的横梁下吊一盏六角宫灯（朱红灯身、金色灯帽、红穗），
   // 阑额内侧一段段青绿彩画；游戏里是素梁）。宫灯挂在每榀横梁正中，灯底离地约 2.1 m，碰不到人
-  const LANTERN: [number, number, number] = [0.72, 0.26, 0.13];
+  // 2026-11-29 再改：第一版是 0.46 m 的朱红六棱灯身，游戏里远看是一串红气球；概念图的宫灯是金框六角、灯纸透着暖光、金灯帽、红穗
+  // → 灯纸单独一张发光网格（Kit 的材质没有自发光），六根金框柱、上下金帽、红穗；灯底离地仍 ≥ 2.1 m
+  const paper = new THREE.LatheGeometry([[0.22, 0], [0.27, 0.09], [0.28, 0.31], [0.27, 0.53], [0.22, 0.62]].map(([r, y]) => new THREE.Vector2(r, y)), 6).rotateY(Math.PI / 6);
+  const paperMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color().setRGB(1, 0.86, 0.62, THREE.SRGBColorSpace), roughness: 0.9,
+    emissive: new THREE.Color().setRGB(1, 0.58, 0.26, THREE.SRGBColorSpace), emissiveIntensity: 0.9,
+  });
   for (const x of GALLERY_XS) {
-    const z = 160.2, top = gTop + 0.0, cord = 0.32, ly = top - cord - 0.52;
+    const z = 160.2, top = gTop - 0.02, cord = 0.12, ly = top - cord - 0.8;
     kit.beam([x, top, z], [x, top - cord, z], 0.025, 0.025, PAL.beam);
-    kit.lathe(x, ly, z, [[0.1, 0.02], [0.19, 0.08], [0.23, 0.2], [0.23, 0.34], [0.19, 0.46], [0.1, 0.52]], LANTERN, 'paint', 6);
-    kit.lathe(x, ly, z, [[0.13, 0.5], [0.13, 0.55], [0.04, 0.58]], PAL.gold, 'paint', 6);
-    kit.lathe(x, ly, z, [[0.04, -0.03], [0.13, -0.01], [0.13, 0.04]], PAL.gold, 'paint', 6);
-    kit.beam([x, ly - 0.02, z], [x, ly - 0.32, z], 0.03, 0.03, PAL.banner);
+    const glow = new THREE.Mesh(paper, paperMat);
+    glow.name = '月泉阁 宫灯 灯纸';
+    glow.position.set(x, ly + 0.08, z);
+    kit.extras.push(glow);
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3, px = x + Math.cos(a) * 0.29, pz = z + Math.sin(a) * 0.29;
+      kit.beam([px, ly + 0.06, pz], [px, ly + 0.72, pz], 0.022, 0.022, PAL.gold);
+    }
+    kit.lathe(x, ly, z, [[0.06, -0.02], [0.32, 0.03], [0.33, 0.09], [0.24, 0.1]], PAL.gold, 'paint', 6);
+    kit.lathe(x, ly, z, [[0.24, 0.69], [0.34, 0.71], [0.36, 0.76], [0.16, 0.8], [0.05, 0.82]], PAL.gold, 'paint', 6);
+    kit.beam([x, ly - 0.02, z], [x, ly - 0.42, z], 0.035, 0.035, PAL.banner);
   }
   // 阑额内侧彩画：每跨中间一段青绿底 + 金边，两排阑额都朝廊里画
   const xs = [168.6, ...GALLERY_XS, 196.0];
@@ -217,7 +231,10 @@ export function buildYuequanHall(ctx: PieceContext): BuiltPiece {
   roof(kit, { x: 199.5, z: 160.2, yaw: 90, kind: 'hip', hx: 5.7, hz: 4.5, eave: 5.2, ridge: 8.6, lift: 0.55, flare: 0.35, rafterOut: 1.0, ridgeH: 0.42, ridgeW: 0.34 });
   kit.collide([199.5, (gb + 7.2) / 2, 160.2], [7.0, 7.2 - gb, 9.4], '门楼 屋顶');
 
-  return kit.build();
+  const built = kit.build();
+  const dispose = built.dispose.bind(built);
+  built.dispose = () => { dispose(); paper.dispose(); paperMat.dispose(); };
+  return built;
 }
 
 /** 塌顶处露出来的椽子、檩条：有的断了半截、有的垂下来；平座东头地上躺几根断椽（只是看的，不挡路） */
