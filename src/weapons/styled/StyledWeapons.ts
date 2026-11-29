@@ -141,15 +141,17 @@ export const ZHUQUE_WING = { open: 0.42, lift: 0.1, flutter: 0.035, flutterHz: 6
  * 这几个对象是活的：摆位与转角每帧读（调参页 zhuque-tune.html 直接改它们）；scale 和左手在建模型时读，改了要重建。
  * width = 枪身横向再缩放（1 = GLB 原样；11-29 起枪模按横向压窄的参考图在 Tripo 里直接建窄，构建时不再压扁，这里只做微调）。
  * 网址 ?zqview=scale,x,y,z,yaw,pitch,roll,width、?zqaim=x,y,z,yaw,pitch,roll、?zqhand=x,y,z 可以临时覆盖（调参页「在游戏里看」用）
+ * 11-29 用户：「再侧一点，至少朱雀的眼睛要露出大半部分」——偏航 0.209 → 0.75（鸟头转成近侧面，眼睛从金甲片后面露出来；
+ * 横滚试过不管用），整枪右移 3 厘米（0.055 → 0.085）免得鸟头挤到画面中间
  */
-export const ZHUQUE_VIEW = { scale: 1.04, shift: [0.055, 0.085, 0.185] as [number, number, number], yaw: 0.209, pitch: 0.323, roll: -0.096, width: 1 };
+export const ZHUQUE_VIEW = { scale: 1.04, shift: [0.085, 0.085, 0.185] as [number, number, number], yaw: 0.75, pitch: 0.323, roll: -0.096, width: 1 };
 /**
  * 开镜时的补偿：武器定义里的开镜位置是给细长程序化枪模定的（往左 0.17、往上 0.12、拉近 0.18 米），朱雀块头大，
  * 照搬会盖住半个屏幕。开镜时 shift 叠在腰射摆位上，偏航 / 俯仰 / 横滚过渡到这里给的值（不是叠加）。
  * 11-29 定的姿势：枪收到准星右下、偏航归零（鸟喙指向准星，像顺着枪背瞄），枪口上扬一点、留一点左翻露出眼睛的光；
- * 往下压、往远推，让右手袖子沉到画面外
+ * 往下压、往远推，让右手袖子沉到画面外（shift 叠在腰射摆位上：腰射右移 3 厘米后这里同步左移 3 厘米，开镜位置不变）
  */
-export const ZHUQUE_AIM = { shift: [-0.01, -0.12, -0.1] as [number, number, number], yaw: 0, pitch: 0.2, roll: -0.18 };
+export const ZHUQUE_AIM = { shift: [-0.04, -0.12, -0.1] as [number, number, number], yaw: 0, pitch: 0.2, roll: -0.18 };
 /** 左手托在胸下（枪模坐标、缩放前，原点 = 右手握把顶端，枪口朝 −Z） */
 export const ZHUQUE_HAND: [number, number, number] = [-0.02, -0.115, -0.335];
 
