@@ -161,6 +161,27 @@ export function buildYuequanHall(ctx: PieceContext): BuiltPiece {
     kit.beam([x, 4.3, 162.0], [x, 5.15, 160.2], 0.12, 0.12, PAL.beam);
   }
   roof(kit, { x: (169.2 + 194.9) / 2, z: 160.2, kind: 'gable', hx: (194.9 - 169.2) / 2, hz: 4.3, eave: 3.6, ridge: 5.72, ridgeH: 0.28, ridgeW: 0.32, curve: 0.7, rafterOut: 0.9, rafterStep: 0.45, collideSlopes: '长廊 屋面' });
+  // 宫灯 + 檐枋彩画（2026-11-29 自查：概念图出口机位，长廊每一跨的横梁下吊一盏六角宫灯（朱红灯身、金色灯帽、红穗），
+  // 阑额内侧一段段青绿彩画；游戏里是素梁）。宫灯挂在每榀横梁正中，灯底离地约 2.1 m，碰不到人
+  const LANTERN: [number, number, number] = [0.72, 0.26, 0.13];
+  for (const x of GALLERY_XS) {
+    const z = 160.2, top = gTop + 0.0, cord = 0.32, ly = top - cord - 0.52;
+    kit.beam([x, top, z], [x, top - cord, z], 0.025, 0.025, PAL.beam);
+    kit.lathe(x, ly, z, [[0.1, 0.02], [0.19, 0.08], [0.23, 0.2], [0.23, 0.34], [0.19, 0.46], [0.1, 0.52]], LANTERN, 'paint', 6);
+    kit.lathe(x, ly, z, [[0.13, 0.5], [0.13, 0.55], [0.04, 0.58]], PAL.gold, 'paint', 6);
+    kit.lathe(x, ly, z, [[0.04, -0.03], [0.13, -0.01], [0.13, 0.04]], PAL.gold, 'paint', 6);
+    kit.beam([x, ly - 0.02, z], [x, ly - 0.32, z], 0.03, 0.03, PAL.banner);
+  }
+  // 阑额内侧彩画：每跨中间一段青绿底 + 金边，两排阑额都朝廊里画
+  const xs = [168.6, ...GALLERY_XS, 196.0];
+  for (let i = 0; i < xs.length - 1; i++) {
+    const cx = (xs[i] + xs[i + 1]) / 2, len = Math.min(2.6, (xs[i + 1] - xs[i]) * 0.62);
+    for (const z of GALLERY_ZS) {
+      const inward = z < 160 ? 1 : -1, fz = z + inward * 0.11;
+      kit.box([cx, gTop - 0.17, fz], [len, 0.24, 0.02], PAL.teal);
+      kit.box([cx, gTop - 0.17, fz + inward * 0.005], [len * 0.3, 0.14, 0.02], PAL.gold);
+    }
+  }
 
   // ── 东门楼 ──
   const pierTop = 4.4;
