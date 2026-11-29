@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { mapEditorSave } from './scripts/mapEditorSave.ts';
 
 // The dev server watches the repo root; keep it out of the agent worktrees (.claude/) and the bulky local-only folders.
 // Chokidar holds a handle on every folder it watches (on Windows that blocks renaming the parent folder) and follows
@@ -18,6 +19,8 @@ const isUnwatched = (path: string) => {
 // Inspection labs (whitebox-lab.html carries invulnerability, teleport and coin cheats) are served
 // by `vite` in development. Production ships only the game; `npm run build:labs` makes an internal build.
 export default defineConfig(({ mode }) => ({
+  // 地图编辑器（map-editor.html）存盘接口，只在开发服务器上
+  plugins: [mapEditorSave()],
   server: { port: 5173, strictPort: false, open: false, watch: { ignored: [isUnwatched] } },
   build: {
     target: 'es2022', chunkSizeWarningLimit: 2000,

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>地图编辑器 · 灵火破晓</title>
+    <script>
+      // 掐掉 Vite 的热更新：别的会话一直在改 src/，每存一次盘 Vite 就整页刷新，没存的改动会丢。
+      // 换成一个永远「已连上」、从不来消息的假连接（同 scripts/desert/ch1-shots.mjs）；编辑器存盘后自己重载页面
+      (() => {
+        const Native = window.WebSocket;
+        function Quiet(url, protocols) {
+          if (![].concat(protocols ?? []).includes('vite-hmr')) return new Native(url, protocols);
+          const fake = new EventTarget();
+          return Object.assign(fake, { url: String(url), protocol: 'vite-hmr', readyState: 1, CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3, send() {}, close() {} });
+        }
+        Quiet.prototype = Native.prototype;
+        Object.assign(Quiet, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+        window.WebSocket = Quiet;
+      })();
+    </script>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #07080b; }
+      #app { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
+      #game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+      #world-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+      #ui-root { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    </style>
+    <link rel="stylesheet" href="/src/dev/mapEditor.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" tabindex="0"></canvas>
+      <div id="world-layer"></div>
+      <div id="ui-root"></div>
+    </div>
+    <div id="me-view" tabindex="0"></div>
+    <div id="me-loading"><div><b>地图编辑器</b><span id="me-loading-text">正在载入游戏…</span></div></div>
+    <aside id="me-panel">
+      <header>
+        <div class="me-title">地图编辑器<span id="me-dirty"></span></div>
+        <select id="me-map" title="换图（没存的改动会提示）"></select>
+      </header>
+      <section class="me-tools">
+        <button data-mode="select" title="选择（Q）">选择 Q</button>
+        <button data-mode="translate" title="移动（W）">移动 W</button>
+        <button data-mode="rotate" title="旋转（E）">旋转 E</button>
+        <button data-mode="scale" title="缩放（R）">缩放 R</button>
+        <label class="me-check"><input id="me-snap" type="checkbox" checked />吸附 0.5 m / 15°</label>
+        <label class="me-check"><input id="me-boxes" type="checkbox" />显示体块</label>
+      </section>
+      <section id="me-selection" class="me-section">
+        <h2>选中</h2>
+        <p class="me-empty">左键点场景里的东西</p>
+      </section>
+      <section class="me-section me-assets">
+        <h2>摆件<span class="me-hint">点一件，再点地面放下；Esc 取消，滚轮转向</span></h2>
+        <input id="me-search" type="search" placeholder="搜资产名 / 用途" />
+        <div id="me-asset-list"></div>
+      </section>
+      <section class="me-section me-actions">
+        <div class="me-row">
+          <button id="me-undo" title="撤销（Ctrl+Z）">撤销</button>
+          <button id="me-redo" title="重做（Ctrl+Y）">重做</button>
+          <button id="me-save" class="me-primary" title="存盘（Ctrl+S）：写进 src/world/desert/whitebox/edits/，页面重载后碰撞、导航、程序化件都按新的重建">存盘</button>
+        </div>
+        <div class="me-row">
+          <button id="me-walk" title="` 键：用玩家视角走一走（碰撞是上次存盘时的）">试走 `</button>
+          <button id="me-play" title="新标签页开正式游戏这张图（用存过盘的改动）">进游戏试玩 ↗</button>
+        </div>
+        <div class="me-row"><button id="me-restore" hidden></button></div>
+        <p id="me-status" class="me-status"></p>
+      </section>
+      <footer>右键按住拖动看 · 按住右键时 WASD 飞、Q / E 降升、Shift 加速、滚轮调速 · F 聚焦选中 · Del 删除 · Ctrl+D 复制</footer>
+    </aside>
+    <script type="module" src="/src/dev/mapEditor.ts"></script>
+  </body>
+</html>

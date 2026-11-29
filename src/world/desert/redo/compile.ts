@@ -88,6 +88,26 @@ function obb(name: string, center: Vec3, size: Vec3, yaw: number, scenePath: str
 
 const needName = (b: { needs?: string }): string => (b.needs ?? '').split('：')[0];
 
+/**
+ * 体块怎么成件（不含新做的件 needs）：有 name 的按 name + 资产成一组，其余一块一组；tag 进场景路径 Redo/<tag>#<序号>。
+ * 地图编辑器按同一个规则从场景里找回某组体块对应的物体（map-editor.html）
+ */
+export function propGroups(blocks: readonly { name?: string; asset?: string; needs?: string }[]): { key: string; tag: string; indices: number[] }[] {
+  const groups = new Map<string, number[]>();
+  blocks.forEach((b, k) => {
+    if (b.needs) return;
+    const key = b.name ? `${b.name}|${b.asset ?? ''}` : `#${k}`;
+    const list = groups.get(key) ?? [];
+    list.push(k);
+    groups.set(key, list);
+  });
+  let serial = 0;
+  return [...groups].map(([key, indices]) => {
+    const first = blocks[indices[0]];
+    return { key, tag: `${first.name ?? first.asset ?? 'block'}_${++serial}`, indices };
+  });
+}
+
 // ───────────── 地形：高度场 + 材质 ─────────────
 
 /** 材质 → 旧地形四层（0 起伏沙、1 黑戈壁砾石、2 龟裂土 / 夯土地、3 赭红岩层）的权重 */
@@ -471,17 +491,8 @@ export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = PLAY[
   const colliders: Collider[] = [];
   const pieces: PieceRequest[] = [];
   const groundUnder = (b: ResolvedBlock): number => b.canopy ? ground.groundAt(b.at[0], b.at[1]) : b.y0 + 0.6;
-  const groups = new Map<string, ResolvedBlock[]>();
-  terrain.blocks.forEach((b, k) => {
-    if (b.needs) return;
-    const key = b.name ? `${b.name}|${b.asset ?? ''}` : `#${k}`;
-    const list = groups.get(key) ?? [];
-    list.push(b);
-    groups.set(key, list);
-  });
-  let serial = 0;
-  for (const [key, parts] of groups) {
-    const tag = `${parts[0].name ?? parts[0].asset ?? 'block'}_${++serial}`;
+  for (const { key, tag, indices } of propGroups(terrain.blocks)) {
+    const parts = indices.map(i => terrain.blocks[i]);
     for (const b of parts) colliders.push(blockCollider(b, groundUnder(b), `Redo/${tag}/collider`));
     const asset = parts[0].asset;
     if (!asset) { notes.push(`体块 ${key} 没标资产，只有碰撞`); continue; }

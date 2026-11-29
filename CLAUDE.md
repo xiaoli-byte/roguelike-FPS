@@ -25,3 +25,4 @@
 
 - **不要停下来请用户审查**：设计稿、四视图、模型、方案都按推荐选项直接推进，做完再汇报结果。用户原话："其他会话不要再让我做审查了，我都同意。"
 - **场景搭建 / 地编按 [docs/art/level-art.md](docs/art/level-art.md) 做**：氛围、打光、光影、构图、特效和几何同等重要，交付前过一遍文末的验收清单（2026-11-21 用户确认）。2026-11-29 用户确认按《终末地》的思路做，已并进这份准则：开工前写基调卡、用原型做「熟悉又陌生」、配色 6:3:1、概念先过可行性；学方法，不换画风。**画风**（我们游戏的风格化地编：大块面、三尺度笔触、暖主光冷影子、层层退进雾）按 [docs/art/stylized-level-art.md](docs/art/stylized-level-art.md)，交付前跑 `docs/art/stylized/style_metrics.py` 量冷暖分离和地面笔触。
+- **地图编辑器**：第一章五张图能在 `map-editor.html?map=1-1` 里所见即所得地摆件、挪件（游戏画面原样），改动存在 `src/world/desert/whitebox/edits/<图>.ts`，用法见 [docs/map-editor.md](docs/map-editor.md)。手写白盒里改了件的名字或位置，会让编辑档里对应的改动对不上（`tests/map-editor-edits.test.mjs` 会报）。

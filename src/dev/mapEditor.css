@@ -1,0 +1,60 @@
+/* 地图编辑器（map-editor.html）：右边一栏面板，其余是游戏画面 */
+#me-view { position: fixed; inset: 0; z-index: 5; outline: none; cursor: default; }
+#me-view.me-placing { cursor: crosshair; }
+#me-view.me-flying { cursor: none; }
+body.me-walking #me-view { display: none; }
+body.me-walking #me-panel { opacity: 0.35; pointer-events: none; }
+
+#me-loading { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(12, 10, 8, 0.82); color: #f1e6d2; font: 15px/1.6 "Microsoft YaHei", sans-serif; }
+#me-loading div { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+#me-loading b { font-size: 20px; letter-spacing: 2px; }
+#me-loading.me-hidden { display: none; }
+
+#me-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 340px; z-index: 10; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
+  background: #1d1a17; color: #e9dfcd; border-left: 1px solid #3a332b;
+  font: 13px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+#me-panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.me-title { font-size: 16px; font-weight: 700; letter-spacing: 1px; color: #f6e7c8; }
+#me-dirty { margin-left: 8px; font-size: 12px; font-weight: 400; color: #f0a35a; }
+#me-panel h2 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: #d8b98a; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.me-hint { font-weight: 400; font-size: 11px; color: #9d917f; }
+.me-section { background: #26221e; border: 1px solid #352f28; border-radius: 6px; padding: 8px 10px; }
+.me-empty { margin: 0; color: #8d8272; }
+.me-status { margin: 6px 0 0; min-height: 18px; color: #b9ad99; font-size: 12px; white-space: pre-line; }
+.me-status.me-warn { color: #f0a35a; }
+#me-panel footer { margin-top: auto; color: #8d8272; font-size: 11px; line-height: 1.6; }
+
+#me-panel button, #me-panel select, #me-panel input[type="search"], #me-panel input[type="number"] {
+  font: inherit; color: #efe4cf; background: #322c25; border: 1px solid #4a4137; border-radius: 4px; padding: 4px 8px;
+}
+#me-panel button { cursor: pointer; }
+#me-panel button:hover { background: #3d352c; border-color: #6b5c48; }
+#me-panel button:disabled { opacity: 0.4; cursor: default; }
+#me-panel button.me-on { background: #6b4a22; border-color: #c08a43; color: #fff2da; }
+#me-panel button.me-primary { background: #7a3f1f; border-color: #c46a35; }
+#me-panel button.me-primary:hover { background: #8e4a25; }
+#me-panel button.me-danger { border-color: #8a3a2c; color: #f3b8a8; }
+
+.me-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.me-tools button { flex: 1 1 22%; padding: 5px 4px; }
+.me-check { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #c9bca6; }
+.me-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.me-row button { flex: 1; }
+
+.me-fields { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 4px 6px; align-items: center; margin: 6px 0; }
+.me-fields label { color: #a89b86; font-size: 12px; }
+.me-fields input { width: 100%; box-sizing: border-box; }
+.me-sel-name { font-weight: 700; color: #f6e7c8; word-break: break-all; }
+.me-sel-meta { color: #9d917f; font-size: 12px; }
+
+.me-assets { flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; }
+#me-search { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+#me-asset-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
+.me-asset { display: block; text-align: left; padding: 4px 6px !important; background: transparent !important; border: 1px solid transparent !important; }
+.me-asset:hover { border-color: #4a4137 !important; background: #2e2822 !important; }
+.me-asset.me-on { border-color: #c08a43 !important; background: #3a2b1a !important; }
+.me-asset b { display: block; font-weight: 600; color: #efe4cf; font-size: 12px; }
+.me-asset span { display: block; color: #8d8272; font-size: 11px; line-height: 1.4; }
