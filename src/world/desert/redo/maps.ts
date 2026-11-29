@@ -234,10 +234,13 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         ambient: { sky: [0.52, 0.58, 0.78], equator: [0.76, 0.64, 0.52], ground: [0.58, 0.45, 0.33], intensity: 1.8 },
         fog: { color: [0.86, 0.72, 0.58], start: 80, end: 520 },
         // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
-        sky: { top: [0.44, 0.58, 0.86], horizon: [0.96, 0.84, 0.7], bottom: [0.6, 0.48, 0.36], sun: [1, 0.86, 0.6], sharpness: 2.2, horizonGlow: 0.75, sunSize: 0.0012, sunHalo: 0.6, exposure: 1.45 },
+        // 天顶往青里挪（2026-11-29 自查）：出调色（饱和 −8、色调 +3）后天是灰紫（色相 266、彩度 0.06），概念图 ① ② 的天是干净的蔚蓝（色相 220、彩度 0.35–0.45）
+        sky: { top: [0.26, 0.56, 0.9], horizon: [0.96, 0.84, 0.7], bottom: [0.6, 0.48, 0.36], sun: [1, 0.86, 0.6], sharpness: 2.2, horizonGlow: 0.75, sunSize: 0.0012, sunHalo: 0.6, exposure: 1.45 },
       },
       atmosphere: { mistDensity: 0.0025, mistScaleHeight: 10, sunScatter: 0.5, airSkyBlend: 0.4 },
-      clouds: { low: 0.95, mid: 0.2, high: 0.35, height: 360, sunGlow: 0, white: 1, shade: 1.02, lit: 1.45, puff: 1, crisp: 0.3, bulk: 1, cover: 0.28, reach: 3, round: 1, lobe: 1, flat: 0.8 },
+      // 2026-11-29 自查：① ② 机位仰头看，头顶是几大片灰白的、皱纸一样的扁云（鼓包噪声 + 团底灰紫占了大半）；概念图是一团团中小的积云，顶上被斜阳染成暖金、底是淡灰
+      // → 团小一些（云量 0.28 → 0.2）、鼓包减弱、团底不压那么灰、亮面提亮
+      clouds: { low: 0.95, mid: 0.2, high: 0.35, height: 360, sunGlow: 0, white: 1, shade: 1.2, lit: 1.6, puff: 1, crisp: 0.25, bulk: 1, cover: 0.2, reach: 3, round: 1, lobe: 0.7, flat: 0.5 },
       shafts: { strength: 0.28 },
       rimBack: 1,
       // 远景：崖顶后面（北）一层层更高的台地，崖才显得高；南边对岸低沙垄
