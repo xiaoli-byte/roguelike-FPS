@@ -8,7 +8,7 @@
 import type { Element, Rarity, WeaponAffix } from '../core/types';
 import type { Rng } from '../core/Rng';
 import { clamp } from '../core/math';
-import { isBlade, isExplosive, isHitscan, shotsPerSecond, hitsPerShot, type WeaponDef } from './WeaponDefs';
+import { isBlade, isExplosive, isHitscan, mechanismHitRate, returnsAmmo, shotsPerSecond, hitsPerShot, type WeaponDef } from './WeaponDefs';
 
 export type AffixId =
   | 'dmg' | 'rate' | 'mag' | 'reload' | 'critDmg' | 'critChance' | 'elemChance' | 'spread' | 'recoil'
@@ -58,6 +58,11 @@ const any = (): boolean => true;
 const directHit = (d: WeaponDef): boolean => isHitscan(d) || d.kind === 'crossbow';
 /** 碎刃没有弹匣 / 换弹 / 散布 / 后坐 / 穿透 / 爆头，这些词条不出现在它身上 */
 const gunOnly = (d: WeaponDef): boolean => !isBlade(d);
+/**
+ * 要靠弹匣 / 换弹 / 备弹过日子的枪：碎刃没有弹药；回雪环刃（网页原创）接住就返还、正常循环里不换弹不动备弹（WeaponDefs.returnsAmmo），
+ * 弹匣容量 / 换弹速度 / 备弹上限 / 击杀与反应回填、传说「终焉」「无尽」对它们等于白抽，不出现在它们身上
+ */
+const usesMag = (d: WeaponDef): boolean => gunOnly(d) && !returnsAmmo(d);
 /** 这把武器自己能否引发元素反应：带元素 / 元素轮转 / 满蓄引爆 / 已抽到副元素词条 */
 const canReact = (d: WeaponDef, e: Element, picked: readonly string[]): boolean =>
   e !== 'none' || !!d.cycle || d.chargeDetonate || picked.some((id) => id.startsWith('sub'));
@@ -65,10 +70,10 @@ const canReact = (d: WeaponDef, e: Element, picked: readonly string[]): boolean 
 /** 副元素归一化基数：每秒附着约 raw × 3.5 次 */
 const PER_HIT_BASE = 3.5;
 
-/** 每秒命中数（蓄力武器按「射击冷却 + 满蓄时间」算一发） */
+/** 每秒命中数（蓄力武器按「射击冷却 + 满蓄时间」算一发；网页原创枪的回旋 / 升温按 WeaponDefs.mechanismHitRate 修正） */
 function hps(d: WeaponDef): number {
   const sps = d.mode === 'charge' ? 1 / (1 / d.fireRate + d.chargeTime) : shotsPerSecond(d);
-  return sps * hitsPerShot(d);
+  return mechanismHitRate(d, sps * hitsPerShot(d));
 }
 
 /** 原始值 → 每次命中几率，钳制在 [2%, 75%] */
@@ -79,8 +84,8 @@ function perHitChance(d: WeaponDef, raw: number): number {
 export const AFFIXES: readonly AffixDef[] = [
   { id: 'dmg', min: 0.08, max: 0.15, weight: 12, text: (v) => `伤害 +${pct(v)}`, allow: any },
   { id: 'rate', min: 0.08, max: 0.15, weight: 10, text: (v) => `射速 +${pct(v)}`, allow: any },
-  { id: 'mag', min: 0.2, max: 0.4, weight: 9, text: (v) => `弹匣容量 +${pct(v)}`, allow: gunOnly },
-  { id: 'reload', min: 0.15, max: 0.3, weight: 9, text: (v) => `换弹速度 +${pct(v)}`, allow: gunOnly },
+  { id: 'mag', min: 0.2, max: 0.4, weight: 9, text: (v) => `弹匣容量 +${pct(v)}`, allow: usesMag },
+  { id: 'reload', min: 0.15, max: 0.3, weight: 9, text: (v) => `换弹速度 +${pct(v)}`, allow: usesMag },
   { id: 'critDmg', min: 0.15, max: 0.35, weight: 8, text: (v) => `暴击伤害 +${pct(v)}`, allow: any },
   { id: 'critChance', min: 0.04, max: 0.08, weight: 7, text: (v) => `暴击率 +${pct(v)}`, allow: any },
   { id: 'elemChance', min: 0.06, max: 0.14, weight: 8, text: (v) => `元素触发率 +${pct(v)}`, allow: (_d, e) => e !== 'none' },
@@ -91,7 +96,7 @@ export const AFFIXES: readonly AffixDef[] = [
     text: (v) => `爆头时引发小范围爆炸（${pct(v)} 单发伤害）`,
     allow: (d) => directHit(d) && gunOnly(d),
   },
-  { id: 'killRefill', min: 0.12, max: 0.25, weight: 6, text: (v) => `击杀时回填 ${pct(v)} 弹匣`, allow: gunOnly },
+  { id: 'killRefill', min: 0.12, max: 0.25, weight: 6, text: (v) => `击杀时回填 ${pct(v)} 弹匣`, allow: usesMag },
   { id: 'hitShield', min: 0.03, max: 0.06, weight: 6, text: (v) => `命中时将 ${pct(v)} 伤害转化为护盾`, allow: any },
   {
     id: 'ricochet', min: 0.25, max: 0.45, weight: 5,
@@ -101,7 +106,7 @@ export const AFFIXES: readonly AffixDef[] = [
   { id: 'pierce', min: 1, max: 1, fixed: true, weight: 4, text: (v) => `穿透 +${Math.round(v)}`, allow: (d) => directHit(d) && gunOnly(d) },
   { id: 'blast', min: 0.15, max: 0.3, weight: 7, text: (v) => `爆炸范围 +${pct(v)}`, allow: (d) => isExplosive(d) },
   { id: 'projSpeed', min: 0.2, max: 0.4, weight: 5, text: (v) => `弹速 +${pct(v)}`, allow: (d) => !!d.projectile },
-  { id: 'reserve', min: 0.25, max: 0.5, weight: 6, text: (v) => `备弹上限 +${pct(v)}`, allow: gunOnly },
+  { id: 'reserve', min: 0.25, max: 0.5, weight: 6, text: (v) => `备弹上限 +${pct(v)}`, allow: usesMag },
   { id: 'hunter', min: 0.12, max: 0.25, weight: 6, text: (v) => `对首领与精英伤害 +${pct(v)}`, allow: any },
   { id: 'swift', min: 0.4, max: 0.8, weight: 4, text: (v) => `持握时移动速度 +${v.toFixed(1)}`, allow: any },
 
@@ -122,7 +127,7 @@ export const AFFIXES: readonly AffixDef[] = [
     allow: (d, e) => e !== 'corrode' && !d.cycle,
   },
   { id: 'rxnDmg', min: 0.18, max: 0.35, weight: 6, text: (v) => `本武器引发的元素反应伤害 +${pct(v)}`, allow: canReact },
-  { id: 'rxnRefill', min: 0.08, max: 0.15, weight: 4, text: (v) => `本武器引发元素反应时回填 ${pct(v)} 弹匣`, allow: canReact },
+  { id: 'rxnRefill', min: 0.08, max: 0.15, weight: 4, text: (v) => `本武器引发元素反应时回填 ${pct(v)} 弹匣`, allow: (d, e, picked) => canReact(d, e, picked) && !returnsAmmo(d) },
   { id: 'rxnHaste', min: 0.12, max: 0.22, weight: 4, text: (v) => `本武器引发元素反应后 3 秒内射速 +${pct(v)}`, allow: canReact },
   { id: 'statusHunter', min: 0.05, max: 0.09, weight: 5, text: (v) => `目标每带有一种元素状态，伤害 +${pct(v)}`, allow: any },
   { id: 'rxnShield', min: 4, max: 8, weight: 4, text: (v) => `本武器引发元素反应时获得 ${Math.round(v)} 点护盾`, allow: canReact },
@@ -138,9 +143,9 @@ export const AFFIXES: readonly AffixDef[] = [
   },
 ];
 
-/** 「万象」每次命中的附着概率：约每秒 1.6 次（对每种元素），钳制在 [5%, 75%] */
+/** 「万象」每次命中的附着概率：约每秒 1.6 次（对每种元素），钳制在 [5%, 75%]；回旋 / 升温按 WeaponDefs.mechanismHitRate 修正 */
 function prismChance(d: WeaponDef): number {
-  const hitsPerSec = shotsPerSecond(d) * hitsPerShot(d);
+  const hitsPerSec = mechanismHitRate(d, shotsPerSecond(d) * hitsPerShot(d));
   return Math.min(0.75, Math.max(0.05, 1.6 / Math.max(0.1, hitsPerSec)));
 }
 
@@ -169,7 +174,7 @@ export const LEGENDARIES: readonly LegendaryDef[] = [
   },
   {
     id: 'lg_last', name: '终焉',
-    allow: (d) => d.mode !== 'beam' && gunOnly(d),
+    allow: (d) => d.mode !== 'beam' && usesMag(d),
     value: () => 3,
     text: (d, v) => `弹匣最后一${shotUnit(d)}伤害 ×${v}`,
   },
@@ -187,7 +192,7 @@ export const LEGENDARIES: readonly LegendaryDef[] = [
   },
   {
     id: 'lg_endless', name: '无尽',
-    allow: gunOnly,
+    allow: usesMag,
     value: () => 0.3,
     text: (_d, v) => `开火时 ${pct(v)} 几率不消耗弹药`,
   },

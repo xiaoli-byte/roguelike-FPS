@@ -10,6 +10,10 @@
  *
  * 碎刃（docs/demon-blade-v2.md）不走开火状态机：当前武器是碎刃时整帧交给 DemonBlade 控制器
  * （左键斩、右键千刃出窍、R 碎刃屏障、V 杀气爆发 / 人刀合一），右键不开镜、R 不换弹。切走 / 死亡 / 换关时收刀。
+ *
+ * 网页原创枪（连珠雷铳 / 回雪环刃 / 爆竹钉铳 / 逐日机铳）的机制在 weapons/arsenal/：不新增开火模式，开火节奏照 semi / auto 走，
+ * 只在 shoot() 的分派链里把「这一发怎么打出去」交给 Arsenal（照火焰锥的做法），另有射速倍率、HUD 计量、每帧推进、第一人称状态几个钩子
+ * （清单见 arsenal/Arsenal.ts 文件头）。本文件新 import 的模块必须能在 node 里无 DOM 顶层加载，测试还会按模块名给它们打桩。
  */
 import * as THREE from 'three';
 import type {
@@ -30,6 +34,8 @@ import { getWeaponDef, hasWeaponDef, MAX_LEVEL, WEAPON_DEFS, WEAPON_IDS, type Fi
 import { DemonBlade } from './demonBlade/DemonBlade';
 import { buildWorldModel } from './WeaponModels';
 import { resolveWeapon, type ResolvedWeapon } from './WeaponStats';
+import { Arsenal } from './arsenal/Arsenal';
+import type { ArsenalFrame } from './arsenal/shared';
 
 /** 切枪总时长（收枪 + 掏枪），期间不能开火 */
 const SWITCH_TIME = WEAPON_TIMING.SwitchTime;
@@ -77,6 +83,8 @@ export class WeaponSystem implements IWeaponSystem {
   private readonly vmState = createViewmodelState();
   /** 蓄力射击的修饰（复用，避免每发分配） */
   private readonly chargeShot: ShotMods = { mult: 1, pierceBonus: 0, full: false, strength: 1 };
+  /** 每帧交给原创枪机制的武器状态（复用） */
+  private readonly arsenalFrame: ArsenalFrame = { inst: null as never, R: null as never, firing: false, reloading: false, sinceShot: 99 };
   private readonly rand = (): number => this.ctx.rng.next();
 
   // 换弹
@@ -87,6 +95,8 @@ export class WeaponSystem implements IWeaponSystem {
   private shellTimer = 0;
   private shellsInserted = 0;
   private shellsNeeded = 1;
+  /** 这次换弹是弹匣打空之后起的（回雪环刃：这种换弹途中接回环刃就中断，见 refund；弹匣里还有弹时手动按的不打断） */
+  private reloadFromEmpty = false;
   /** 这次整匣换弹的弹匣已经入位（第一人称动画事件加过弹，或到时加上；Unity WeaponStateMachine.loadCommitted） */
   private loadCommitted = false;
   /**
@@ -138,6 +148,8 @@ export class WeaponSystem implements IWeaponSystem {
   private readonly flame: FlameCone;
   /** 满蓄一击的虹光（Unity RailgunBeam） */
   private readonly rail: RailgunBeams;
+  /** 网页原创枪的机制（连跳 / 回旋 / 黏附引线 / 升温；weapons/arsenal/） */
+  private readonly arsenal: Arsenal;
 
   constructor(readonly ctx: GameContext) {
     this.vm = new Viewmodel(ctx);
@@ -146,6 +158,28 @@ export class WeaponSystem implements IWeaponSystem {
     this.flame = new FlameCone(ctx, out => this.vm.getMuzzleWorld(out), this.rand);
     this.rail = new RailgunBeams(() => ctx.scene ?? null);
     this.ballistics.fullChargeFx = (from, to, width) => this.rail.spawn(from, to, width);
+    this.arsenal = new Arsenal(ctx, {
+      muzzle: (out) => this.vm.getMuzzleWorld(out),
+      rand: this.rand,
+      hitscan: (shot, mods, onHit, tracerScale) => {
+        // 命中回调与曳光倍率只在这一发里有效（结算里万一抛错也要复位）
+        const b = this.ballistics;
+        b.onEnemyHit = onHit ?? null;
+        b.tracerScale = tracerScale ?? 1;
+        try {
+          b.hitscan(shot.inst, shot.R, shot.spread, this.pelletCone(shot.R.def, shot.R), shot.forceCrit, shot.mult, mods ?? NO_SHOT);
+        } finally {
+          b.onEnemyHit = null;
+          b.tracerScale = 1;
+        }
+      },
+      projectile: (shot, extra) => this.ballistics.projectile(shot.inst, shot.R, shot.spread, shot.forceCrit, shot.mult, 0, 0, false, extra ?? null),
+      resolve: (inst) => this.resolve(inst),
+      held: (uid) => this.findByUid(uid),
+      active: () => this.active,
+      refund: (inst, rounds) => this.refund(inst, rounds),
+      kick: (back, rot) => this.vm.kick(back, rot),
+    });
     this.effects = new AffixEffects(ctx, {
       find: (uid) => this.findByUid(uid),
       resolve: (inst) => this.resolve(inst),
@@ -186,9 +220,17 @@ export class WeaponSystem implements IWeaponSystem {
     return this.hudSpread;
   }
 
-  /** 蓄力进度 0..1（未在蓄力时为 0，准星蓄力环读取） */
+  /** 蓄力进度 0..1（未在蓄力时为 0，准星蓄力环读取）；逐日机铳这里是热度（满 = 过载，环转金） */
   get chargeProgress(): number {
-    return this.charging ? this.charge : 0;
+    if (this.charging) return this.charge;
+    const inst = this.active;
+    return inst ? this.arsenal.gauge(getWeaponDef(inst.defId)) : 0;
+  }
+
+  /** chargeProgress 那条计量在 HUD 上的名字（逐日机铳「热度」；其余用界面缺省的「蓄力」） */
+  get gaugeLabel(): string | undefined {
+    const inst = this.active;
+    return inst ? this.arsenal.gaugeLabel(getWeaponDef(inst.defId)) : undefined;
   }
 
   /** 当前武器的武器技能状态（复用对象；当前武器没有武器技能时为 null） */
@@ -232,7 +274,10 @@ export class WeaponSystem implements IWeaponSystem {
     // 暂停 / 弹窗 / 过场期间不跑 update：离开 playing 时作废进行中的蓄力，
     // 否则恢复后（按键已被 releaseAll 松开）第一帧会把存下的蓄力当作「松手」自动发射
     ev.on('game:stateChanged', ({ to }) => {
-      if (to !== 'playing') this.resetCharge();
+      if (to !== 'playing') {
+        this.resetCharge();
+        this.arsenal.pause();
+      }
     });
   }
 
@@ -266,6 +311,7 @@ export class WeaponSystem implements IWeaponSystem {
     this.ctx.cameraFx.fovKick = 0;
     this.effects.clear();
     this.rail.clear();
+    this.arsenal.clear();
     this.trigger.reset();
     this.vm.clearTransient();
   }
@@ -424,6 +470,7 @@ export class WeaponSystem implements IWeaponSystem {
       this.hudSpread = damp(this.hudSpread, MELEE_HUD_SPREAD, 18, dt);
       this.updateViewmodel(dt, inst, rate, infinite);
       this.rail.update(dt, ctx.camera.position);
+      this.arsenal.update(dt, null);
       return;
     }
     if (this.blade.active) this.blade.stow();
@@ -486,6 +533,14 @@ export class WeaponSystem implements IWeaponSystem {
     if (this.volleyLeft > 0) this.updateVolley(dt, inst, R);
     if (this.cooldown < 0) this.cooldown = 0;
     this.updateSlow(this.minigunFiring);
+    // 原创枪的机制每帧推进（热度涨落、电弧连跳、挂着的爆竹…）：在 handleEmpty 之前，这一帧打空了也算「在开火」
+    const frame = this.arsenalFrame;
+    frame.inst = inst;
+    frame.R = R;
+    frame.firing = fireDown && shootOk && hasAmmo;
+    frame.reloading = this.reloading;
+    frame.sinceShot = ctx.time.now - this.lastShotTime;
+    this.arsenal.update(dt, frame);
 
     this.handleEmpty(dt, inst, R, infinite, fireDown, inputOk, mode);
     this.checkStarvation(dt, infinite);
@@ -500,6 +555,7 @@ export class WeaponSystem implements IWeaponSystem {
     this.aimT = aimStep(this.aimT, false, dt);
     ctx.cameraFx.fovKick = 0;
     this.rail.update(dt, ctx.camera.position);
+    this.arsenal.update(dt, null);
     this.updateSlow(false);
     this.vm.setWeapon(null);
     this.hudSpread = damp(this.hudSpread, 0.02, 10, dt);
@@ -546,6 +602,7 @@ export class WeaponSystem implements IWeaponSystem {
     this.spinning = false;
     this.minigunFiring = false;
     this.resetCharge();
+    this.arsenal.stop();
     this.updateSlow(false);
     this.trigger.buffer = 0;
     this.autoReload = 0;
@@ -557,7 +614,8 @@ export class WeaponSystem implements IWeaponSystem {
   /** 全自动：按住时按射速连发（同帧最多 4 发，保留冷却余量以保证高射速准确） */
   private autoFire(active: boolean, inst: WeaponInstance, R: ResolvedWeapon, infinite: boolean, rate: number): void {
     if (!active) return;
-    const gap = fireInterval(rate);
+    // 逐日机铳按热度越打越快（其余武器倍率 1）
+    const gap = fireInterval(rate * this.arsenal.rateMult(R.def));
     let n = 0;
     while (this.cooldown <= 0 && n < WEAPON_TIMING.MaxCatchUp && (infinite || inst.mag > 0)) {
       this.shoot(inst, R, infinite);
@@ -780,6 +838,9 @@ export class WeaponSystem implements IWeaponSystem {
     } else if (flameConeHandles(def)) {
       // 喷火器：火焰锥一次扫描结算 + 火舌粒子，不发投射物（Unity FlameCone）
       this.flame.emit({ inst, R, element: el, spread: this.spreadNow, mult, forceCrit });
+    } else if (this.arsenal.handles(def)) {
+      // 网页原创枪（连珠雷铳 / 回雪环刃 / 爆竹钉铳 / 逐日机铳）：这一发怎么打出去交给机制模块（weapons/arsenal/）
+      this.arsenal.emit({ inst, R, element: el, spread: this.spreadNow, mult, forceCrit, consumed });
     } else if (volley) {
       this.volleyCount = volleyN;
       this.volleyLeft = volleyN;
@@ -816,7 +877,8 @@ export class WeaponSystem implements IWeaponSystem {
     // 镜头的后坐整体 × 0.3（Unity RecoilScale：只轻轻上跳、完全回正）；枪模后坐在 vm.onShot 里 × ViewKickScale 0.55（× VM_SCALE 0.76 向后）
     if (pitch !== 0 || yaw !== 0) ctx.player.addRecoil(pitch * WEAPON_FEEL.RecoilScale, yaw * WEAPON_FEEL.RecoilScale);
     this.vm.onShot(def, shotColor(inst, el), strength);
-    if (def.mode !== 'beam') ctx.audio.play(def.sfx, { volume: def.sfxVolume, pitch: 0.94 + Math.random() * 0.12 });
+    // 音高：原创枪复用现有枪声，靠定义的音高倍率拉开区别（缺省 1）；逐日机铳再随热度升
+    if (def.mode !== 'beam') ctx.audio.play(def.sfx, { volume: def.sfxVolume, pitch: (0.94 + Math.random() * 0.12) * def.sfxPitch * this.arsenal.pitchMult(def) });
     // 镜头（Unity CameraFeel.FireKick）：枪的震屏（开镜减半）+ 头沿视线向后一顿（枪模后坐距离 × 0.25）
     const shakeTime = def.shake > 0.15 ? 0.16 : 0.08;
     const kick = (ctx.player as unknown as { fireKick?: (shake: number, shakeTime: number, back: number) => void }).fireKick;
@@ -835,7 +897,8 @@ export class WeaponSystem implements IWeaponSystem {
     }
     const def = R.def;
     const canReload = inst.reserve > 0;
-    const busy = this.burstLeft > 0 || this.volleyLeft > 0;
+    // 回雪环刃：弹匣空了但这把枪的环刃还在外面飞——等它回来（接住就有得掷），不自动换弹；手动按 R 照常
+    const busy = this.burstLeft > 0 || this.volleyLeft > 0 || this.arsenal.awaiting(inst, def);
     // Unity HandleEmpty：按着扳机（或开火缓冲里）就立即换弹，哪种开火模式都一样；
     // 没有备弹时空仓音（按下，或持续开火类按住；0.3 s 一次）。点射 / 齐射没打完不换
     if (inputOk && (this.trigger.buffered || fireDown)) {
@@ -901,6 +964,7 @@ export class WeaponSystem implements IWeaponSystem {
     this.endBeam();
     this.autoReload = 0;
     this.reloading = true;
+    this.reloadFromEmpty = inst.mag <= 0;
     this.loadCommitted = false;
     this.loadedByEvent = false;
     if (R.def.shellTime > 0) {
@@ -1019,6 +1083,52 @@ export class WeaponSystem implements IWeaponSystem {
     this.ctx.audio.play('reload_end', { volume: 0.3, pitch: 1.6 });
   }
 
+  /**
+   * 退回弹药（原创枪的机制用：接住飞回的环刃）：先补弹匣（不超过容量），补不下的进备弹（不超过上限）；不出声（反馈由调用方给）。
+   * 武器已经不在槽里（丢了 / 换了）时不退。返回实际退了几发。
+   * 手上这把正在整匣换弹、而且是打空之后起的那一次：退回来弹匣里就有弹了，换弹当场中断（已经入位的那一匣保留），
+   * 不让玩家攥着接回来的环刃干等换弹走完
+   */
+  private refund(inst: WeaponInstance, rounds: number): number {
+    const n = Math.floor(rounds);
+    if (!(n > 0) || this.findByUid(inst.uid) !== inst) return 0;
+    const R = this.resolve(inst);
+    const toMag = Math.max(0, Math.min(n, R.magCap - inst.mag));
+    inst.mag += toMag;
+    const toReserve = Math.max(0, Math.min(n - toMag, R.reserveCap - inst.reserve));
+    inst.reserve += toReserve;
+    if (this.reloading && !this.shellMode && this.reloadFromEmpty && inst === this.active && inst.mag > 0) {
+      this.cancelReload(false);
+      this.autoReload = 0;
+    }
+    return toMag + toReserve;
+  }
+
+  /**
+   * 调试：把武器槽直接换成指定的武器（网址 ?debug&weapon=<id>[:品质][,<id2>[:品质]]，Game.installDebug 在开新局后调；
+   * 解析在 arsenal/DebugLoadout.ts）。第一把在手上、第二把在副槽；认不得的 id 跳过，一把都没有时什么都不做
+   */
+  debugLoadout(specs: readonly { defId: string; rarity: number }[]): void {
+    const picked = specs.filter((s) => hasWeaponDef(s.defId)).slice(0, 2);
+    if (picked.length === 0) return;
+    this.finishVolley();
+    this.stopActions();
+    const guns = picked.map((s) => this.roll({ defId: s.defId, rarity: toRarity(s.rarity) }));
+    this.slots = [guns[0], guns[1] ?? null];
+    this.activeSlot = 0;
+    this.holster = null;
+    this.switchTimer = SWITCH_TIME;
+    this.cooldown = 0;
+    this.bloom = 0;
+    this.aimT = 0;
+    this.lastShotTime = -99;
+    this.applyHeldMods();
+    this.vm.setWeapon(guns[0]);
+    this.vm.prune(this.slots);
+    for (const g of guns) this.ctx.events.emit('weapon:acquired', { weapon: g });
+    this.ctx.events.emit('weapon:switched', { weapon: guns[0], slot: 0 });
+  }
+
   // ───────────── 散布 / 属性 / 第一人称 ─────────────
 
   private pelletCone(def: WeaponDef, R: ResolvedWeapon): number {
@@ -1108,6 +1218,8 @@ export class WeaponSystem implements IWeaponSystem {
     if (shown !== inst) s.cock = 1;
     else if (this.reloading) s.cock = clamp01((s.reloadP - 0.6) / 0.3);
     else s.cock = infinite || inst.mag > 0 ? clamp01(1 - this.cooldown * rate) : 0;
+    // 原创枪的第一人称状态（热度 / 过载 / 架上的环刃 / 弹匣余量…；按当前显示的那把枪）
+    this.arsenal.writeView(s, getWeaponDef(shown.defId), shown, this.resolve(shown).magCap);
     // 碎刃：控制器的姿态输入（切枪收放中显示的是另一把时为 null）
     s.blade = shown === inst && getWeaponDef(shown.defId).blade ? this.blade.pose : null;
     // 技能出手的覆盖姿态（player/CastPose，挂在玩家身上；没有时不叠）

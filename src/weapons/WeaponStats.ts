@@ -6,7 +6,7 @@ import type { Stats } from '../core/Stats';
 import type { WeaponInstance } from '../core/types';
 import { isLegendaryId, type LegendaryId } from './Affixes';
 import { clamp } from '../core/math';
-import { comboCycleTime, getWeaponDef, hitsPerShot, LEVEL_DAMAGE, RARITY_DAMAGE, shotsPerSecond, type WeaponDef } from './WeaponDefs';
+import { comboCycleTime, getWeaponDef, hitsPerShot, LEVEL_DAMAGE, mechanismDps, RARITY_DAMAGE, shotsPerSecond, type WeaponDef } from './WeaponDefs';
 
 export interface ResolvedWeapon {
   def: WeaponDef;
@@ -67,7 +67,10 @@ export interface ResolvedWeapon {
   legendaryValue: number;
   /** 每次扣扳机的总伤害（弹丸 × 弹体） */
   perShot: number;
-  /** 理论秒伤（不含换弹；蓄力武器按每发满蓄计；碎刃为千刃出窍的单体秒伤） */
+  /**
+   * 理论秒伤（不含换弹；蓄力武器按每发满蓄计；碎刃为千刃出窍的单体秒伤）。
+   * 网页原创枪按机制修正（WeaponDefs.mechanismDps）：回雪环刃算去 + 回两次命中、爆竹钉铳算上连环爆、逐日机铳按满热过载、连珠雷铳只算主目标
+   */
   dps: number;
   /** 碎刃三段斩的单体理论秒伤（一轮连段伤害 / 一轮时长，射速加成 = 攻速）；普通武器 0 */
   meleeDps: number;
@@ -182,9 +185,10 @@ export function resolveWeapon(inst: WeaponInstance, stats: Stats): ResolvedWeapo
   r.legendaryValue = lgValue;
   r.perShot = r.damage * hitsPerShot(def);
   // 蓄力武器：每发满蓄 = 蓄力时长（随射速加成缩短）+ 松手冷却
+  // 网页原创枪（回旋 / 黏附引线 / 升温）再按机制修正：mechanismDps（Unity 的 18 把原样返回）
   r.dps = def.mode === 'charge'
     ? r.perShot / (1 / Math.max(0.01, r.fireRate) + def.chargeTime / Math.max(0.01, r.fireRateMult))
-    : r.perShot * shotsPerSecond(def, r.fireRate);
+    : mechanismDps(def, r.perShot * shotsPerSecond(def, r.fireRate), r.damageMult, shotsPerSecond(def, r.fireRate));
   const m = def.blade;
   const cycle = comboCycleTime(def);
   if (m && m.combo.length > 0 && cycle > 0) {

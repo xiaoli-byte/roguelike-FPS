@@ -66,6 +66,18 @@ export interface ViewmodelState {
   /** 蓄力满了（灵纹快闪） */
   chargeFull?: boolean;
 
+  // ───── 网页原创枪（src/weapons/arsenal/；WeaponSystem 经 Arsenal.writeView 逐帧写，其他武器是缺省值）─────
+  /** 逐日机铳：热度 0..1（其他武器 0） */
+  heat?: number;
+  /** 逐日机铳：过载中（热度满） */
+  overdrive?: boolean;
+  /** 回雪环刃：架上的环刃不在（刚掷出还没轮到下一枚、或弹匣打空） */
+  bladeOut?: boolean;
+  /** 回雪环刃：距上次接住飞回的环刃的秒数（没接过为 99） */
+  sinceCatch?: number;
+  /** 当前显示的那把枪的弹匣余量 0..1（爆竹钉铳的弹链随它变短；所有武器都写） */
+  ammoFrac?: number;
+
   /** 碎刃：控制器的姿态输入（WeaponSystem 每帧写入；其他武器为 null） */
   blade: BladePoseInput | null;
   /**
@@ -81,6 +93,7 @@ export function createViewmodelState(): ViewmodelState {
   return {
     aimT: 0, lowerT: 0, reloading: false, reloadP: 0, shellMode: false, firstShell: true, shellsInserted: 0, firing: false, spin: 0, scoped: false, sinceShot: 99, cock: 1,
     elementHint: null, cycleIndex: -1, chargeFull: false,
+    heat: 0, overdrive: false, bladeOut: false, sinceCatch: 99, ammoFrac: 1,
     blade: null, overlayPos: null, overlayRot: null,
   };
 }
@@ -192,6 +205,10 @@ const FULL_CHARGE_GLOW = 0xc9a8ff;
  * 赤蛟霰铳的折开换弹（Unity BreakAction）：完全折开的角度（阻尼 10，同 shellT）；两根枪管的横向位置、膛口 z、弹壳长度（枪模坐标，Unity 的 x 取反）
  */
 export const BREAK = { OpenAngle: 0.48, BoreX: 0.019, BoreY: 0.04, ChamberZ: -0.065, ShellLength: 0.052 } as const;
+
+/** 骨龙重炮（焚城榴弹）开火时上 / 下颌张开的最大角度（弧度，绕各自铰点的 X 轴；概念图开口态约 30° / 45°） */
+export const JAW_UPPER_OPEN = 0.52;
+export const JAW_LOWER_OPEN = 0.78;
 
 /** 弹壳位置（Unity BreakAction.ShellPose）：先停在膛口后上方（手把它递过来），这一发进度 55%–92% 滑进第 bore 根枪管（两管交替） */
 export function breakShellPose(p: number, bore: number, out: THREE.Vector3): THREE.Vector3 {
@@ -592,6 +609,8 @@ export class Viewmodel {
     e.gun.artGlow?.dispose(); // 美术枪模、美术手臂的实例材质（贴图共享，不在这里释放）
     for (const m of e.armMats) m.dispose();
     for (const g of e.ownedGeometry) g.dispose();
+    // 网页原创枪模里逐帧改色的独享材质（GunModel.ownedMats）
+    if (e.gun.ownedMats) for (const m of e.gun.ownedMats) m.dispose();
     e.original?.dispose();
     disposeStyled(e.gun);
     e.blade?.dispose();
@@ -869,7 +888,7 @@ export class Viewmodel {
       + this.jitterY + (e.recoil?.position.y ?? 0);
     let z = this.shownZ.x + this.fwd.x + lowE * 0.05 + (e.recoil?.position.z ?? 0);
     let rx = this.shownRot.x + breath * 1.2 + this.swayY.x * swayK - lowE * 0.9 - this.dashT * 0.12 + this.airT * 0.05 + (e.recoil?.rotation.x ?? 0);
-    let ry = -this.swayX.x * 1.3 * swayK + (e.recoil?.rotation.y ?? 0);
+    let ry = -this.swayX.x * 1.3 * swayK + (e.recoil?.rotation.y ?? 0) + (def.viewYaw ?? 0) * (1 - a);
     let rz = this.roll.x * swayK + bobRoll + this.shownRoll.x - this.dashT * 0.3 + (e.recoil?.rotation.z ?? 0);
 
     // 换弹姿态：整匣按包络、逐发整体姿态（Unity WeaponRigFactory.Configure：shell 时写进 shellTilt）
@@ -1072,6 +1091,14 @@ export class Viewmodel {
     }
     // 机炮转管
     if (g.spinner) g.spinner.rotation.z += s.spin * 42 * dt;
+    // 骨龙重炮的上下颌：开火瞬间 50 ms 猛张开、顿 70 ms、0.38 s 合上；换弹（往龙嘴里填弹）时半张
+    if (g.jaws) {
+      const t = s.sinceShot;
+      let open = t < 0.05 ? 1 - (1 - t / 0.05) ** 2 : t < 0.12 ? 1 : t < 0.5 ? 1 - smooth((t - 0.12) / 0.38) : 0;
+      if (s.reloading) open = Math.max(open, 0.55 * smooth(Math.min(1, s.reloadP / 0.15, (1 - s.reloadP) / 0.15)));
+      g.jaws.upper.rotation.x = JAW_UPPER_OPEN * open;
+      g.jaws.lower.rotation.x = -JAW_LOWER_OPEN * open;
+    }
     // 霰弹泵动：开火后 0.12–0.44 s 与装填结束上膛 0.3 s 各拉一次（Unity WeaponPartAnimator，行程 = pumpStroke）
     if (g.pump) {
       const stroke = prof?.pumpStroke ?? 0;
@@ -1089,6 +1116,8 @@ export class Viewmodel {
       setCrossbowString(g, c);
       if (g.bolt) g.bolt.visible = s.cock >= 0.98;
     }
+    // 网页原创枪的专属部件（电弧件 / 架上的环刃 / 弹链 / 散热片…）：动画写在各自的 buildXxx 里（GunModel.anim）
+    g.anim?.(s, dt, time);
     this.animateGlow(dt, e, s, time);
   }
 

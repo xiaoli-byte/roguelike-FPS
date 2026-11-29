@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/types';
 import { FxSystem } from '../fx/Fx';
+import type { GunFxLab } from '../fx/guns/kit';
+import { arcChainLab } from '../fx/guns/ArcChainFx';
+import { glaiveLab } from '../fx/guns/GlaiveFx';
+import { firecrackerLab } from '../fx/guns/FirecrackerFx';
+import { sunchaserLab } from '../fx/guns/SunchaserFx';
 
 /**
  * 特效检视页（fx-lab.html）：不进游戏、单独触发每一种特效，对着一个敌人剪影、在亮 / 暗地面上看（docs/art/fx-style.md 第五节的自查用）。
@@ -13,6 +18,8 @@ import { FxSystem } from '../fx/Fx';
  *   H hit 命中敌人   C crit 暴击   K death 击杀   X explosion 爆炸
  *   G grenade 燃爆雷落点（爆炸 + 火舌 + 烙印）   F foxfire 火灵飞行并命中   N ninetails 脚下法印 + 火星收拢
  *   E earth 砸地   Z arc 落雷点   S seal 一枚大法印（看纹样和写出）
+ *   8 arcchain 连珠雷铳（枪口电火 + 连跳）   9 glaive 回雪环刃（残影 / 切痕 / 折返 / 接住）
+ *   0 firecracker 爆竹钉铳（引线 + 连环爆）   - sunchaser 逐日机铳（升温 → 过载 → 喷汽）
  *   B 切换地面   空格 暂停 / 继续
  * 控制台（会话不在前台、动画帧不跑时用）：
  *   lab.play('fire')            触发
@@ -138,6 +145,16 @@ function shot(width: number, pellets: number, spread: number, color = WARM, size
   time.frame++; // 每次开枪算新的一帧：气浪 / 扬尘按帧去重
 }
 
+/** 给原创枪演示函数的工具（src/fx/guns/kit.ts 的 GunFxLab） */
+const gunLab: GunFxLab = {
+  fx,
+  v,
+  after,
+  muzzle,
+  foe: (i) => { const f = foes[Math.max(0, Math.min(foes.length - 1, i))]; return v(f.position.x, 1.05, f.position.z); },
+  rnd,
+};
+
 const plays: Record<string, () => void> = {
   smg: () => { for (let i = 0; i < 7; i++) after(i * 0.077, () => shot(0.02, 1, 0.8, WARM, 0.6)); },
   revolver: () => shot(0.03, 1, 0.2, WARM, 0.9),
@@ -172,6 +189,11 @@ const plays: Record<string, () => void> = {
   },
   arc: () => { fx.lightning(v(1, 11, -5), v(1, 0.05, -5), 0xe8fbff); fx.arcBurst(v(1, 0.05, -5), SHOCK, 1.4); },
   seal: () => fx.seal(v(0, 0.08, -5), null, 3, FIRE, { write: 0.6, hold: 2.5, fade: 1, sides: 6, spin: 0.3, gain: 1 }),
+  // 网页原创枪：演示内容在各自的 src/fx/guns/<枪>Fx.ts 里（xxxLab），改演示只改那边
+  arcchain: () => { arcChainLab(gunLab); time.frame++; },
+  glaive: () => glaiveLab(gunLab),
+  firecracker: () => firecrackerLab(gunLab),
+  sunchaser: () => sunchaserLab(gunLab),
 };
 
 // ───────────── 推进与绘制 ─────────────
@@ -208,12 +230,14 @@ function draw(): void {
   const s = fx.stats;
   status.textContent = `特效检视  地面 ${groundKind}  画质 ${quality}  t=${clock.toFixed(2)}${paused ? '（暂停）' : ''}\n`
     + `气浪 ${s.air}  扬尘 ${s.kick}  光屑 ${s.wake}  落点余韵 ${s.after}  击穿 ${s.through}  死亡余韵 ${s.death}  魂火 ${s.arrived}/${s.souls}\n`
-    + `1 冲锋枪 2 左轮 3 霰弹 4-7 落点（无/火/雷/蚀） H 命中 C 暴击 K 击杀 X 爆炸 G 燃爆雷 F 火灵 N 尾焰 E 砸地 Z 落雷 S 法印 B 换地面`;
+    + `1 冲锋枪 2 左轮 3 霰弹 4-7 落点（无/火/雷/蚀） H 命中 C 暴击 K 击杀 X 爆炸 G 燃爆雷 F 火灵 N 尾焰 E 砸地 Z 落雷 S 法印 B 换地面\n`
+    + `8 连珠雷铳 9 回雪环刃 0 爆竹钉铳 - 逐日机铳`;
 }
 
 const KEYS: Record<string, string> = {
   Digit1: 'smg', Digit2: 'revolver', Digit3: 'shotgun', Digit4: 'impact', Digit5: 'fire', Digit6: 'shock', Digit7: 'corrode',
   KeyH: 'hit', KeyC: 'crit', KeyK: 'death', KeyX: 'explosion', KeyG: 'grenade', KeyF: 'foxfire', KeyN: 'ninetails', KeyE: 'earth', KeyZ: 'arc', KeyS: 'seal',
+  Digit8: 'arcchain', Digit9: 'glaive', Digit0: 'firecracker', Minus: 'sunchaser',
 };
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') { groundKind = groundOrder[(groundOrder.indexOf(groundKind) + 1) % groundOrder.length]; applyGround(); return; }

@@ -8,6 +8,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import * as THREE from 'three';
+import { webOnlyIds } from '../scripts/web/defs-parity.mjs';
 
 const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
 const data = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
@@ -112,8 +113,10 @@ const UNITY_HERO_ARMS = [
  *   网页仍是自己的步枪模型，握点跟它走。
  * - launcher / beam / stormpod 的右手偏移、右手俯仰、左手横滚：Unity 移植时武器表里没写（上表全是 0，从来没有过别的值），
  *   而网页这几项在 Unity 移植之前（2026-10-04）就调好、对的是同一份美术枪模，保留网页。左手握点照样一致。
+ * - launcher 的左手：2026-11-27 焚城榴弹换成骨龙重炮（用户概念图，Tripo；右手握右侧横握把、左手托机匣前段下面），
+ *   Unity 表的左手点是按旧的转轮榴弹发射器量的，网页跟新枪模走。
  */
-const GRIP_EXCEPTIONS = { rifle: ['right', 'left'], launcher: ['right', 'pitch', 'roll'], beam: ['right', 'pitch', 'roll'], stormpod: ['right', 'pitch', 'roll'] };
+const GRIP_EXCEPTIONS = { rifle: ['right', 'left'], launcher: ['right', 'pitch', 'roll', 'left'], beam: ['right', 'pitch', 'roll'], stormpod: ['right', 'pitch', 'roll'] };
 test('grips: right hand / pitch, left grip / roll equal the Unity weapon table (Weapon_<Id>.cs; documented exceptions)', async () => {
   const weapons = UNITY_GRIPS;
   const models = await readFile(new URL('../src/weapons/WeaponModels.ts', import.meta.url), 'utf8');
@@ -147,7 +150,7 @@ test('grips: right hand / pitch, left grip / roll equal the Unity weapon table (
     checked++;
   }
   assert.equal(checked, 18);
-  // 例外只是右手 / 俯仰 / 横滚三项（Unity 表这三项全 0），左手握点照样逐把比过了
+  // 例外只是右手 / 俯仰 / 横滚三项（Unity 表这三项全 0），左手握点照样逐把比过了（launcher 的左手除外：换了骨龙重炮，见 GRIP_EXCEPTIONS）
   const table = Object.fromEntries(weapons.map(w => [w.id, w]));
   for (const id of ['launcher', 'beam', 'stormpod']) {
     assert.deepEqual([table[id].rightHand, table[id].rightPitch, table[id].leftRoll], [[0, 0, 0], 0, 0], `${id}：Unity 武器表没写握持`);
@@ -241,7 +244,10 @@ test('handling: every gun has a profile matching its reload style (Unity EveryGu
     assert.ok(p.loadAt >= p.magInEnd - 1e-4 && p.loadAt <= p.finishEnd, `${def.id}：弹匣入位（加弹）要在装入之后、收尾之前`);
     n++;
   }
-  assert.equal(n, 17);
+  // Unity 的 17 把枪一把不少；多出来的正好是登记过的网页原创枪（scripts/web/defs-parity.mjs 的 WEB_ONLY），它们同样过上面的检查
+  const extra = WEAPON_DEFS.filter(d => !d.blade && !UNITY_PROFILES[d.id]).map(d => d.id);
+  assert.equal(n - extra.length, 17);
+  assert.deepEqual(extra, webOnlyIds('weapons'));
   assert.equal(H.WEAPON_HANDLING.revolver.cylinderSteps, 8);
   assert.equal(H.WEAPON_HANDLING.trinity.cylinderSteps, 0, '三才转轮由 TrinityCycle 那一路转');
   assert.ok(H.WEAPON_HANDLING.shotgun.pumpStroke > 0.05);
@@ -783,6 +789,9 @@ async function weaponSystem() {
     './FireControl': fcUrl,
     './FlameCone': data('export class FlameCone { emit() {} } export function flameConeHandles() { return false; }'),
     './RailgunBeam': data('export class RailgunBeams { update() {} clear() {} spawn() {} }'),
+    // 网页原创枪的机制总入口：这里测的是换弹，桩成「什么枪都不归它管」
+    './arsenal/Arsenal': data(`export class Arsenal { handles() { return false; } emit() { return false; } rateMult() { return 1; } pitchMult() { return 1; }
+      gauge() { return 0; } gaugeLabel() { return undefined; } awaiting() { return false; } update() {} writeView() {} stop() {} pause() {} clear() {} }`),
     './Viewmodel': data(`export function createViewmodelState() { return { blade: null }; }
       export class Viewmodel { constructor() { this.onCommitLoad = null; globalThis.__vm = this; this.shells = 0; this.racks = 0; }
         init() {} setWeapon() {} prune() {} update() {} clearTransient() {} resetModels() {} setVisible() {} bladeView() { return null; }

@@ -12,6 +12,10 @@
  *    被挡下时不触发 onImpact（避免落地类效果在盾面上生效），而是回调可选的 onBlocked（见 BlockableProjectileSpec），
  *    让投射物自带的外观（如冻鲛人的飞矛）当场碎掉。
  *
+ *  - 回旋（ProjectileSpec.returnAfter > 0，回雪环刃）：去程飞够 returnAfter 米、撞墙 / 落地、或飞出场外就折返（onTurn），
+ *    之后每帧对准玩家飞回去——回程不认墙和地面、重新计命中（去程打过的敌人还能再中一次），飞进 catchRadius 算接住（onCatch）后消失；
+ *    玩家倒下时回程的弹体直接消失。折返后最多再飞 RETURN_LIFE 秒。
+ *
  * onImpact(point 副本, hitEnemy) 在碰到敌人（穿透时每个敌人一次）、玩家、墙体 / 地面时触发；
  * 没有伤害也没有爆炸的「载体」投射物（手雷、信标）到期时也会在原地触发一次（hitEnemy = null）。
  */
@@ -55,6 +59,47 @@ const PLAYER_CHEST = 1.15;
 /** 非爆炸投射物到期前的缩小淡出时长 */
 const EXPIRE_FADE = 0.12;
 const MAX_SUBSTEPS = 5;
+/** 回旋弹体（回雪环刃）回程飞到玩家身边多近算接住的缺省值（米；ProjectileSpec.catchRadius 可改） */
+const CATCH_RADIUS = 1.6;
+/** 回旋弹体回程瞄的高度（玩家身高的比例）：胸口偏上，从第一人称看是飞回准星下方的手里 */
+const RETURN_AIM_HEIGHT = 0.72;
+/** 回旋弹体去程的最后这一段路程（占 returnAfter 的比例）里减速，减到巡航速度的这么多：到头「悬」一下再甩回来 */
+const RETURN_BRAKE_SPAN = 0.22;
+const RETURN_BRAKE_KEEP = 0.38;
+/** 折返后用这么久（秒）从刹车后的速度加速到回程全速 */
+const RETURN_ACCEL_TIME = 0.16;
+/** 折返后最多再飞这么久（秒）；回程不认墙、一直对准玩家，正常一秒内就到，飞不回来（玩家瞬移走了）才靠它收尾 */
+const RETURN_LIFE = 3;
+/** 回程飞到离接住还剩这么多米时开始缩小（缩到 RETURN_SHRINK_MIN 倍）：看着是收进手里，不是一个大环在脸前凭空消失 */
+const RETURN_SHRINK_SPAN = 3;
+const RETURN_SHRINK_MIN = 0.45;
+/** 回旋弹体（'glaive' 造型）飞行中每隔这么久落一道刃风残影 */
+const GLAIVE_WAKE_INTERVAL = 0.03;
+/** 出手后过这么久才落第一道（约飞出 2 米） */
+const GLAIVE_WAKE_DELAY = 0.06;
+
+/**
+ * 回旋弹体去程的速度系数（× 巡航速度）：x = 已飞路程 / returnAfter。
+ * 前段全速；最后 RETURN_BRAKE_SPAN 按二次曲线减到 RETURN_BRAKE_KEEP（越接近折返点减得越狠）。
+ */
+export function returnOutSpeed(x: number): number {
+  if (!(x > 1 - RETURN_BRAKE_SPAN)) return 1;
+  const u = Math.min(1, (x - (1 - RETURN_BRAKE_SPAN)) / RETURN_BRAKE_SPAN);
+  return 1 - (1 - RETURN_BRAKE_KEEP) * u * u;
+}
+
+/** 回旋弹体回程的速度系数（× 巡航速度 × returnSpeedMult）：折返后 t 秒，从 RETURN_BRAKE_KEEP 平滑加速到 1 */
+export function returnBackSpeed(t: number): number {
+  if (!(t > 0)) return RETURN_BRAKE_KEEP;
+  const u = Math.min(1, t / RETURN_ACCEL_TIME);
+  return RETURN_BRAKE_KEEP + (1 - RETURN_BRAKE_KEEP) * u * u * (3 - 2 * u);
+}
+
+/** 回旋弹体回程的外观缩放：gap = 离接住还剩几米（到玩家的距离 − 接住半径） */
+export function returnShrink(gap: number): number {
+  if (!(gap < RETURN_SHRINK_SPAN)) return 1;
+  return RETURN_SHRINK_MIN + (1 - RETURN_SHRINK_MIN) * Math.max(0, gap) / RETURN_SHRINK_SPAN;
+}
 
 // ───────────── 临时量 ─────────────
 
@@ -131,6 +176,23 @@ interface Projectile {
   fbDist: number;
   view: ProjectileView | null;
   trail: Trail | null;
+  // ───── 网页原创枪（ProjectileSpec 里同名的可选项；spawn 逐个重置、kill 清回调）─────
+  /** 穿透所有敌人，不消耗 pierce（回雪环刃） */
+  pierceAll: boolean;
+  /** 回旋：飞出这么多米或撞墙后折返（0 = 不折返）、回程速度倍率、接住半径 */
+  returnAfter: number;
+  returnSpeedMult: number;
+  catchRadius: number;
+  /** 回旋：已经折返、正在飞回玩家；已飞出的路程（米，只在去程累计） */
+  returning: boolean;
+  travelled: number;
+  /** 回旋：发射时的速度大小（去程刹车 / 回程加速都以它为基准）、折返后过了多久（秒） */
+  cruise: number;
+  turnAge: number;
+  onTurn: ((point: THREE.Vector3, wall: boolean) => void) | null;
+  onCatch: ((point: THREE.Vector3) => void) | null;
+  /** 黏附（爆竹钉铳）：碰到敌人 / 墙时回调并销毁 */
+  onStick: ((point: THREE.Vector3, enemy: IEnemy | null, dir: THREE.Vector3, normal: THREE.Vector3 | null) => void) | null;
 }
 
 function createProjectile(): Projectile {
@@ -145,6 +207,9 @@ function createProjectile(): Projectile {
     homingTarget: null, retargetTimer: 0, smokeTimer: 0,
     fbRadius: 0, fbSize: 0, fbBlast: 0, fbDist: 0,
     view: null, trail: null,
+    pierceAll: false, returnAfter: 0, returnSpeedMult: 1, catchRadius: CATCH_RADIUS, returning: false, travelled: 0,
+    cruise: 0, turnAge: 0,
+    onTurn: null, onCatch: null, onStick: null,
   };
 }
 
@@ -342,12 +407,26 @@ export class ProjectileSystem implements IProjectileSystem {
     p.hitSet.clear();
     p.homingTarget = null;
     p.retargetTimer = 0;
-    p.smokeTimer = 0;
+    // 回雪环刃的头一道刃风残影晚一点落：刚出手还在镜头前，环刃自己也还没长到全尺寸
+    p.smokeTimer = p.visual === 'glaive' ? GLAIVE_WAKE_DELAY : 0;
     p.fbRadius = p.radius;
     p.fbSize = p.size;
     p.fbBlast = p.explosionRadius;
     p.fbDist = 0;
     if (p.visual === 'firebird') this.growFirebird(p, 0);
+    // 网页原创枪的可选项（只认玩家投射物）
+    const mine = p.owner === 'player';
+    p.pierceAll = mine && spec.pierceAll === true;
+    p.returnAfter = mine ? Math.max(0, num(spec.returnAfter, 0)) : 0;
+    p.returnSpeedMult = Math.max(0.1, num(spec.returnSpeedMult, 1));
+    p.catchRadius = Math.max(0.2, num(spec.catchRadius, CATCH_RADIUS));
+    p.returning = false;
+    p.travelled = 0;
+    p.cruise = speed;
+    p.turnAge = 0;
+    p.onTurn = mine ? spec.onTurn ?? null : null;
+    p.onCatch = mine ? spec.onCatch ?? null : null;
+    p.onStick = mine ? spec.onStick ?? null : null;
 
     const view = this.acquireView(p.visual);
     view.setup(p.color, p.owner === 'enemy', p.size);
@@ -359,14 +438,19 @@ export class ProjectileSystem implements IProjectileSystem {
     // 敌方弩矢也带一条细拖尾：飞行方向一眼可读，方便侧移躲避
     const hostileArrow = p.owner === 'enemy' && (p.visual === 'arrow' || p.visual === 'bolt');
     if (
-      p.visual === 'rocket' || p.visual === 'grenade' || hostileArrow || p.visual === 'firebird'
+      p.visual === 'rocket' || p.visual === 'grenade' || hostileArrow || p.visual === 'glaive' || p.visual === 'firebird'
       || (p.homing > 0 && p.visual !== 'arrow')
     ) {
       const trail = this.acquireTrail();
       let width: number;
       let spacing: number;
       _color.setHex(p.color);
-      if (p.visual === 'firebird') {
+      if (p.visual === 'glaive') {
+        // 回雪环刃：一条冷白的宽带跟在环心后面（折返时自然弯回来）；压暗一点，亮的是环刃本身和刃风残影
+        _color.multiplyScalar(0.55);
+        width = 0.5 * p.size;
+        spacing = 0.3;
+      } else if (p.visual === 'firebird') {
         // 火鸟：身后一条橙色火光飘带（越飞越宽，growFirebird 里跟着改）；不往暖白混，混了在亮天空前是一道发白的米色带
         _color.multiplyScalar(0.9);
         width = FIREBIRD.trailWidth * p.size;
@@ -444,25 +528,32 @@ export class ProjectileSystem implements IProjectileSystem {
 
     if (p.homing > 0) this.steer(p, dt);
     if (p.gravity !== 0) p.vel.y -= p.gravity * dt;
+    // 回旋（回雪环刃）：去程按已飞路程定速（快到折返点时刹车），回程每帧对准玩家；回程飞进接住半径 / 玩家倒下就到此为止
+    const boomerang = p.returnAfter > 0;
+    if (boomerang && !this.flyReturn(p, dt)) return;
+    // 回程不认墙和地面：玩家绕到墙后、跳上高台也飞得回来，不会卡在墙上
+    const solid = !p.returning;
 
     _origin.copy(p.pos);
     let speed = p.vel.length();
     if (speed > 1e-4) {
       _dir.copy(p.vel).multiplyScalar(1 / speed);
       let remaining = speed * dt;
+      // 去程这一帧最多飞到折返点；回程最多飞到玩家身上（不越过去再掉头）
+      if (boomerang) remaining = Math.min(remaining, p.returning ? this.returnDist : Math.max(0, p.returnAfter - p.travelled));
       const pad = Math.min(p.radius, WALL_PAD_MAX);
 
       for (let iter = 0; iter < MAX_SUBSTEPS && remaining > 1e-6; iter++) {
         // 墙体 / 地面
         let tWall = Infinity;
-        const wh = this.ctx.world.raycast(_origin, _dir, remaining + pad, _wallHit);
+        const wh = solid ? this.ctx.world.raycast(_origin, _dir, remaining + pad, _wallHit) : null;
         if (wh) {
           tWall = Math.max(0, wh.distance - pad);
           _wallN.copy(wh.normal);
           _wallP.copy(wh.point);
         }
         // 兜底：没有地面碰撞盒时按竞技场地面高度处理
-        if (_dir.y < 0) {
+        if (solid && _dir.y < 0) {
           const above = _origin.y - (this.floorY + pad);
           const tf = Math.max(0, above / -_dir.y);
           if (tf <= remaining && tf < tWall) {
@@ -525,6 +616,13 @@ export class ProjectileSystem implements IProjectileSystem {
           _tmp.copy(_wallN).multiplyScalar(vn);
           p.vel.sub(_tmp).multiplyScalar(BOUNCE_TANGENT_KEEP).addScaledVector(_tmp, -BOUNCE_NORMAL_KEEP);
           this.ctx.fx.impact(_wallP, _wallN, p.color, 0.25 * clamp(p.radius / 0.12, 0.6, 1.6));
+        } else if (boomerang && !p.returning) {
+          // 回旋弹体撞墙 / 落地：不结算、不销毁，溅一下火花当场折返（这一帧剩下的路程不走了）
+          this.ctx.fx.impact(_wallP, _wallN, p.color, 0.45 * clamp(p.radius / 0.12, 0.6, 2));
+          p.pos.copy(_origin).addScaledVector(_wallN, 0.02);
+          this.turnBack(p, true);
+          if (p.active) this.present(p, dt);
+          return;
         } else if (p.rollAfter) {
           // 反弹用完（Unity rollAfter）：开始贴地滚动，直到寿命耗尽 / 碰到敌人；这一下保留 70% 的切向速度
           p.rolling = true;
@@ -560,12 +658,102 @@ export class ProjectileSystem implements IProjectileSystem {
       }
     }
 
+    const moved = boomerang ? _origin.distanceTo(p.pos) : 0;
     p.pos.copy(_origin);
     if (!this.inBounds(p.pos)) {
-      this.kill(p);
-      return;
+      // 回旋弹体飞出场外不白丢：去程当场折返，回程照常往玩家那儿飞
+      if (!boomerang) {
+        this.kill(p);
+        return;
+      }
+      if (!p.returning) this.turnBack(p, false);
+    }
+    if (boomerang) {
+      if (p.returning) {
+        if (this.aimAtPlayer(p) <= p.catchRadius) {
+          this.catchReturn(p);
+          return;
+        }
+      } else {
+        p.travelled += moved;
+        if (p.travelled >= p.returnAfter - 1e-4) this.turnBack(p, false);
+      }
     }
     this.present(p, dt);
+  }
+
+  // ───────────── 回旋（回雪环刃）─────────────
+
+  /** flyReturn / aimAtPlayer 算出的「到玩家接刃点的距离」（米） */
+  private returnDist = 0;
+
+  /** 弹体 → 玩家接刃点（胸口偏上）的向量写入 _want，返回距离并记进 returnDist */
+  private aimAtPlayer(p: Projectile): number {
+    const pl = this.ctx.player;
+    _want.set(pl.position.x, pl.position.y + pl.height * RETURN_AIM_HEIGHT, pl.position.z).sub(p.pos);
+    return (this.returnDist = _want.length());
+  }
+
+  /**
+   * 回旋弹体这一帧的速度：去程只改大小（方向照旧，快到折返点时刹车）；回程整个对准玩家。
+   * 返回 false = 弹体已经没了（回程被接住，或玩家倒下、没人可回）。
+   */
+  private flyReturn(p: Projectile, dt: number): boolean {
+    if (!p.returning) {
+      const speed = p.vel.length();
+      if (speed > 1e-4) p.vel.multiplyScalar((p.cruise * returnOutSpeed(p.travelled / p.returnAfter)) / speed);
+      return true;
+    }
+    if (!this.ctx.player.alive) {
+      this.kill(p);
+      return false;
+    }
+    p.turnAge += dt;
+    const d = this.aimAtPlayer(p);
+    if (d <= p.catchRadius) {
+      this.catchReturn(p);
+      return false;
+    }
+    p.vel.copy(_want).multiplyScalar((p.cruise * p.returnSpeedMult * returnBackSpeed(p.turnAge)) / d);
+    return true;
+  }
+
+  /**
+   * 折返（飞够了路程 / 撞墙 / 飞出场外）：从这一刻起对准玩家飞回去。回程重新计命中（去程打过的还能再打一次）、
+   * 不再受重力和追踪影响，寿命改成「折返后最多 RETURN_LIFE 秒」。最后回调 onTurn(折返点副本, 是否撞墙)。
+   */
+  private turnBack(p: Projectile, wall: boolean): void {
+    p.returning = true;
+    p.turnAge = 0;
+    p.hitSet.clear();
+    p.homing = 0;
+    p.homingTarget = null;
+    p.gravity = 0;
+    p.lifetime = p.age + RETURN_LIFE;
+    const speed = p.cruise * p.returnSpeedMult * returnBackSpeed(0);
+    const d = this.aimAtPlayer(p);
+    if (d > 1e-4) p.vel.copy(_want).multiplyScalar(speed / d);
+    else p.vel.copy(p.heading).multiplyScalar(-speed);
+    const cb = p.onTurn;
+    if (!cb) return;
+    try {
+      cb(p.pos.clone(), wall);
+    } catch (err) {
+      console.error('[Projectiles] onTurn threw', err);
+    }
+  }
+
+  /** 回程被玩家接住：先回收弹体，再回调 onCatch(位置副本)——回调里再发射也不会踩到这一枚 */
+  private catchReturn(p: Projectile): void {
+    const cb = p.onCatch;
+    const at = p.pos.clone();
+    this.kill(p, at);
+    if (!cb) return;
+    try {
+      cb(at);
+    } catch (err) {
+      console.error('[Projectiles] onCatch threw', err);
+    }
   }
 
   /** 更新外观、拖尾与烟迹 */
@@ -574,7 +762,10 @@ export class ProjectileSystem implements IProjectileSystem {
     if (speed > 1e-3) p.heading.copy(p.vel).multiplyScalar(1 / speed);
     const view = p.view!;
     view.root.position.copy(p.pos);
-    const fade = p.explodeOnExpire ? 1 : clamp01((p.lifetime - p.age) / EXPIRE_FADE);
+    let fade = p.explodeOnExpire ? 1 : clamp01((p.lifetime - p.age) / EXPIRE_FADE);
+    // 回旋弹体快飞回手里时缩小
+    const shrink = p.returning ? returnShrink(this.aimAtPlayer(p) - p.catchRadius) : 1;
+    fade *= shrink;
     if (p.visual === 'firebird') this.growFirebird(p, speed * dt);
     view.animate(p.heading, p.age, p.lifetime, dt, fade);
     if (p.trail || p.visual === 'rocket') this.tailPoint(p, _tail);
@@ -594,6 +785,15 @@ export class ProjectileSystem implements IProjectileSystem {
         // 不 import fx/extras：测试按模块名给本文件打桩，多一个引用就整份加载失败；这里只按能力判断
         const shed = (this.ctx.fx as unknown as { flameShed?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, size?: number) => void }).flameShed;
         if (typeof shed === 'function') shed.call(this.ctx.fx, p.pos, p.vel, p.color, 0.26 * p.size);
+      }
+    } else if (p.visual === 'glaive') {
+      // 回雪环刃：一路落下刃风残影（fx/guns/GlaiveFx 的 glaiveWake；同上，不 import fx/extras，只按能力判断）
+      p.smokeTimer -= dt;
+      if (p.smokeTimer <= 0) {
+        p.smokeTimer = GLAIVE_WAKE_INTERVAL;
+        const wake = (this.ctx.fx as unknown as { glaiveWake?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, radius?: number) => void }).glaiveWake;
+        // 残影跟着环刃的大小走：回程快到手里时一起缩小（就在镜头前，不糊屏）
+        if (typeof wake === 'function') wake.call(this.ctx.fx, p.pos, p.vel, p.color, p.size * shrink);
       }
     }
   }
@@ -857,6 +1057,17 @@ export class ProjectileSystem implements IProjectileSystem {
     }
     this.impactCallback(p, _pt, enemy);
     if (!p.active) return;
+    // 黏附（爆竹钉铳）：直击伤害已经结算，交给回调把钉子挂到敌人身上，弹体到此为止
+    if (p.onStick) {
+      this.stickCallback(p, _pt, enemy, null);
+      this.kill(p, hit.point);
+      return;
+    }
+    // 穿透所有敌人（回雪环刃）：不消耗 pierce，这一段飞行里同一个敌人只中一次
+    if (p.pierceAll) {
+      p.hitSet.add(enemy);
+      return;
+    }
     if (p.pierce > 0) {
       p.pierce--;
       p.hitSet.add(enemy);
@@ -889,6 +1100,8 @@ export class ProjectileSystem implements IProjectileSystem {
       this.ctx.fx.impact(point, normal, p.color, s * clamp(p.radius / 0.12, 0.6, 2));
     }
     this.impactCallback(p, _pt, null);
+    // 黏附（爆竹钉铳）：钉在墙 / 地面上（point 取表面上的点，不是离开表面的 _pt）
+    if (p.active && p.onStick) this.stickCallback(p, point, null, normal);
     this.kill(p, _pt);
   }
 
@@ -940,6 +1153,19 @@ export class ProjectileSystem implements IProjectileSystem {
     }
   }
 
+  /** 黏附回调（爆竹钉铳）：point / 飞行方向 / 法线都传副本；方向取弹体当前朝向（本帧的 _dir 可能已被回调里的结算改写） */
+  private stickCallback(p: Projectile, point: THREE.Vector3, enemy: IEnemy | null, normal: THREE.Vector3 | null): void {
+    const cb = p.onStick;
+    if (!cb) return;
+    const speed = p.vel.length();
+    const dir = speed > 1e-4 ? p.vel.clone().multiplyScalar(1 / speed) : p.heading.clone();
+    try {
+      cb(point.clone(), enemy, dir, normal ? normal.clone() : null);
+    } catch (err) {
+      console.error('[Projectiles] onStick threw', err);
+    }
+  }
+
   // ───────────── 回收 ─────────────
 
   private kill(p: Projectile, _at = p.pos): void {
@@ -960,6 +1186,9 @@ export class ProjectileSystem implements IProjectileSystem {
     p.sourceEnemy = null;
     p.onImpact = null;
     p.onBlocked = null;
+    p.onTurn = null;
+    p.onCatch = null;
+    p.onStick = null;
     p.homingTarget = null;
     p.hitSet.clear();
   }

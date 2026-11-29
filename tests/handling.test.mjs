@@ -58,8 +58,10 @@ test('double-barrel animation partitions existing art without losing triangles o
   owned.forEach(g => g.dispose()); source.dispose();
 });
 
-test('all 18 weapons have handling profiles and finite, continuous loading paths', () => {
-  assert.equal(WEAPON_DEFS.length, 18);
+test('all weapons have handling profiles and finite, continuous loading paths', () => {
+  // 持握表与武器表一一对应（原来写死 18 把）：新枪漏登记持握、删了枪没删持握都红；Unity 的 18 把一把不少
+  assert.deepEqual(Object.keys(WEAPON_HANDLING).sort(), WEAPON_DEFS.map(d => d.id).sort());
+  assert.ok(WEAPON_DEFS.length >= 18);
   for (const def of WEAPON_DEFS) {
     const profile = WEAPON_HANDLING[def.id];
     assert.ok(profile, def.id);

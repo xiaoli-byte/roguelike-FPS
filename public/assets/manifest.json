@@ -14427,46 +14427,6 @@
       },
       "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
     },
-    "SM_Tripo_DesertLowRockA": {
-      "url": "assets/props/SM_Tripo_DesertLowRockA.glb",
-      "kind": "static",
-      "class": "tripo_prop",
-      "bind": {
-        "source": "scene",
-        "id": "desert.silkroad.lowRockA"
-      },
-      "keepGlow": "none",
-      "lodDistance": [
-        0
-      ],
-      "bounds": {
-        "min": [
-          -1.824420690536499,
-          0,
-          -0.9438502788543701
-        ],
-        "max": [
-          1.824420690536499,
-          1,
-          0.9438502788543701
-        ]
-      },
-      "version": {
-        "blockout": 1,
-        "concept": 1,
-        "highpoly": 2,
-        "build": 2
-      },
-      "sha256": "dc95fb27a33f08339b7fde74c0c656c7752559c0531d490ae9ff795e5a41d64f",
-      "bytes": 134064,
-      "published": "2026-11-27 00:50:50",
-      "generator": {
-        "tool": "Tripo Studio",
-        "mode": "tripo",
-        "checkpoint": "P2.0"
-      },
-      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
-    },
     "SM_Tripo_DesertLowRockB": {
       "url": "assets/props/SM_Tripo_DesertLowRockB.glb",
       "kind": "static",
@@ -14500,6 +14460,46 @@
       "sha256": "a3a6de67cd04b554774871b0eeff005ab97e3d3ba97b1f4a82aa6dee31d8c059",
       "bytes": 110656,
       "published": "2026-11-27 00:43:37",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertLowRockA": {
+      "url": "assets/props/SM_Tripo_DesertLowRockA.glb",
+      "kind": "static",
+      "class": "tripo_prop",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.lowRockA"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -1.824420690536499,
+          0,
+          -0.9438502788543701
+        ],
+        "max": [
+          1.824420690536499,
+          1,
+          0.9438502788543701
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "dc95fb27a33f08339b7fde74c0c656c7752559c0531d490ae9ff795e5a41d64f",
+      "bytes": 134064,
+      "published": "2026-11-27 00:50:50",
       "generator": {
         "tool": "Tripo Studio",
         "mode": "tripo",
@@ -15108,5 +15108,5 @@
       "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
     }
   },
-  "updated": "2026-11-28 22:26:01"
+  "updated": "2026-11-29 13:50:49"
 }

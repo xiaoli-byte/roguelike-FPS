@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>青溪寨 · 试玩</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #07080b; }
+    #app { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
+    #game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    #world-layer, #ui-root { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    #qx-panel { position: fixed; right: 12px; bottom: 12px; z-index: 50; width: 260px; padding: 10px 12px; border-radius: 8px;
+      background: rgba(12, 18, 20, .78); color: #e8f1ec; font: 12px/1.5 system-ui, 'Microsoft YaHei', sans-serif; }
+    #qx-panel h1 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+    #qx-panel select, #qx-panel button { font: inherit; margin-top: 4px; }
+    #qx-panel select { width: 100%; }
+    #qx-status, #qx-walk-status { display: block; margin-top: 6px; white-space: pre-wrap; color: #b8d4c6; }
+    body.qx-hide #qx-panel { display: none; }
+  </style>
+</head>
+<body>
+  <div id="app"><canvas id="game-canvas" tabindex="0" aria-label="青溪寨试玩视口"></canvas><div id="world-layer"></div><div id="ui-root"></div></div>
+  <aside id="qx-panel">
+    <h1>青溪寨 · Blender 导出试玩</h1>
+    <label><input id="qx-god" type="checkbox" checked> 无敌</label>
+    <select id="qx-point"></select>
+    <button id="qx-go">传送</button> <button id="qx-walk">步行到选点</button> <button id="qx-clear">清理敌人</button>
+    <output id="qx-walk-status"></output>
+    <output id="qx-status">加载中…</output>
+  </aside>
+  <script type="module" src="/src/dev/qingxiLab.ts"></script>
+</body>
+</html>

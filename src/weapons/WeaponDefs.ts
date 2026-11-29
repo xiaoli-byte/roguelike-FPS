@@ -1,5 +1,5 @@
 /**
- * 18 把武器的静态定义与稀有度常量。
+ * 22 把武器的静态定义与稀有度常量（Unity 冻结的 18 把 + 网页原创 4 把：连珠雷铳 / 回雪环刃 / 爆竹钉铳 / 逐日机铳，排在表尾）。
  *
  * 数值基准（DESIGN 第 4、7 节）：普通稀有度、无加成时身体持续 DPS 约 60–90（含换弹；近战允许到约 105）。
  * 原 11 把武器无头实测（120 秒、8 米大木桩、完美压枪、备弹充足；括号内为不含 5% 基础暴击）：
@@ -12,6 +12,13 @@
  * M2（docs/threejs-migration.md）：数值以 Unity 冻结的 WeaponLibrary 为准（public/assets/unity-gameplay/defs.json），
  * tests/unity-defs-parity.test.mjs 逐字段对照；改这里的数要么同步 Unity 的值，要么在 scripts/web/defs-parity.mjs 的例外表里写明原因。
  * 上面的 DPS 实测是 D11 散布收紧与 I3 赤蛟霰铳降伤之前的数。
+ *
+ * 网页原创枪（表尾「网页原创」一节，Unity 没有，scripts/web/defs-parity.mjs 的 WEB_ONLY 登记）：机制参数在 chain / ramp / cracker 与
+ * projectile.returnAfter…，结算在 src/weapons/arsenal/。数值口径和上面 18 把同一个：裸单体「持续」秒伤（含换弹，
+ * 伤害 × 弹匣 ÷ (弹匣 ÷ 每秒发数 + 换弹)，docs/arsenal-expansion.md 第 6 节）压在 63–86，清群能力靠机制——
+ * 连珠雷铳 66（只算主目标）、回雪环刃 84（去 + 回各中一次，接住不用换弹）、爆竹钉铳 73（盯着一个打、每枚都连环）、
+ * 逐日机铳 67（从冷枪打空一匣再换弹；连着打第二匣起约 70）。武器卡上的「秒伤」是不含换弹的理论值（{@link mechanismDps}，同其余各把）。
+ * 本文件被多份测试当成单个 data: URL 模块加载：不能新增运行时 import，也不能写 enum / 命名空间这类要转换的语法。
  */
 import type { Element, ProjectileVisual, SfxId } from '../core/types';
 
@@ -54,6 +61,58 @@ export interface ProjectileParams {
    * Unity ProjectileSpec.rollAfter（M8 接入：Firing 传给 ProjectileSpec.rollAfter，Projectiles 滚动）
    */
   rollAfter: boolean;
+  /** 穿透所有敌人、不受 pierce 限制（回雪环刃）；Firing 透传 ProjectileSpec.pierceAll */
+  pierceAll: boolean;
+  /** 回旋：飞出这么多米或撞墙后折返飞回玩家（回雪环刃）；0 = 不折返。Firing 透传 ProjectileSpec.returnAfter */
+  returnAfter: number;
+  /** 回程速度倍率 */
+  returnSpeedMult: number;
+}
+
+/** 连珠雷铳的电弧连跳（src/weapons/arsenal/ArcChain.ts） */
+export interface ChainParams {
+  /** 最多跳几次（不含主目标） */
+  hops: number;
+  /** 每一跳找下一个目标的距离（米，从上一个目标的身体中心量） */
+  range: number;
+  /** 每跳伤害保留比例（第 n 跳 = 主弹伤害 × keep^n） */
+  keep: number;
+  /** 相邻两跳错开的秒数（依次亮起） */
+  delay: number;
+}
+
+/** 逐日机铳的升温（src/weapons/arsenal/SunRamp.ts）：按住开火热度 0 → 1，射速倍率 1 → maxRate，热度满 = 过载 */
+export interface RampParams {
+  /** 持续开火从 0 烧到 1 的秒数 */
+  time: number;
+  /** 满热时的射速倍率 */
+  maxRate: number;
+  /** 停火多久后开始回落（秒） */
+  coolDelay: number;
+  /** 回落速度（热度 / 秒） */
+  coolRate: number;
+  /** 换弹中的回落速度（热度 / 秒；换弹不清零，只慢慢掉） */
+  reloadCoolRate: number;
+  /** 过载（热度满）：每发额外穿透、伤害倍率、曳光宽度倍率 */
+  overdrive: { pierce: number; damageMult: number; tracerMult: number };
+}
+
+/** 爆竹钉铳的黏附引线（src/weapons/arsenal/Firecracker.ts）。直击伤害是根字段 damage；爆炸伤害 = damage × 本武器伤害倍率 */
+export interface CrackerParams {
+  /** 引线秒数：钉上后这么久炸开 */
+  fuse: number;
+  /** 爆炸半径（米；再乘玩家爆炸范围加成） */
+  radius: number;
+  /** 每枚爆炸的基础伤害 */
+  damage: number;
+  /** 同一名敌人身上叠到这么多枚立刻连环引爆 */
+  stack: number;
+  /** 连环引爆时每枚的伤害倍率 */
+  stackMult: number;
+  /** 连环引爆相邻两枚错开的秒数 */
+  stagger: number;
+  /** 场上最多同时挂着的钉数（超了让最旧的提前炸） */
+  cap: number;
 }
 
 /** 散布五项：锥角为半角弧度，恢复 = 停火后每秒收回的弧度（Unity SpreadParams） */
@@ -181,6 +240,8 @@ export interface WeaponDef {
   aimSpeed: number;
   sfx: SfxId;
   sfxVolume: number;
+  /** 枪声音高倍率（缺省 1）：新枪复用现有枪声时用它和音量拉开区别，不新增 SfxId */
+  sfxPitch: number;
   /** 击退冲量（米/秒，每弹丸） */
   knockback: number;
   /** 机炮预热秒数 */
@@ -204,6 +265,8 @@ export interface WeaponDef {
    */
   viewOffset: [number, number, number];
   aimOffset: [number, number, number];
+  /** 腰射时枪模绕竖轴的偏转（弧度，+ = 枪口往左摆向准心，露出枪身左侧；开镜时归零）；缺省 0 */
+  viewYaw?: number;
   /** 掉落模型缩放 */
   worldScale: number;
   description: string;
@@ -225,6 +288,12 @@ export interface WeaponDef {
   dropWeight: number;
   /** 碎刃 v2（docs/demon-blade-v2.md）；null = 普通武器。有值时根字段描述「千刃出窍」的结算频率（fireRate = 每秒结算次数） */
   blade: DemonBladeParams | null;
+  /** 连珠雷铳：命中敌人后电弧连跳；null = 不连跳 */
+  chain: ChainParams | null;
+  /** 逐日机铳：按住越打越快、热度满进入过载；null = 没有 */
+  ramp: RampParams | null;
+  /** 爆竹钉铳：弹体钉在目标上、引线到时爆炸；null = 没有 */
+  cracker: CrackerParams | null;
 }
 
 /** 稀有度伤害倍率 */
@@ -235,9 +304,11 @@ export const LEVEL_DAMAGE = 0.12;
 
 type DefInput = Omit<WeaponDef, 'burstCount' | 'burstInterval' | 'shellTime' | 'reloadStart' | 'pelletCone' | 'falloff' | 'projectile' | 'pierce' | 'spinup' | 'moveSlow' | 'chainFraction' | 'chainRange' | 'sfxVolume' | 'aimSpeed' | 'pellets' | 'element' | 'worldScale'
     | 'innate' | 'cycle' | 'chargeTime' | 'chargeMinMult' | 'chargeFullPierce' | 'chargeDetonate' | 'dropWeight' | 'blade'
-    | 'spreadScale' | 'spreadTuned' | 'spreadHip' | 'spreadAim' | 'spreadPerShot' | 'spreadMax' | 'spreadRecovery'>
+    | 'spreadScale' | 'spreadTuned' | 'spreadHip' | 'spreadAim' | 'spreadPerShot' | 'spreadMax' | 'spreadRecovery'
+    | 'sfxPitch' | 'chain' | 'ramp' | 'cracker'>
   & Partial<Pick<WeaponDef, 'burstCount' | 'burstInterval' | 'shellTime' | 'reloadStart' | 'pelletCone' | 'falloff' | 'pierce' | 'spinup' | 'moveSlow' | 'chainFraction' | 'chainRange' | 'sfxVolume' | 'aimSpeed' | 'pellets' | 'element' | 'worldScale'
-    | 'innate' | 'cycle' | 'chargeTime' | 'chargeMinMult' | 'chargeFullPierce' | 'chargeDetonate' | 'dropWeight' | 'blade' | 'spreadScale' | 'spreadTuned'>>
+    | 'innate' | 'cycle' | 'chargeTime' | 'chargeMinMult' | 'chargeFullPierce' | 'chargeDetonate' | 'dropWeight' | 'blade' | 'spreadScale' | 'spreadTuned'
+    | 'sfxPitch' | 'chain' | 'ramp' | 'cracker'>>
   & { projectile?: Partial<ProjectileParams> & Pick<ProjectileParams, 'speed' | 'visual'> };
 
 function def(d: DefInput): WeaponDef {
@@ -278,6 +349,10 @@ function def(d: DefInput): WeaponDef {
     chargeDetonate: false,
     dropWeight: 1,
     blade: null,
+    sfxPitch: 1,
+    chain: null,
+    ramp: null,
+    cracker: null,
     ...d,
     projectile: p
       ? {
@@ -295,6 +370,9 @@ function def(d: DefInput): WeaponDef {
           color: 0xffd9a0,
           bounces: 0,
           rollAfter: false,
+          pierceAll: false,
+          returnAfter: 0,
+          returnSpeedMult: 1,
           ...p,
         }
       : null,
@@ -388,8 +466,9 @@ export const WEAPON_DEFS: readonly WeaponDef[] = [
     projectile: { speed: 34, gravity: 9, radius: 0.14, explosionRadius: 4, lifetime: 3.2, visual: 'grenade', scale: 1.1, explodeOnExpire: true, color: 0xff8a3a },
     elementChance: 0.6, aimFov: -10, sfx: 'shot_launcher', sfxVolume: 0.9, knockback: 7,
     tracerWidth: 0, impactSize: 1, kick: { back: 0.07, rot: 0.14 }, shake: 0.16, flash: 0.26,
-    viewOffset: [0.23, -0.24, -0.52], aimOffset: [0.1, -0.18, -0.44], worldScale: 1.35,
-    description: '发射燃烧榴弹的转轮发射器，所过之处尽成火海。',
+    // 骨龙重炮（2026-11-27）：原点是右侧横握把，炮身在原点左上方；开镜时整把压低偏右，顶上提把不挡准心
+    viewOffset: [0.3, -0.3, -0.7], aimOffset: [0.28, -0.36, -0.66], viewYaw: 0.2, worldScale: 1.1,
+    description: '骨龙颅骨铸成的榴弹重炮，开火时龙颌张开吐出燃烧榴弹，所过之处尽成火海。',
     notes: ['榴弹沿抛物线飞行，命中或落地后爆炸'],
   }),
   def({
@@ -576,6 +655,88 @@ export const WEAPON_DEFS: readonly WeaponDef[] = [
       '噬灵鬼眼：用碎刃击杀时刀根睁眼，吸取魂力回复生命',
     ],
   }),
+
+  // ───── 网页原创（Unity 没有；scripts/web/defs-parity.mjs 的 WEB_ONLY 登记。机制在 src/weapons/arsenal/） ─────
+  // 只往表尾加：Unity 冻结表的 18 把保持原顺序（tests/unity-defs-parity 对照），新枪排在它们后面
+
+  def({
+    id: 'arcchain', name: '连珠雷铳', category: '雷铳', kind: 'rifle', mode: 'semi',
+    // 主弹 31 × 3.2 = 99 理论秒伤，含换弹 31 × 12 ÷ (12 ÷ 3.2 + 1.9) = 66（和雷弧 66、蚀蛊灯 63 一档：单体压在带底，差额换连跳）；
+    // 连跳 4 次各 ×0.7：身边站满 5 个时一发合计 86（主 31 + 21.7 + 15.2 + 10.6 + 7.4）
+    damage: 31, fireRate: 3.2, mag: 12, reserve: 96, reloadTime: 1.9, reloadStyle: 'cell',
+    spreadTs: { hip: 0.006, aim: 0.002, perShot: 0.008, max: 0.03, recovery: 0.16 },
+    recoil: { pitch: 0.014, yaw: 0.003, bias: 0, climb: 0 },
+    critMult: 2, range: 70, falloff: [30, 70, 0.75],
+    element: 'shock', elementChance: 0.25,
+    chain: { hops: 4, range: 12, keep: 0.7, delay: 0.045 },
+    // 枪声：左轮的脆响升 1.3 倍音高（金属余振听着像音叉的一声「叮」），电响（shock_zap）由 arsenal/ArcChain 叠——开火一声、每跳一声往上走。
+    // 不用 shot_beam：玩家的 shot_beam 不带位置时走 AudioSystem 的持续嗡鸣（0.24 秒保持），半自动枪连点会连成一片、没有出膛的那一下
+    aimFov: -12, sfx: 'shot_pistol', sfxVolume: 0.6, sfxPitch: 1.3, knockback: 0.6,
+    // flash 只留一点芯光：枪口的分叉电火由枪模的叉火（WeaponModels.buildArcchain 的 parts.spark）和 fx 的 chainMuzzle 出
+    tracerWidth: 0.022, impactSize: 0.8, kick: { back: 0.03, rot: 0.08 }, shake: 0.06, flash: 0.07,
+    // aimOffset.y = −觇环 / 照门缺口的高度（枪模里是 0.13）；z 比同类长枪再往前一点：顶上卧着电容匣，贴太近会占掉准星下面一大块
+    viewOffset: [0.22, -0.22, -0.5], aimOffset: [0, -0.13, -0.42], worldScale: 1.2, dropWeight: 0.8,
+    description: '音叉似的双轨雷铳，一发出膛，雷光便在敌群里连珠般跳过去。',
+    notes: ['命中后电弧依次跳向 12 米内最近的敌人，最多 4 跳，每跳伤害 ×0.7', '主弹与每一跳都有 25% 几率附着雷殛；跳弹不再触发词条效果', '电弧不跳被墙挡住的敌人；主弹穿透时从最后一个命中的敌人身上起跳'],
+  }),
+  def({
+    id: 'glaive', name: '回雪环刃', category: '环刃', kind: 'launcher', mode: 'semi',
+    // 去程 + 回程各中一次 = 28 × 2 × 1.5 = 84 秒伤（接住就返还、不用换弹，含不含换弹都是这个数；一枚都接不住时含换弹约 50）；
+    // 穿透所有敌人，一排怪能两次全吃到
+    damage: 28, fireRate: 1.5, mag: 4, reserve: 28, reloadTime: 1.8, reloadStyle: 'mag',
+    spreadTs: { hip: 0.006, aim: 0.002, perShot: 0.006, max: 0.02, recovery: 0.12 },
+    recoil: { pitch: 0.012, yaw: 0.003, bias: 0, climb: 0 },
+    critMult: 2, range: 60,
+    projectile: { speed: 38, radius: 0.34, lifetime: 4, visual: 'glaive', color: 0xe8f4ff, pierceAll: true, returnAfter: 24, returnSpeedMult: 1.25 },
+    elementChance: 0.3, aimFov: -10, sfx: 'shot_bow', sfxVolume: 0.85, sfxPitch: 0.8, knockback: 1.5,
+    // 枪声：弓弦一响（shot_bow 降到 0.8 倍音高，更沉）；破风、切过敌人、折返、接住的声音由 arsenal/GlaiveReturn 叠（blade_swing / blade_hit / reload_end 变调）。
+    // flash 0：没有枪口焰，出手的刃风在 fx 的 glaiveThrow，弩臂弹开 / 弦抖在枪模动画里（WeaponModels.buildGlaive）
+    tracerWidth: 0, impactSize: 0.7, kick: { back: 0.04, rot: 0.09 }, shake: 0.07, flash: 0,
+    // aimOffset.y = −觇环 / 照门缺口的高度（枪模里是 0.12）：架上的环刃和弩臂都在视线下方
+    viewOffset: [0.22, -0.21, -0.48], aimOffset: [0, -0.12, -0.36], worldScale: 1.3, dropWeight: 0.8,
+    description: '臂弩架上转着一枚月牙环刃，掷出去贯穿敌阵，再像回风卷雪一样飞回手里。',
+    notes: ['环刃穿透所有敌人，飞出约 24 米或撞墙后折返', '回程能再次命中（去程打过的也算）', '接住飞回的环刃返还 1 发弹药'],
+  }),
+  def({
+    id: 'firecracker', name: '爆竹钉铳', category: '钉铳', kind: 'smg', mode: 'auto',
+    // 直击 5 + 爆炸 8：盯着一个打每 5 枚连环爆（×1.5）= 17 × 6 = 102 理论秒伤，含换弹 17 × 30 ÷ (30 ÷ 6 + 2) = 73；
+    // 零散命中（不连环）13 × 6 = 78，含换弹 56——散着打单体吃亏，靠 2.2 米的溅射找补
+    damage: 5, fireRate: 6, mag: 30, reserve: 210, reloadTime: 2.0, reloadStyle: 'box',
+    spreadTs: { hip: 0.02, aim: 0.01, perShot: 0.003, max: 0.05, recovery: 0.2 },
+    recoil: { pitch: 0.005, yaw: 0.003, bias: 0, climb: 0.01 },
+    critMult: 1.8, range: 60,
+    // 弹体外观放大到 1.3 倍（纸筒长约 0.2 米）：和钉在目标上的那枚（fx/guns/FirecrackerFx 的池化网格）一样大；碰撞半径不变
+    projectile: { speed: 70, gravity: 2, radius: 0.07, lifetime: 1.2, visual: 'cracker', scale: 1.3, color: 0xff5a3a },
+    element: 'fire', elementChance: 0.1,
+    cracker: { fuse: 0.9, radius: 2.2, damage: 8, stack: 5, stackMult: 1.5, stagger: 0.06, cap: 48 },
+    // 枪声：冲锋枪降到 0.82 倍音高（闷一点的「嘭」）；引线点着的「嘶」、挂着的引线、炸开的脆响由 arsenal/Firecracker 叠（burn_tick / explosion 变调）
+    aimFov: -10, sfx: 'shot_smg', sfxVolume: 0.5, sfxPitch: 0.82, knockback: 0.2,
+    tracerWidth: 0, impactSize: 0.4, kick: { back: 0.014, rot: 0.035 }, shake: 0.035, flash: 0.11,
+    // aimOffset.y = −照门缺口 / 准星顶的高度（枪模里是 0.1）：竹节铳管、顶上的火绳夹和侧挂的鞭炮链都在视线下方
+    viewOffset: [0.21, -0.2, -0.46], aimOffset: [0, -0.1, -0.36], worldScale: 1.4, dropWeight: 0.8,
+    description: '竹节铳管连着一串鞭炮弹链，钉出去的不是钉子，是点着了引线的年节。',
+    notes: ['爆竹钉会钉在敌人身上，引线 0.9 秒后炸开（半径 2.2 米）', '同一名敌人身上叠到 5 枚立刻连环引爆，每枚伤害 ×1.5', '钉在墙上、地上的到时也会炸；敌人先倒下则就地炸开'],
+  }),
+  def({
+    id: 'sunchaser', name: '逐日机铳', category: '机铳', kind: 'rifle', mode: 'auto',
+    // 冷枪 7.2 × 7 = 50；满热 ×1.9 射速、过载 ×1.15 伤害 = 110；一匣（70 发，从冷枪打空）平均 97，算上 2.6 秒换弹 67
+    // （换弹只慢慢掉热度，连着打第二匣起约 70）
+    damage: 7.2, fireRate: 7, mag: 70, reserve: 350, reloadTime: 2.6, reloadStyle: 'mag',
+    spreadTs: { hip: 0.022, aim: 0.01, perShot: 0.0016, max: 0.05, recovery: 0.2 },
+    recoil: { pitch: 0.0032, yaw: 0.002, bias: 0.0002, climb: 0.006 },
+    critMult: 1.8, range: 60, falloff: [22, 60, 0.6],
+    // 曳光：冷枪 0.018，过载 ×1.45 = 0.026——加粗到点射步枪那一档就停。再粗（≥ 0.027）特效会把它当重枪：每发都掀地上的尘，
+    // 过载一秒十三发、一打就是好几秒，脚前会攒成一片尘雾；过载的「亮」交给枪口日芒、命中金星和烧亮的枪管
+    ramp: { time: 2.2, maxRate: 1.9, coolDelay: 0.5, coolRate: 2.5, reloadCoolRate: 0.25, overdrive: { pierce: 1, damageMult: 1.15, tracerMult: 1.45 } },
+    // 枪声：机炮的短促厚实升 1.12 倍音高（三根细管，比机炮脆），再随热度升到 ×1.22；过载每发叠一声脆响、进过载 / 回落各有一声，
+    // 都由 arsenal/SunRamp 叠（shot_smg / skill_fire / reload_end / dash / dry_fire 变调）
+    elementChance: 0.06, aimFov: -10, sfx: 'shot_heavy', sfxVolume: 0.5, sfxPitch: 1.12, knockback: 0.25,
+    tracerWidth: 0.018, impactSize: 0.55, kick: { back: 0.009, rot: 0.014 }, shake: 0.03, flash: 0.13,
+    // aimOffset.y = −日轮觇环 / 准星环的环心高度（枪模里是 0.115）：枪管、掀开的散热片都在视线下方
+    viewOffset: [0.23, -0.23, -0.5], aimOffset: [0, -0.115, -0.38], worldScale: 1.3, dropWeight: 0.8,
+    description: '三管并列的短机铳，越打越烫、越烫越快，烧到通体金红时便是追着太阳打。',
+    notes: ['按住越打越快：约 2.2 秒升到 1.9 倍射速', '热度满进入「过载」：每发穿透 +1、伤害 ×1.15', '停火 0.5 秒后热度快速回落；换弹不清热度，只慢慢掉'],
+  }),
 ];
 
 export const WEAPON_IDS: readonly string[] = WEAPON_DEFS.map((d) => d.id);
@@ -607,6 +768,45 @@ export function hitsPerShot(d: WeaponDef): number {
 /** 每秒「射击次数」（点射算每发） */
 export function shotsPerSecond(d: WeaponDef, rate = d.fireRate): number {
   return rate * d.burstCount;
+}
+
+/**
+ * 网页原创枪的机制对理论秒伤的修正（WeaponStats 的 dps 用；Unity 的 18 把没有这些字段，原样返回 base）：
+ *   · 回旋（projectile.returnAfter > 0）：去程 + 回程各命中一次，× 2；
+ *   · 黏附引线（cracker）：每发另算一次爆炸，按「盯着一个打、叠满连环爆」计：+ 爆炸伤害 × 伤害倍率 × 连环倍率 × 每秒发数；
+ *   · 升温（ramp）：按满热（过载）算，× 满热射速倍率 × 过载伤害倍率（同机炮不计预热）；
+ *   · 连跳（chain）：只算主目标，不加。
+ * base = perShot × 每秒发数；damageMult = 本武器伤害倍率；shots = 每秒发数
+ */
+export function mechanismDps(d: WeaponDef, base: number, damageMult: number, shots: number): number {
+  let dps = base;
+  if (d.projectile && d.projectile.returnAfter > 0) dps *= 2;
+  if (d.cracker) dps += d.cracker.damage * damageMult * d.cracker.stackMult * shots;
+  if (d.ramp) dps *= d.ramp.maxRate * d.ramp.overdrive.damageMult;
+  return dps;
+}
+
+/**
+ * 网页原创枪的机制对「每秒命中数」的修正，和 {@link mechanismDps} 同一个口径（Affixes 把「命中时几率附加」类词条与传说「万象」
+ * 按每秒命中数归一成每次命中几率时用；Unity 的 18 把没有这些字段，原样返回 base）：
+ *   · 回旋：去程 + 回程对同一个敌人各命中一次，× 2；
+ *   · 升温：按满热算，× 满热射速倍率（一匣大半时间在满热；取平均仍会偏高三成）；
+ *   · 黏附引线 / 连跳：爆炸与跳弹是深度 1 的衍生伤害，不触发命中类词条，不加。
+ */
+export function mechanismHitRate(d: WeaponDef, base: number): number {
+  let rate = base;
+  if (d.projectile && d.projectile.returnAfter > 0) rate *= 2;
+  if (d.ramp) rate *= d.ramp.maxRate;
+  return rate;
+}
+
+/**
+ * 打出去的弹药自己会回来（回雪环刃：单发、回旋，接住返还）：正常循环里弹匣够用、不换弹、不动备弹，
+ * 弹匣 / 换弹 / 备弹 / 回填类词条和「终焉」「无尽」对它等于白抽，Affixes 的准入把它们排除（同碎刃的 gunOnly）。
+ * 判定同 arsenal/GlaiveReturn.ts 的 glaiveHandles（那边只能 import type，各写一份）
+ */
+export function returnsAmmo(d: WeaponDef): boolean {
+  return !!d.projectile && d.projectile.returnAfter > 0 && d.projectile.count <= 1;
 }
 
 /** 碎刃 v2（WeaponDef.blade 非 null） */

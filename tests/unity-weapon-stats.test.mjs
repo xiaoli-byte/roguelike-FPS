@@ -8,6 +8,10 @@ import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { near, spec, tsGraph } from './unity-parity-kit.mjs';
+import { webOnlyIds } from '../scripts/web/defs-parity.mjs';
+
+/** 网页原创枪（Unity 没有，scripts/web/defs-parity.mjs 的 WEB_ONLY） */
+const WEB_ONLY_IDS = new Set(webOnlyIds('weapons'));
 
 const graph = await tsGraph({
   'weapons/Viewmodel.ts': 'export class Viewmodel {}\nexport const createViewmodelState = () => ({});\n',
@@ -99,9 +103,17 @@ test('秒伤：perShot = 伤害 × 弹丸 × 弹体；dps = perShot × 射速 ×
     const s = sheet(0.25), r = WS.resolveWeapon(inst(d.id, 3, { level: 1, affixes: [] }), s);
     const hits = d.pellets * (d.projectile ? d.projectile.count : 1);
     same(r.perShot, r.damage * hits, `${d.id} perShot`);
-    const dps = d.mode === 'charge'
+    let dps = d.mode === 'charge'
       ? r.perShot / (1 / Math.max(0.01, r.fireRate) + d.chargeTime / Math.max(0.01, r.fireRateMult))
       : r.perShot * r.fireRate * d.burstCount;
+    // 网页原创枪（Unity 没有）的机制修正，照 WeaponDefs.mechanismDps 的口径再算一遍：回旋 ×2、引线爆炸按连环爆另加、升温按满热过载。
+    // Unity 的 18 把不许带这些字段——带了就不再是 Unity 的公式
+    const returning = (d.projectile?.returnAfter ?? 0) > 0;
+    const mechanism = returning || !!d.cracker || !!d.ramp || !!d.chain;
+    assert.equal(mechanism, WEB_ONLY_IDS.has(d.id), `${d.id}：只有登记过的网页原创枪带机制字段`);
+    if (returning) dps *= 2;
+    if (d.cracker) dps += d.cracker.damage * r.damageMult * d.cracker.stackMult * r.fireRate * d.burstCount;
+    if (d.ramp) dps *= d.ramp.maxRate * d.ramp.overdrive.damageMult;
     same(r.dps, dps, `${d.id} dps`);
     if (d.blade && d.blade.combo.length) {
       const cycle = d.blade.combo.reduce((t, c) => t + c.duration, 0), sum = d.blade.combo.reduce((t, c) => t + c.damage, 0);

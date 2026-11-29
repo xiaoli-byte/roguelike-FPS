@@ -130,7 +130,8 @@ export const WEAPON_HANDLING: Readonly<Record<string, HandlingProfile>> = {
     'shell', 'shell', { pumpStroke: 0.075, weight: 1.15 }),
   sniper: makeHandling({ right: [0, -0.001, 0.01], rightPitch: -0.06, leftRoll: -0.06, load: [-0.018, -0.06, -0.06], finish: [0.038, 0.056, 0.03] },
     'magazine', 'mag', { weight: 1.25, swayScale: 0.85, bobScale: 0.85 }),
-  launcher: makeHandling({ right: [0, -0.008, 0.008], rightPitch: 0.05, leftRoll: -0.2, load: [0, 0.02, 0.08], finish: [-0.045, 0.045, -0.03] },
+  // 骨龙重炮（2026-11-27）：右手握右侧横握把（原点）；换弹时左手把榴弹塞进半张的龙嘴（load = 口冠左前），收尾拍一下角座左侧
+  launcher: makeHandling({ right: [0, 0.04, -0.025], rightPitch: 0.05, leftRoll: -0.2, load: [-0.2, 0.03, -0.38], finish: [-0.2, 0.11, -0.16] },
     'tube', 'tube', { cylinderSteps: 4, weight: 1.3 }),
   crossbow: makeHandling({ right: [0, -0.004, 0.008], rightPitch: 0.02, leftRoll: -0.1, load: [-0.015, 0.075, -0.13], finish: [0, 0.08, -0.1] },
     'boltClip', 'mag', { weight: 1.05 }),
@@ -154,6 +155,20 @@ export const WEAPON_HANDLING: Readonly<Record<string, HandlingProfile>> = {
     'wick', 'cell', { weight: 0.9, swayScale: 1.2 }),
   // 碎刃没有枪的持握（Unity HandlingProfile.For 返回 null）；保留这一行只为让握点表覆盖全部武器，第一人称不读它
   demon_blade: makeHandling({ right: [0, 0, 0], rightPitch: 0, leftRoll: 0, load: [0, 0, 0], finish: [0, 0, 0] }, 'recall', 'box'),
+
+  // ───── 网页原创（Unity 没有；握点照 WeaponModels 里各自的 buildXxx 给，改枪模时一起改） ─────
+  // 连珠雷铳：顶部电容匣向上抽出（cellTop），左手托双轨下的握脊
+  arcchain: makeHandling({ right: [0, -0.001, 0.01], rightPitch: -0.03, leftRoll: -0.1, load: [-0.03, 0.09, 0.0], finish: [-0.038, 0.06, 0.05] },
+    'cellTop', 'cell', { weight: 1.05 }),
+  // 回雪环刃：环刃匣（照门前、托盘后，枪模里在 z = −0.045）从轨上方压入（boltClip），左手托弩臂下的前托
+  glaive: makeHandling({ right: [0, -0.004, 0.008], rightPitch: 0.02, leftRoll: -0.1, load: [-0.015, 0.088, -0.05], finish: [0, 0.09, -0.04] },
+    'boltClip', 'mag', { weight: 1.1 }),
+  // 爆竹钉铳：侧挂的鞭炮弹链整串换（ammoBox），左手握竹节枪管下的前握
+  firecracker: makeHandling({ right: [0, 0, 0], rightPitch: 0, leftRoll: 0.06, load: [-0.06, -0.06, -0.09], finish: [-0.04, 0.05, -0.06] },
+    'ammoBox', 'box', { weight: 0.9, swayScale: 1.08 }),
+  // 逐日机铳：下方弹匣（magazine），左手握三管下的护木
+  sunchaser: makeHandling({ right: [0, -0.002, 0.012], rightPitch: -0.04, leftRoll: 0.12, load: [-0.015, -0.07, -0.1], finish: [-0.04, 0.058, -0.02] },
+    'magazine', 'mag', { weight: 1.2, swayScale: 0.92 }),
 };
 
 /**

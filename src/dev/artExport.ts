@@ -398,6 +398,7 @@ export async function exportEnemyParts(
 export async function exportWeaponParts(defId: string, assetId: string, opts: { dryRun?: boolean } = {}): Promise<PartsExport> {
   const m = buildGunModel(defId, 0, 'none', { art: false }); // 白模只要程序化模型
   const exclude = PROCEDURAL_PARTS.map((n) => m.root.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o);
-  const rigObj: Record<string, unknown> = { muzzle: m.muzzle, mag: m.mag, cylinder: m.cylinder, spinner: m.spinner, pump: m.pump, bolt: m.bolt };
+  const rigObj: Record<string, unknown> = { muzzle: m.muzzle, mag: m.mag, cylinder: m.cylinder, spinner: m.spinner, pump: m.pump, bolt: m.bolt,
+    jawUpper: m.jaws?.upper, jawLower: m.jaws?.lower };
   return exportPartsModel(m.root, rigObj, assetId, { kind: 'weapon', id: defId }, { exclude, glowAsFx: true, dryRun: opts.dryRun });
 }
