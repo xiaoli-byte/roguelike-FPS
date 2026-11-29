@@ -510,7 +510,16 @@ export interface PoplarTree {
   yaw?: number;
   /** green = 1-4 夏季黄绿（带点银白），gold = 1-A 秋季金叶 */
   tint?: PoplarTint;
+  /**
+   * 树形（2026-11-29，照构图概念图补的两种；缺省 column）：
+   *   column 新疆杨的柱状冠（林子里的大多数）；
+   *   clump  低处三叉丛生：一根矮粗的干在 2.5–3 m 分成三根往外斜的主干，各顶一道窄火苗（概念图 1-3 集市井台旁那棵）；
+   *   open   疏朗：干斜、枝长而平、叶簇稀，冠上部最宽、顶是圆的，透得见天（概念图 1-A 出口近景那棵）
+   */
+  form?: PoplarForm;
 }
+
+export type PoplarForm = 'column' | 'clump' | 'open';
 
 /** 变体按 12 m 树高建：树冠底 3 m、最宽处半径 1.55 m（白盒 canopy 半径 1.7） */
 const POPLAR_H = 12;
@@ -528,6 +537,14 @@ function poplarProfile(t: number): number {
   if (t < 0.5) return 1;
   return 1 - 0.88 * Math.pow((t - 0.5) / 0.5, 1.8);
 }
+/** 疏朗形的树冠轮廓：从下往上一路放宽，七成高处最宽，顶是圆的（不收尖）；乘 POPLAR_R × OPEN_R */
+function openProfile(t: number): number {
+  if (t < 0.7) return 0.42 + 0.58 * Math.sin((t / 0.7) * Math.PI / 2);
+  return 1 - 0.42 * Math.pow((t - 0.7) / 0.3, 1.6);
+}
+const OPEN_R = 1.45;
+/** 丛生形：三根主干在这个高度附近分开（建模高度） */
+const CLUMP_FORK = 2.7;
 
 /** 摆动权重（建模高度）：树冠底往下不动（干扎在地里），往上越摆越大。干、枝、叶片卡同一个函数，风里一起弯 */
 function poplarSway(y: number): number {
@@ -578,10 +595,15 @@ function withSway(geo: THREE.BufferGeometry): THREE.BufferGeometry {
  * 有的变体再并生一两根直立主梢（forks，树顶分叉）。叶簇沿主枝 / 主梢的上段一路长到梢、细枝梢上各一簇，干旁补几簇实心的。
  * 干和枝从叶簇缝里透出来（概念图里看得见灰白的干和细枝）。
  */
-function poplarSkeleton(rand: () => number, low: boolean, forks: number): { wood: THREE.BufferGeometry; tufts: Tuft[] } {
+/** barkLift：树皮颜色按 y + barkLift 算（丛生形的三根主干从分叉点起长，根部不该是树脚那段发暗的老皮） */
+function poplarSkeleton(rand: () => number, low: boolean, forks: number, open = false, raw = false, barkLift = 0): { wood: THREE.BufferGeometry; tufts: Tuft[] } {
   const parts: THREE.BufferGeometry[] = [];
   const tufts: Tuft[] = [];
-  const lean = new THREE.Vector2((rand() - 0.5) * 0.35, (rand() - 0.5) * 0.35);
+  // 疏朗形的干斜得多（概念图 1-A 出口那棵往画面外歪）
+  const leanAmp = open ? 1.1 : 0.35;
+  const lean = new THREE.Vector2((rand() - 0.5) * leanAmp, (rand() - 0.5) * leanAmp);
+  const profile = open ? openProfile : poplarProfile;
+  const crownR = POPLAR_R * (open ? OPEN_R : 1);
   const wob = new THREE.Vector2((rand() - 0.5) * 0.12, (rand() - 0.5) * 0.12);
   const top = POPLAR_TRUNK_TOP;
   const CH = POPLAR_H - POPLAR_CB;
@@ -592,7 +614,7 @@ function poplarSkeleton(rand: () => number, low: boolean, forks: number): { wood
   const radiusAt = (y: number) => 0.235 * (1 - 0.78 * Math.pow(clamp01(y / top), 1.1)) + 0.075 * Math.exp(-Math.max(0, y) / 0.32);
   // 干：根部发暗（老皮），往上是干净的灰白；树冠里背光，压一点
   const c = new THREE.Color();
-  const barkColor = (y: number) => c.copy(BARK_BASE).lerp(WHITE, smooth(0.15, 1.7, y)).lerp(BARK_TOP, smooth(5, 10, y));
+  const barkColor = (y0: number) => { const y = y0 + barkLift; return c.copy(BARK_BASE).lerp(WHITE, smooth(0.15, 1.7, y)).lerp(BARK_TOP, smooth(5, 10, y)); };
   const color = (_s: number, _phi: number, _k: number, p: THREE.Vector3) => barkColor(p.y);
   const tuftCards = (n: number) => Math.max(5, Math.round(n * (low ? 0.9 : 1)));
   const addTuft = (a: THREE.Vector3, dir: THREE.Vector3, len: number, rad: number, cards: number, inner = false) => tufts.push({
@@ -618,7 +640,8 @@ function poplarSkeleton(rand: () => number, low: boolean, forks: number): { wood
   addTuft(topP.clone().lerp(tip, 0.3), tip.clone().sub(topP), 1.5, 0.26, 8);
   addTuft(topP.clone().lerp(tip, 0.75), tip.clone().sub(topP), 1.3, 0.2, 7);
   // 主枝：从树冠底到干顶，方位按黄金角错开；新疆杨的枝又长又陡、贴着干往上长（一根枝 = 一道朝上的「火苗」），下面的撇得开些
-  const NB = low ? 9 : 15;
+  // 疏朗形：枝少、长、平，叶簇隔得开（透得见天）
+  const NB = open ? (low ? 7 : 11) : (low ? 9 : 15);
   const yLow = POPLAR_CB - 0.3, yHigh = top - 0.3;
   // 二次贝塞尔上的点 / 切线（枝的中心线：起点、中点、梢）
   const bez = (a: THREE.Vector3, m: THREE.Vector3, e: THREE.Vector3, s: number) =>
@@ -629,14 +652,14 @@ function poplarSkeleton(rand: () => number, low: boolean, forks: number): { wood
     const f = (b + 0.15 + rand() * 0.7) / NB;
     const ys = yLow + f * (yHigh - yLow);
     const az = b * 2.39996 + rand() * 0.6;
-    const el = THREE.MathUtils.degToRad(60 + f * 16 + rand() * 9);
+    const el = THREE.MathUtils.degToRad(open ? 40 + f * 22 + rand() * 10 : 60 + f * 16 + rand() * 9);
     const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
     // 枝梢落在树冠轮廓里（七到九成半径处）：梢的高度变了轮廓半径也变，迭代几次
     let len = 2;
-    const reach = 0.7 + rand() * 0.22;
+    const reach = open ? 0.82 + rand() * 0.2 : 0.7 + rand() * 0.22;
     for (let it = 0; it < 3; it++) {
       const t = clamp01((ys + len * Math.sin(el) - POPLAR_CB) / CH);
-      len = THREE.MathUtils.clamp(poplarProfile(t) * POPLAR_R * reach / Math.cos(el), 1.1, 4.6);
+      len = THREE.MathUtils.clamp(profile(t) * crownR * reach / Math.cos(el), 1.1, open ? 5.2 : 4.6);
     }
     len = Math.min(len, (POPLAR_H - 0.7 - ys) / Math.sin(el));
     const start = axis(ys);
@@ -650,7 +673,7 @@ function poplarSkeleton(rand: () => number, low: boolean, forks: number): { wood
       sides: 4, segments: low ? 2 : 3, uRepeat: 1, vPerMeter: 1 / 3, color, rand,
     }));
     // 叶簇沿枝的上七成一路长到梢（不只在梢上：只在梢上的话一层层叠成塔，簇根下面一圈暗带）
-    const nT = Math.max(low ? 1 : 2, Math.round(len / (low ? 0.95 : 0.82)));
+    const nT = Math.max(low ? 1 : 2, Math.round(len / (open ? (low ? 1.4 : 1.2) : (low ? 0.95 : 0.82))));
     for (let j = 0; j < nT; j++) {
       const last = j === nT - 1;
       const s = last ? 0.82 + rand() * 0.1 : 0.28 + (j + 0.2 + rand() * 0.6) / nT * 0.62;
@@ -701,12 +724,54 @@ function poplarSkeleton(rand: () => number, low: boolean, forks: number): { wood
     }
   }
   // 干旁补实：几簇贴着干，从树冠里面挡住视线（不然一眼望穿），颜色压暗
-  const core = low ? 2 : 4;
+  // 疏朗形不补实：要透
+  const core = open ? 0 : low ? 2 : 4;
   for (let k = 0; k < core; k++) {
     const y = POPLAR_CB + 0.6 + (k + rand() * 0.6) / core * (CH * 0.62);
     const ang = rand() * Math.PI * 2, off = 0.12 + rand() * 0.22;
     const a = axis(y).add(new THREE.Vector3(Math.cos(ang) * off, 0, Math.sin(ang) * off));
     addTuft(a, new THREE.Vector3(Math.cos(ang) * 0.25, 1, Math.sin(ang) * 0.25), 1.5 + rand() * 0.4, 0.28, 7, true);
+  }
+  const wood = mergeParts(parts);
+  return { wood: raw ? wood : withSway(wood), tufts };
+}
+
+/**
+ * 丛生形（form 'clump'）：一根矮粗的干长到 CLUMP_FORK，分成三根往外斜的主干，每根是一棵窄的柱状小白杨（横向 0.6、纵向 0.68–0.8 倍），
+ * 三道火苗高低不齐、中间留缝。三根的干枝 / 叶簇都换到整棵树的坐标里，摆动权重按整棵树的高度重算
+ */
+function poplarClump(seed: number, low: boolean): { wood: THREE.BufferGeometry; tufts: Tuft[] } {
+  const rand = rng(seed);
+  const parts: THREE.BufferGeometry[] = [];
+  const tufts: Tuft[] = [];
+  const c = new THREE.Color();
+  const barkColor = (y: number) => c.copy(BARK_BASE).lerp(WHITE, smooth(0.15, 1.7, y)).lerp(BARK_TOP, smooth(5, 10, y));
+  const fork = CLUMP_FORK + (rand() - 0.5) * 0.4;
+  // 主干收到和三根主干的根一样粗、不封口，三根主干的根往下插进主干顶 0.35 m（检视页近看：原来主干顶露出一圈平切口）
+  parts.push(tube({
+    points: [-0.4, 0.5, 1.5, fork].map(y => new THREE.Vector3(0, y, 0)),
+    radius: s => 0.36 - 0.17 * s + 0.08 * Math.exp(-s * 8),
+    sides: low ? 6 : 9, segments: low ? 4 : 6,
+    shape: (_s, phi) => 1 + 0.06 * Math.cos(3 * phi + 0.4),
+    uRepeat: 1, vPerMeter: 1 / 3, color: (_s, _phi, _k, p) => barkColor(p.y), end: 'none', rand,
+  }));
+  const az0 = rand() * Math.PI * 2;
+  for (let k = 0; k < 3; k++) {
+    const az = az0 + (k * Math.PI * 2) / 3 + (rand() - 0.5) * 0.5;
+    const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
+    const tilt = THREE.MathUtils.degToRad(k === 0 ? 6 + rand() * 3 : 11 + rand() * 5);
+    const sy = k === 0 ? 0.8 : 0.68 + rand() * 0.08;
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(UP, out).normalize(), tilt);
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(out.x * 0.06, fork - 0.35, out.z * 0.06), q, new THREE.Vector3(0.6, sy, 0.6));
+    const sub = poplarSkeleton(rng(hashSeed(seed, k, 977)), low, k === 0 ? 1 : 0, false, true, fork);
+    parts.push(sub.wood.applyMatrix4(m));
+    for (const t of sub.tufts) {
+      t.a.applyMatrix4(m);
+      t.dir.transformDirection(m);
+      t.len *= 0.82;
+      t.rad *= 0.78;
+      tufts.push(t);
+    }
   }
   return { wood: withSway(mergeParts(parts)), tufts };
 }
@@ -798,10 +863,15 @@ interface PoplarVariant {
   seed: number;
 }
 
+/** 变体编号：0–3 柱状（POPLAR_FORKS 定冠顶分几叉）、4–5 丛生、6–7 疏朗 */
 function poplarVariant(v: number, low: boolean): PoplarVariant {
   const seed = hashSeed(1301, v);
+  if (v >= 6) return { ...poplarSkeleton(rng(seed), low, 0, true), cards: {}, seed };
+  if (v >= 4) return { ...poplarClump(seed, low), cards: {}, seed };
   return { ...poplarSkeleton(rng(seed), low, POPLAR_FORKS[v % POPLAR_FORKS.length]), cards: {}, seed };
 }
+const poplarVariantOf = (form: PoplarForm, seed: number): number =>
+  form === 'clump' ? 4 + (seed % 2) : form === 'open' ? 6 + (seed % 2) : seed % POPLAR_VARIANTS;
 
 /**
  * 一片白杨（实例化）。树冠底 = min(3, 0.27 × 树高)：11 m 以上的树冠底都在 3 m 左右，人能从下面走。
@@ -821,7 +891,8 @@ export function buildPoplars(trees: PoplarTree[], ctx: PieceContext): BuiltPiece
     const [x, z] = tree.at;
     const seed = tree.seed ?? hashSeed(i, x, z);
     const rand = rng(seed ^ 0x5bd1e995);
-    const v = seed % POPLAR_VARIANTS;
+    const form = tree.form ?? 'column';
+    const v = poplarVariantOf(form, seed);
     const tint = tree.tint ?? 'green';
     const y = tree.y ?? ctx.ground(x, z);
     const H = Math.max(5, tree.height);
@@ -831,7 +902,10 @@ export function buildPoplars(trees: PoplarTree[], ctx: PieceContext): BuiltPiece
     const sxz = 0.7 + 0.3 * (H / POPLAR_H);
     const q = new THREE.Quaternion().setFromAxisAngle(UP, yaw);
     // 建模的树冠底（3 m）落到 cb，按树冠高度缩放；干的根部落在地面或略低于地面（埋进去）
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y + cb - POPLAR_CB * sy, z), q, new THREE.Vector3(sxz, sy, sxz));
+    // 丛生形的分叉点要跟着树高等比走（不按树冠底压），整棵按树高等比缩放
+    const m = form === 'clump'
+      ? new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sxz, H / POPLAR_H, sxz))
+      : new THREE.Matrix4().compose(new THREE.Vector3(x, y + cb - POPLAR_CB * sy, z), q, new THREE.Vector3(sxz, sy, sxz));
     if (!woodBuckets.has(v)) woodBuckets.set(v, []);
     woodBuckets.get(v)!.push(m);
     const key = `${v}|${tint}`;
@@ -840,10 +914,13 @@ export function buildPoplars(trees: PoplarTree[], ctx: PieceContext): BuiltPiece
     const k = 0.92 + rand() * 0.14, warm = (rand() - 0.5) * 0.06;
     cardBuckets.get(key)!.items.push({ m, shade: new THREE.Color(k * (1 + warm), k, k * (1 - warm)) });
     // 碰撞
-    const trunkW = 0.5 * sxz, trunkTop = cb + 0.4;
+    // 丛生形：干到分叉点、树冠盒从三根主干出冠的高度起、宽 1.7 倍；疏朗形树冠宽 OPEN_R 倍
+    const clump = form === 'clump';
+    const crownBase = clump ? (CLUMP_FORK + 1.9) * (H / POPLAR_H) : cb;
+    const trunkW = (clump ? 0.7 : 0.5) * sxz, trunkTop = clump ? CLUMP_FORK * (H / POPLAR_H) + 0.3 : cb + 0.4;
     colliders.push(yawBox(new THREE.Vector3(x, y + (trunkTop - 0.3) / 2, z), [trunkW, trunkTop + 0.3, trunkW], yaw, 'poplar-trunk'));
-    const R = POPLAR_R * sxz, CH = H - cb;
-    const lowBottom = y + cb + 0.3, lowTop = y + cb + 0.55 * CH, highTop = y + cb + 0.86 * CH;
+    const R = POPLAR_R * sxz * (clump ? 1.7 : form === 'open' ? OPEN_R : 1), CH = H - crownBase;
+    const lowBottom = y + crownBase + 0.3, lowTop = y + crownBase + 0.55 * CH, highTop = y + crownBase + 0.86 * CH;
     colliders.push(yawBox(new THREE.Vector3(x, (lowBottom + lowTop) / 2, z), [1.56 * R, lowTop - lowBottom, 1.56 * R], yaw, 'poplar-crown'));
     colliders.push(yawBox(new THREE.Vector3(x, (lowTop + highTop) / 2, z), [1.0 * R, highTop - lowTop, 1.0 * R], yaw, 'poplar-crown'));
   });
@@ -1222,6 +1299,25 @@ export const LAB: LabPiece[] = [
       { name: '树下抬头', eye: [-3.6, 1.6, 2.4], look: [-2.8, 6, -0.8] },
       { name: '树干特写', eye: [-2.2, 1.6, 2.2], look: [-3, 1.2, 0] },
       { name: '顺光侧面', eye: [-14, 2, -16], look: [0, 5.5, 0] },
+    ],
+  },
+  {
+    id: 'poplar-forms',
+    title: '白杨三种树形',
+    note: '左柱状（林子里的大多数）、中丛生（1-3 集市井台旁：矮干分三根斜主干）、右疏朗（1-A 出口近景：干斜、枝平、冠顶最宽、透天）；上排绿叶、下排金叶',
+    build: ctx => labCombine(buildPoplars([
+      { at: [-7, 0], height: 12, tint: 'green', seed: 1, yaw: 0 },
+      { at: [0, 0], height: 11, tint: 'green', seed: 4, yaw: 0, form: 'clump' },
+      { at: [7.5, 0], height: 10, tint: 'green', seed: 6, yaw: 0, form: 'open' },
+      { at: [-7, -14], height: 12, tint: 'gold', seed: 3, yaw: 40 },
+      { at: [0, -14], height: 11, tint: 'gold', seed: 5, yaw: 40, form: 'clump' },
+      { at: [7.5, -14], height: 10, tint: 'gold', seed: 7, yaw: 40, form: 'open' },
+    ], ctx), []),
+    views: [
+      { name: '三种并排', eye: [0, 2.2, 22], look: [0, 5.5, -2], fov: 55 },
+      { name: '金叶逆光', eye: [4, 1.8, -34], look: [0, 6, -12], fov: 55 },
+      { name: '丛生树下', eye: [2.4, 1.6, 4.2], look: [0, 4.5, 0], fov: 70 },
+      { name: '疏朗近看', eye: [11, 1.6, 7], look: [7.5, 5.5, 0], fov: 60 },
     ],
   },
   {

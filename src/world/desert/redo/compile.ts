@@ -541,7 +541,9 @@ export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = PLAY[
   const trees = (needle: string) => terrain.blocks.filter(b => needName(b) === needle && !b.canopy).map((b, k) => {
     const crown = terrain.blocks.find(c => c.canopy && needName(c) === needle && c.at[0] === b.at[0] && c.at[1] === b.at[1]);
     const y = ground.groundAt(b.at[0], b.at[1]);
-    return { at: b.at, y: r3(y), height: r3(Math.max(b.y1, crown?.y1 ?? 0) - y), seed: k * 7 + 3 };
+    // 树形写在 needs 里（「白杨：丛生：…」「白杨：疏朗：…」，pieces/flora.ts PoplarForm），缺省柱状
+    const form = b.needs?.includes('丛生') ? 'clump' as const : b.needs?.includes('疏朗') ? 'open' as const : undefined;
+    return { at: b.at, y: r3(y), height: r3(Math.max(b.y1, crown?.y1 ?? 0) - y), seed: k * 7 + 3, ...(form ? { form } : {}) };
   });
   const poplars = trees('白杨');
   if (poplars.length) pieces.push({ kind: 'poplars', trees: poplars, tint: config.poplar ?? 'green' });

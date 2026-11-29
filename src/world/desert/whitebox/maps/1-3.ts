@@ -241,9 +241,11 @@ const stele = (at: V2, rot = 0, s = 1): WbBlock => ({ kind: 'box', at, size: [1.
  * tall = 树高，base = 树脚下的地面高度（街面 0、沙台 4）。都种在路线和视线之外（树干是实心的，探针会当成遮挡）。
  */
 const NEED_POPLAR = '白杨：通直灰白树干 + 柱状树冠，黄绿叶，高 11–17 m（程序化的树，同 1-4）';
-const poplar = (x: number, z: number, tall = 13, base = 0): WbBlock[] => [
-  { kind: 'cyl', at: [x, z], size: [0.45, 0.45], top: base + tall - 1, mat: 'plant', needs: NEED_POPLAR },
-  { kind: 'cyl', at: [x, z], size: [1.8, 1.8], top: base + tall, clear: base + 3.5, canopy: true, mat: 'plant', needs: NEED_POPLAR },
+/** 丛生形白杨（pieces/flora.ts form 'clump'：矮干在 2.7 m 分三根斜主干、三道火苗）：概念图 ③ 井亭右手那棵 */
+const NEED_POPLAR_CLUMP = '白杨：丛生：矮干分三根斜主干，黄绿叶';
+const poplar = (x: number, z: number, tall = 13, base = 0, needs = NEED_POPLAR): WbBlock[] => [
+  { kind: 'cyl', at: [x, z], size: [0.45, 0.45], top: base + tall - 1, mat: 'plant', needs },
+  { kind: 'cyl', at: [x, z], size: [1.8, 1.8], top: base + tall, clear: base + 3.5, canopy: true, mat: 'plant', needs },
 ];
 
 /**
@@ -489,8 +491,8 @@ export const WB_1_3: WhiteboxSpec = {
     ...stall([305.8, 140.4], -50),
     ...stall([309.1, 157.6], 72),
     goods([308, 139], 25, true),
-    // 集市背后的白杨（③ 进场：井亭后面两棵、右手一棵高的）
-    ...poplar(287.5, 173.5, 14), ...poplar(310.5, 178.5, 12), ...poplar(314.5, 175.5, 13),
+    // 集市背后的白杨（③ 进场：井亭后面两棵、右手一棵高的）。右手那棵照概念图是低处三叉的丛生形
+    ...poplar(287.5, 173.5, 14, 0, NEED_POPLAR_CLUMP), ...poplar(310.5, 178.5, 12), ...poplar(314.5, 175.5, 13),
 
     // ── 东北坊、东坊：马道脚下和去门楼的巷子两侧 ──
     ...flatHouse([305, 116], 20),

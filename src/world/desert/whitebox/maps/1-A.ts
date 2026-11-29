@@ -184,10 +184,12 @@ const portico = (i: number, t0: number, t1: number): WbBlock[] => {
 const lowWall = (at: V2, o: { n?: number; s?: number; rot?: number } = {}): WbBlock => piece(LOW_WALL, at, { ...o, sink: r2(sizeOf(LOW_WALL)[1] * (o.s ?? 1) - 1.1), mat: 'earth' });
 
 /** 白杨：细高的干（挡路）+ 悬空的柱状树冠（只画不挡路）。base = 树脚的地面高度（河滩 0、崖顶 18） */
-const poplar = (x: number, z: number, h = 10, base = 0): WbBlock[] => [
-  { kind: 'cyl', at: [x, z], size: [0.45, 0.45], h: h - 1, mat: 'plant', needs: NEED_POPLAR },
-  { kind: 'cyl', at: [x, z], size: [r1(h * 0.15), r1(h * 0.15)], h, clear: base + 3, canopy: true, mat: 'plant', needs: NEED_POPLAR },
+const poplar = (x: number, z: number, h = 10, base = 0, needs = NEED_POPLAR): WbBlock[] => [
+  { kind: 'cyl', at: [x, z], size: [0.45, 0.45], h: h - 1, mat: 'plant', needs },
+  { kind: 'cyl', at: [x, z], size: [r1(h * 0.15), r1(h * 0.15)], h, clear: base + 3, canopy: true, mat: 'plant', needs },
 ];
+/** 疏朗形白杨（pieces/flora.ts form 'open'：干斜、枝长而平、冠顶最宽、透天）：概念图「出口」左手最近那棵 */
+const NEED_POPLAR_OPEN = '白杨：疏朗：金叶，干斜、枝平、冠顶最宽，透得见天';
 /** 一片白杨：[x, z, 高] 一棵 */
 const poplars = (base: number, trees: [number, number, number?][]): WbBlock[] => trees.flatMap(([x, z, h]) => poplar(x, z, h ?? 10, base));
 /** 九层楼的零件（同一件新资产） */
@@ -442,7 +444,9 @@ export const WB_1_A: WhiteboxSpec = {
     ...poplars(18, [[88, 115], [92.5, 109.5, 11], [85, 121, 9], [95, 107, 9], [121, 111, 9], [135.5, 104, 8], [152, 103.5, 9], [156.5, 100], [148, 106.5, 8],
       [236, 95.5, 9], [253, 97, 8], [256.5, 97.5], [265.5, 100.5, 9], [84, 141, 9], [80, 146.5], [68, 157, 9], [321, 121, 9], [325.5, 118, 8], [350, 152], [356, 157, 9]]),
     // 出口路北一排（照概念图「出口」：左手一排白杨，近大远小，往北斜着退开——画面中间留给远处的崖）
-    ...poplars(18, [[279.5, 90.8, 11], [283.5, 89.2], [291.5, 86, 9], [298.5, 82.2], [305.5, 80.5, 9]]),
+    // 最近那棵照概念图是疏朗形（斜干、平枝、冠顶宽、透天），其余照旧柱状
+    ...poplar(279.5, 90.8, 11, 18, NEED_POPLAR_OPEN),
+    ...poplars(18, [[283.5, 89.2], [291.5, 86, 9], [298.5, 82.2], [305.5, 80.5, 9]]),
   ],
   play: [[82, 28], [334, 28], [338, 120], [348, 152], [362, 186], [384, 232], [384, 268], [370, 300], [56, 300], [30, 262], [28, 236], [46, 204], [70, 172], [80, 140]],
   // 出生点退到渡口台后半：门架在前面 12 m，正好把九层楼和寺塔框在两根柱子中间
