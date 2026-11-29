@@ -189,9 +189,6 @@ const stall = (at: V2, rot = 0): WbBlock[] => {
   ];
 };
 /** 拒马 Barricade（4.77 × 1.2 × 1.18）：半身 */
-// 日常小件（2026-11-29，pieces/dailyLife.ts；验收清单第 9 条）：晾布绳、梯子、石磨、灯笼、桌凳、苇席——杆、绳、布、席不挡人，石磨和桌子是矮障碍
-const NEED_LINE = '晾布绳：两根叉杆拉一道麻绳，晾着几块褪色的布', NEED_LADDER = '梯子：斜靠在墙 / 屋檐上的木梯', NEED_MILL = '石磨：土坯墩上的两扇磨盘和推杆';
-const NEED_LANTERN = '灯笼：木杆挑出横臂吊一只纸灯笼', NEED_TABLE = '桌凳：矮桌、两条长凳、茶壶和碗', NEED_MAT = '苇席：铺在地上晒枣和粮的席子';
 const barricade = (at: V2, rot = 0): WbBlock => ({ kind: 'box', at, size: [4.77, 1.18], h: 1.1, rot, mat: 'timber', asset: 'SM_Tripo_DesertBarricade', sink: 0.1 });
 /** 货堆 GoodsPile（1.68 × 1.6 × 1.28）：半埋 0.5 m 是半身；放大 1.5 倍是全身 */
 const goods = (at: V2, rot = 0, full = false): WbBlock => full
@@ -463,15 +460,6 @@ export const WB_1_3: WhiteboxSpec = {
     goods([304, 159.5], -20),
     goods([301.5, 143.5], 20, true),
     goods([279.8, 158.5], 0, true),
-    // 日常小件：井台里一盘石磨、东南壁前一道晾布绳、井亭北边一张晒粮的席；长街北排檐下一张茶桌，两排店铺的墙角各两只灯笼
-    { needs: NEED_MILL, kind: 'cyl', at: [303.5, 145.5], size: [0.6, 0.6], h: 0.95, rot: 30, mat: 'stone' },
-    { needs: NEED_LINE, kind: 'box', at: [300.5, 162.3], size: [4.4, 0.4], h: 2.4, rot: 39, mat: 'timber' },
-    { needs: NEED_MAT, kind: 'box', at: [303.5, 150], size: [1.9, 1.25], h: 0.1, rot: 20, mat: 'plant' },
-    { needs: NEED_TABLE, kind: 'box', at: [228.5, 108.9], size: [1.5, 1.9], h: 0.75, rot: 0, mat: 'timber' },
-    { needs: NEED_LANTERN, kind: 'cyl', at: [213.3, 107.9], size: [0.15, 0.15], h: 2.7, rot: -90, mat: 'timber' },
-    { needs: NEED_LANTERN, kind: 'cyl', at: [229.9, 107.6], size: [0.15, 0.15], h: 2.7, rot: -90, mat: 'timber' },
-    { needs: NEED_LANTERN, kind: 'cyl', at: [221.4, 122.5], size: [0.15, 0.15], h: 2.7, rot: 90, mat: 'timber' },
-    { needs: NEED_LANTERN, kind: 'cyl', at: [239.2, 122.5], size: [0.15, 0.15], h: 2.7, rot: 90, mat: 'timber' },
     // 井台沿上的货摊（三面台阶之间）
     ...stall([275.5, 153], 90),
     ...stall([297, 134]),

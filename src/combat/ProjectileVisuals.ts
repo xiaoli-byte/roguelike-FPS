@@ -13,8 +13,15 @@ import { clamp, clamp01, TAU } from '../core/math';
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 const WHITE = new THREE.Color(0xffffff);
 const WARM = new THREE.Color(0xffd9a0);
-/** 火球芯往这个金黄混 */
+/** 火鸟兜底火球的芯往这个金黄混 */
 const FIREBALL_HOT = new THREE.Color(1.0, 0.72, 0.14);
+
+/** 火鸟模型（weapons/styled 读进来后交过来）：几何体与贴图共享、常驻 */
+let fireBird: { geometry: THREE.BufferGeometry; map: THREE.Texture | null } | null = null;
+/** 交火鸟模型（朱雀吐息的弹体）；已经在飞的火鸟下一帧换上 */
+export function setFireBirdModel(geometry: THREE.BufferGeometry, map: THREE.Texture | null): void {
+  fireBird = { geometry, map };
+}
 const _col = new THREE.Color();
 
 // ───────────────────────────── 共享资源 ─────────────────────────────
@@ -123,7 +130,7 @@ export function tailOffset(kind: ProjectileVisual): number {
 }
 
 /** 全部造型（换关时逐一预热；新增造型记得加进来） */
-export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame', 'fireball'];
+export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame', 'firebird'];
 
 // ───────────────────────────── 投射物外观 ─────────────────────────────
 
@@ -277,8 +284,8 @@ export class ProjectileView {
         this.haloScale = 0.55;
         break;
       }
-      case 'fireball':
-        this.buildFireball();
+      case 'firebird':
+        this.buildFirebird();
         break;
     }
   }
@@ -362,8 +369,8 @@ export class ProjectileView {
         this.halo.scale.setScalar(hs * flick);
         break;
       }
-      case 'fireball':
-        grow = this.animateFireball(age, dt, hs);
+      case 'firebird':
+        grow = this.animateFirebird(age, dt, hs);
         break;
     }
     this.root.scale.setScalar(this.size * grow * fade);
@@ -373,39 +380,76 @@ export class ProjectileView {
     this.root.visible = false;
   }
 
-  // ───────────── 朱雀火球（'fireball'）─────────────
-  // 越飞越大：Projectiles.growFireball 按飞行路程写 boost（1 → 5），这里乘进整体缩放。造型只在下面两个方法里。
-  // 卡通球（11-29 用户：「整体游戏画风要偏卡通」）：三层同心球——正面的金黄芯、只画背面的橙色层和暗红层，
-  // 从正面看就是 芯 / 橙色一圈 / 暗红描边 三段平涂（和枪身的描边同一个路数），不用加法光晕（叠泛光会白成一团）；
-  // 火的形状再靠 Projectiles 一路落下的卡通火舌（fx/Particles 的火舌：啃边、三段色阶）
+  // ───────────── 朱雀火鸟（'firebird'）─────────────
+  // 11-29 用户：「子弹不要用火球，而是改为飞出去的火鸟，火鸟进行建模，附加高亮的火光色特效」。
+  // 模型是 Tripo 建的火鸟（public/assets/weapons/SM_Projectile_ZhuqueBird.glb，构建脚本 build_zhuque_firebird.py：鸟喙 +Z、背 +Y、翼展 ±1）。
+  // 本模块不能 import 加载器（测试把它当单个模块加载），由 weapons/styled 读进来后 setFireBirdModel 交过来；交过来之前先显示卡通火球兜底。
+  // 越飞越大：Projectiles.growFirebird 按飞行路程写 boost（1 → 5），这里乘进整体缩放。造型只在下面三个方法里。
+  // 高亮火光：鸟身自发光（贴图色乘到 1 以上、不做色调映射，吃泛光）+ 翅膀在着色器里扇（按离中线的距离 |x| 弯折）+ 金色加法光晕；
+  // 一路的飘带和卡通火舌在 Projectiles 里。
 
-  /** 火球：Projectiles 按飞行路程写的放大倍数（其他造型不用） */
+  /** 火鸟：Projectiles 按飞行路程写的放大倍数（其他造型不用） */
   boost = 1;
   private fbCore: THREE.Mesh | null = null;
   private fbMid: THREE.Mesh | null = null;
   private fbRim: THREE.Mesh | null = null;
+  private bird: THREE.Mesh | null = null;
+  private readonly flap = { value: 0 };
 
-  private buildFireball(): void {
+  private buildFirebird(): void {
+    // 兜底的卡通火球：三层同心球（正面金黄芯、只画背面的橙色层和暗红层），模型交过来后藏起来
     const flat = (side: THREE.Side): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: 0xffffff, side, toneMapped: false, fog: false });
     this.fbCore = this.mesh(G.sphere(), flat(THREE.FrontSide));
     this.fbMid = this.mesh(G.sphere(), flat(THREE.BackSide));
     this.fbRim = this.mesh(G.sphere(), flat(THREE.BackSide));
-    this.halo.visible = false;
+    this.fbCore.scale.setScalar(0.4);
+    this.fbMid.scale.setScalar(0.6);
+    this.fbRim.scale.setScalar(0.7);
+    this.haloScale = 2.8;
     this.boost = 1;
+    this.attachBird();
   }
 
-  private animateFireball(age: number, dt: number, _hs: number): number {
-    // 颜色从投射物主色推（setup 把主色写进了 glowMat）：芯往金黄混，暗边压暗偏红
-    _col.copy(this.glowMat.color);
-    (this.fbMid!.material as THREE.MeshBasicMaterial).color.copy(_col);
-    (this.fbCore!.material as THREE.MeshBasicMaterial).color.copy(_col).lerp(FIREBALL_HOT, 0.62);
-    (this.fbRim!.material as THREE.MeshBasicMaterial).color.setRGB(_col.r * 0.42, _col.g * 0.12, _col.b * 0.06);
-    // 轮廓活一点：三层各自轻轻鼓动、不是正圆
-    this.spin.rotation.z += dt * 4;
-    const w = age * 23 + this.phase;
-    this.fbCore!.scale.set(0.56 + 0.04 * Math.sin(w), 0.56 + 0.04 * Math.sin(w * 1.3 + 1), 0.6);
-    this.fbMid!.scale.set(0.84 + 0.05 * Math.sin(w * 0.9 + 2), 0.84 + 0.05 * Math.sin(w * 1.1), 0.88);
-    this.fbRim!.scale.setScalar(1);
+  /** 火鸟网格：共用模型几何体与贴图，每个外观一份扇翅材质（翅膀按 |x| 绕机身轴弯折，翅尖扇得最多） */
+  private attachBird(): void {
+    if (this.bird || !fireBird) return;
+    const mat = new THREE.MeshBasicMaterial({ map: fireBird.map, color: 0xffffff, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    const flap = this.flap;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uFlap = flap;
+      shader.vertexShader = shader.vertexShader
+        .replace('void main() {', 'uniform float uFlap;\nvoid main() {')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          float fbA = uFlap * (transformed.x >= 0.0 ? 1.0 : -1.0) * smoothstep(0.12, 1.0, abs(transformed.x));
+          float fbC = cos(fbA), fbS = sin(fbA);
+          transformed.xy = vec2(transformed.x * fbC - transformed.y * fbS, transformed.x * fbS + transformed.y * fbC);`);
+    };
+    mat.customProgramCacheKey = () => 'firebird-flap';
+    this.bird = new THREE.Mesh(fireBird.geometry, mat);
+    this.root.add(this.bird); // 不挂在 spin 下：鸟不自转，背一直朝上
+    this.fbCore!.visible = this.fbMid!.visible = this.fbRim!.visible = false;
+  }
+
+  private animateFirebird(age: number, dt: number, hs: number): number {
+    if (!this.bird) this.attachBird();
+    _col.copy(this.glowMat.color); // setup 把投射物主色写进了 glowMat
+    if (this.bird) {
+      // 每秒扇 5.5 下、带一点上扬；身子跟着上下起伏
+      const w = age * Math.PI * 2 * 5.5 + this.phase;
+      this.flap.value = 0.55 * Math.sin(w) + 0.12;
+      this.bird.position.y = 0.05 * Math.sin(w + 1.2);
+      // 高亮：贴图色往主色混一点再整体提亮到 1 以上（不做色调映射，泛光会把它烧亮）
+      (this.bird.material as THREE.MeshBasicMaterial).color.setRGB(1, 1, 1).lerp(_col, 0.25).multiplyScalar(1.55);
+    } else {
+      (this.fbMid!.material as THREE.MeshBasicMaterial).color.copy(_col);
+      (this.fbCore!.material as THREE.MeshBasicMaterial).color.copy(_col).lerp(FIREBALL_HOT, 0.62);
+      (this.fbRim!.material as THREE.MeshBasicMaterial).color.setRGB(_col.r * 0.42, _col.g * 0.12, _col.b * 0.06);
+      this.spin.rotation.z += dt * 4;
+    }
+    // 金色火光晕：加法、跟着火鸟一起长大、轻轻跳
+    this.haloMat.color.setRGB(1, 0.62, 0.22);
+    this.haloMat.opacity = 0.5;
+    this.halo.scale.setScalar(hs * (0.9 + 0.12 * Math.sin(age * 37 + this.phase)));
     return this.boost;
   }
 }
@@ -532,6 +576,11 @@ export class Trail {
       this.count--;
     }
     return true;
+  }
+
+  /** 改带宽（越飞越大的火鸟：飘带跟着变宽） */
+  setWidth(width: number): void {
+    this.width = width;
   }
 
   /** 按相机位置重建带状顶点 */

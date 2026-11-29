@@ -83,8 +83,11 @@ interface SweepHit {
 }
 const _sweep: SweepHit = { enemy: null, distance: 0, point: new THREE.Vector3(), headshot: false };
 
-/** 火球（'fireball'，朱雀吐息）：飞出 range 米长到 scale 倍、爆炸半径从 blastFrom 倍长到全值；每 shedEvery 秒落一条 shedSize × 大小的火舌 */
-const FIREBALL_GROW = { range: 18, scale: 5, blastFrom: 0.45, shedEvery: 0.03, shedSize: 0.95 } as const;
+/**
+ * 火鸟（'firebird'，朱雀吐息）：飞出 range 米长到 scale 倍、爆炸半径从 blastFrom 倍长到全值；
+ * 每 shedEvery 秒落一条 shedSize × 大小的卡通火舌；身后一条 trailWidth × 大小的橙色飘带（跟着变宽）
+ */
+const FIREBIRD = { range: 18, scale: 5, blastFrom: 0.45, shedEvery: 0.03, shedSize: 0.8, trailWidth: 0.4 } as const;
 
 interface Projectile {
   active: boolean;
@@ -121,7 +124,7 @@ interface Projectile {
   homingTarget: IEnemy | null;
   retargetTimer: number;
   smokeTimer: number;
-  /** 火球（'fireball'）：出生时的碰撞半径、显示大小、爆炸半径，与已飞的路程（越飞越大，见 FIREBALL_GROW） */
+  /** 火鸟（'firebird'）：出生时的碰撞半径、显示大小、爆炸半径，与已飞的路程（越飞越大，见 FIREBIRD） */
   fbRadius: number;
   fbSize: number;
   fbBlast: number;
@@ -344,7 +347,7 @@ export class ProjectileSystem implements IProjectileSystem {
     p.fbSize = p.size;
     p.fbBlast = p.explosionRadius;
     p.fbDist = 0;
-    if (p.visual === 'fireball') this.growFireball(p, 0);
+    if (p.visual === 'firebird') this.growFirebird(p, 0);
 
     const view = this.acquireView(p.visual);
     view.setup(p.color, p.owner === 'enemy', p.size);
@@ -356,14 +359,19 @@ export class ProjectileSystem implements IProjectileSystem {
     // 敌方弩矢也带一条细拖尾：飞行方向一眼可读，方便侧移躲避
     const hostileArrow = p.owner === 'enemy' && (p.visual === 'arrow' || p.visual === 'bolt');
     if (
-      p.visual === 'rocket' || p.visual === 'grenade' || hostileArrow
+      p.visual === 'rocket' || p.visual === 'grenade' || hostileArrow || p.visual === 'firebird'
       || (p.homing > 0 && p.visual !== 'arrow')
     ) {
       const trail = this.acquireTrail();
       let width: number;
       let spacing: number;
       _color.setHex(p.color);
-      if (p.visual === 'rocket') {
+      if (p.visual === 'firebird') {
+        // 火鸟：身后一条橙色火光飘带（越飞越宽，growFirebird 里跟着改）；不往暖白混，混了在亮天空前是一道发白的米色带
+        _color.multiplyScalar(0.9);
+        width = FIREBIRD.trailWidth * p.size;
+        spacing = 0.16;
+      } else if (p.visual === 'rocket') {
         _color.lerp(_warm, 0.5);
         width = 0.11 * p.size;
         spacing = 0.22;
@@ -567,7 +575,7 @@ export class ProjectileSystem implements IProjectileSystem {
     const view = p.view!;
     view.root.position.copy(p.pos);
     const fade = p.explodeOnExpire ? 1 : clamp01((p.lifetime - p.age) / EXPIRE_FADE);
-    if (p.visual === 'fireball') this.growFireball(p, speed * dt);
+    if (p.visual === 'firebird') this.growFirebird(p, speed * dt);
     view.animate(p.heading, p.age, p.lifetime, dt, fade);
     if (p.trail || p.visual === 'rocket') this.tailPoint(p, _tail);
     if (p.trail) p.trail.push(_tail);
@@ -587,30 +595,32 @@ export class ProjectileSystem implements IProjectileSystem {
         const shed = (this.ctx.fx as unknown as { flameShed?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, size?: number) => void }).flameShed;
         if (typeof shed === 'function') shed.call(this.ctx.fx, p.pos, p.vel, p.color, 0.26 * p.size);
       }
-    } else if (p.visual === 'fireball') {
-      // 火球（朱雀吐息）身后一路落下卡通火舌，裹着火球往上窜；火舌跟着火球一起变大
+    } else if (p.visual === 'firebird') {
+      // 火鸟（朱雀吐息）身后一路落下卡通火舌（带火星），从尾羽往上窜；火舌跟着火鸟一起变大
       p.smokeTimer -= dt;
       if (p.smokeTimer <= 0) {
-        p.smokeTimer = FIREBALL_GROW.shedEvery;
+        p.smokeTimer = FIREBIRD.shedEvery;
+        this.tailPoint(p, _tail);
         const shed = (this.ctx.fx as unknown as { flameShed?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, size?: number) => void }).flameShed;
-        if (typeof shed === 'function') shed.call(this.ctx.fx, p.pos, p.vel, p.color, FIREBALL_GROW.shedSize * p.size);
+        if (typeof shed === 'function') shed.call(this.ctx.fx, _tail, p.vel, p.color, FIREBIRD.shedSize * p.size);
       }
     }
   }
 
   /**
-   * 火球越飞越大（11-29 用户：「火球根据距离由小变大」）：按已飞的路程，FIREBALL_GROW.range 米内显示大小和碰撞半径从 1 倍长到 scale 倍
-   * （先快后慢），爆炸半径从 blastFrom 倍长到全值——贴脸打是一团小火，打远处是一颗大火球炸一大片
+   * 火鸟越飞越大（11-29 用户：「根据距离由小变大」）：按已飞的路程，FIREBIRD.range 米内显示大小和碰撞半径从 1 倍长到 scale 倍
+   * （先快后慢），爆炸半径从 blastFrom 倍长到全值、飘带跟着变宽——贴脸打是一只小火鸟，打远处是一只大火鸟炸一大片
    */
-  private growFireball(p: Projectile, step: number): void {
+  private growFirebird(p: Projectile, step: number): void {
     p.fbDist += step;
-    const u = Math.min(1, p.fbDist / FIREBALL_GROW.range);
+    const u = Math.min(1, p.fbDist / FIREBIRD.range);
     const k = 1 - (1 - u) * (1 - u);
-    const s = 1 + (FIREBALL_GROW.scale - 1) * k;
+    const s = 1 + (FIREBIRD.scale - 1) * k;
     p.radius = p.fbRadius * s;
     p.size = p.fbSize * s;
-    p.explosionRadius = p.fbBlast * (FIREBALL_GROW.blastFrom + (1 - FIREBALL_GROW.blastFrom) * k);
+    p.explosionRadius = p.fbBlast * (FIREBIRD.blastFrom + (1 - FIREBIRD.blastFrom) * k);
     if (p.view) p.view.boost = s;
+    p.trail?.setWidth(FIREBIRD.trailWidth * p.size);
   }
 
   private tailPoint(p: Projectile, out: THREE.Vector3): THREE.Vector3 {

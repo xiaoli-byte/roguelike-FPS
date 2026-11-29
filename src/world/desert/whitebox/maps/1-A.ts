@@ -398,11 +398,6 @@ export const WB_1_A: WhiteboxSpec = {
     // S 渡口残台：驿站残墙（全身）、彩绘矮墙（半身）、门架（框住对岸的崖）
     piece(POSTWALL, [155, 252], { n: 2, rot: 90, mat: 'earth' }),
     lowWall([165, 261], { n: 3, s: 1.2 }),
-    // 日常小件（2026-11-29，pieces/dailyLife.ts；验收清单第 9 条）：渡口台西墙根一张茶桌、门架西侧一只灯笼；驼队北边河滩上一道晾布绳、帐篷前一张晒粮的席
-    { needs: '桌凳：矮桌、两条长凳、茶壶和碗', kind: 'box', at: [157.6, 247], size: [1.5, 1.9], h: 0.75, rot: 90, mat: 'timber' },
-    { needs: '灯笼：木杆挑出横臂吊一只纸灯笼', kind: 'cyl', at: [161.8, 244.4], size: [0.15, 0.15], h: 2.7, rot: 0, mat: 'timber' },
-    { needs: '晾布绳：两根叉杆拉一道麻绳，晾着几块褪色的布', kind: 'box', at: [262, 188.5], size: [4.4, 0.4], h: 2.4, rot: 10, mat: 'timber' },
-    { needs: '苇席：铺在地上晒枣和粮的席子', kind: 'box', at: [255.5, 207.5], size: [1.9, 1.25], h: 0.1, rot: -15, mat: 'plant' },
     // 渡口门架：照概念图「出生第一眼」换成和 1-1 同一件褪色朱红木门框（Tripo，2026-11-27；9.4 × 6.8 × 2.8，正面朝南对着出生点，旗杆在西端）
     ...[-1, 1].map((side): WbBlock => ({ name: '渡口门架', kind: 'box', at: [168 + side * 3.95, 243.5], size: [1.5, 1.5], h: 6, mat: 'timber', asset: TIMBER_GATE })),
     { name: '渡口门架', kind: 'box', at: [168, 243.5], size: [9.4, 2.8], top: 1.6 + 6.8, clear: 1.6 + 5, canopy: true, mat: 'timber', asset: TIMBER_GATE },

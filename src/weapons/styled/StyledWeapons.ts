@@ -16,10 +16,13 @@ import type { Element, Rarity } from '../../core/types';
 import type { GunModel } from '../WeaponModels';
 import type { ViewmodelState } from '../Viewmodel';
 import { FlameJet } from './FlameJet';
+import { setFireBirdModel } from '../../combat/ProjectileVisuals';
 
 interface StyledSpec {
   url: string;
   build: (scene: THREE.Group, rarity: Rarity, element: Element) => GunModel;
+  /** 和枪模一起开始读的附属资源（例如朱雀吐息的火鸟弹体） */
+  preload?: () => void;
 }
 
 const loaded = new Map<string, THREE.Group>();
@@ -179,8 +182,32 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   return m;
 }
 
+// ───────────────────────────── 朱雀火鸟（朱雀吐息的弹体） ─────────────────────────────
+
+/** Tripo 建模的火鸟（art/pipeline/tripo_studio/build_zhuque_firebird.py：鸟喙 +Z、背 +Y、翼展 ±1） */
+const FIREBIRD_URL = 'assets/weapons/SM_Projectile_ZhuqueBird.glb';
+let fireBirdLoading = false;
+
+/** 读火鸟模型，交给投射物外观（combat/ProjectileVisuals 不能自己 import 加载器）；读不到时火鸟用卡通火球兜底 */
+function loadFireBird(): void {
+  if (fireBirdLoading) return;
+  fireBirdLoading = true;
+  new GLTFLoader().loadAsync(FIREBIRD_URL).then((gltf) => {
+    const meshes: THREE.Mesh[] = [];
+    gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    const mesh = meshes[0];
+    if (!mesh) return;
+    gltf.scene.updateMatrixWorld(true);
+    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); // 节点变换烤进几何体
+    setFireBirdModel(geometry, (mesh.material as THREE.MeshStandardMaterial).map ?? null);
+  }).catch((err: unknown) => {
+    fireBirdLoading = false;
+    console.warn('[styled] 火鸟模型读取失败，弹体先用卡通火球', err);
+  });
+}
+
 const SPECS: Record<string, StyledSpec> = {
-  flamer: { url: 'assets/weapons/SM_Weapon_ZhuqueRifle.glb', build: buildZhuque },
+  flamer: { url: 'assets/weapons/SM_Weapon_ZhuqueRifle.glb', build: buildZhuque, preload: loadFireBird },
 };
 
 /** 这把枪有新画风模型（不管读没读完） */
@@ -190,6 +217,7 @@ export function hasStyledModel(defId: string): boolean {
 
 function startLoad(defId: string): Promise<void> | null {
   const spec = SPECS[defId];
+  spec?.preload?.();
   if (!spec || loaded.has(defId)) return null;
   let p = loading.get(defId);
   if (!p) {

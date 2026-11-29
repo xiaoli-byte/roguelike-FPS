@@ -169,9 +169,9 @@ test('flame cone: constants and reach / radius match Unity FlameCone', async () 
   near(FLAME.flameRadiusAt(flamer, 0), 0.32);
   near(FLAME.flameRadiusAt(flamer, 10), 0.32 + 10 * Math.tan(0.06));
   assert.ok(Math.abs(FLAME.flameRadiusAt(flamer, 10) - 0.92) < 0.01, '10 m 处半径约 0.9 m');
-  // 定义表里的朱雀吐息 2026-11-29 改成了火球铳（visual 'fireball'，越飞越大、范围爆炸），不再归火焰锥管；
+  // 定义表里的朱雀吐息 2026-11-29 改成了火球铳（11-29 弹体又换成 Tripo 建模的火鸟 visual 'firebird'，越飞越大、范围爆炸），不再归火焰锥管；
   // 火焰锥本身留着（上面用的是固定的喷火器夹具），哪把枪是 auto + 'flame' 弹体就还走它
-  assert.match(await src('weapons/WeaponDefs.ts'), /id: 'flamer'[\s\S]{0,1200}projectile: \{[^}]*visual: 'fireball'[^}]*explodeOnExpire: true/);
+  assert.match(await src('weapons/WeaponDefs.ts'), /id: 'flamer'[\s\S]{0,1200}projectile: \{[^}]*visual: 'firebird'[^}]*explodeOnExpire: true/);
   assert.match(await src('weapons/WeaponSystem.ts'), /else if \(flameConeHandles\(def\)\) \{[\s\S]{0,160}this\.flame\.emit\(/, 'WeaponSystem 把喷火器转给火焰锥，不发投射物');
 });
 
