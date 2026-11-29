@@ -220,7 +220,7 @@ export function redoArt(id: string): DesertMapArt | null {
     rimBack: REDO_MAPS[id]?.look?.rimBack,
     layout: REDO_MAPS[id]?.look?.layout,
     get grade() {
-      return mergeGrade(compiled.get(id)?.grade ?? undefined, REDO_MAPS[id]?.look?.grade);
+      return mergeGrade(mergeGrade(compiled.get(id)?.grade ?? undefined, CHAPTER_GRADE), REDO_MAPS[id]?.look?.grade);
     },
     async build(b): Promise<DesertPart[]> {
       const c = compiled.get(id);
@@ -411,6 +411,11 @@ function waterParts(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group)
 }
 
 /** 调色：play.ts 里旧场景 Volume 的结果打底，这张图 look.grade 里给了的组件参数逐项盖上去 */
+/**
+ * 全章共用的调色（各图 look.grade 可以再盖）：暗前景（2026-11-29 自查）——概念图 631 构图的前景大多落在影里，
+ * 五张图 27 个机位画面底部 15% / 中景的亮度比平均 0.73，游戏 0.94（加了以后 0.82）。下沿压暗 25%、去一点饱和、偏冷，到画面 45% 高处收掉，枪模不压
+ */
+const CHAPTER_GRADE: VolumeOverrides = { GroundShade: { intensity: 0.25, height: 0.45, desaturate: 0.2, tint: [0.93, 0.96, 1.04, 1] } };
 function mergeGrade(base: VolumeOverrides | undefined, over: VolumeOverrides | undefined): VolumeOverrides | undefined {
   if (!over) return base;
   const out: Record<string, Record<string, unknown>> = structuredClone((base ?? {}) as Record<string, Record<string, unknown>>);

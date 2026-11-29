@@ -32,6 +32,11 @@ export const VOLUME_SCHEMA = {
   Vignette: { color: 'color', center: 'vector', intensity: 'float', smoothness: 'float', rounded: 'bool' },
   ChromaticAberration: { intensity: 'float' },
   FirstPersonExposure: { multiplier: 'float', gamma: 'float', effects: 'float', effectsSaturation: 'float', flash: 'float' },
+  /**
+   * 本工程的「暗前景」（不是 URP 组件；2026-11-29 第一章对概念图）：画面下沿往上一段压暗、去一点饱和、偏冷，到 height（画面高的比例）收掉；
+   * 只压世界、不压枪模（按枪模覆盖率排除）。概念图 631 构图的前景大多落在影里——五张图 27 个机位底部 15% / 中景的亮度比平均 0.73，游戏 0.94
+   */
+  GroundShade: { intensity: 'float', height: 'float', desaturate: 'float', tint: 'color' },
 } as const satisfies Record<string, Record<string, ParamKind>>;
 
 export type VolumeComponentName = keyof typeof VOLUME_SCHEMA;
@@ -66,6 +71,7 @@ export function defaultVolumeParams(): VolumeParams {
     Vignette: { color: [0, 0, 0, 1], center: [0.5, 0.5], intensity: 0, smoothness: 0.2, rounded: false },
     ChromaticAberration: { intensity: 0 },
     FirstPersonExposure: { multiplier: 1, gamma: 1, effects: 1, effectsSaturation: 1, flash: 1 },
+    GroundShade: { intensity: 0, height: 0.45, desaturate: 0, tint: [1, 1, 1, 1] },
   };
 }
 

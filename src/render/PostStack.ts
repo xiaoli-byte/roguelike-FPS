@@ -155,6 +155,7 @@ export class PostStack {
     const uberUniforms = (): Record<string, THREE.IUniform> => ({
       ...shared, tBloom: { value: null }, tLut: { value: this.lut.texture }, uBloom: { value: new THREE.Vector4() }, uBloomOn: { value: 0 },
       uChroma: { value: 0 }, uVignette1: { value: new THREE.Vector4() }, uVignette2: { value: new THREE.Vector4() },
+      uGround1: { value: new THREE.Vector4() }, uGround2: { value: new THREE.Vector4(1, 1, 1, 1) },
       uLutParams: { value: new THREE.Vector4(1 / (LUT_SIZE * LUT_SIZE), 1 / LUT_SIZE, LUT_SIZE - 1, 1) }, uTonemap: { value: 1 },
     });
     this.uber = pass(UBER_FRAGMENT, uberUniforms());
@@ -441,6 +442,9 @@ export class PostStack {
     const v = p.Vignette;
     u.uVignette1.value.set(v.color[0], v.color[1], v.color[2], v.rounded ? hdr.width / hdr.height : 1);
     u.uVignette2.value.set(v.center[0], v.center[1], v.intensity * 3, v.smoothness * 5);
+    const gs = p.GroundShade;
+    u.uGround1.value.set(gs.intensity, Math.max(0.01, gs.height), gs.desaturate, 0);
+    u.uGround2.value.set(gs.tint[0], gs.tint[1], gs.tint[2], 1);
     u.uLutParams.value.w = Math.pow(2, p.ColorAdjustments.postExposure);
     // ACES 没有关卡用；万一有，按 Neutral 画（LDR 档的 ACES 曲线没移植）
     u.uTonemap.value = p.Tonemapping.mode === TONEMAP_NONE ? 0 : 1;

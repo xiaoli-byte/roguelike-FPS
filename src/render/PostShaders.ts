@@ -194,6 +194,8 @@ uniform float uBloomOn;
 uniform float uChroma;    // 色差强度 × 0.05
 uniform vec4 uVignette1;  // rgb 颜色, w 圆度
 uniform vec4 uVignette2;  // xy 中心, z 强度 × 3, w 柔和 × 5
+uniform vec4 uGround1;    // 暗前景：x 强度, y 收掉的高度（画面高的比例）, z 去饱和
+uniform vec4 uGround2;    // 暗前景：rgb 色调
 uniform vec4 uLutParams;  // x 1 / 宽, y 1 / 高, z 高 − 1, w 后曝光（线性倍数）
 uniform float uTonemap;   // 1 = Neutral
 varying vec2 vUv;
@@ -239,6 +241,13 @@ void main() {
 		dist.x *= uVignette1.w;
 		float vfactor = pow( clamp( 1.0 - dot( dist, dist ), 0.0, 1.0 ), uVignette2.w );
 		color *= mix( uVignette1.rgb, vec3( 1.0 ), vfactor );
+	}
+
+	if ( uGround1.x > 0.0 ) {
+		// 暗前景：下沿最重，到 uGround1.y 收掉；枪模像素不压
+		float shade = ( 1.0 - smoothstep( 0.0, uGround1.y, uv.y ) ) * ( 1.0 - clamp( source.a, 0.0, 1.0 ) * uFp.z );
+		color = mix( color, vec3( dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ) ), shade * uGround1.z );
+		color *= mix( vec3( 1.0 ), uGround2.rgb * ( 1.0 - uGround1.x ), shade );
 	}
 
 	color *= uLutParams.w;
