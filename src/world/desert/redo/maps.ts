@@ -228,14 +228,15 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
     // 午后斜阳从西南照过来，把千佛崖照成一面金壁；崖脚的河床还在冷影里，寺塔的塔尖是全场最亮的一点
     look: {
       light: {
-        sun: { color: [1, 0.8, 0.56], intensity: 1.75, shadowStrength: 0.95 },
+        // 2026-11-29 自查：概念图的千佛崖是被斜阳照亮的一面金壁，游戏里远处崖面发灰发粉 → 日光加强、更暖，低雾减薄
+        sun: { color: [1, 0.78, 0.5], intensity: 2.05, shadowStrength: 0.95 },
         // 游戏内复核（2026-11-28）：背光的土坯殿、崖面阴影里黑成剪影，概念图背光面还透着暖色 → 环境光抬高、偏暖（同 1-2 / 1-3 / 1-4）
         ambient: { sky: [0.52, 0.58, 0.78], equator: [0.76, 0.64, 0.52], ground: [0.58, 0.45, 0.33], intensity: 1.8 },
         fog: { color: [0.86, 0.72, 0.58], start: 80, end: 520 },
         // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
         sky: { top: [0.44, 0.58, 0.86], horizon: [0.96, 0.84, 0.7], bottom: [0.6, 0.48, 0.36], sun: [1, 0.86, 0.6], sharpness: 2.2, horizonGlow: 0.75, sunSize: 0.0012, sunHalo: 0.6, exposure: 1.45 },
       },
-      atmosphere: { mistDensity: 0.004, mistScaleHeight: 10, sunScatter: 0.5, airSkyBlend: 0.5 },
+      atmosphere: { mistDensity: 0.0025, mistScaleHeight: 10, sunScatter: 0.5, airSkyBlend: 0.4 },
       clouds: { low: 0.95, mid: 0.2, high: 0.35, height: 360, sunGlow: 0, white: 1, shade: 1.02, lit: 1.45, puff: 1, crisp: 0.3, bulk: 1, cover: 0.28, reach: 3, round: 1, lobe: 1, flat: 0.8 },
       shafts: { strength: 0.28 },
       rimBack: 1,
