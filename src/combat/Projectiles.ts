@@ -85,9 +85,9 @@ const _sweep: SweepHit = { enemy: null, distance: 0, point: new THREE.Vector3(),
 
 /**
  * 火鸟（'firebird'，朱雀吐息）：飞出 range 米长到 scale 倍、爆炸半径从 blastFrom 倍长到全值；
- * 每 shedEvery 秒落一条 shedSize × 大小的卡通火舌；身后一条 trailWidth × 大小的橙色飘带（跟着变宽）
+ * 身后一条 trailWidth × 大小的橙色飘带（跟着变宽）。不再沿路落火舌和火星（11-29 用户：「看着很不干净」，散在火鸟周围成了杂点）
  */
-const FIREBIRD = { range: 18, scale: 5, blastFrom: 0.45, shedEvery: 0.03, shedSize: 0.8, trailWidth: 0.4 } as const;
+const FIREBIRD = { range: 18, scale: 4, blastFrom: 0.45, trailWidth: 0.2 } as const;
 
 interface Projectile {
   active: boolean;
@@ -594,15 +594,6 @@ export class ProjectileSystem implements IProjectileSystem {
         // 不 import fx/extras：测试按模块名给本文件打桩，多一个引用就整份加载失败；这里只按能力判断
         const shed = (this.ctx.fx as unknown as { flameShed?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, size?: number) => void }).flameShed;
         if (typeof shed === 'function') shed.call(this.ctx.fx, p.pos, p.vel, p.color, 0.26 * p.size);
-      }
-    } else if (p.visual === 'firebird') {
-      // 火鸟（朱雀吐息）身后一路落下卡通火舌（带火星），从尾羽往上窜；火舌跟着火鸟一起变大
-      p.smokeTimer -= dt;
-      if (p.smokeTimer <= 0) {
-        p.smokeTimer = FIREBIRD.shedEvery;
-        this.tailPoint(p, _tail);
-        const shed = (this.ctx.fx as unknown as { flameShed?: (pos: THREE.Vector3, vel: THREE.Vector3, color: number, size?: number) => void }).flameShed;
-        if (typeof shed === 'function') shed.call(this.ctx.fx, _tail, p.vel, p.color, FIREBIRD.shedSize * p.size);
       }
     }
   }

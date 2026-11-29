@@ -9,17 +9,22 @@
 1. 摆成水平飞行：用身体中线一带（|y| 小）的顶点做主成分分析得到尾 → 头的机身轴，转到 头朝前、背朝上、双翅左右展开；
    导出后（glTF Y 向上）是 鸟喙朝 +Z（投射物外观根节点的 +Z 就是飞行方向）、背朝 +Y、翼展沿 ±X。
 2. 原点放在翅根（翅膀顶点的形心落到机身轴上），翼展缩放成 2 个单位（±1，游戏里乘投射物大小；扇翅着色器按 |x| 0–1 弯）。
-3. 贴图缩到 512（弹体在屏幕上很小），材质改成不反光；游戏里换成自发光的卡通材质，另加光晕、飘带和火舌。
+3. 删掉游离的小碎块（11-29 用户：「射出去的鸟好像有杂质特效，看着很不干净」）：Tripo 在尾羽梢、翅旁留了十几块 5–15 厘米、
+   和身体不连着的碎羽，飞起来就是一粒粒杂点。按位置焊接顶点后找连通块，最大边长 < LOOSE_MAX 且不在头部（眼睛）的删掉。
+4. 贴图缩到 512（弹体在屏幕上很小），材质改成不反光；游戏里换成自发光的卡通材质，另加光晕和飘带。
 """
 import math
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
 WINGSPAN = 2.0
 TEX_SIZE = 512
+LOOSE_MAX = 0.18      # 游离碎块：最大边长小于它（翼展 2 的单位）且不在头部的删掉
+HEAD_Y = -0.2         # 头在 −Y：中心 y 小于它的小块是眼睛，留着
 
 args = sys.argv[sys.argv.index("--") + 1:]
 src, dst = args[:2]
@@ -68,10 +73,34 @@ root = Vector((0.0, float(wing[:, 1].mean()), float(wing[:, 2].mean())))
 s = WINGSPAN / (xs.max() - xs.min())
 me.transform(Matrix.Scale(s, 4) @ Matrix.Translation(-root))
 co = np.array([v.co[:] for v in me.vertices])
+# 3. 删游离碎块（焊接后算连通块；UV 在拐角上，焊顶点不丢接缝）
+bm = bmesh.new(); bm.from_mesh(me)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+bm.faces.ensure_lookup_table()
+seen, drop = set(), []
+for f in bm.faces:
+    if f.index in seen:
+        continue
+    stack, comp = [f], []
+    seen.add(f.index)
+    while stack:
+        g = stack.pop(); comp.append(g)
+        for e in g.edges:
+            for h in e.link_faces:
+                if h.index not in seen:
+                    seen.add(h.index); stack.append(h)
+    pts = np.array([v.co[:] for g in comp for v in g.verts])
+    size, center = pts.max(0) - pts.min(0), (pts.max(0) + pts.min(0)) / 2
+    if size.max() < LOOSE_MAX and center[1] > HEAD_Y:
+        drop.extend(comp)
+print(f"loose bits removed: {len(drop)} faces")
+bmesh.ops.delete(bm, geom=list(set(drop)), context="FACES")
+bm.to_mesh(me); bm.free()
+co = np.array([v.co[:] for v in me.vertices])
 print("bird bbox", co.min(0).round(3), co.max(0).round(3), "faces", len(me.polygons))
 obj.name = "firebird"
 
-# 3. 贴图缩小、材质不反光
+# 4. 贴图缩小、材质不反光
 for mat in bpy.data.materials:
     if not mat.use_nodes:
         continue

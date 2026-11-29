@@ -384,9 +384,9 @@ export class ProjectileView {
   // 11-29 用户：「子弹不要用火球，而是改为飞出去的火鸟，火鸟进行建模，附加高亮的火光色特效」。
   // 模型是 Tripo 建的火鸟（public/assets/weapons/SM_Projectile_ZhuqueBird.glb，构建脚本 build_zhuque_firebird.py：鸟喙 +Z、背 +Y、翼展 ±1）。
   // 本模块不能 import 加载器（测试把它当单个模块加载），由 weapons/styled 读进来后 setFireBirdModel 交过来；交过来之前先显示卡通火球兜底。
-  // 越飞越大：Projectiles.growFirebird 按飞行路程写 boost（1 → 5），这里乘进整体缩放。造型只在下面三个方法里。
+  // 越飞越大：Projectiles.growFirebird 按飞行路程写 boost（1 → 4），这里乘进整体缩放。造型只在下面三个方法里。
   // 高亮火光：鸟身自发光（贴图色乘到 1 以上、不做色调映射，吃泛光）+ 翅膀在着色器里扇（按离中线的距离 |x| 弯折）+ 金色加法光晕；
-  // 一路的飘带和卡通火舌在 Projectiles 里。
+  // 身后的飘带在 Projectiles 里（不再沿路落火舌，用户嫌杂）。
 
   /** 火鸟：Projectiles 按飞行路程写的放大倍数（其他造型不用） */
   boost = 1;
@@ -405,7 +405,7 @@ export class ProjectileView {
     this.fbCore.scale.setScalar(0.4);
     this.fbMid.scale.setScalar(0.6);
     this.fbRim.scale.setScalar(0.7);
-    this.haloScale = 2.8;
+    this.haloScale = 2.2;
     this.boost = 1;
     this.attachBird();
   }
@@ -438,17 +438,17 @@ export class ProjectileView {
       const w = age * Math.PI * 2 * 5.5 + this.phase;
       this.flap.value = 0.55 * Math.sin(w) + 0.12;
       this.bird.position.y = 0.05 * Math.sin(w + 1.2);
-      // 高亮：贴图色往主色混一点再整体提亮到 1 以上（不做色调映射，泛光会把它烧亮）
-      (this.bird.material as THREE.MeshBasicMaterial).color.setRGB(1, 1, 1).lerp(_col, 0.25).multiplyScalar(1.55);
+      // 高亮：贴图色往主色混一点再整体提亮到 1 以上（不做色调映射，泛光会把它烧亮；太亮会白成一团、看不清羽毛）
+      (this.bird.material as THREE.MeshBasicMaterial).color.setRGB(1, 1, 1).lerp(_col, 0.2).multiplyScalar(1.25);
     } else {
       (this.fbMid!.material as THREE.MeshBasicMaterial).color.copy(_col);
       (this.fbCore!.material as THREE.MeshBasicMaterial).color.copy(_col).lerp(FIREBALL_HOT, 0.62);
       (this.fbRim!.material as THREE.MeshBasicMaterial).color.setRGB(_col.r * 0.42, _col.g * 0.12, _col.b * 0.06);
       this.spin.rotation.z += dt * 4;
     }
-    // 金色火光晕：加法、跟着火鸟一起长大、轻轻跳
-    this.haloMat.color.setRGB(1, 0.62, 0.22);
-    this.haloMat.opacity = 0.5;
+    // 暖橙火光晕：加法、跟着火鸟一起长大、轻轻跳；淡一点，只托出轮廓（原来金白偏亮，和泛光一起糊成白团）
+    this.haloMat.color.setRGB(1, 0.42, 0.1);
+    this.haloMat.opacity = 0.3;
     this.halo.scale.setScalar(hs * (0.9 + 0.12 * Math.sin(age * 37 + this.phase)));
     return this.boost;
   }
