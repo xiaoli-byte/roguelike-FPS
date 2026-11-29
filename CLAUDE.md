@@ -2,6 +2,8 @@
 
 设计与架构见 [DESIGN.md](DESIGN.md)，美术管线见 `art/README.md`。回复用户一律用简体中文。
 
+**2026-11-29 换了新电脑**：先读 [docs/handoff/2026-11-29.md](docs/handoff/2026-11-29.md)，里面有装机步骤、怎么恢复旧电脑没提交的半成品（远端 `wip/` 备份分支）、各条线的待办。旧电脑的 Claude 记忆备份在 `docs/handoff/claude-memory/`，本机记忆目录是空的话从那里拷。
+
 ## 方向：全部迁回 Three.js（2026-11-15），Unity 工程已删除（2026-11-28）
 
 - 用户确认 Unity 版停止开发，游戏整体迁回网页版（Three.js + TypeScript + Vite，源码在 `src/`）。原话：「可以不落到unity里，我希望全部迁移到threeJS」「是，全部迁回」。
