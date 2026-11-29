@@ -378,6 +378,11 @@ export const WB_1_2: WhiteboxSpec = {
     { name: '盆底小屋', kind: 'box', at: [213, 96], size: [4.24, 2.48], h: 2.4, rot: -12, mat: 'earth', asset: 'SM_Tripo_DesertBuriedRoofHouse', sink: 2.55 },
     { name: '盆底小屋', kind: 'box', at: [213, 96], size: [5.24, 3.48], h: 2.45, rot: -12, clear: -0.5, canopy: true, mat: 'roof', asset: 'SM_Tripo_DesertBuriedRoofHouse' },
     finial([152, 93]),
+    // 盆口岩嘴（isle 128–143）东头脚下的落石（2026-11-29 美术：岩嘴形体读成一道平顶岩舌，脚下没有落石就看不出是从北崖塌下来的；
+    // 只放在岩嘴朝盆里的东头和北侧，不进谷口；件 ×1.8，对着 18 m 的岩嘴原尺寸只有 1 m 上下，看不见）
+    { kind: 'box', at: [146.6, 72.4], size: [6.08, 4.57], h: 2.4, rot: 25, mat: 'rock', asset: 'SM_Env_DesertSandstone', sink: 2.9 },
+    { kind: 'box', at: [149.6, 76.6], size: [3.2, 2.86], h: 2.2, rot: -35, mat: 'rock', asset: 'SM_Tripo_DesertLowRockB' },
+    { kind: 'box', at: [145.2, 66.8], size: [6.57, 3.4], h: 1.8, rot: 60, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
     // ③ 半埋佛塔 ×1.8（17 × 19.8 × 16，坐在 10 m 的塔座上，塔尖 29.8 m）：自带的两级小台 + 覆钵 + 相轮塔刹
     // 白色覆钵塔（Tripo 件 SM_Tripo_DesertWhiteStupa，2026-11-27 换掉暗色的半埋层塔，照概念图）：12.2 × 19.8 m 立在 10 m 塔座上；
     // 三段圆柱只是碰撞（方台 + 鼓座、覆钵、相轮），件按高度等比缩放
