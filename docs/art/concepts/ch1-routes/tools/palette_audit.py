@@ -1,9 +1,9 @@
 # 地编验收清单第 10 条（docs/art/level-art.md「配色」）：量游戏截图里底色 / 辅色 / 点缀色各占多少、点缀色落在什么颜色的东西上，
 # 并和同机位的构图概念图（views/<图>_<机位>.jpg）对比。
 #
-#   python docs/art/concepts/ch1-routes/tools/palette_audit.py [输出目录]
+#   python docs/art/concepts/ch1-routes/tools/palette_audit.py [输出目录] [轮次，如 v63]
 #
-# 每张图取 game/ 下最新一轮带 <图>-sheet.jpg 的截图（玩家机位，不含斜俯瞰）。
+# 每张图取 game/ 下最新一轮带 <图>-sheet.jpg 的截图（玩家机位，不含斜俯瞰）；给了轮次就只量那一轮。
 # 分档按 Lab 彩度 C*：底色 < 22，辅色 22–40，点缀 ≥ 40；天（上半幅里偏蓝或又亮又淡的像素）不算。
 # 输出 palette.json（每个机位的占比、平均彩度、明度、点缀色的色相分布）和 palette.txt（一行一个机位：游戏 | 概念图）。
 import json
@@ -70,6 +70,9 @@ def measure(path):
 
 
 def latest_round(m):
+    if len(sys.argv) > 2:
+        d = GAME / sys.argv[2]
+        return d if (d / f'{m}-sheet.jpg').exists() else None
     rounds = [d for d in GAME.iterdir() if d.is_dir() and (d / f'{m}-sheet.jpg').exists()]
     return max(rounds, key=lambda d: (d / f'{m}-sheet.jpg').stat().st_mtime) if rounds else None
 

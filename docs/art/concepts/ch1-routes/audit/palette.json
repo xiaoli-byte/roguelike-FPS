@@ -1,17 +1,18 @@
 [
  {
   "map": "1-1",
-  "round": "v61",
+  "round": "v63-foes",
   "pose": "spawn",
   "game": {
-   "base": 0.646,
-   "mid": 0.352,
-   "accent": 0.002,
+   "base": 0.643,
+   "mid": 0.349,
+   "accent": 0.007,
    "accentHue": {
-    "橙红": 0.002
+    "橙红": 0.006,
+    "金黄": 0.001
    },
-   "meanC": 16.4,
-   "meanL": 50.9
+   "meanC": 17.2,
+   "meanL": 49.1
   },
   "concept": {
    "base": 0.377,
@@ -27,18 +28,18 @@
  },
  {
   "map": "1-1",
-  "round": "v61",
+  "round": "v63-foes",
   "pose": "s1",
   "game": {
-   "base": 0.493,
-   "mid": 0.506,
-   "accent": 0.001,
+   "base": 0.531,
+   "mid": 0.463,
+   "accent": 0.006,
    "accentHue": {
-    "金黄": 0.0,
-    "橙红": 0.0
+    "橙红": 0.004,
+    "金黄": 0.002
    },
-   "meanC": 18.5,
-   "meanL": 57.4
+   "meanC": 18.7,
+   "meanL": 55.5
   },
   "concept": {
    "base": 0.576,
@@ -54,18 +55,18 @@
  },
  {
   "map": "1-1",
-  "round": "v61",
+  "round": "v63-foes",
   "pose": "s2",
   "game": {
-   "base": 0.541,
-   "mid": 0.108,
-   "accent": 0.352,
+   "base": 0.535,
+   "mid": 0.459,
+   "accent": 0.006,
    "accentHue": {
-    "橙红": 0.351,
-    "金黄": 0.001
+    "橙红": 0.004,
+    "金黄": 0.002
    },
-   "meanC": 30.0,
-   "meanL": 48.9
+   "meanC": 22.5,
+   "meanL": 46.2
   },
   "concept": {
    "base": 0.612,
@@ -81,17 +82,18 @@
  },
  {
   "map": "1-1",
-  "round": "v61",
+  "round": "v63-foes",
   "pose": "s3",
   "game": {
-   "base": 0.39,
-   "mid": 0.583,
-   "accent": 0.027,
+   "base": 0.411,
+   "mid": 0.584,
+   "accent": 0.005,
    "accentHue": {
-    "橙红": 0.027
+    "橙红": 0.004,
+    "金黄": 0.001
    },
-   "meanC": 20.4,
-   "meanL": 52.0
+   "meanC": 19.3,
+   "meanL": 49.5
   },
   "concept": {
    "base": 0.548,
@@ -107,18 +109,18 @@
  },
  {
   "map": "1-1",
-  "round": "v61",
+  "round": "v63-foes",
   "pose": "s4",
   "game": {
-   "base": 0.72,
-   "mid": 0.28,
-   "accent": 0.0,
+   "base": 0.683,
+   "mid": 0.312,
+   "accent": 0.005,
    "accentHue": {
-    "金黄": 0.0,
-    "橙红": 0.0
+    "橙红": 0.003,
+    "金黄": 0.002
    },
-   "meanC": 16.5,
-   "meanL": 51.6
+   "meanC": 17.5,
+   "meanL": 50.2
   },
   "concept": {
    "base": 0.727,
@@ -134,15 +136,18 @@
  },
  {
   "map": "1-1",
-  "round": "v61",
+  "round": "v63-foes",
   "pose": "exit",
   "game": {
-   "base": 0.813,
-   "mid": 0.187,
-   "accent": 0.0,
-   "accentHue": {},
-   "meanC": 15.9,
-   "meanL": 51.5
+   "base": 0.785,
+   "mid": 0.21,
+   "accent": 0.005,
+   "accentHue": {
+    "橙红": 0.004,
+    "金黄": 0.001
+   },
+   "meanC": 17.1,
+   "meanL": 50.5
   },
   "concept": {
    "base": 0.634,
@@ -158,18 +163,18 @@
  },
  {
   "map": "1-2",
-  "round": "v55",
+  "round": "v63-foes",
   "pose": "spawn",
   "game": {
-   "base": 0.23,
-   "mid": 0.238,
-   "accent": 0.532,
+   "base": 0.228,
+   "mid": 0.399,
+   "accent": 0.373,
    "accentHue": {
-    "金黄": 0.429,
-    "橙红": 0.102
+    "金黄": 0.364,
+    "橙红": 0.009
    },
-   "meanC": 31.7,
-   "meanL": 64.0
+   "meanC": 30.3,
+   "meanL": 61.4
   },
   "concept": {
    "base": 0.077,
@@ -185,18 +190,18 @@
  },
  {
   "map": "1-2",
-  "round": "v55",
+  "round": "v63-foes",
   "pose": "s1",
   "game": {
-   "base": 0.223,
-   "mid": 0.618,
-   "accent": 0.159,
+   "base": 0.251,
+   "mid": 0.71,
+   "accent": 0.039,
    "accentHue": {
-    "橙红": 0.105,
-    "金黄": 0.055
+    "金黄": 0.03,
+    "橙红": 0.009
    },
-   "meanC": 26.7,
-   "meanL": 57.8
+   "meanC": 24.8,
+   "meanL": 54.8
   },
   "concept": {
    "base": 0.515,
@@ -212,18 +217,18 @@
  },
  {
   "map": "1-2",
-  "round": "v55",
+  "round": "v63-foes",
   "pose": "s2",
   "game": {
-   "base": 0.286,
-   "mid": 0.374,
-   "accent": 0.34,
+   "base": 0.29,
+   "mid": 0.571,
+   "accent": 0.139,
    "accentHue": {
-    "金黄": 0.18,
-    "橙红": 0.16
+    "金黄": 0.131,
+    "橙红": 0.008
    },
-   "meanC": 31.1,
-   "meanL": 56.2
+   "meanC": 29.5,
+   "meanL": 53.3
   },
   "concept": {
    "base": 0.259,
@@ -239,18 +244,18 @@
  },
  {
   "map": "1-2",
-  "round": "v55",
+  "round": "v63-foes",
   "pose": "s3",
   "game": {
-   "base": 0.229,
-   "mid": 0.324,
-   "accent": 0.446,
+   "base": 0.495,
+   "mid": 0.496,
+   "accent": 0.009,
    "accentHue": {
-    "金黄": 0.383,
-    "橙红": 0.063
+    "橙红": 0.008,
+    "金黄": 0.001
    },
-   "meanC": 31.3,
-   "meanL": 65.7
+   "meanC": 21.9,
+   "meanL": 46.6
   },
   "concept": {
    "base": 0.496,
@@ -266,18 +271,18 @@
  },
  {
   "map": "1-2",
-  "round": "v55",
+  "round": "v63-foes",
   "pose": "s4",
   "game": {
-   "base": 0.194,
-   "mid": 0.267,
-   "accent": 0.539,
+   "base": 0.55,
+   "mid": 0.342,
+   "accent": 0.109,
    "accentHue": {
-    "金黄": 0.332,
-    "橙红": 0.207
+    "橙红": 0.108,
+    "金黄": 0.001
    },
-   "meanC": 34.4,
-   "meanL": 61.3
+   "meanC": 23.7,
+   "meanL": 41.5
   },
   "concept": {
    "base": 0.327,
@@ -293,18 +298,18 @@
  },
  {
   "map": "1-2",
-  "round": "v55",
+  "round": "v63-foes",
   "pose": "exit",
   "game": {
-   "base": 0.275,
-   "mid": 0.662,
-   "accent": 0.063,
+   "base": 0.246,
+   "mid": 0.715,
+   "accent": 0.039,
    "accentHue": {
-    "橙红": 0.063,
-    "金黄": 0.0
+    "橙红": 0.038,
+    "金黄": 0.001
    },
    "meanC": 25.8,
-   "meanL": 33.1
+   "meanL": 33.2
   },
   "concept": {
    "base": 0.316,
@@ -320,18 +325,18 @@
  },
  {
   "map": "1-3",
-  "round": "v56",
+  "round": "v63-foes",
   "pose": "spawn",
   "game": {
-   "base": 0.129,
-   "mid": 0.863,
-   "accent": 0.008,
+   "base": 0.225,
+   "mid": 0.765,
+   "accent": 0.01,
    "accentHue": {
-    "橙红": 0.004,
-    "金黄": 0.004
+    "橙红": 0.005,
+    "金黄": 0.005
    },
-   "meanC": 30.9,
-   "meanL": 71.3
+   "meanC": 26.9,
+   "meanL": 61.7
   },
   "concept": {
    "base": 0.533,
@@ -347,18 +352,18 @@
  },
  {
   "map": "1-3",
-  "round": "v56",
+  "round": "v63-foes",
   "pose": "s1",
   "game": {
-   "base": 0.109,
-   "mid": 0.883,
-   "accent": 0.008,
+   "base": 0.197,
+   "mid": 0.791,
+   "accent": 0.012,
    "accentHue": {
     "金黄": 0.008,
-    "橙红": 0.001
+    "橙红": 0.004
    },
-   "meanC": 31.3,
-   "meanL": 67.5
+   "meanC": 27.7,
+   "meanL": 58.7
   },
   "concept": {
    "base": 0.231,
@@ -374,18 +379,18 @@
  },
  {
   "map": "1-3",
-  "round": "v56",
+  "round": "v63-foes",
   "pose": "s2",
   "game": {
-   "base": 0.761,
-   "mid": 0.233,
+   "base": 0.745,
+   "mid": 0.249,
    "accent": 0.006,
    "accentHue": {
     "橙红": 0.005,
-    "金黄": 0.001
+    "金黄": 0.002
    },
-   "meanC": 19.6,
-   "meanL": 44.2
+   "meanC": 18.6,
+   "meanL": 42.5
   },
   "concept": {
    "base": 0.544,
@@ -401,18 +406,18 @@
  },
  {
   "map": "1-3",
-  "round": "v56",
+  "round": "v63-foes",
   "pose": "s3",
   "game": {
-   "base": 0.86,
-   "mid": 0.137,
-   "accent": 0.003,
+   "base": 0.841,
+   "mid": 0.153,
+   "accent": 0.006,
    "accentHue": {
-    "金黄": 0.002,
-    "橙红": 0.001
+    "橙红": 0.003,
+    "金黄": 0.003
    },
-   "meanC": 18.7,
-   "meanL": 40.6
+   "meanC": 18.1,
+   "meanL": 39.3
   },
   "concept": {
    "base": 0.627,
@@ -428,18 +433,18 @@
  },
  {
   "map": "1-3",
-  "round": "v56",
+  "round": "v63-foes",
   "pose": "s4",
   "game": {
-   "base": 0.867,
-   "mid": 0.124,
-   "accent": 0.009,
+   "base": 0.828,
+   "mid": 0.159,
+   "accent": 0.013,
    "accentHue": {
     "金黄": 0.007,
-    "橙红": 0.002
+    "橙红": 0.006
    },
-   "meanC": 19.7,
-   "meanL": 50.2
+   "meanC": 18.4,
+   "meanL": 45.6
   },
   "concept": {
    "base": 0.776,
@@ -455,18 +460,18 @@
  },
  {
   "map": "1-3",
-  "round": "v56",
+  "round": "v63-foes",
   "pose": "exit",
   "game": {
-   "base": 0.195,
-   "mid": 0.365,
-   "accent": 0.44,
+   "base": 0.254,
+   "mid": 0.742,
+   "accent": 0.004,
    "accentHue": {
-    "橙红": 0.44,
-    "金黄": 0.0
+    "橙红": 0.003,
+    "金黄": 0.001
    },
-   "meanC": 35.4,
-   "meanL": 47.6
+   "meanC": 26.5,
+   "meanL": 45.2
   },
   "concept": {
    "base": 0.455,
@@ -482,18 +487,18 @@
  },
  {
   "map": "1-4",
-  "round": "v50",
+  "round": "v63-foes",
   "pose": "spawn",
   "game": {
-   "base": 0.238,
-   "mid": 0.756,
-   "accent": 0.006,
+   "base": 0.262,
+   "mid": 0.727,
+   "accent": 0.011,
    "accentHue": {
-    "金黄": 0.006,
-    "橙红": 0.0
+    "金黄": 0.007,
+    "橙红": 0.004
    },
-   "meanC": 24.1,
-   "meanL": 58.4
+   "meanC": 23.5,
+   "meanL": 57.0
   },
   "concept": {
    "base": 0.502,
@@ -509,18 +514,18 @@
  },
  {
   "map": "1-4",
-  "round": "v50",
+  "round": "v63-foes",
   "pose": "sB",
   "game": {
-   "base": 0.511,
-   "mid": 0.453,
-   "accent": 0.035,
+   "base": 0.491,
+   "mid": 0.471,
+   "accent": 0.038,
    "accentHue": {
     "金黄": 0.033,
-    "橙红": 0.002
+    "橙红": 0.005
    },
-   "meanC": 24.9,
-   "meanL": 64.3
+   "meanC": 24.5,
+   "meanL": 62.6
   },
   "concept": {
    "base": 0.577,
@@ -536,18 +541,18 @@
  },
  {
   "map": "1-4",
-  "round": "v50",
+  "round": "v63-foes",
   "pose": "exit",
   "game": {
-   "base": 0.732,
-   "mid": 0.25,
-   "accent": 0.018,
+   "base": 0.72,
+   "mid": 0.259,
+   "accent": 0.021,
    "accentHue": {
-    "橙红": 0.018,
-    "金黄": 0.0
+    "橙红": 0.02,
+    "金黄": 0.001
    },
-   "meanC": 17.6,
-   "meanL": 26.8
+   "meanC": 17.8,
+   "meanL": 26.9
   },
   "concept": {
    "base": 0.412,
@@ -563,18 +568,18 @@
  },
  {
   "map": "1-A",
-  "round": "v58",
+  "round": "v63-foes",
   "pose": "spawn",
   "game": {
-   "base": 0.218,
-   "mid": 0.766,
-   "accent": 0.016,
+   "base": 0.736,
+   "mid": 0.255,
+   "accent": 0.008,
    "accentHue": {
-    "橙红": 0.011,
-    "金黄": 0.005
+    "金黄": 0.005,
+    "橙红": 0.003
    },
-   "meanC": 24.1,
-   "meanL": 50.9
+   "meanC": 19.9,
+   "meanL": 49.2
   },
   "concept": {
    "base": 0.69,
@@ -590,18 +595,18 @@
  },
  {
   "map": "1-A",
-  "round": "v58",
+  "round": "v63-foes",
   "pose": "s1",
   "game": {
-   "base": 0.432,
-   "mid": 0.511,
-   "accent": 0.057,
+   "base": 0.609,
+   "mid": 0.363,
+   "accent": 0.028,
    "accentHue": {
-    "橙红": 0.032,
-    "金黄": 0.025
+    "金黄": 0.024,
+    "橙红": 0.004
    },
-   "meanC": 23.7,
-   "meanL": 44.1
+   "meanC": 19.5,
+   "meanL": 43.5
   },
   "concept": {
    "base": 0.619,
@@ -617,18 +622,18 @@
  },
  {
   "map": "1-A",
-  "round": "v58",
+  "round": "v63-foes",
   "pose": "s2",
   "game": {
-   "base": 0.237,
-   "mid": 0.731,
-   "accent": 0.032,
+   "base": 0.661,
+   "mid": 0.325,
+   "accent": 0.014,
    "accentHue": {
-    "橙红": 0.025,
+    "橙红": 0.007,
     "金黄": 0.006
    },
-   "meanC": 24.5,
-   "meanL": 47.2
+   "meanC": 20.8,
+   "meanL": 45.0
   },
   "concept": {
    "base": 0.715,
@@ -644,18 +649,18 @@
  },
  {
   "map": "1-A",
-  "round": "v58",
+  "round": "v63-foes",
   "pose": "s3",
   "game": {
-   "base": 0.286,
-   "mid": 0.671,
-   "accent": 0.043,
+   "base": 0.629,
+   "mid": 0.332,
+   "accent": 0.039,
    "accentHue": {
-    "橙红": 0.04,
+    "橙红": 0.035,
     "金黄": 0.003
    },
-   "meanC": 24.7,
-   "meanL": 46.8
+   "meanC": 21.7,
+   "meanL": 44.8
   },
   "concept": {
    "base": 0.508,
@@ -671,18 +676,18 @@
  },
  {
   "map": "1-A",
-  "round": "v58",
+  "round": "v63-foes",
   "pose": "s4",
   "game": {
-   "base": 0.577,
-   "mid": 0.334,
-   "accent": 0.089,
+   "base": 0.643,
+   "mid": 0.295,
+   "accent": 0.062,
    "accentHue": {
-    "橙红": 0.073,
-    "金黄": 0.015
+    "橙红": 0.046,
+    "金黄": 0.016
    },
-   "meanC": 21.9,
-   "meanL": 34.6
+   "meanC": 19.2,
+   "meanL": 34.3
   },
   "concept": {
    "base": 0.339,
@@ -698,18 +703,18 @@
  },
  {
   "map": "1-A",
-  "round": "v58",
+  "round": "v63-foes",
   "pose": "exit",
   "game": {
-   "base": 0.506,
-   "mid": 0.378,
-   "accent": 0.116,
+   "base": 0.613,
+   "mid": 0.324,
+   "accent": 0.063,
    "accentHue": {
-    "橙红": 0.069,
-    "金黄": 0.046
+    "金黄": 0.047,
+    "橙红": 0.016
    },
-   "meanC": 23.5,
-   "meanL": 45.9
+   "meanC": 20.2,
+   "meanL": 44.6
   },
   "concept": {
    "base": 0.361,

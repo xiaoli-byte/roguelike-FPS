@@ -32,7 +32,15 @@ import { patchDesertDocument } from '../document';
 // 砾石 / 土路两层 2026-11-27 换成了照概念图近景重出的贴图（art/pipeline/desert_terrain_textures.py），颜色已经对，不再调
 // 明度：风格化地形是阶梯受光（低太阳角下平地也按满光算），贴图本色要压一档才落在概念图近景的明度上
 // 2026-11-28 放大对比：土路层（新贴图偏深棕）、砾石层再去饱和——概念图的路面、砾石滩是灰褐（彩度 0.16–0.24，游戏 0.34–0.44）
-const LAYER_TONE: [number, number][] = [[0.82, 0.97], [0.8, 0.76], [0.65, 0.9], [0.85, 1]];
+// 2026-11-29 按验收清单第 10 条量色（docs/art/concepts/ch1-routes/audit/）：赭红岩层的彩度落在点缀档（Lab C* 45–55，比幡还艳），
+// 1-1 ②、1-2、1-3 塌坑里占到画面的 16–54%（概念图同机位 2–11%）；岩是纯背景，饱和度 0.85 → 0.6 压回辅色档
+const LAYER_TONE: [number, number][] = [[0.82, 0.97], [0.8, 0.76], [0.65, 0.9], [0.6, 1]];
+const LAYER_KEYS = ['sand', 'gravel', 'earth', 'rock'] as const;
+/** 这张图的四层调色 = 全章的 LAYER_TONE × 这张图自己的倍率（REDO_MAPS[图].layerTone） */
+function layerTone(id: string): [number, number][] {
+  const own = REDO_MAPS[id]?.layerTone;
+  return LAYER_TONE.map(([sat, val], k) => { const m = own?.[LAYER_KEYS[k]]; return m ? [sat * m[0], val * m[1]] : [sat, val]; });
+}
 /**
  * 每层的颜色倍率（乘在调过饱和度的贴图上）：五张图的概念图里沙都是偏桃红的（色相 24–25°），游戏里的沙偏黄（31–34°）——
  * 沙层压一点绿、蓝，往橙红里挪；其余三层不动
@@ -278,7 +286,8 @@ async function terrainPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE
   control.colorSpace = THREE.NoColorSpace;
   control.needsUpdate = true;
   const raw = await Promise.all(LAYERS.map(l => UnityLevelLibrary.loadTexture(l.url, true)));
-  const layers = raw.map((t, k) => toneTexture(t, ...LAYER_TONE[k], LAYER_TINT[k]));
+  const tone = layerTone(doc.id);
+  const layers = raw.map((t, k) => toneTexture(t, ...tone[k], LAYER_TINT[k]));
   for (const layer of layers) { layer.anisotropy = 8; layer.needsUpdate = true; }
   // 着色器按 vMapUv 采样分层图：材质要挂一张 map 才有这个 varying
   const material = new THREE.MeshStandardMaterial({ map: control });
@@ -387,7 +396,7 @@ async function pavingPart(c: CompiledMap, group: THREE.Group, p: { rect: [number
 
 async function farGroundPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group): Promise<DesertPart> {
   const size = 7000;
-  const sand = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[0].url, true), ...LAYER_TONE[0], LAYER_TINT[0]).clone();
+  const sand = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[0].url, true), ...layerTone(doc.id)[0], LAYER_TINT[0]).clone();
   sand.wrapS = sand.wrapT = THREE.RepeatWrapping;
   sand.repeat.set(size / LAYERS[0].tile, size / LAYERS[0].tile);
   sand.needsUpdate = true;

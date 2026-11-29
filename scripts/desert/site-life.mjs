@@ -1,7 +1,7 @@
 // 地编验收清单第 9 条（docs/art/level-art.md「基调与原型」）：第一章每个据点场地里有几样「生活痕迹」件。
 //   node scripts/desert/site-life.mjs [图...]
 // 数的是白盒体块上挂的资产（残车、货堆、货摊、火盆、拒马、陶罐、柴堆、帐篷、驼骨、香炉、石碑……）加特效表里的幡和烟，
-// 范围 = 出生 / 各据点 / 出口的场地半径。不含程序化新件自带的东西和地面散布。少于 3 样的据点标「不足」。
+// 范围 = 出生 / 各据点 / 出口的场地半径。不含程序化新件自带的东西和地面散布。少于 3 样的据点标「不足」（首领场的进场点除外）。
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -52,7 +52,8 @@ for (const id of ids) {
     const smoke = (fx.smoke ?? []).filter(s => within(s.origin[0], s.origin[2])).length;
     if (banners) life.set('幡', banners);
     if (smoke) life.set('烟', smoke);
-    const site = /^\d|^B/.test(String(p.id));
+    // 首领场的进场点不摆东西（场地中心要干净），不算不足
+    const site = /^\d|^B/.test(String(p.id)) && !/进场|首领/.test(p.name ?? '');
     console.log(`  ${String(p.id).padEnd(2)} ${p.name}（半径 ${R}）：${life.size} 样${site && life.size < 3 ? '【不足】' : ''}  ${list(life)}`);
   }
 }

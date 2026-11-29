@@ -147,6 +147,13 @@ const goods = (at: V2, rot: number): WbBlock =>
   ({ kind: 'box', at, size: [2.02, 1.54], h: 1.1, rot, mat: 'timber', asset: 'SM_Tripo_DesertGoodsPile', sink: 0.82 });
 /** 陶罐 ×1.25（1.03 × 1.05 × 0.99） */
 const urn = (at: V2): WbBlock => ({ kind: 'box', at, size: [1.03, 0.99], h: 1.05, mat: 'earth', asset: 'SM_Prop_DesertUrns' });
+// 生活痕迹小件（2026-11-29 验收清单第 9 条：① ② ④ 三个据点不足三样）：都贴着现有的墙 / 屋摆，离场地中心 12 m 以外
+/** 拒马（4.77 × 1.18，半身） */
+const barricade = (at: V2, rot: number): WbBlock => ({ kind: 'box', at, size: [4.77, 1.18], h: 1.1, rot, mat: 'timber', asset: 'SM_Tripo_DesertBarricade', sink: 0.1 });
+/** 火盆 ×0.58（1.4 m） */
+const brazier = (at: V2): WbBlock => ({ kind: 'cyl', at, size: [0.35, 0.35], h: 1.4, mat: 'stone', asset: 'SM_Tripo_DesertBrazier' });
+/** 柴堆 ×0.85（1.02 × 1.01 × 1.1，半身） */
+const brushwood = (at: V2, rot = 0): WbBlock => ({ kind: 'box', at, size: [1.02, 1.01], h: 1.1, rot, mat: 'timber', asset: 'SM_Tripo_DesertBrushwoodPile' });
 /**
  * 岩拱 15.68 × 13 × 6.61 × s：两根岩柱（实心）+ 拱顶（悬空）。洞口宽 6 s、净高 7.5 s。
  * axis = 'x'：人沿东西向穿过（拱横在南北向）；'z'：人沿南北向穿过。
@@ -191,8 +198,11 @@ export const WB_1_2: WhiteboxSpec = {
   sun: { azimuth: 120, elevation: 42 },
   wind: [1, 0],
   terrain: [
-    // 平地是暖沙（概念图 1-2 的地面比 1-1 浅、夹着沙），走的河道是砂砾土（路材质）
-    { op: 'base', h: 0, mat: 'sand' },
+    // 平地是灰褐砾石，走的河道是砂砾土（路材质）；亮沙只留在出生的河口沙扇、② 的沙盆和各处沙坡上。
+    // 2026-11-29 配色复量（验收清单第 10 条）：原来整张图铺暖沙，③ ④ 机位亮橙沙 + 红岩占到画面的 45–54%（点缀档），
+    // 概念图同机位只有 2–7%——能走的平地是灰褐砾石，沙只堆在岛脚和墙根
+    { op: 'base', h: 0, mat: 'gravel' },
+    { op: 'paint', mat: 'sand', at: [26, 159], r: 44 },
     { op: 'noise', amp: 0.7, scale: 42, seed: 12, keep: [{ at: [90, 160], r: 26 }, { at: [194, 88], r: 30 }, { at: [247, 180], r: 36 }, { at: [320, 144], r: 24 }, { at: [28, 159], r: 16 }, { at: [372, 142], r: 20 }] },
     // 古河床：三股辫状河道 + 一条辫流（刻下 0.4 m，颜色分得出走向）
     { op: 'channel', pts: [[40, 159], [88, 160], [130, 168], [170, 175], [212, 182]], half: 5, h: -0.4, bank: 6, mat: 'road' },
@@ -293,6 +303,10 @@ export const WB_1_2: WhiteboxSpec = {
     wallEnd([101, 156], 75, 0.85, 0.5),
     goods([105.5, 159.5], -15),
     goods([106, 154], 30),
+    // 河口是关卡：墩台脚下一道拒马、一只火盆，断墙根的水罐
+    barricade([73.5, 147.5], 15),
+    brazier([80.8, 150.2]),
+    urn([103.2, 153.2]),
     ...lowWall([78, 152], 60),
     ...lowWall([84, 174], -20, 0.8),
     ...lowWall([99, 169], 10, 0.8),
@@ -323,6 +337,12 @@ export const WB_1_2: WhiteboxSpec = {
     ...gableRoof([184, 91], 8, true),
     ...gableRoof([204, 80], ROOF_ROT, true),
     finial([176, 63]),
+    // 被埋的村子还留着过日子的东西：屋檐下露出半截的水缸、墙根的柴垛、没搬走的货
+    urn([180.8, 88.6]),
+    urn([181.9, 87.9]),
+    goods([207.5, 83.5], 25),
+    brushwood([208.5, 92.5], 20),
+    brushwood([209.7, 93.3], -30),
     // 盆底南沿（沙垭口坡脚东侧）：概念图 ② 远处画的是一座两坡顶小屋（原来是塔刹）——两坡顶 ×1.1 露 2.4 m（全身）
     { name: '盆底小屋', kind: 'box', at: [213, 96], size: [4.24, 2.48], h: 2.4, rot: -12, mat: 'earth', asset: 'SM_Tripo_DesertBuriedRoofHouse', sink: 2.55 },
     { name: '盆底小屋', kind: 'box', at: [213, 96], size: [5.24, 3.48], h: 2.45, rot: -12, clear: -0.5, canopy: true, mat: 'roof', asset: 'SM_Tripo_DesertBuriedRoofHouse' },
@@ -357,6 +377,11 @@ export const WB_1_2: WhiteboxSpec = {
     ...lowWall([325, 133], 0),
     ruinBlock([303, 158], -10),
     ruinBlock([317, 128], 20, 1),
+    // 拱门是进塔院的山门：拱脚一只香炉，矮墙后是守门人的货和水罐
+    { kind: 'box', at: [333.2, 149.2], size: [1.33, 1.16], h: 2.6, mat: 'stone', asset: 'SM_Prop_DesertIncenseBurner' },
+    goods([321.3, 130.6], 10),
+    urn([313.2, 163.4]),
+    urn([314.3, 164.1]),
     // 出口平台：石牌楼（出口祭坛 ×1，正面朝西对着拱洞，立在两级石台上；往北挪 1.2 m，出口机位里正对岩缝中线）
     ...shrine(),
     // 藏宝：北河道岩龛（小岩拱 ×0.6 当龛口 + 宝藏堆）、南河道供养窟（岩拱 ×0.8 当窟口 + 经函 + 香炉）
