@@ -292,6 +292,12 @@ export const WB_1_A: WhiteboxSpec = {
     piece(BRAZIER, [231, 135]),
     lowWall([199, 155], { s: 1.2 }),
     lowWall([231, 155], { s: 1.2 }),
+    // 空间节奏（2026-11-29，docs/art/rhythm）：广场南沿立一道驿站院墙（3.2 m，全身），中间留 10 m 的门口，门口外顺着来路接一段 10 m 长的甬道
+    // （两侧院墙夹着，净宽约 10 m）——河洲过来的路一直 70–80 m 开阔，进广场反而更窄（0.7×）；现在走过甬道收一下，迎面正对九层楼（门口就是取景框）
+    piece(POSTWALL, [205.4, 157.5], { n: 6, mat: 'earth' }),
+    piece(POSTWALL, [237.3, 157.5], { n: 3, mat: 'earth' }),
+    piece(POSTWALL, [232.3, 162.4], { n: 2, rot: -60, mat: 'earth' }),
+    piece(POSTWALL, [222.4, 167.9], { n: 2, rot: -60, mat: 'earth' }),
     piece(COLUMN_RUIN, [195, 143], { s: 0.7, rot: 70 }),
     piece(COLUMN_RUIN, [237, 141], { s: 0.7, rot: -60 }),
     // 窟檐：贴崖的二层回廊连排（跃下点、洞口那几段留空；背靠上崖的佛龛崖壁）；③ 平台那段是一座单层窟檐门廊（照概念图 ③，原来是两跨二层回廊）；崖脚广场东侧还有一排下寺回廊
