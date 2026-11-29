@@ -24,6 +24,12 @@ export const MATTE = {
   distance: 1500,
   /** 网格细分：竖直面相对画面有一点仰角，分细一点，贴图和概念图逐点对得上 */
   cols: 32, rows: 10,
+  /**
+   * 把神山放大（2026-11-29 用户：「远处雪山现在还不够大」）：在概念图相机的画面上以山脚中点（u, v）为锚点放大 s 倍——
+   * 山脚还压在垭口那条线上，山往上长、往两边宽。游戏里视角比概念图那台相机（竖直 50°）广，两侧山壁又高，
+   * 按概念图原大小摆，神山缩在缺口里显小。湖面里的倒影按同一个倍数查贴图（scene.ts 的 uFarZoom）
+   */
+  zoom: { u: (256 + 770) / 2048, v: 462 / 1152, s: 1.6 },
 };
 
 export interface FarMatte {
@@ -56,7 +62,8 @@ export function buildFarMatte(baseUrl: string): FarMatte {
   for (let r = 0; r <= M.rows; r++) for (let c = 0; c <= M.cols; c++) {
     const s = c / M.cols, t = r / M.rows;                              // 贴图坐标（t 从上往下）
     const u = M.u0 + (M.u1 - M.u0) * s, v = M.v0 + (M.v1 - M.v0) * t;  // 概念图里的位置
-    p.set(u * 2 - 1, 1 - v * 2, 0.5).unproject(cam).sub(eye).normalize();
+    const uz = M.zoom.u + (u - M.zoom.u) * M.zoom.s, vz = M.zoom.v + (v - M.zoom.v) * M.zoom.s;   // 以山脚为锚点放大以后在画面上的位置
+    p.set(uz * 2 - 1, 1 - vz * 2, 0.5).unproject(cam).sub(eye).normalize();
     const k = M.distance / p.dot(fwd);                                 // 射线打到眼前 distance 处的竖直面
     pos.push(eye.x + p.x * k, eye.y + p.y * k, eye.z + p.z * k);
     uv.push(s, 1 - t);

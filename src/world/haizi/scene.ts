@@ -52,6 +52,7 @@ uniform vec3 uFarEye;
 uniform vec4 uFarUV;
 uniform vec3 uFarK;
 uniform vec4 uFarPlane;
+uniform vec3 uFarZoom;
 uniform float uFlash;
 #define RIPPLES 40
 uniform vec4 uRip[RIPPLES];
@@ -135,6 +136,8 @@ void main() {
     float tt = (uFarPlane.z - dot(vWorld.xz - uFarEye.xz, fw)) / max(dot(fd.xz, fw), 0.05);
     vec4 fc = uFarVP * vec4(vec3(vWorld.x, uFarEye.y, vWorld.z) + fd * tt, 1.0);
     vec2 cu = vec2(fc.x / fc.w * 0.5 + 0.5, 0.5 - fc.y / fc.w * 0.5);
+    // 背景板以山脚为锚点放大过（farMatte.ts 的 MATTE.zoom）：画面上的位置换回贴图里的位置
+    cu = uFarZoom.xy + (cu - uFarZoom.xy) / uFarZoom.z;
     vec2 st = vec2((cu.x - uFarUV.x) / (uFarUV.y - uFarUV.x), (cu.y - uFarUV.z) / (uFarUV.w - uFarUV.z));
     if (dot(fd.xz, fw) > 0.05 && fc.w > 0.0 && el < 1.2 && st.x > 0.0 && st.x < 1.0 && st.y > 0.0 && st.y < 1.0) {
       vec4 far = texture2D(tFar, vec2(st.x, 1.0 - st.y));
@@ -195,7 +198,7 @@ export class LakeSurface {
           uShoreR: { value: terrain.shorelineR(0) }, uIslandR: { value: 8.3 },
           tFar: { value: null }, uFarVP: { value: new THREE.Matrix4() }, uFarEye: { value: new THREE.Vector3() },
           uFarUV: { value: new THREE.Vector4(0, 1, 0, 1) }, uFarK: { value: new THREE.Vector3(0, 0.5, 0) },
-          uFarPlane: { value: new THREE.Vector4(0, -1, 1500, 0) }, uFlash: { value: 0 },
+          uFarPlane: { value: new THREE.Vector4(0, -1, 1500, 0) }, uFarZoom: { value: new THREE.Vector3(0.5, 0.4, 1) }, uFlash: { value: 0 },
         },
         vertexShader: LAKE_VS,
         fragmentShader: LAKE_FS,
@@ -256,6 +259,7 @@ export class LakeSurface {
     (u.uFarK.value as THREE.Vector3).set(squash, center, 0);
     const yaw = THREE.MathUtils.degToRad(MATTE.yawDeg);
     (u.uFarPlane.value as THREE.Vector4).set(-Math.sin(yaw), -Math.cos(yaw), MATTE.distance, 0);
+    (u.uFarZoom.value as THREE.Vector3).set(MATTE.zoom.u, MATTE.zoom.v, MATTE.zoom.s);
   }
 
   /** 每帧：雷暴时浪大一点 */
