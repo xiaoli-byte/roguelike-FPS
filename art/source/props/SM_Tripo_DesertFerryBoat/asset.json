@@ -1,0 +1,438 @@
+{
+  "id": "SM_Tripo_DesertFerryBoat",
+  "display": "渡船（1-A 渡口下的干河床：搁浅在砾石河床上、被沙埋了半截的木渡船（半身掩体））",
+  "kind": "static",
+  "class": "tripo_prop",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-29 13:40:43",
+          "files": {
+            "BO_SM_Tripo_DesertFerryBoat_v001.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertFerryBoat_v001.json",
+              "sha256": "da897132bb2a5f6f3cac5377db0ed6d784775bd922084c4be38513295e4b3896"
+            },
+            "BO_SM_Tripo_DesertFerryBoat_v001_views.json": {
+              "path": "00_blockout/BO_SM_Tripo_DesertFerryBoat_v001_views.json",
+              "sha256": "8be93983c8f7669da32b5973bd88c9bf3cbeaa169c581f2f6e9c890afbcb1145"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.ferryBoat"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -3.2,
+              0.0,
+              -1.05
+            ],
+            "max": [
+              3.2,
+              1.45,
+              1.05
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-29 13:40:43",
+          "files": {
+            "CN_SM_Tripo_DesertFerryBoat_v001_source.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertFerryBoat_v001_source.png",
+              "sha256": "88dbab896ba0f746f829725d8f9a43392459fc043de03119bfc4c505a936bf9f"
+            },
+            "CN_SM_Tripo_DesertFerryBoat_v001_front.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertFerryBoat_v001_front.png",
+              "sha256": "4dc4aad681b1d4199b08d79b77ffbbcb746572add10ab3da698ec100f0ccbe83"
+            },
+            "CN_SM_Tripo_DesertFerryBoat_v001_left.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertFerryBoat_v001_left.png",
+              "sha256": "4ea985ac5305e8f3ae4736ee72e76f71f9c5672297e1a10740505ce246e86a1b"
+            },
+            "CN_SM_Tripo_DesertFerryBoat_v001_back.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertFerryBoat_v001_back.png",
+              "sha256": "796cf0d70fe692b6b15fadcfcb689ce792854dcdf9d0f71d52441885e4221fa6"
+            },
+            "CN_SM_Tripo_DesertFerryBoat_v001_right.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertFerryBoat_v001_right.png",
+              "sha256": "38255f44639bd59627099a4c87f224b593c37b7ebb6ac6cd7d90f258191a96f0"
+            },
+            "CN_SM_Tripo_DesertFerryBoat_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Tripo_DesertFerryBoat_v001_sheet.png",
+              "sha256": "adb48ad4117de346a35af920e4928552258c0393a8ddedb460c0edae4d2adc3b"
+            },
+            "CN_SM_Tripo_DesertFerryBoat_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Tripo_DesertFerryBoat_v001_prompt.txt",
+              "sha256": "4cb03ff34c7582fa860d18b86f362e707e8131223ba891b6a9662e5055ef1546"
+            },
+            "CN_SM_Tripo_DesertFerryBoat_v001_registration.json": {
+              "path": "01_concept/CN_SM_Tripo_DesertFerryBoat_v001_registration.json",
+              "sha256": "3b4c7c464dbbbbd2c3f8356af618660fcc0d0fd53fc5ad51279742e84f4085e6"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.6-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.6-sunburst",
+            "size": "2048x1152",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 590,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 590
+              },
+              "output_tokens": 1413,
+              "output_tokens_details": {
+                "image_tokens": 1413,
+                "text_tokens": 0
+              },
+              "total_tokens": 2003
+            },
+            "request_id": "req_f0645496026f4820a27560679824529f",
+            "seconds": 29.1,
+            "variants": 1,
+            "selected_variant": 0,
+            "references": [],
+            "fixes": [
+              "layout row"
+            ],
+            "note": "r1 一轮成形：四视图方向正确（前视船头在左、后视镜像）",
+            "source_image": "SM_Tripo_DesertFerryBoat_r1.png"
+          },
+          "prompt": "MANDATORY: ONE SINGLE HORIZONTAL ROW of exactly four separate orthographic views of the SAME object, left to right: 1 FRONT view; 2 LEFT side view (object turned so its front points to the LEFT edge of the image); 3 BACK view; 4 RIGHT side view (object turned so its front points to the RIGHT edge of the image). Same scale and same ground line in all four, wide empty gaps between the views, every view complete and not cropped. Pure flat white background. No floor, no ground shadow, no text, no labels, no frames, no perspective, no extra objects.\n\nSTYLE: stylized hand-painted 3D game environment asset painted under even neutral white light with true base colours only: no baked lighting, no cast shadows, no ambient-occlusion darkening, no rim light. Thick chunky simplified silhouette, broad clean faceted planes, two or three dominant colour blocks (sun-bleached grey-brown plank wood, darker tarred plank seams, tan hemp rope, a small faded vermilion accent, sand-yellow drift sand), soft painted gradients, sparse medium-size wear. No photorealism, no micro-grain, no fine cracks, no realistic erosion detail, no tiny carvings. Physically plausible.\n\nOBJECT, stranded wooden river ferry boat (6.4m wide x 1.45m tall x 2.1m deep): An old flat-bottomed wooden river ferry left stranded on a dried-up riverbed: a long open punt-like hull built of thick weathered planks with clear plank seams, straight low sides about 0.9m high, a blunt squared bow that rises a little higher than the sides and a squared stern, a thick rounded gunwale rail along the top edge and three chunky plank thwart seats across the inside. One long steering oar lies along the inside of the boat with its broad blade sticking out over the stern, and one short stout mooring post stands at the bow with a coil of thick hemp rope around it. The boat sits upright and level. Dry sand has half filled the inside and a low drift of sand-yellow sand is piled along the whole foot of the hull, higher at the bow. A few planks near the stern are sprung and broken. One faded vermilion band is painted along the outside just under the gunwale. No sail, no mast, no cabin, no people, no water. FRONT view: the long side of the hull, bow on the image-left, about 4.4 times as wide as tall. BACK view: the other long side, bow on the image-right. LEFT side view: the bow end seen head-on, about 1.45 times as wide as tall. RIGHT side view: the stern end with the oar blade. Thick chunky simplified timbers, no thin ropes, no tiny nails.",
+          "source_sha256": "88dbab896ba0f746f829725d8f9a43392459fc043de03119bfc4c505a936bf9f",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.5027739251040221,
+              "offset": [
+                95,
+                460
+              ],
+              "size": [
+                321,
+                104
+              ],
+              "physical_height_m": 1.45,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.4707792207792207,
+              "offset": [
+                197,
+                460
+              ],
+              "size": [
+                117,
+                104
+              ],
+              "physical_height_m": 1.45,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.5052264808362369,
+              "offset": [
+                91,
+                460
+              ],
+              "size": [
+                330,
+                104
+              ],
+              "physical_height_m": 1.45,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.659690627843494,
+              "offset": [
+                161,
+                460
+              ],
+              "size": [
+                190,
+                104
+              ],
+              "physical_height_m": 1.45,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-29 第一章渡船：用户授权免审，按推荐方案直接通过；r1 一轮成形：四视图方向正确（前视船头在左、后视镜像）",
+            "time": "2026-11-29 13:40:43"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-29 13:47:34",
+          "files": {
+            "HP_SM_Tripo_DesertFerryBoat_v001_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertFerryBoat_v001_source.glb",
+              "sha256": "0bb243bbce17418efe5bc0f308600cae1cf515a097dd600399dcb7f8f8125c09"
+            },
+            "HP_SM_Tripo_DesertFerryBoat_v001.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertFerryBoat_v001.glb",
+              "sha256": "1bbce3a18af41802516be102c091fe144dcdbc96b918ecd72f4ad7ddb3cab924"
+            },
+            "HP_SM_Tripo_DesertFerryBoat_v001_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertFerryBoat_v001_graph.json",
+              "sha256": "bb41b569bc2d1abc1a6ba49d736a169283192fb0ae6d1ff81264b604308d16ca"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "https://studio.tripo3d.ai/workspace/generate/01a225d2-85d3-78a6-b2b6-472951028b39",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 8283,
+          "source_sha256": "0bb243bbce17418efe5bc0f308600cae1cf515a097dd600399dcb7f8f8125c09"
+        },
+        {
+          "version": 2,
+          "created": "2026-11-29 13:49:16",
+          "files": {
+            "HP_SM_Tripo_DesertFerryBoat_v002_source.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertFerryBoat_v002_source.glb",
+              "sha256": "ff2b7fbcfb198264694eb0ae12a4f7aebcb81888792531f5e15bd8087e061af5"
+            },
+            "HP_SM_Tripo_DesertFerryBoat_v002.glb": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertFerryBoat_v002.glb",
+              "sha256": "05eafb1a0bb4b63a4231584a61c4f239fc873d91812d17ad93bf316ab10f043e"
+            },
+            "HP_SM_Tripo_DesertFerryBoat_v002_graph.json": {
+              "path": "02_highpoly/HP_SM_Tripo_DesertFerryBoat_v002_graph.json",
+              "sha256": "f696766e7ebb90246e9bb36263b49ed9a9b92b8c2771be3f516039e9e92db58e"
+            }
+          },
+          "from_concept": 1,
+          "mode": "tripo",
+          "tool": "Tripo Studio",
+          "checkpoint": "P2.0",
+          "task_url": "local:tone_match",
+          "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+          "faces": 8283,
+          "source_sha256": "ff2b7fbcfb198264694eb0ae12a4f7aebcb81888792531f5e15bd8087e061af5"
+        }
+      ]
+    },
+    "build": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-29 13:47:46",
+          "files": {
+            "SM_Tripo_DesertFerryBoat_v001.blend": {
+              "path": "03_work/SM_Tripo_DesertFerryBoat_v001.blend",
+              "sha256": "49328c060314e82c67175b56da77e589e057201e4fa35f400b5370f8696db268"
+            },
+            "SM_Tripo_DesertFerryBoat_v001.glb": {
+              "path": "04_export/SM_Tripo_DesertFerryBoat_v001.glb",
+              "sha256": "5203e850bfc22db0283b6e9a46a2850546b824a82d30d25c51c88c518fd1f728"
+            },
+            "SM_Tripo_DesertFerryBoat_v001_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertFerryBoat_v001_metrics.json",
+              "sha256": "a94ff5eba7feaba2c5da62dfd26f05441a3b5f255944eaef771c61c6dcd40f16"
+            },
+            "T_Tripo_DesertFerryBoat_BC.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertFerryBoat_BC.png",
+              "sha256": "640aeae7e1c1cd67badff45f1ad99c436e5c972919cceeb0f3f1e5d6a3d7b569"
+            },
+            "T_Tripo_DesertFerryBoat_N.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertFerryBoat_N.png",
+              "sha256": "fb92111ebabc27cbfe750531d3ef5cd0704f7bf7fe894912d09140efc0c79075"
+            },
+            "T_Tripo_DesertFerryBoat_ORM.png": {
+              "path": "03_work/textures_v001/T_Tripo_DesertFerryBoat_ORM.png",
+              "sha256": "9ac64ab6bb229ac0a34f2d59abe2f3dff9b36815c1271aa747b9e952cdc8b255"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.729,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 8283,
+              "verts": 4534
+            }
+          ],
+          "export_kb": 295.9,
+          "seconds": 11.2,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-29 13:49:28",
+          "files": {
+            "SM_Tripo_DesertFerryBoat_v002.blend": {
+              "path": "03_work/SM_Tripo_DesertFerryBoat_v002.blend",
+              "sha256": "b5951124e46fc2ed95e9f58a8811a72931d2643e73544fa243768f7d77591bf2"
+            },
+            "SM_Tripo_DesertFerryBoat_v002.glb": {
+              "path": "04_export/SM_Tripo_DesertFerryBoat_v002.glb",
+              "sha256": "7c35b0be8bff6a5297e04284e11295fc12979bf4855ca70506deb129c6ecdf6c"
+            },
+            "SM_Tripo_DesertFerryBoat_v002_metrics.json": {
+              "path": "03_work/SM_Tripo_DesertFerryBoat_v002_metrics.json",
+              "sha256": "d0fa6e67d2f91cb7199f263d5a36c5575b40d9cfa4a8e85a89550941f565a7ed"
+            },
+            "T_Tripo_DesertFerryBoat_BC.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertFerryBoat_BC.png",
+              "sha256": "72d5c749ae326fbcfc50b6b9f37803b92d0fa4abc79cb7cab9e699b7e5a4a939"
+            },
+            "T_Tripo_DesertFerryBoat_N.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertFerryBoat_N.png",
+              "sha256": "074385911c739ccadd2e8e0c6c2cbcd10dbe9a87f2d2d5d08c259a64e0c6768d"
+            },
+            "T_Tripo_DesertFerryBoat_ORM.png": {
+              "path": "03_work/textures_v002/T_Tripo_DesertFerryBoat_ORM.png",
+              "sha256": "9ac64ab6bb229ac0a34f2d59abe2f3dff9b36815c1271aa747b9e952cdc8b255"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.729,
+          "uncovered_ratio": 0.0,
+          "lods": [
+            {
+              "tris": 8283,
+              "verts": 4534
+            }
+          ],
+          "export_kb": 293.9,
+          "seconds": 11.5,
+          "bake_device": "none (provider textures)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-29 13:47:46",
+          "files": {
+            "SM_Tripo_DesertFerryBoat_v001_validation_v001.json": {
+              "path": "05_review/SM_Tripo_DesertFerryBoat_v001_validation_v001.json",
+              "sha256": "f68757026bf64c6ea9ebab897f8ea4098be61d70644a32516acf56bf4f531088"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 1,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-11-29 13:49:28",
+          "files": {
+            "SM_Tripo_DesertFerryBoat_v002_validation_v002.json": {
+              "path": "05_review/SM_Tripo_DesertFerryBoat_v002_validation_v002.json",
+              "sha256": "4160dd3fd29e7dbb38b4560dd240fd181281c87c89f93043a356c94eb74bcd3f"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 1,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-29 13:47:52",
+          "files": {
+            "SM_Tripo_DesertFerryBoat_v001_review_v001.png": {
+              "path": "05_review/SM_Tripo_DesertFerryBoat_v001_review_v001.png",
+              "sha256": "f2bd013d60712d76878596f27fdd76f3d7ef85164aeab470790a5b1043df45f6"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-11-29 13:50:28",
+          "files": {
+            "SM_Tripo_DesertFerryBoat_v002_review_v002.png": {
+              "path": "05_review/SM_Tripo_DesertFerryBoat_v002_review_v002.png",
+              "sha256": "ba38ae55c55d5533e7fa308a6fe3319a13615d4b641f87276685a92351c93a9a"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude AI visual review",
+            "note": "2026-11-29 第一章渡船：渡船 v002：形和四视图一致（平底敞口船身、三道横凳、长橹、船头系缆桩和缆绳、船尾破板、沙填半舱），Tripo 去光纹理的沙和朱带偏艳，按分位数压回四视图的彩度；剪影 IoU 0.729 警告是侧视的沙堆比四视图宽；用户授权免审",
+            "time": "2026-11-29 13:50:48"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-11-29 13:50:49",
+          "files": {
+            "SM_Tripo_DesertFerryBoat.glb": {
+              "path": "@root/public/assets/props/SM_Tripo_DesertFerryBoat.glb",
+              "sha256": "7c35b0be8bff6a5297e04284e11295fc12979bf4855ca70506deb129c6ecdf6c"
+            }
+          },
+          "from_build": 2,
+          "url": "assets/props/SM_Tripo_DesertFerryBoat.glb"
+        }
+      ]
+    }
+  }
+}

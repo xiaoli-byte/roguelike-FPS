@@ -55,6 +55,7 @@ export const WB_ASSETS: Record<string, WbAsset> = {
   SM_Tripo_DesertCoverWall: { size: [4.91, 2.6, 0.99], min: [-2.457, 0, -0.493], max: [2.457, 2.6, 0.493], use: "掩体矮墙（半身）" },
   SM_Tripo_DesertCrescentPavilion: { size: [8.53, 11, 7.63], min: [-4.264, 0, -3.813], max: [4.264, 11, 3.813], use: "月牙阁（1-4：一层敞廊、二层台）" },
   SM_Tripo_DesertDeadPoplar: { size: [4.11, 5.5, 4.12], min: [-2.057, 0, -2.062], max: [2.057, 5.5, 2.062], use: "胡杨枯木（扭曲主干 + 四根断头粗枝，5.5 m）" },
+  SM_Tripo_DesertFerryBoat: { size: [4.73, 1.45, 2.19], min: [-2.367, 0, -1.093], max: [2.367, 1.45, 1.093], use: "渡船（搁浅的木渡船；放大 1.35 倍回到 6.4 m 长、埋 0.8 m 是半身掩体）" },
   SM_Tripo_DesertFinial: { size: [2.53, 5.5, 2.28], min: [-1.267, 0, -1.141], max: [1.267, 5.5, 1.141], use: "塔刹（半埋，掩体）" },
   SM_Tripo_DesertGateway: { size: [13.52, 11, 4.01], min: [-6.762, 0, -2.005], max: [6.762, 11, 2.005], use: "城门 / 门楼" },
   SM_Tripo_DesertGoodsPile: { size: [1.68, 1.6, 1.28], min: [-0.842, 0, -0.64], max: [0.842, 1.6, 0.64], use: "货堆（半身掩体）" },

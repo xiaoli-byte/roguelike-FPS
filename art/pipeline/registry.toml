@@ -5467,3 +5467,21 @@ keep_glow = "none"
 material = { roughness = 0.95, metallic = 0.0 }
 brief = """An old Silk Road pagoda tower of rammed earth: a tall round slightly tapering drum of pale sand-yellow rammed earth in clear horizontal courses, with three wide rings of grey-tiled eaves on timber brackets around it at even heights, each eave with gently upturned edge, the top one carrying a low conical tiled roof with a small bronze finial. Between the eaves the earth wall carries faded painted bands of swirling clouds in dusty vermilion, ochre and malachite green; in places the plaster has fallen off showing tan mud bricks. The drum stands on a low square stone-faced plinth with sand drifted against it. Perfectly round, so all four views are the same shape: about 0.45 times as wide as tall. Chunky simplified brackets."""
 
+
+# ───────────── 第一章重建件 · 渡船（2026-11-29，验收清单第 9 条：1-A 渡口没有船）：OpenAI 四视图 → Tripo Studio MCP 多视图 + 纹理 ─────────────
+# 定义与提示词：art/pipeline/tripo_studio/ch1_rebuild_kit.py；记录见 docs/art/ch1-rebuild-kit.md。
+
+[assets.SM_Tripo_DesertFerryBoat]
+display = "渡船（1-A 渡口下的干河床：搁浅在砾石河床上、被沙埋了半截的木渡船（半身掩体））"
+kind = "static"
+class = "tripo_prop"
+source_provider = "tripo"
+style_theme = "silkroad"
+blockout = { source = "scene", id = "desert.silkroad.ferryBoat" }
+reference_mode = "bounds_only"
+reference_dimensions = [6.4, 1.45, 2.1]
+lod_tris = [9000]
+architecture_role = "cover"
+keep_glow = "none"
+material = { roughness = 0.95, metallic = 0.0 }
+brief = """An old flat-bottomed wooden river ferry left stranded on a dried-up riverbed: a long open punt-like hull built of thick weathered planks with clear plank seams, straight low sides about 0.9m high, a blunt squared bow that rises a little higher than the sides and a squared stern, a thick rounded gunwale rail along the top edge and three chunky plank thwart seats across the inside. One long steering oar lies along the inside of the boat with its broad blade sticking out over the stern, and one short stout mooring post stands at the bow with a coil of thick hemp rope around it. The boat sits upright and level. Dry sand has half filled the inside and a low drift of sand-yellow sand is piled along the whole foot of the hull, higher at the bow. A few planks near the stern are sprung and broken. One faded vermilion band is painted along the outside just under the gunwale. No sail, no mast, no cabin, no people, no water. FRONT view: the long side of the hull, bow on the image-left, about 4.4 times as wide as tall. BACK view: the other long side, bow on the image-right. LEFT side view: the bow end seen head-on, about 1.45 times as wide as tall. RIGHT side view: the stern end with the oar blade. Thick chunky simplified timbers, no thin ropes, no tiny nails."""

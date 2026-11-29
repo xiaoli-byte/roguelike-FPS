@@ -15066,6 +15066,46 @@
         "checkpoint": "P2.0"
       },
       "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SM_Tripo_DesertFerryBoat": {
+      "url": "assets/props/SM_Tripo_DesertFerryBoat.glb",
+      "kind": "static",
+      "class": "tripo_prop",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.ferryBoat"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -2.366945743560791,
+          0,
+          -1.0927033424377441
+        ],
+        "max": [
+          2.366945743560791,
+          1.4500000476837158,
+          1.0927033424377441
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 1,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "7c35b0be8bff6a5297e04284e11295fc12979bf4855ca70506deb129c6ecdf6c",
+      "bytes": 301004,
+      "published": "2026-11-29 13:50:49",
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "tripo",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
     }
   },
   "updated": "2026-11-28 22:26:01"

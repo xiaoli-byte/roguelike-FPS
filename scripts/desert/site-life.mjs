@@ -32,7 +32,7 @@ const { REDO_FX } = await import('../../src/world/desert/redo/fxMaps.ts');
 /** 资产名里带这些词的算生活痕迹（有人在这儿过日子、做买卖、守边、礼佛留下的东西） */
 const LIFE = {
   CaravanWreck: '残车', GoodsPile: '货堆', MarketStall: '货摊', Brazier: '火盆', Barricade: '拒马', Urns: '陶罐', BrushwoodPile: '柴堆',
-  CaravanTent: '帐篷', CamelSkeleton: '驼骨', IncenseBurner: '香炉', Stele: '石碑', Reliquary: '舍利函', TreasureHoard: '藏宝', WellPavilion: '井亭',
+  CaravanTent: '帐篷', CamelSkeleton: '驼骨', IncenseBurner: '香炉', Stele: '石碑', Reliquary: '舍利函', TreasureHoard: '藏宝', WellPavilion: '井亭', FerryBoat: '渡船',
 };
 /** 程序化的日常小件（pieces/dailyLife.ts）：按 needs 的件名认 */
 const DAILY = new Set(['晾布绳', '梯子', '石磨', '灯笼', '桌凳', '苇席']);

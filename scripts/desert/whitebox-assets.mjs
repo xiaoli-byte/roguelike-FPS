@@ -26,6 +26,7 @@ const USE = {
   SM_Tripo_DesertYardangMedium: '雅丹岩丘 · 中（9 m）',
   SM_Tripo_DesertYardangSmall: '雅丹岩丘 · 小（4 m，可沿长轴拉伸）',
   SM_Tripo_DesertCamelSkeleton: '半埋驼骨（近景叙事件，侧卧半埋的骆驼骨架）',
+  SM_Tripo_DesertFerryBoat: '渡船（搁浅的木渡船；放大 1.35 倍回到 6.4 m 长、埋 0.8 m 是半身掩体）',
   SM_Tripo_DesertDeadPoplar: '胡杨枯木（扭曲主干 + 四根断头粗枝，5.5 m）',
   SM_Tripo_DesertLowRockA: '风蚀卧石 · 长（半身掩体，低长流线形）',
   SM_Tripo_DesertLowRockB: '风蚀卧石 · 块（半身掩体，蘑菇形收腰）',

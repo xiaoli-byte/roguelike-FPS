@@ -40,6 +40,7 @@ ADOBE = "pale sand-yellow rammed earth and tan mud brick, darker khaki ramming c
 SHOP_COLORS = "tan plastered mud brick, faded vermilion timber, grey roof tiles, ochre cloth, a faded malachite-green accent"
 CLIFF_COLORS = "warm ochre-orange sandstone, paler sand-yellow strata, faded malachite-green and vermilion paint traces"
 TENT_COLORS = "khaki-brown felt, beige canvas, grey-brown timber, a faded indigo accent, sand-yellow sand"
+BOAT_COLORS = "sun-bleached grey-brown plank wood, darker tarred plank seams, tan hemp rope, a small faded vermilion accent, sand-yellow drift sand"
 
 # (ID, 中文名, 用途, 规格档, W, H, D, Tripo 面数, architecture_role, 粗糙度, 色块, 英文物名, 设定)
 KIT = [
@@ -209,6 +210,20 @@ KIT = [
   "ridge. FRONT view: the long side with the open entrance, about 1.6 times as wide as tall. BACK view: the other long side "
   "with the sand drift. LEFT and RIGHT views: the gable ends, the left end standing, the right end sagging. Thick simplified "
   "folds, no fine wrinkles, no tiny ropes or knots."),
+ # 2026-11-29 验收清单第 9 条：1-A 出生的渡口没有船。河已经干了，船搁在河床上被沙埋了半截——和全章「被沙吞没」是同一层意思
+ ("SM_Tripo_DesertFerryBoat", "渡船", "1-A 渡口下的干河床：搁浅在砾石河床上、被沙埋了半截的木渡船（半身掩体）", "tripo_prop",
+  6.4, 1.45, 2.1, 9000, "cover", 0.95, BOAT_COLORS, "stranded wooden river ferry boat",
+  "An old flat-bottomed wooden river ferry left stranded on a dried-up riverbed: a long open punt-like hull built of thick "
+  "weathered planks with clear plank seams, straight low sides about 0.9m high, a blunt squared bow that rises a little higher "
+  "than the sides and a squared stern, a thick rounded gunwale rail along the top edge and three chunky plank thwart seats "
+  "across the inside. One long steering oar lies along the inside of the boat with its broad blade sticking out over the "
+  "stern, and one short stout mooring post stands at the bow with a coil of thick hemp rope around it. The boat sits upright "
+  "and level. Dry sand has half filled the inside and a low drift of sand-yellow sand is piled along the whole foot of the "
+  "hull, higher at the bow. A few planks near the stern are sprung and broken. One faded vermilion band is painted along the "
+  "outside just under the gunwale. No sail, no mast, no cabin, no people, no water. FRONT view: the long side of the hull, bow "
+  "on the image-left, about 4.4 times as wide as tall. BACK view: the other long side, bow on the image-right. LEFT side view: "
+  "the bow end seen head-on, about 1.45 times as wide as tall. RIGHT side view: the stern end with the oar blade. Thick chunky "
+  "simplified timbers, no thin ropes, no tiny nails."),
 ]
 BY_ID = {k[0]: k for k in KIT}
 

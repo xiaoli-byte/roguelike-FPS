@@ -1,0 +1,79 @@
+{
+  "source": {
+    "tris": 8283,
+    "verts": 4534
+  },
+  "align": {
+    "yaw_deg": 90,
+    "scale": 4.7362,
+    "iou": 0.729,
+    "iou_per_view": {
+      "front": 0.785,
+      "left": 0.602,
+      "back": 0.784,
+      "right": 0.716
+    },
+    "size_m": [
+      4.734,
+      2.185,
+      1.45
+    ],
+    "reference_m": [
+      6.4,
+      2.1,
+      1.45
+    ]
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "provider textures (Tripo), no concept projection"
+  },
+  "normal_source": "derived from painted base colour",
+  "ao": {
+    "mean": 0.634,
+    "samples": 64
+  },
+  "textures": {
+    "size": 1024,
+    "base": "Color_01a225d2-85d3-78a6-b2b6-472951028b39",
+    "normal": null,
+    "metal_rough": null,
+    "source_size": [
+      4096,
+      4096
+    ]
+  },
+  "lods": [
+    {
+      "name": "SM_Tripo_DesertFerryBoat_LOD0",
+      "tris": 8283,
+      "verts": 4534,
+      "uv_min": [
+        0.0009765625,
+        0.0009765625
+      ],
+      "uv_max": [
+        0.993896484375,
+        0.9990234375
+      ],
+      "uv_utilization": 0.664,
+      "bbox_min": [
+        -2.3669,
+        -1.0927,
+        0.0
+      ],
+      "bbox_max": [
+        2.3669,
+        1.0927,
+        1.45
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Tripo_DesertFerryBoat/04_export/SM_Tripo_DesertFerryBoat_v001.glb",
+    "bytes": 303048
+  },
+  "bake_device": "none (provider textures)",
+  "total_seconds": 9.8,
+  "_seconds": 11.2
+}

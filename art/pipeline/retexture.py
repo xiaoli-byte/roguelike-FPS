@@ -90,6 +90,16 @@ def replace_images(js: dict, bn: bytes, new: dict[int, tuple[bytes, str]]) -> tu
     by_view = {js["images"][i]["bufferView"]: (data, mime, i) for i, (data, mime) in new.items()}
     out = bytearray()
     for vi, bv in enumerate(js["bufferViews"]):
+        # EXT_meshopt_compression（Tripo MCP 的 model_url 给的就是这种，2026-11-29）：压缩数据在扩展指的那段里，
+        # bufferView 自己的 buffer / byteOffset 指向没有数据的占位 buffer——只挪扩展里的偏移，占位的不动
+        mo = bv.get("extensions", {}).get("EXT_meshopt_compression")
+        if mo is not None and vi not in by_view:
+            o = mo.get("byteOffset", 0)
+            chunk = bn[o: o + mo["byteLength"]]
+            out += b"\0" * (-len(out) % 4)
+            mo["byteOffset"] = len(out)
+            out += chunk
+            continue
         o = bv.get("byteOffset", 0)
         chunk = by_view[vi][0] if vi in by_view else bn[o: o + bv["byteLength"]]
         out += b"\0" * (-len(out) % 4)
