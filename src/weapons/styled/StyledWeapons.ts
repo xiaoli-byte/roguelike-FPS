@@ -139,7 +139,7 @@ export const ZHUQUE_WING = { open: 0.42, lift: 0.1, flutter: 0.035, flutterHz: 6
  * roll = 枪身往左翻（左侧面和翼块转向镜头），都是弧度，按 偏航 → 俯仰 → 横滚 的顺序转（绕握把顶端）。
  * 掉落模型按包围盒重新居中，shift / 转角对它不起作用，只有 scale 跟着缩。
  * 这几个对象是活的：摆位与转角每帧读（调参页 zhuque-tune.html 直接改它们）；scale 和左手在建模型时读，改了要重建。
- * width = 枪身横向再缩放（1 = GLB 原样；用户定的 0.5 已烤进模型 build_zhuque_rifle.py 的 WIDTH_K，这里只做微调，调定后再烤回模型）。
+ * width = 枪身横向再缩放（1 = GLB 原样；11-29 起枪模按横向压窄的参考图在 Tripo 里直接建窄，构建时不再压扁，这里只做微调）。
  * 网址 ?zqview=scale,x,y,z,yaw,pitch,roll,width、?zqaim=x,y,z,yaw,pitch,roll、?zqhand=x,y,z 可以临时覆盖（调参页「在游戏里看」用）
  */
 export const ZHUQUE_VIEW = { scale: 1.04, shift: [0.055, 0.085, 0.185] as [number, number, number], yaw: 0.209, pitch: 0.323, roll: -0.096, width: 1 };
