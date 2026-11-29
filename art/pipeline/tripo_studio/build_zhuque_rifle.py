@@ -68,13 +68,17 @@ s = LENGTH / (hi[1] - lo[1])
 TO_GAME = Matrix.Translation((-(lo[0] + hi[0]) / 2 * s, -lo[1] * s, 0)) @ Matrix.Scale(s, 4)
 me.transform(TO_GAME)
 
-ROLE_BODY, ROLE_GOURD, ROLE_WING_R, ROLE_WING_L = 0, 1, 2, 3
+ROLE_BODY, ROLE_GOURD, ROLE_WING_R, ROLE_WING_L, ROLE_GOURD_DECOR = 0, 1, 2, 3, 4
 
 
 def role_of(lo, hi, c):
     """拆件版的一个部件归到哪一组（游戏帧、收窄前：x 横向（左负）、y 向前（枪托 0 → 喙 0.95）、z 向上）"""
     if c[2] < -0.035 and 0.47 < c[1] < 0.80 and abs(c[0]) < 0.09:   # 挂在鸟头下的葫芦、绳、珠子、流苏
-        return ROLE_GOURD
+        # 换弹件只有葫芦球本体（球 + 箍在球腰上的细带：拆件 4 / 31 号）——11-29 用户：「换弹这个球不是单独做了部件拆分吗？
+        # 为什么换弹还影响到了其他模型部分」。绕在球上方的珠串绳环、珠子、绳结、流苏留在枪上（葫芦挂件：不动，收窄跟球一样）
+        if c[2] < -0.09 and 0.60 < c[1] < 0.74 and hi[1] - lo[1] > 0.12:
+            return ROLE_GOURD
+        return ROLE_GOURD_DECOR
     # 贴在躯干两侧的翎羽块；不越过鸟头（hi.y < 0.79）——11-29 用户：「枪械这一块不要泵动，只是翅膀部分泵动」，
     # 鸟头两侧的金甲片（拆件 13 / 23 / 26 号）以前被划进翅膀组，开火扇翅时枪头跟着动
     if abs(c[0]) > 0.06 and 0.38 < c[1] < 0.80 and lo[2] > -0.075 and hi[1] < 0.79:
@@ -113,8 +117,8 @@ def label_faces_from_segmentation(path):
         _, i, d = kd.find(f.center)
         attr.data[f.index].value = roles[i]
         far += d > 1e-3
-    counts = np.bincount([a.value for a in attr.data], minlength=4)
-    print(f"segmentation labels: {len(parts)} parts, faces body/gourd/wing_r/wing_l = {counts.tolist()}, unmatched {far}")
+    counts = np.bincount([a.value for a in attr.data], minlength=5)
+    print(f"segmentation labels: {len(parts)} parts, faces body/gourd/wing_r/wing_l/gourd_decor = {counts.tolist()}, unmatched {far}")
     return counts
 
 
@@ -152,6 +156,8 @@ def set_origin(o, p):
 gourd = split(lambda c: GOURD_Y[0] < c.y < GOURD_Y[1] and c.z < GOURD_ZMAX and abs(c.x) < GOURD_X, "gourd", ROLE_GOURD)
 wing_r = split(lambda c: c.x > WING_X and WING_Y[0] < c.y < WING_Y[1] and c.z > WING_ZMIN, "wing_r", ROLE_WING_R)
 wing_l = split(lambda c: c.x < -WING_X and WING_Y[0] < c.y < WING_Y[1] and c.z > WING_ZMIN, "wing_l", ROLE_WING_L)
+# 葫芦挂件（只有拆件标签时有）：先单独拆出来按葫芦的比例收窄，再并回枪身（不动的件）
+decor = split(lambda c: False, "gourd_decor", ROLE_GOURD_DECOR) if SEG else None
 obj.name = "body"
 
 
@@ -188,6 +194,13 @@ def body_fn(x):
 for o in (obj, wing_r, wing_l):
     squeeze(o, body_fn)
 squeeze(gourd, lambda x: (x * GOURD_K, GOURD_K))
+if decor is not None:
+    # 绳环、珠子挨着葫芦球：按枪身的 0.5 收会陷进球里，跟球一样收 GOURD_K，然后并回枪身
+    squeeze(decor, lambda x: (x * GOURD_K, GOURD_K))
+    bpy.ops.object.select_all(action="DESELECT")
+    decor.select_set(True); obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.join()
 hinge_x = narrow_x(WING_HINGE.x)[0]
 set_origin(gourd, GOURD_HANG)
 set_origin(wing_r, Vector((hinge_x, WING_HINGE.y, WING_HINGE.z)))
