@@ -326,7 +326,9 @@ function waterParts(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group)
     source.userData = {
       unityShader: 'Spiritfire/Water',
       // 泉水：浅处青绿、深处蓝，全画面唯一的冷色
-      unityColors: { _ShallowColor: [0.18, 0.78, 0.78, 0.6], _DeepColor: [0.04, 0.38, 0.5, 0.92] },
+      // 反射色（_AmbientColor，再乘环境光强度）给天的淡青（2026-11-29 自查）：缺省取环境光的地平线色——1-4 是暖米色 × 2.2，
+      // 观景台斜着看下去菲涅尔占了大半，泉水被冲成发白的米灰；概念图泉水是一汪青绿
+      unityColors: { _ShallowColor: [0.16, 0.76, 0.66, 0.6], _DeepColor: [0.03, 0.4, 0.44, 0.92], _AmbientColor: [0.2, 0.33, 0.4, 1] },
       unityFloats: { _Alpha: 0.85, _WaveScale: 3, _WaveSpeed: 0.5, _WaveHeight: 0.02, _Sparkle: 1.2 },
     };
     const material = createUnityWaterMaterial(source, doc.environment);
