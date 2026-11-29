@@ -34,7 +34,8 @@ export const REDO_FX: Record<string, RedoFx> = {
       { origin: [327, 2.6, 180], height: 16, width: 0.9, opacity: 0.55, rise: 1.4, count: 24 },
     ],
     // 东边天际压着的沙暴墙（概念图「出生第一眼」右侧天边那一道褐黄尘墙；④ 营地的周期沙暴就从那边来）
-    storm: { azimuth: [28, 80], distance: 720, height: 115, lit: [0.8, 0.57, 0.38], shade: [0.44, 0.31, 0.22], haze: 0.22, opacity: 1 },
+    // 2026-11-29 自查：概念图每个机位右侧天际都是一道显眼的橙褐翻滚沙暴，游戏里只剩一层淡雾 → 加高、少雾化、受光面更暖
+    storm: { azimuth: [28, 80], distance: 520, height: 150, lit: [0.88, 0.6, 0.38], shade: [0.46, 0.31, 0.21], haze: 0.1, opacity: 1 },
     // 狼烟是黑烟（烧狼粪 / 湿柴）：浅灰的烟逆着发亮的晨天整个化掉，压成深褐灰才立得住
     smokeOptions: { low: [0.3, 0.26, 0.23], high: [0.56, 0.52, 0.49] },
     // 尘卷风：南边戈壁、东北角，远远地游
