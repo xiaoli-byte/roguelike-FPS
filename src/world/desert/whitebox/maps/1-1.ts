@@ -139,12 +139,14 @@ export const WB_1_1: WhiteboxSpec = {
     // 陡壁平顶（flat 0.82，同 1-2 的雅丹岛）：构成复核（2026-11-26）时圆鼓包把岩件整个吞掉，画面上只剩光滑的沙包；
     // 陡壁上的岩层纹自己就读成层层的雅丹崖，岩件只在顶上和两头露出来
     // 矮丘 3.5 → 6.5 m（2026-11-28 游戏内复核）：② 机位左手 12 m 处就是它，概念图那道层层红岩崖顶在仰角 25° 左右（约 7 m），3.5 m 读成一座圆鼓的矮丘
-    { op: 'mound', at: [170, 98], r: [17, 7], h: 6.5, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangSmall' },
+    // 矮丘往西挪 14 m、往南 3 m（2026-11-29 自查）：主线（G1 → ② 的最短路）从它东侧擦过，② 机位崖面贴脸 3–4 m、占半个画面；
+    // 概念图那道红岩崖在路左手十几米外，崖脚和路之间是砾石和落石。挪 7 m 时最短路跟着贴过去，要让出 G1 → ② 的直线 10 m 以上
+    { op: 'mound', at: [156, 101], r: [17, 7], h: 6.5, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangSmall' },
     { op: 'mound', at: [193, 68], r: [21, 8], h: 6, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangMedium' },
     { op: 'mound', at: [214, 50], r: [25, 9.5], h: 9, rot: WIND_ROT, shape: 'yardang', flat: 0.82, mat: 'rock', asset: 'SM_Tripo_DesertYardangMedium' },
     // 上顶坡用碎石（2026-11-28 游戏内复核）：原来是沙，mode max 把矮丘大半盖成沙色，② 机位顺着它看过去整座雅丹读成沙包；概念图是红岩崖 + 崖脚碎石
     // 上顶坡跟着加长（18 m 爬 6.2 m，约 19°），仍是 ② 俯射位的上去路；坡脚往西北偏，别挤窄主线（测试要求主线最窄 ≥ 4 m）
-    { op: 'ramp', pts: [[150, 110], [166, 102]], hs: [0, 6.2], half: 3, edge: 3, mode: 'max', mat: 'gravel' },
+    { op: 'ramp', pts: [[136, 114], [152, 106]], hs: [0, 6.2], half: 3, edge: 3, mode: 'max', mat: 'gravel' },
     // ③ 烽燧台地：9 m 夯土台 + 东西两条夯土坡道（2026-11-27 照概念图从 6 m 抬到 9 m，坡 18–20°）+ 台后一座岩台地：出生点望过去烽燧立在台地上
     { op: 'poly', pts: [[267, 110], [303, 110], [303, 146], [267, 146]], h: 9, edge: 1.2, mode: 'max', mat: 'earth' },
     // 西坡道的坡顶多铺 3 m 平段伸进台面：原来 28 m 爬 9 m，最后一格和台面差 0.48 m（> 0.45 m 的迈步高度），探针和怪都上不去，主线被迫绕到东坡道
@@ -219,9 +221,9 @@ export const WB_1_1: WhiteboxSpec = {
     lowWall([194, 86], -47),
     { kind: 'box', at: [176, 76], size: [3.65, 1.9], h: 1.0, rot: 50, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
     // 矮雅丹东头崖脚的落石（2026-11-28：概念图 ② 红岩崖脚下散着崩下来的岩块；崖脚朝 ② 机位那段是上顶坡，落石只能放东头、主线左侧 4 m 以外）
-    { kind: 'box', at: [175.6, 92.6], size: [3.38, 2.54], h: 1.1, rot: 35, mat: 'rock', asset: 'SM_Env_DesertSandstone', sink: 1.78 },
-    { kind: 'box', at: [172.6, 93.2], size: [1.78, 1.59], h: 1.2, rot: -20, mat: 'rock', asset: 'SM_Tripo_DesertLowRockB' },
-    { kind: 'box', at: [171.2, 90.4], size: [3.65, 1.89], h: 1.0, rot: 70, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
+    { kind: 'box', at: [161.6, 95.6], size: [3.38, 2.54], h: 1.1, rot: 35, mat: 'rock', asset: 'SM_Env_DesertSandstone', sink: 1.78 },
+    { kind: 'box', at: [158.6, 96.2], size: [1.78, 1.59], h: 1.2, rot: -20, mat: 'rock', asset: 'SM_Tripo_DesertLowRockB' },
+    { kind: 'box', at: [157.2, 93.4], size: [3.65, 1.89], h: 1.0, rot: 70, mat: 'rock', asset: 'SM_Tripo_DesertLowRockA' },
     // ② 东南沿的一处驿卒营帐（概念图「② 进场」右沿：带篷的货摊、旗杆、残车、远一点一个火盆）：离 ② 中心 ≥ 17 m，主线从残车西边 4 m 外过
     ...stall([187.3, 105.8], -77, 0.65),
     wreck([184.4, 105.2], 15),
