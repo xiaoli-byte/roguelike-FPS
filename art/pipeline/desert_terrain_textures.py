@@ -52,6 +52,16 @@ TEXTURES = {
                "half a metre to one metre across, laid in rough staggered rows, edges worn and slightly rounded, a few cracked "
                "slabs and chipped corners; the joints between slabs are filled with pale tan wind-blown sand, a thin dusting of "
                "sand drifted across some slabs. Low saturation, warm grey overall. About 4 metres of pavement across the image."),
+    # 沙层（2026-11-29 自查）：原来那张是 Unity 导出的老图（512²、明暗标准差 0.011，几乎一张纯色），游戏里近景的沙是平的一片；
+    # 概念图近景的沙有细密的风纹、纹谷里积着一点砾石碎屑。贴图按 9 m 平铺，烘焙时平均色对齐老图（各图的沙层调色不用重调）
+    "sand": ("风纹沙（沙扇、沙丘、沙盆）",
+             "SUBJECT: wind-rippled desert dune sand seen from straight above. Warm golden-peach sand (#d9a873, slightly paler "
+             "crests #e3b583, slightly darker troughs #c79563) covered edge to edge with dense, gently wavy parallel wind ripples "
+             "running roughly left-to-right, about 40 ripple crests from the top edge to the bottom edge; the ripples fork and "
+             "merge now and then and vary a little in spacing, never perfectly straight; a sparse dusting of tiny darker grains "
+             "and a few small grey-brown pebbles collected in some ripple troughs; a couple of broad, very soft lighter and "
+             "darker patches so it does not look uniform. Medium-low contrast between crest and trough. About 8 metres of "
+             "ground across the image."),
     # 岩层：陡坡上三向投影（v = 世界高度），所以画的是正面看的直立崖面、层理水平。2026-11-28 游戏内复核：原来的程序岩层图
     # 层理又软又糊，雅丹陡壁、千佛崖在掠射角下读成沙包；概念图的岩面是红橙砂岩（色相 15–23°），一层层凸出 / 凹进、明暗起伏大
     "rock": ("红砂岩崖面（雅丹陡壁、千佛崖、塌坑坑壁）",
@@ -111,6 +121,15 @@ def bake(names: list[str]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for n in names:
         im = tileable(Image.open(SRC / f"{n}.png")).resize((1024, 1024), Image.LANCZOS)
+        if n == "sand":
+            # 平均色对齐老沙图（Unity 导出那张，均值 (219.1, 170.5, 114.6)）：各图 layerTone / LAYER_TINT 是照它调的
+            # 风纹对比压到七成（按 12 px 的局部均值压，大块的深浅留着）：原样进游戏脚边像搓衣板，概念图的风纹是柔的
+            from PIL import ImageFilter
+            arr = np.asarray(im.convert("RGB"), dtype=np.float32)
+            base = np.asarray(im.convert("RGB").filter(ImageFilter.GaussianBlur(12)), dtype=np.float32)
+            arr = base + (arr - base) * 0.7
+            arr *= np.array([219.1, 170.5, 114.6], dtype=np.float32) / arr.reshape(-1, 3).mean(0)
+            im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
         if n == "rock":
             # 地形着色器拿 alpha 当高度做层间混合：凸出的浅色层高、凹进的深色层低（明度拉开到 0..1）
             lum = np.asarray(im.convert("L"), dtype=np.float32)
