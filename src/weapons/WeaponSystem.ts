@@ -1047,8 +1047,10 @@ export class WeaponSystem implements IWeaponSystem {
     if (rack) this.rackAfterShells();
     // 弹匣入位时已经响过：收尾（拉机柄 / 拍枪管）只给一声轻的（Unity WeaponController.Notify(Reloaded)）。
     // 只认动画事件加的那一匣：到时才加的（原作枪模，Unity 那边原作动画自己放换弹音）收尾照旧咔哒一声
-    if (this.loadedByEvent) this.ctx.audio.play('weapon_switch', { volume: 0.45, pitch: 1.25 });
-    else this.ctx.audio.play('reload_end', { volume: 0.85 });
+    // 结构上没有枪栓的枪（朱雀吐息：挂上葫芦、点火就完了）连这声轻的也不放，它的收尾是自己分镜里的那口火
+    if (this.loadedByEvent) {
+      if (!this.vm.quietFinish) this.ctx.audio.play('weapon_switch', { volume: 0.45, pitch: 1.25 });
+    } else this.ctx.audio.play('reload_end', { volume: 0.85 });
     this.ctx.events.emit('weapon:reloaded', { weapon: inst });
   }
 

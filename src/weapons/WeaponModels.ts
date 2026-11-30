@@ -44,6 +44,12 @@ export interface GunModel {
    * 新画风的独立枪模（weapons/styled）结构不同，自己给，左手才会真的托着弹匣走（朱雀步枪的葫芦）
    */
   loadGrab?: THREE.Vector3;
+  /**
+   * 换弹收尾不做「拉机柄 / 拍枪管」那一下：弹匣入位后左手不去持握表的收尾点（finish），留在装填件上再回握点，
+   * 换弹结束也不放那声收尾的咔哒（WeaponSystem.finishReload）。给结构上没有枪栓的枪用（朱雀吐息：挂上葫芦、点火就完了；
+   * 2026-11-30 用户：「这把枪明显是不需要换完弹拉枪栓的」）。持握表是测试锁定的，所以开关放在枪模上
+   */
+  loadStay?: boolean;
   /** 美术枪模的实例材质（带自发光遮罩时）：自发光颜色 = 元素色（无元素时稀有度色）；userData.glowBase 是基准色，第一人称在其上做脉动 */
   artGlow: THREE.MeshStandardMaterial | null;
   /** 碎刃的静态整刀（掉落 / 商店展示；第一人称另由 demonBlade/BladeView 构建）；其他武器为 null */

@@ -457,6 +457,11 @@ export class Viewmodel {
     return this.cur ? this.cur.uid : -1;
   }
 
+  /** 手上这把枪换弹收尾没有「拉机柄」那一下（GunModel.loadStay）：WeaponSystem 据此不放收尾的咔哒声 */
+  get quietFinish(): boolean {
+    return !!this.cur?.gun.loadStay;
+  }
+
   setVisible(v: boolean): void {
     this.visible = v;
     this.root.visible = v && !!this.cur;
@@ -979,7 +984,8 @@ export class Viewmodel {
         g.root.worldToLocal(_v2).add(e.loadOffset);
       }
       _loadPoint[0] = _v2.x; _loadPoint[1] = _v2.y; _loadPoint[2] = _v2.z;
-      sampleLoadingHand(profile, s.reloadP, _supportPoint, _loadPoint, _handPose, !s.shellMode || s.firstShell);
+      // 没有枪栓的枪（gun.loadStay）：收尾点就取装填件本身，手挂完弹匣留在上面，不伸去拉机柄
+      sampleLoadingHand(profile, s.reloadP, _supportPoint, _loadPoint, _handPose, !s.shellMode || s.firstShell, g.loadStay ? _loadPoint : undefined);
       left.position.set(_handPose.x, _handPose.y, _handPose.z);
       e.restOffset.copy(left.position).sub(_v);
       e.handRoll = _handPose.roll;

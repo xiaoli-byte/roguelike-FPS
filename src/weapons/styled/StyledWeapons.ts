@@ -320,6 +320,8 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   m.leftHand = new THREE.Vector3().fromArray(ZHUQUE_HAND).multiplyScalar(view.scale);
   // 换弹时左手托着葫芦走：抓握点 = 平时左手的位置相对葫芦挂点的偏移（左手本来就托在葫芦下面），葫芦卸下、装回时手一直在它底下
   m.loadGrab = m.leftHand.clone().sub(gourd.position.clone().multiply(model.scale));
+  // 这把枪没有枪栓：挂上葫芦后左手一直托着它，不去做「拉机柄」的收尾，结束时也不放那声咔哒
+  m.loadStay = true;
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
   let empty = 0;
