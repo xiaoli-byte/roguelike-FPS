@@ -134,10 +134,12 @@ export const WEAPON_HANDLING: Readonly<Record<string, HandlingProfile>> = {
   demon_blade: makeHandling({ right: [0, 0, 0], rightPitch: 0, leftRoll: 0, load: [0, 0, 0], finish: [0, 0, 0] }, 'recall', 'box'),
 
   // ───── 网页原创（Unity 没有；握点照 WeaponModels 里各自的 buildXxx 给，改枪模时一起改） ─────
-  // 连珠雷铳：顶部电容匣向上抽出（cellTop），左手托双轨下的握脊
-  arcchain: makeHandling({ right: [0, -0.001, 0.01], rightPitch: -0.03, leftRoll: -0.1, load: [-0.03, 0.09, 0.0], finish: [-0.038, 0.06, 0.05] },
+  // 连珠雷铳（特斯拉连弧铳，weapons/styled 的 buildTesla）：顶上三只电容向上拔出（cellTop）。左手平时托着前下方的 D 形支架（握点在枪模里，
+  // GunModel.leftHand），换弹时伸到中间那只电容的顶上（load；枪模坐标，原点 = 右手握把顶端，已含 TESLA_VIEW.scale）；没有枪栓，收尾点同 load
+  arcchain: makeHandling({ right: [0, -0.001, 0.01], rightPitch: -0.03, leftRoll: -0.1, load: [-0.02, 0.28, -0.16], finish: [-0.02, 0.28, -0.16] },
     'cellTop', 'cell', { weight: 1.05 }),
-  // 回雪环刃：环刃匣（照门前、托盘后，枪模里在 z = −0.045）从轨上方压入（boltClip），左手托弩臂下的前托
+  // 回雪环刃（月轮法器，weapons/styled 的 buildMoon）：单手武器，没有左手（枪模不给 leftHand，这里也不给 support）；
+  // load / finish 只在读不到新枪模、退回程序化枪模时用
   glaive: makeHandling({ right: [0, -0.004, 0.008], rightPitch: 0.02, leftRoll: -0.1, load: [-0.015, 0.088, -0.05], finish: [0, 0.09, -0.04] },
     'boltClip', 'mag', { weight: 1.1 }),
 };

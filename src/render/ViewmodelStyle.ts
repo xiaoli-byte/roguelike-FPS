@@ -92,7 +92,7 @@ export function addOutlines(root: THREE.Object3D): number {
 export const VMSTYLE_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('vmstyle') === '1';
 
 /** 按新画风（《枪火重生》式描边）做的枪（weapons/styled 里有独立模型的） */
-export const VMSTYLE_WEAPONS: ReadonlySet<string> = new Set<string>(['flamer']);
+export const VMSTYLE_WEAPONS: ReadonlySet<string> = new Set<string>(['flamer', 'arcchain', 'glaive']);
 
 export function viewmodelStyled(defId: string): boolean {
   return VMSTYLE_ALL || VMSTYLE_WEAPONS.has(defId);

@@ -326,6 +326,210 @@ def cmd_logic(asset: str, variant: int) -> None:
     print(dst.name, len(data), info.get("seconds"), "s")
 
 
+# ───────────── 第六轮（2026-12-01）：用户只做两把，并逐把给了意见 ─────────────
+# 用户看了第五轮：「做这两把枪（月轮法器、特斯拉），其他枪不要了」。
+#   · 特斯拉：在斜侧视图上标了两个握持处——机身前下方的支架把手、后握把；「视角要重点表现左手握持，枪的后部分握把靠在肩膀前的感觉」。
+#   · 月轮法器：「概念图还需要修改，单手武器就要有单手武器的样子」——第五轮那版是长枪的体量只配了一个把手，又长又头重、手后面还有大块玉托。
+# 两张参考图：这把枪第五轮的设计稿（题材、画法照它）+ 朱雀定稿（只示范正确的第一人称）。
+ROUND6: dict[str, str] = {
+    "SM_Weapon_MoonRack": """Redesign the magical relic shown in IMAGE 1 as a true ONE-HANDED sidearm. IMAGE 2 is ONLY an example of a correct first-person view; do not copy its bird or its design.
+
+KEEP FROM IMAGE 1: the design language (a high-fantasy magical relic: silver filigree, carved white jade, a silver moon ring that hovers with a frost crystal floating in its centre, snowflake runes, pale blue silk), the colours, the painting style and level of finish, and the three-panel layout (first-person screenshot on the left, three-quarter side view at the top right, front view at the bottom right).
+
+CHANGE THE OBJECT so that it looks and balances like a one-handed weapon:
+- COMPACT: about 35 cm long, the size of a large duelling pistol or a hand crossbow. Never a long gun.
+- BUILT AROUND THE GRIP: a curved carved white-jade grip sized for one fist — like the handle of a flintlock pistol or a ruyi sceptre — is the core of the object. The weight sits directly above and just in front of the fist. There is NO stock, block or mass behind the hand.
+- Directly in front of the fist a short crescent-shaped silver cradle (two short curved arms like a small slingshot) opens toward the front. The moon ring, about as wide as an open hand, hovers flat just above the cradle with the frost crystal floating in its centre.
+- A small jade wave ornament carrying the snowflake rune curls over the knuckles as a guard. The pale blue silk hangs as a short tassel from the pommel at the bottom of the grip.
+
+FIRST-PERSON VIEW (left panel) — it must be logical:
+A. The camera is the player's own eyes. The relic is held in the RIGHT hand ONLY, the right forearm coming up from the bottom-right of the picture, the arm raised like someone aiming a duelling pistol or a wand, the relic tilted slightly inward.
+B. Its front (the open cradle) points INTO the picture toward the centre of the screen; we see it from behind and above, never its front. The moon ring hovers above the hand, clearly visible, large and close.
+C. The left hand is not in the picture. Nothing blocks the front of the cradle.
+The side view and the front view on the right show exactly the same compact object.
+No text, no labels, no UI.""",
+
+    "SM_Weapon_ThunderFork": """Redraw the concept sheet shown in IMAGE 1 with a different first-person hold. IMAGE 2 is ONLY an example of a correct first-person view; do not copy its bird or its design.
+
+KEEP FROM IMAGE 1: the device's design, colours, materials, level of detail, painting style and bulk, and the three-panel layout. In the three-quarter side view make the two hand holds unmistakable: the rear pistol grip, and the grey D-shaped bracket handle that hangs under the FRONT of the housing below the copper coil.
+
+FIRST-PERSON VIEW (left panel) — a shouldered two-handed hold:
+A. The camera is the player's own eyes. The REAR of the device is pulled back just in front of the player's RIGHT SHOULDER: the rear housing with the round gauge is very close to the camera at the right side of the picture, large, partly cut off by the right and bottom edges. The right hand on the rear pistol grip is tucked close to the camera near the bottom-right corner.
+B. The LEFT HAND is the focus of the picture. It grips the grey D-shaped bracket handle under the front of the housing, well ahead of the right hand, wrapping around it from the left and below, clearly visible in the lower middle of the picture with the left forearm coming up from the bottom edge. The device is rolled slightly so that its left side and the bracket are not hidden by the body.
+C. The front of the device (the two conductor rails with a cyan arc between them) points INTO the picture toward the centre of the screen, far from the camera. We see the device from behind, above and slightly from its left; the three glass capacitor cells run along the top away from us.
+D. No hand is in front of the rails. Both forearms come from the bottom edge of the picture.
+No text, no labels, no UI.""",
+}
+
+
+def cmd_round6(asset: str, variant: int) -> None:
+    os.environ["ART_CONCEPT_PROVIDER"] = "openai"
+    from lib import openai_image
+
+    prompt = ROUND6[asset]
+    raw = HERE / "sheets_raw"
+    data, info = openai_image.edit(prompt, [raw / f"{asset}_design_v5.png", REF], model="gpt-image-2.6-sunburst", size="1536x1024", quality="high", background="opaque")
+    dst = raw / f"{asset}_design_v{variant}.png"
+    dst.write_bytes(data)
+    (raw / f"{asset}_design_v{variant}.txt").write_text(f"[参考 1：{asset}_design_v5.png；参考 2：朱雀定稿]\n{prompt}", encoding="utf-8")
+    (raw / f"{asset}_design_v{variant}.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(dst.name, len(data), info.get("seconds"), "s")
+
+
+# ───────────── 第七轮（2026-12-01）：能还原才算数；握持画在实机截图上 ─────────────
+# 用户看了第六轮的月轮法器：「这个握持还是很奇怪；以及这两把枪现在的AI真的能完全还原效果吗？不能还原就重新出图。」
+#   · 握持怪的原因：手一直是让画图模型凭空画的（第六轮画成了举火把：前臂和握把成一条线，法器朝左上）。
+#     改成两步：object7 只画物件（不画手、不画场景）；fp7 拿靶场的实机截图（左轮、只留右臂）当底，把物件换上去，镜头和手臂不动。
+#   · 还原不了的东西：镂空银丝、薄绸带、细线、玻璃——Tripo 出来会糊成一团或者堵死。object7 的 BUILD 把这些全禁了：
+#     实体件一律厚实，装饰只用浅浮雕 / 刻线 / 平镶；发光只画成平镶的线和宝石（进游戏走发光遮罩）；
+#     悬浮的月轮和冰晶画成最简单的实体形状（进游戏是程序件，不走 Tripo）。
+BUILD = """BUILDABILITY RULES — this prop will be built as a real-time 3D game model, so draw only what such a model can be:
+- Every solid part is thick and chunky; nothing is thinner than a finger. NO pierced filigree, NO lattice or holes, NO thin wires or cables, NO thin curls, NO cloth ribbons, NO transparent glass.
+- Decoration is engraved lines, shallow relief and flat inlays on solid surfaces. Glow is only flat inlaid lines and gems, never a haze.
+- Large clean faceted planes with bevelled edges and crisp painted edge highlights, the same hand-painted finish and chunkiness as IMAGE 2. Use IMAGE 2 ONLY for the painting technique and bulk — do not copy its bird or its shapes."""
+
+OBJECT7: dict[str, str] = {
+    "SM_Weapon_MoonRack": """Draw a design sheet of ONE fantasy relic prop on a plain light grey background. Three views of the same object, no hands, no scene:
+- LEFT, large: three-quarter view from behind, above and slightly from the left — the view its holder has of it.
+- TOP RIGHT: exact left side view, the front of the relic pointing left.
+- BOTTOM RIGHT: exact rear view.
+
+THE OBJECT — a compact ONE-HANDED magical relic, about 32 cm long, proportioned like a flintlock duelling pistol. Materials and colours from IMAGE 1: brushed silver, white jade with a faint green tint, pale blue glow, small blue gems.
+1. GRIP: a thick curved pistol grip of carved white jade with one big swirl in shallow relief, and a silver pommel cap set with a blue gem.
+2. NECK: from the top of the grip a short thick silver bar, as thick as the grip and about one hand-width long, runs straight forward. A glowing pale blue rune line is inlaid along its top.
+3. CRESCENT: across the front end of the neck sits a thick solid silver crescent moon, placed crosswise like the fork of a slingshot — its two horns rise up to the LEFT and to the RIGHT of the neck. In the rear view it is a crescent lying on its back (a wide U open to the top). In the side view the two horns overlap and look like ONE horn rising at the front. The crescent is as thick as a thumb, with bevelled facets, a white jade strip inlaid along its outer edge and one blue gem at its lowest point.
+4. WAVE CREST: at the rear end of the neck, above where the hand sits, a small solid white jade wave crest curls up and back like the hammer of a flintlock pistol. Its rear face carries a glowing snowflake rune.
+5. TASSEL: one short, thick pale blue tassel with a jade bead hangs from the pommel.
+6. THE MOON RING (magic, touches nothing): a flat glowing pale blue ring about 11 cm wide hovers horizontally in the arc of the crescent, level with the horn tips. One side of the ring is broader, like a crescent inside a circle. One small diamond-shaped frost crystal floats in its centre. Only a few sparkles.
+
+{build}
+No hands, no text, no labels.""",
+
+    "SM_Weapon_ThunderFork": """Draw a design sheet of ONE sci-fi device prop on a plain light grey background. Three views of the same object, no hands, no scene:
+- LEFT, large: three-quarter view from behind, above and slightly from the left — the view its holder has of it.
+- TOP RIGHT: exact left side view, the front of the device pointing left.
+- BOTTOM RIGHT: exact rear view.
+
+THE OBJECT — keep the design of IMAGE 1 (a heavy Tesla arc device: dark gunmetal armour plates, beige ceramic covers with orange hazard stripes, a fat copper coil, cyan energy), but all three views must agree on this ONE layout:
+1. RAILS: two short thick conductor rails stick out at the front, side by side — one LEFT, one RIGHT, at the same height, with an open gap between them. Beige ceramic covers with orange chevrons. In the side view they overlap and look like ONE rail.
+2. COIL: a fat ribbed copper coil ring wraps the body right behind the rails.
+3. HOUSING: a thick boxy dark housing with beige armour covers and one orange hazard stripe on each side.
+4. CELLS: exactly three chunky energy cells stand in ONE single row along the centre line of the top, front to back. Each is a short thick cylinder of solid glowing cyan with a dark metal cap and a dark base. In the rear view only ONE cell is seen, in the middle.
+5. PIPE: one thick orange pipe arches from behind the rear cell down into the rear drum, on the centre line.
+6. GAUGE: the rear end is a thick round drum. Its REAR FACE, the face toward the holder, is one big round gauge: glowing cyan dial, dark tick marks, one chunky needle. There is NO gauge on the sides; each side of the drum carries a glowing cyan band.
+7. HOLDS: a ribbed dark pistol grip with an orange base plate under the rear of the housing, and a thick grey D-shaped bracket handle bolted under the FRONT of the housing below the coil, big enough for a whole hand.
+Do not draw any lightning or sparks.
+
+{build}
+No hands, no text, no labels.""",
+}
+
+# 第八轮（2026-12-01）：用户看了第七轮里「悬浮的月轮和冰晶不走 Tripo，由我在游戏里做」：
+# 「需要做结构拆分的就使用tripo进行结构拆分啊」——会动的、悬浮的件也画进模型里让 Tripo 建，再用 Tripo 的结构拆分拆开。
+# 所以月轮和冰晶从「一圈光」改成实体件（一圈光建不出来）；别的不动，直接在第七轮的物件稿上改。
+OBJECT8: dict[str, str] = {
+    "SM_Weapon_MoonRack": """Redraw the design sheet shown in IMAGE 1: the same three views (large three-quarter view on the left, exact left side view at the top right, exact rear view at the bottom right), the same relic, the same parts, proportions, colours and painting.
+
+ONE CHANGE: the hovering moon ring and the crystal become SOLID physical parts, because they are built as 3D parts too.
+- THE MOON RING: a solid flat ring about 11 cm wide — a silver band as thick as a finger with a white jade inlay on its top face and a bevelled outer edge carrying one thin glowing pale blue line. It is a clean ring with a round hole. One side of the band is broader, like a crescent inside a circle. It hovers horizontally in the arc of the crescent, level with the horn tips, touching nothing, with a clear gap to both horns.
+- THE CRYSTAL: one solid faceted blue crystal the size of a thumb, shaped like an elongated diamond, floating upright in the hole of the ring, touching nothing.
+- No light haze, no magic circles, no sparkles.
+In the side view the ring is seen edge-on as a flat bar hovering above the neck, with the crystal standing in its middle. In the rear view it is seen edge-on between the two horn tips.
+
+{build}
+No hands, no text, no labels.""",
+}
+
+# 月轮法器建模用的两张单图（2026-12-01）。前三次建模都不行：
+#   1. 「左侧 / 右侧 / 后视 / 前视」四视图：月牙的两只角没张开，并成一道窄槽（没有俯视，Tripo 定不住宽度）。
+#   2. 「左 / 俯 / 右 / 仰」四视图：月牙成了一整块弧形挡板（俯视 + 侧视分不出「两只角」和「一堵弧墙」）。
+#   3. 物件稿的斜视大图走单图建模：结构对了，但月轮外面多建了一圈细线，5.7 万面里它占 4.5 万，本体只剩三千来面。
+# 所以本体和月轮分开建：本体一张（不带月轮、冰晶），月轮 + 冰晶一张。都从第八轮物件稿改，角度不变。
+SINGLE: dict[str, str] = {
+    "SM_Weapon_MoonRack_body": """IMAGE 1 is a design sheet of a fantasy relic prop. Redraw ONLY its large left picture (the three-quarter view) as ONE single picture, the relic centred on a plain flat light grey background with empty margin all around.
+
+Exactly the same relic, from exactly the same angle, with the same parts, proportions, colours and painting — with ONE change: REMOVE the hovering ring and the floating crystal completely. The space between the two horns of the crescent is empty, and both horns are complete and fully visible, including their inner sides.
+Everything that remains is one connected solid object: the crescent with its two horns, the silver collar with its gem, the neck with the blue rune line, the jade wave crest with the snowflake, the jade grip with the swirl, the pommel cap with its gem, the bead and the tassel.
+No glow haze, no sparkles, no thin lines floating in the air, no cast shadow, no text.""",
+
+    "SM_Weapon_MoonRack_ring": """IMAGE 1 is a design sheet of a fantasy relic prop. Draw ONLY its hovering moon ring together with its crystal, much larger, as ONE single picture centred on a plain flat light grey background with empty margin all around. Nothing else of the relic is drawn.
+
+Three-quarter view from above, so the round hole of the ring is clearly open.
+- THE RING: a solid chunky ring, like a thick jade bangle lying flat: a band of white jade about as thick as a finger, with a silver rim on its outer edge and a broad pale blue inlay band running around the middle of its outer side. One side of the band is a little broader, like a crescent inside a circle. Bevelled facets, crisp painted edge highlights, the same materials and painting as in IMAGE 1.
+- THE CRYSTAL: one solid faceted blue crystal shaped like an elongated diamond, about one third as wide as the hole, floating upright exactly in the centre of the hole, its lower tip level with the ring, touching nothing.
+No thin lines, no orbit rings, no glow haze, no sparkles, no cast shadow, no text.""",
+}
+
+
+def cmd_single(name: str, variant: int) -> None:
+    """建模用的单图（SINGLE）。参考 1 = 月轮法器第八轮物件稿。"""
+    raw = HERE / "sheets_raw"
+    _edit_to(name, variant, "single", SINGLE[name], [raw / "SM_Weapon_MoonRack_object_v8.png"],
+             "参考 1：SM_Weapon_MoonRack_object_v8.png", size="1024x1024")
+
+
+FP7: dict[str, str] = {
+    "SM_Weapon_MoonRack": """IMAGE 1 is a real screenshot of our first-person game: the player's right arm comes in from the bottom-right corner and holds a small revolver in one hand, aimed at the centre of the screen. Repaint IMAGE 1 with ONE change: the revolver is replaced by the relic shown in IMAGE 2, and it is held closer to the camera so that it is large on screen.
+
+RULES:
+- Keep the camera, the horizon, the desert, the road, the enemies and the sky as in IMAGE 1.
+- ONE arm only: the same right forearm, coming in from the bottom-right corner in the same direction as in IMAGE 1, ending in a closed fist around the grip. We see the BACK of the hand and the thumb side, as in IMAGE 1. No second hand anywhere.
+- The relic sits exactly where the revolver was and points the same way: its white jade grip is inside the fist; its silver neck points away from the camera toward the centre of the screen, where the revolver's barrel pointed; the crescent is at the far end, its two horns rising to the left and to the right. We look at the relic from behind and a little above: nearest to us the jade wave crest with the glowing snowflake above the hand, then the neck, then the crescent with the glowing moon ring hovering flat between the horn tips, the frost crystal in its centre.
+- The relic and the fist are about 1.7 times as large on screen as the revolver and its hand in IMAGE 1, as if held nearer to the eyes; the relic must not cross the centre of the screen.
+- Paint the relic exactly as designed in IMAGE 2 (same parts, same proportions, same colours), with crisp hand-painted edges.
+No text, no UI.""",
+
+    # 特斯拉的握持是用户在第五轮图上标的（前下方支架 + 后握把，枪尾抵右肩前、镜头给左手），第六轮那张左栏画对了，照它的构图；
+    # 物件照 object 稿（三视图已经对齐、去掉了玻璃）；世界用实机截图。实机里还没有这个握姿的底图，所以这张的手是画的。
+    "SM_Weapon_ThunderFork": """IMAGE 1 is an earlier concept sheet; its LEFT panel shows the correct first-person hold of a heavy device. IMAGE 2 is the final design of that device. IMAGE 3 is a real screenshot of our game world.
+
+Paint ONE full-frame first-person game screenshot, no panels:
+- THE HOLD, the camera and the composition are those of the left panel of IMAGE 1: the rear of the device is pulled back just in front of the player's RIGHT SHOULDER, so the rear drum is very close to the camera at the right side of the picture, large, partly cut off by the right and bottom edges; the right hand on the rear pistol grip is tucked near the bottom-right corner; the LEFT hand is the focus — a closed fist gripping the grey D-shaped bracket under the front of the housing, well ahead of the right hand, clearly visible in the lower middle of the picture, the left forearm coming up from the bottom edge.
+- THE DEVICE is drawn exactly as designed in IMAGE 2, seen from behind, above and slightly from its left: the rear face of the drum is the big round cyan gauge facing the camera; three solid glowing cyan cells stand in one row along the top, running away from us; the orange pipe arches behind the rear cell; the fat copper coil; at the far front the two beige conductor rails, one above the other, point at the centre of the screen; the ribbed grip with the orange base plate.
+- THE WORLD is IMAGE 3: the same desert road, enemies, dunes and sky, the same horizon height. Ignore the arm and the revolver of IMAGE 3. Sleeves are dark blue.
+- Nothing is in front of the rails. One thin cyan arc flickers between the two rail tips.
+No text, no UI.""",
+}
+
+
+def _edit_to(asset: str, variant: int, tag: str, prompt: str, refs: list[Path], note: str, size: str = "1536x1024") -> None:
+    os.environ["ART_CONCEPT_PROVIDER"] = "openai"
+    from lib import openai_image
+
+    raw = HERE / "sheets_raw"
+    data, info = openai_image.edit(prompt, refs, model="gpt-image-2.6-sunburst", size=size, quality="high", background="opaque")
+    dst = raw / f"{asset}_{tag}_v{variant}.png"
+    dst.write_bytes(data)
+    (raw / f"{asset}_{tag}_v{variant}.txt").write_text(f"[{note}]\n{prompt}", encoding="utf-8")
+    (raw / f"{asset}_{tag}_v{variant}.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(dst.name, len(data), info.get("seconds"), "s")
+
+
+def cmd_object7(asset: str, variant: int) -> None:
+    """只画物件的三视图（后上方斜视 + 左侧视 + 后视），按 BUILD 的可建模约束。参考 1 = 第六轮设计稿（题材、材质），参考 2 = 朱雀定稿（画法、体量）。"""
+    raw = HERE / "sheets_raw"
+    _edit_to(asset, variant, "object", OBJECT7[asset].replace("{build}", BUILD), [raw / f"{asset}_design_v6.png", REF],
+             f"参考 1：{asset}_design_v6.png；参考 2：朱雀定稿")
+
+
+def cmd_object8(asset: str, variant: int) -> None:
+    """在第七轮物件稿上只改一处（OBJECT8）。参考 1 = object_v7，参考 2 = 朱雀定稿（画法、体量）。"""
+    raw = HERE / "sheets_raw"
+    _edit_to(asset, variant, "object", OBJECT8[asset].replace("{build}", BUILD), [raw / f"{asset}_object_v7.png", REF],
+             f"参考 1：{asset}_object_v7.png；参考 2：朱雀定稿")
+
+
+def cmd_fp7(asset: str, variant: int, base: str) -> None:
+    """第一人称：参考 1 = 实机截图（sheets_raw/<base>，镜头和手臂照它），参考 2 = 这把枪的 object 稿。"""
+    raw = HERE / "sheets_raw"
+    if asset == "SM_Weapon_ThunderFork":
+        _edit_to(asset, variant, "fp", FP7[asset], [raw / f"{asset}_design_v6.png", raw / f"{asset}_object_v{variant}.png", raw / base],
+                 f"参考 1：{asset}_design_v6.png（握持构图）；参考 2：{asset}_object_v{variant}.png；参考 3：{base}（实机截图，只取世界）")
+        return
+    _edit_to(asset, variant, "fp", FP7[asset], [raw / base, raw / f"{asset}_object_v{variant}.png"],
+             f"参考 1：{base}（实机截图）；参考 2：{asset}_object_v{variant}.png")
+
+
 def prompt_of(asset: str, family: bool = False) -> str:
     return SHEET_FAMILY.format(**FAMILY[asset]) if family else SHEET.format(**GUNS[asset])
 
@@ -357,5 +561,15 @@ if __name__ == "__main__":
         cmd_signature(args[1], int(args[2]))
     elif args[:1] == ["logic"] and len(args) >= 3:
         cmd_logic(args[1], int(args[2]))
+    elif args[:1] == ["round6"] and len(args) >= 3:
+        cmd_round6(args[1], int(args[2]))
+    elif args[:1] == ["object7"] and len(args) >= 3:
+        cmd_object7(args[1], int(args[2]))
+    elif args[:1] == ["single"] and len(args) >= 3:
+        cmd_single(args[1], int(args[2]))
+    elif args[:1] == ["object8"] and len(args) >= 3:
+        cmd_object8(args[1], int(args[2]))
+    elif args[:1] == ["fp7"] and len(args) >= 4:
+        cmd_fp7(args[1], int(args[2]), args[3])
     else:
         sys.exit(__doc__)

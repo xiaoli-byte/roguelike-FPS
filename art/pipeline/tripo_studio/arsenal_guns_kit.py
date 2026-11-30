@@ -124,6 +124,149 @@ GUNS: dict[str, dict[str, str]] = {
     ),
 }
 
+# ───────────── 照设计稿出四视图（2026-12-01） ─────────────
+# 上面 GUNS 里的物件描述是第一版（细长条，被否）。设计稿定下来以后（docs/art/weapon-structures.md 第 7 节），四视图改成
+# 拿设计稿当参考图出：造型、配色、比例照设计稿，版式照旧（横放四行，切开转成立姿给 Tripo）。
+# 用户 2026-12-01 定的是月轮法器（回雪环刃）和特斯拉连弧铳（连珠雷铳）这两把，金乌和醒狮的设计稿不做。
+TURN = """IMAGE 1 is the approved design sheet of a stylized fantasy game prop. Draw an orthographic model sheet of EXACTLY this prop for 3D modelling.
+
+The image shows exactly FOUR views of the SAME object stacked in FOUR HORIZONTAL ROWS, one view per row, on a plain flat light grey background.
+STRICTLY NOTHING ELSE: no text, no labels, no numbers, no arrows, no frames, no hands, no arms, no character, no scenery, no ground, no cast shadows, no sparks, no particles, no glow halos.
+
+The object lies HORIZONTALLY in every row, drawn at the same scale and centred, nothing cropped, with empty margin above and below each view. Flat orthographic drawing with no perspective. Even neutral lighting.
+
+ROW 1 (top) — LEFT SIDE VIEW: the front end points to the LEFT edge of the image, the grip handle hangs DOWN below the body.
+ROW 2 — TOP VIEW, looking straight down on the object's top: the front end points to the LEFT edge, symmetric about its horizontal centre line.
+ROW 3 — RIGHT SIDE VIEW, the exact mirror image of row 1: the front end points to the RIGHT edge of the image, the grip handle hangs DOWN.
+ROW 4 (bottom) — BOTTOM VIEW, looking straight up at the object's underside: the front end points to the LEFT edge, symmetric about its horizontal centre line, the grip handle is seen end-on.
+
+KEEP FROM IMAGE 1: every part of the prop, its proportions and bulk, its colours and materials, its level of detail and its painting style (stylized low-poly hand-painted, big flat facets, bright edge highlights).
+
+FOR MODELLING: {notes}
+{tail} All four views must agree with each other part by part."""
+
+TURN_GUNS: dict[str, tuple[str, str]] = {
+    # 资产 → （设计稿版本，建模注意事项）
+    # 第八轮（2026-12-01）：月轮法器换回这组「左 / 俯 / 右 / 仰」。第一次用「左侧 / 右侧 / 后视 / 前视」建出来，月牙的两只角
+    # 没有左右张开、并成了一道窄槽（任务 01a22d69-dd1a）：四张图里没有俯视，Tripo 判断不出月牙有多宽；水平悬着的月轮在那四张里
+    # 也全是侧棱。俯视里月牙是一根横杠、月轮是带孔的整圈，侧视里是竖起的角和一条扁杠，两样都定得住。
+    # 月轮和冰晶画进模型里（用户：「需要做结构拆分的就使用tripo进行结构拆分啊」），建完用 Tripo 结构拆分拆开。
+    "SM_Weapon_MoonRack": ("object_v8",
+        "Parts, exactly as in IMAGE 1: (1) the thick curved white-jade grip with the big swirl relief and the silver pommel cap with a "
+        "blue gem; (2) the short thick silver neck running straight forward from the top of the grip, with the blue rune line inlaid on "
+        "its top; (3) the thick silver crescent placed CROSSWISE at the front end of the neck, its two horns rising to the left and to "
+        "the right of the neck; (4) the white jade wave crest above the rear end of the neck, with the snowflake rune; (5) the jade bead "
+        "and the short thick blue tassel under the pommel; (6) the solid moon ring — a flat silver-and-jade band with a round hole and a "
+        "thin blue line on its outer edge — hovering horizontally ABOVE THE MIDDLE OF THE NECK, halfway between the crescent and the "
+        "wave crest, at the height of the horn tip; (7) the solid blue crystal floating above the centre of the ring. "
+        "The ring is at the same place in all four views: its centre is above the middle of the neck, and it reaches from just behind "
+        "the crescent to just in front of the wave crest. "
+        "In the two SIDE views: the two horns overlap exactly and look like ONE horn rising at the front end; the ring is seen edge-on "
+        "as a thin flat bar hovering above the neck, between the horn and the wave crest, with the crystal above its middle. "
+        "In the TOP VIEW: the crescent is one straight thick bar lying ACROSS the front end, its two horn tips seen end-on at its two "
+        "ends; behind it the neck runs back to the wave crest; the ring is seen face-on as a full round ring with a round hole, CENTRED "
+        "ON THE NECK between the crossbar and the wave crest — the neck passes under the ring and its rune line is seen through the "
+        "hole, with the crystal seen end-on in the centre of the hole. The ring does not touch or overlap the crossbar or the wave "
+        "crest. The grip hangs DOWN under the wave crest, so in the top view it is completely hidden: the wave crest is the rear end of "
+        "the object and NOTHING sticks out behind it — no pommel, no bead, no tassel. "
+        "In the BOTTOM VIEW: the crossbar of the crescent with its gem at the front, the underside of the neck, the ring seen from "
+        "below at the same place — centred on the neck, sticking out on both sides of it, its middle hidden by the neck — and at the "
+        "rear the grip seen END-ON from below: one round silver pommel cap with the blue tassel seen end-on in its centre, inside the "
+        "outline of the wave crest. Again nothing sticks out behind the wave crest. "
+        "SAME SCALE in all four rows: the distance from the front of the crescent to the rear of the wave crest is identical in every row."),
+    "SM_Weapon_ThunderFork": ("design_v5",
+        "Draw the device WITHOUT the electric arc between the rails. Keep: the two thick parallel conductor rails at the front with the "
+        "open gap between them, the fat ring of copper coil windings around their roots, the dark gunmetal-blue housing with off-white "
+        "armour panels and orange stripes, the three glass capacitor cells in a row on top (draw the cyan content as solid coloured glass), "
+        "the orange cable arching from the rear power cell, the round gauge on the rear face, the rear pistol grip that slants backward, "
+        "and — important — the grey bracket handle under the FRONT of the housing: a sturdy D-shaped loop big enough for a whole hand to "
+        "grip, hanging below the body under the coil. The left hand holds this front bracket and the right hand holds the rear grip, so "
+        "both must be clearly drawn in the two side views and the bottom view."),
+}
+
+
+# 四视图提示词的收尾句：默认整件是一个连着的实体；有悬浮件的写在这里
+TURN_TAIL_DEFAULT = "Everything is one connected solid object with no floating parts."
+TURN_TAIL: dict[str, str] = {
+    "SM_Weapon_MoonRack": "The ring and the crystal are separate solid parts that float: in every view draw them at exactly the same "
+                          "place, with a clear empty gap between them and everything else. Everything else is one connected solid object.",
+}
+
+# 「左 / 俯 / 右 / 仰」这组里没有前视和后视：招牌件在后端面的枪（特斯拉的仪表盘朝着玩家）用它建模，后端面只能靠 Tripo 猜，
+# 第一次出图时模型还把仪表盘挪到了两个侧面。这类枪改用「左侧 / 右侧 / 后视 / 前视」，横放着直接给 Tripo（不转成立姿）：
+#     front 槽 = 左侧视（出口朝画面左边）    left 槽 = 后视（从枪尾往前看，枪的左侧在画面左边）
+#     back 槽  = 右侧视（出口朝画面右边）    right 槽 = 前视（正对出口，枪的左侧在画面右边）
+# 后视正好是玩家端枪时看到的那一面。
+TURN_ENDS = """IMAGE 1 is the approved design sheet of a stylized fantasy game prop. Draw an orthographic model sheet of EXACTLY this prop for 3D modelling.
+
+The image shows exactly FOUR views of the SAME object on a plain flat light grey background, all drawn at the same scale:
+ROW 1 (top third) — LEFT SIDE VIEW: the object lies horizontally, its front end points to the LEFT edge of the image, the grips hang DOWN below the body.
+ROW 2 (middle third) — RIGHT SIDE VIEW, the exact mirror image of row 1: the front end points to the RIGHT edge of the image.
+ROW 3 (bottom third) — TWO views side by side with a wide empty gap between them:
+   on the LEFT, the REAR VIEW: looking straight at the back end of the object from behind (this is what the person holding it sees);
+   on the RIGHT, the FRONT VIEW: looking straight at the front end of the object.
+STRICTLY NOTHING ELSE: no text, no labels, no numbers, no arrows, no frames, no hands, no arms, no character, no scenery, no ground, no cast shadows, no sparks, no particles, no glow halos.
+Flat orthographic drawing with no perspective. Even neutral lighting. Nothing cropped; clear empty margin around every view.
+
+KEEP FROM IMAGE 1: every part of the prop, its proportions and bulk, its colours and materials, its level of detail and its painting style (stylized low-poly hand-painted, big flat facets, bright edge highlights).
+
+FOR MODELLING: {notes}
+{tail} All four views must agree with each other part by part."""
+
+TURN_ENDS_GUNS: dict[str, tuple[str, str]] = {
+    # 第七轮（2026-12-01）：底图换成 object_v7——只画物件、按可建模约束收过的三视图（arsenal_guns_design.py 的 object7）。
+    # 之前拿带第一人称画面的设计稿当底，四个视图互相对不上（月牙的两只角一会儿左右一会儿前后，电容一会儿一列一会儿一排）。
+    "SM_Weapon_MoonRack": ("object_v7",
+        "Draw the relic WITHOUT its magic: remove the hovering glowing ring, the floating crystal and all sparkles — they are added later "
+        "as effects. What remains is one solid object, exactly as in IMAGE 1: (1) the thick curved white-jade pistol grip with the big "
+        "swirl relief and the silver pommel cap with a blue gem; (2) the short thick silver neck running straight forward from the top of "
+        "the grip, with the blue rune line inlaid on its top; (3) the thick silver crescent placed CROSSWISE at the front end of the neck, "
+        "its two horns rising to the left and to the right of the neck; (4) the white jade wave crest above the rear end of the neck, with "
+        "the snowflake rune; (5) the jade bead and the short thick blue tassel under the pommel. "
+        "In the two SIDE views the two horns overlap exactly and look like ONE horn rising at the front end; the neck is a straight bar "
+        "between the horn and the wave crest. In the REAR VIEW the crescent is a wide symmetric U open to the top, and in front of it, in "
+        "the middle, are the wave crest with the snowflake on its rear face and below it the grip, the bead and the tassel. In the FRONT "
+        "VIEW the crescent U is nearest to us with the silver collar and its blue gem in the middle, and the grip hangs below behind it."),
+    "SM_Weapon_ThunderFork": ("object_v7",
+        "This is a toy-like sci-fi energy tool. Parts, exactly as in IMAGE 1: (1) two thick conductor rails at the front, one ABOVE the other, with an open gap between them; "
+        "(2) the fat ribbed copper coil ring around the body right behind the rails; (3) the thick boxy dark housing with beige armour "
+        "covers and one orange hazard stripe on each side; (4) exactly three chunky energy cells — short thick cylinders of solid glowing "
+        "cyan with dark caps — standing in ONE single row along the centre line of the top; (5) one thick orange pipe arching on the "
+        "centre line from behind the rear cell down into the rear drum; (6) the thick round rear drum with a glowing cyan band around it; "
+        "(7) the ribbed dark angled hand grip with the orange base plate under the rear of the housing; (8) the thick grey D-shaped bracket "
+        "handle hanging on the centre line under the FRONT of the housing, below the coil. "
+        "In the two SIDE views: three cells in a row, the D shape of the bracket seen in full, the drum seen from the side with its cyan "
+        "band — there is NO gauge on the left or right side. In the REAR VIEW: the rear face of the drum is one big round gauge seen "
+        "face-on (cyan dial, tick marks, one chunky needle); above it only ONE cell is visible in the middle with the orange pipe in "
+        "front of it; below it the angled hand grip. In the FRONT VIEW: the two rail tips one above the other with the dark gap between them, "
+        "the copper coil ring around them, only ONE cell visible on top in the middle, and below them the bracket seen edge-on as one "
+        "thick vertical bar loop on the centre line. Do not draw any lightning."),
+}
+
+# 读图顺序（先行后列）→ Tripo 槽位，不旋转
+ENDS_SLOTS = ["front", "back", "left", "right"]
+# 某个视图的可见高度占全高的比例（最低的件被挡住时）：特斯拉前视只到支架底，后握把底被挡住
+ENDS_HEIGHT: dict[str, dict[str, float]] = {"SM_Weapon_ThunderFork": {"right": 0.94}}
+
+
+def cmd_turnaround(asset: str, variant: int, ends: bool = False) -> None:
+    import json
+    import os
+
+    os.environ["ART_CONCEPT_PROVIDER"] = "openai"
+    from lib import openai_image
+
+    base, notes = (TURN_ENDS_GUNS if ends else TURN_GUNS)[asset]
+    prompt = (TURN_ENDS if ends else TURN).format(notes=notes, tail=TURN_TAIL.get(asset, TURN_TAIL_DEFAULT))
+    raw = HERE / "sheets_raw"
+    data, info = openai_image.edit(prompt, [raw / f"{asset}_{base}.png"], model="gpt-image-2.6-sunburst", size="2048x2048", quality="high", background="opaque")
+    dst = raw / f"{asset}_v{variant}.png"
+    dst.write_bytes(data)
+    (raw / f"{asset}_v{variant}.txt").write_text(f"[参考 {asset}_{base}.png]\n{prompt}", encoding="utf-8")
+    (raw / f"{asset}_v{variant}.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(dst.name, len(data), info.get("seconds"), "s")
+
+
 # 行名 → Tripo 槽位和转法：True = 顺时针 90°，False = 逆时针 90°
 ROW_TO_SLOT = {"left": ("front", True), "top": ("left", True), "right": ("back", False), "bottom": ("right", True)}
 
@@ -176,34 +319,144 @@ def cmd_split(asset: str, variant: int, rows: list[str], mirror: set[str]) -> No
     if len(main) != 4 or min(sizes[i - 1] for i in main) < fg.sum() * 0.08:
         raise SystemExit(f"{asset} v{variant}: 没分出四个大小相近的视图：{sorted(sizes)[-6:]}")
     boxes = ndimage.find_objects(lab)
+    # 悬浮件（月轮法器的月轮、冰晶）和本体不连通：按到四个本体包围盒的距离并进最近的那个视图
+    group = {m: [m] for m in main}
+    for i in range(1, n + 1):
+        if i in main or sizes[i - 1] < 200:
+            continue
+        cy, cx = ndimage.center_of_mass(lab == i)
+
+        def gap(m: int) -> float:
+            ys, xs = boxes[m - 1]
+            return max(ys.start - cy, cy - ys.stop, 0) + max(xs.start - cx, cx - xs.stop, 0)
+
+        near = min(main, key=gap)
+        group[near].append(i)
+        print("悬浮件", i, int(sizes[i - 1]), "px →", rows[main.index(near)])
     crops = {}
     for comp, name in zip(main, rows):
-        sl = boxes[comp - 1]
-        box = (sl[1].start, sl[0].start, sl[1].stop, sl[0].stop)
+        ids = group[comp]
+        y0 = min(boxes[i - 1][0].start for i in ids)
+        y1 = max(boxes[i - 1][0].stop for i in ids)
+        x0 = min(boxes[i - 1][1].start for i in ids)
+        x1 = max(boxes[i - 1][1].stop for i in ids)
+        sl = (slice(y0, y1), slice(x0, x1))
+        box = (x0, y0, x1, y1)
         crop = im.crop(box).convert("RGBA")
         w, h = crop.size
-        # 只抠外面连通的背景（从四边洪泛），物体内部和背景同色的空隙留着；别的视图伸进这个框的部分不要
-        mine = fg[sl] & (lab[sl] == comp)
-        pad = Image.new("L", (w + 2, h + 2), 0)
-        pad.paste(Image.fromarray((mine * 255).astype(np.uint8)), (1, 1))
-        ImageDraw.floodfill(pad, (0, 0), 128)
-        alpha = np.asarray(pad.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255)).copy()
-        alpha[(lab[sl] != comp) & (lab[sl] != 0)] = 0
+        own = np.isin(lab[sl], ids)
+        other = (lab[sl] != 0) & ~own  # 别的视图伸进这个框的部分
+        # 抠底按这张视图周围的底色判（整张图的底色有一点明暗渐变），阈值比分块用的 40 严：白玉的亮面和底色只差二三十，
+        # 用 40 会被当成背景——在轮廓上渗进去成缺口、围在里面的成破洞（第十一轮月轮法器的握把和浪头）
+        rgb = a[sl]
+        far = ~ndimage.binary_dilation(fg[sl], iterations=6)
+        local = np.median(rgb[far], axis=0) if far.sum() > 50 else bg
+        diff = np.abs(rgb - local).sum(axis=2)
+        # 四周垫一圈「外面」，免得开运算把贴着框边的背景啃出一道边
+        free = np.pad((diff <= 16) | other, 4, constant_values=True)
+        lab2, k2 = ndimage.label(free)
+        outside = lab2 == lab2[0, 0]
+        # 掐掉沿浅色棱渗进物体的细缝：开运算后只留还连着外面的部分
+        opened, k3 = ndimage.label(ndimage.binary_opening(outside, iterations=2))
+        outside = ndimage.binary_dilation(opened == opened[2, 2], iterations=2) & outside  # 角上那一格开运算补不回来，取 (2, 2)
+        alpha = np.where(outside, 0, 255).astype(np.uint8)[4:-4, 4:-4].copy()
+        # 物体围出来的真背景（月轮的孔）也抠掉：面积够大、颜色就是底色（平均差 < 12、起伏 < 8；月轮的孔实测平均差 5～7、起伏 4.5）
+        lab2 = lab2[4:-4, 4:-4]
+        for j in range(1, k2 + 1):
+            hole = lab2 == j
+            if j == lab2[0, 0] or hole.sum() <= 900:
+                continue
+            m, sd = float(diff[hole].mean()), float(diff[hole].std())
+            cut = m < 12 and sd < 8
+            print(f"  围住的浅色块 {int(hole.sum())} px 平均差 {m:.1f} 起伏 {sd:.1f} → {'抠掉' if cut else '留着'}")
+            if cut:
+                alpha[hole] = 0
+        alpha[other] = 0
         crop.putalpha(Image.fromarray(alpha))
         if name in mirror:
             crop = crop.transpose(Image.FLIP_LEFT_RIGHT)
         slot, clockwise = ROW_TO_SLOT[name]
         crops[slot] = crop.transpose(Image.ROTATE_270 if clockwise else Image.ROTATE_90)
         print(name, "→", slot, box)
-    scale = 960 / max(c.height for c in crops.values())
+    # 四个视图的长度（转成立姿后的高度）是同一段：各自缩放到同一高度（出图模型画的比例常差一截），再整体缩进 960
+    tall = max(c.height for c in crops.values())
+    norm = {slot: tall / c.height for slot, c in crops.items()}
+    scale = min(960 / tall, 960 / max(c.width * norm[s] for s, c in crops.items()))
     out = HERE / "inputs" / asset
     out.mkdir(parents=True, exist_ok=True)
     for slot, crop in crops.items():
-        crop = crop.resize((max(1, round(crop.width * scale)), max(1, round(crop.height * scale))), Image.LANCZOS)
+        k = scale * norm[slot]
+        crop = crop.resize((max(1, round(crop.width * k)), max(1, round(crop.height * k))), Image.LANCZOS)
         canvas = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-        canvas.paste(crop, ((1024 - crop.width) // 2, 32), crop)  # 出口那头（顶）对齐
+        canvas.paste(crop, ((1024 - crop.width) // 2, (1024 - round(tall * scale)) // 2), crop)  # 出口那头（顶）对齐
         canvas.save(out / f"{slot}.png")
-        print(slot, crop.size)
+        print(slot, crop.size, f"x{norm[slot]:.2f}")
+
+
+def cmd_split_ends(asset: str, variant: int) -> None:
+    """「左侧 / 右侧 / 后视 / 前视」那种版式：按连通块分四个视图，读图顺序（先行后列）对到 ENDS_SLOTS，不旋转，
+    四张同一比例放进 1024² 透明底、底边对齐。"""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from scipy import ndimage
+
+    im = Image.open(HERE / "sheets_raw" / f"{asset}_v{variant}.png").convert("RGB")
+    a = np.asarray(im).astype(np.int16)
+    bg = np.median(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3)]), axis=0)
+    fg = np.abs(a - bg).sum(axis=2) > 40
+    lab, n = ndimage.label(ndimage.binary_dilation(fg, iterations=3))
+    sizes = ndimage.sum(fg, lab, range(1, n + 1))
+    main = [int(i) + 1 for i in np.argsort(sizes)[-4:]]
+    if len(main) != 4 or min(sizes[i - 1] for i in main) < fg.sum() * 0.05:
+        raise SystemExit(f"{asset} v{variant}: 没分出四个视图：{sorted(sizes)[-6:]}")
+    cen = {i: ndimage.center_of_mass(lab == i) for i in main}
+    # 先按行（质心 y 相差不到图高 12% 算同一行）再按列
+    main.sort(key=lambda i: cen[i][0])
+    rows: list[list[int]] = []
+    for i in main:
+        if rows and abs(cen[i][0] - cen[rows[-1][0]][0]) < a.shape[0] * 0.12:
+            rows[-1].append(i)
+        else:
+            rows.append([i])
+    order = [i for r in rows for i in sorted(r, key=lambda i: cen[i][1])]
+    boxes = ndimage.find_objects(lab)
+    crops = {}
+    for comp, slot in zip(order, ENDS_SLOTS):
+        sl = boxes[comp - 1]
+        box = (sl[1].start, sl[0].start, sl[1].stop, sl[0].stop)
+        crop = im.crop(box).convert("RGBA")
+        w, h = crop.size
+        mine = fg[sl] & (lab[sl] == comp)
+        pad = Image.new("L", (w + 2, h + 2), 0)
+        pad.paste(Image.fromarray((mine * 255).astype(np.uint8)), (1, 1))
+        ImageDraw.floodfill(pad, (0, 0), 128)
+        alpha = np.asarray(pad.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255)).copy()
+        alpha[(lab[sl] != comp) & (lab[sl] != 0)] = 0
+        # 物体围出来的大块背景（特斯拉的 D 形支架、管子拱出来的洞）也抠掉，不然 Tripo 会把洞建成实心板；
+        # 小块的留着（高光、浅色镶条里和背景同色的点）
+        inner, k = ndimage.label((alpha == 255) & ~fg[sl])
+        for j, area in enumerate(ndimage.sum(np.ones_like(inner), inner, range(1, k + 1)), start=1):
+            if area > 900:
+                alpha[inner == j] = 0
+        crop.putalpha(Image.fromarray(alpha))
+        crops[slot] = crop
+        print(slot, box)
+    # 四个视图的高度是同一段（最高点到最低点），但出图模型常把后视 / 前视画得比侧视大一号（第八轮差了 1.2～1.3 倍）：
+    # 先各自缩放到同一高度，再整体缩进 960，顶边对齐。某个视图里最低的件被挡住时（特斯拉前视看不到后握把，
+    # 最低只到支架），在 ENDS_HEIGHT 里写它占全高的比例。
+    tall = max(c.height for c in crops.values())
+    frac = ENDS_HEIGHT.get(asset, {})
+    norm = {slot: tall * frac.get(slot, 1.0) / c.height for slot, c in crops.items()}
+    scale = min(960 / max(c.width * norm[s] for s, c in crops.items()), 960 / tall)
+    out = HERE / "inputs" / asset
+    out.mkdir(parents=True, exist_ok=True)
+    for slot, crop in crops.items():
+        k = scale * norm[slot]
+        crop = crop.resize((max(1, round(crop.width * k)), max(1, round(crop.height * k))), Image.LANCZOS)
+        canvas = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+        canvas.paste(crop, ((1024 - crop.width) // 2, (1024 - round(tall * scale)) // 2), crop)
+        canvas.save(out / f"{slot}.png")
+        print(slot, crop.size, f"x{norm[slot]:.2f}")
 
 
 if __name__ == "__main__":
@@ -212,6 +465,10 @@ if __name__ == "__main__":
         cmd_prompts()
     elif args[:1] == ["concept"]:
         cmd_concept(args[1], int(args[2]) if len(args) > 2 else 1)
+    elif args[:1] == ["turnaround"] and len(args) >= 3:
+        cmd_turnaround(args[1], int(args[2]), "--ends" in args)
+    elif args[:1] == ["split-ends"] and len(args) >= 3:
+        cmd_split_ends(args[1], int(args[2]))
     elif args[:1] == ["split"]:
         rows = args[args.index("--rows") + 1].split(",") if "--rows" in args else ["left", "top", "right", "bottom"]
         mirror = set(args[args.index("--mirror") + 1].split(",")) if "--mirror" in args else set()
