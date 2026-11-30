@@ -10,6 +10,7 @@ import test, { after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { near, spec, tsGraph } from './unity-parity-kit.mjs';
+import { webOnlyIds } from '../scripts/web/defs-parity.mjs';
 
 const graph = await tsGraph();
 after(() => graph.dispose());
@@ -64,7 +65,13 @@ const synth = {
   blade: { ...smg, id: 't_blade', kind: 'blade', mode: 'semi', fireRate: 1, blade: { combo: [] }, innate: [] },
   swarm: { ...smg, id: 't_swarm', mode: 'semi', fireRate: 0.75, projectile: { ...def('launcher').projectile, count: 5 }, innate: [] },
 };
-const allDefs = [...W.WEAPON_DEFS, ...Object.values(synth)];
+/**
+ * 和 Unity 逐把对照的武器：网页原创枪（scripts/web/defs-parity.mjs 的 WEB_ONLY）不在内——Unity 没有它们，也没有它们的机制，
+ * 准入 / 归一化有网页自己的规则（回雪环刃不出弹匣 / 换弹 / 备弹 / 回填类词条，回旋 / 升温计入每秒命中数），由 tests/arsenal-guns.test.mjs 管
+ */
+const WEB_ONLY_IDS = new Set(webOnlyIds('weapons'));
+const UNITY_DEFS = W.WEAPON_DEFS.filter(d => !WEB_ONLY_IDS.has(d.id));
+const allDefs = [...UNITY_DEFS, ...Object.values(synth)];
 
 // ───────────── 定义表 ─────────────
 
@@ -285,7 +292,7 @@ test('perHit 归一：原始值 × 稀有度 × 3.5 ÷ 每秒命中数，钳在 
   const sub = triggerCs.find(a => a.id === 'subFire');
   const rng = new Rng(8);
   let seen = 0;
-  for (const d of W.WEAPON_DEFS) for (const rarity of [1, 3, 4]) {
+  for (const d of UNITY_DEFS) for (const rarity of [1, 3, 4]) {
     const lo = U.perHitChance(d, sub.min * U.rarityScale(rarity)), hi = U.perHitChance(d, sub.max * U.rarityScale(rarity));
     for (let i = 0; i < 150; i++) for (const a of A.rollAffixes(d, rarity, 'none', rng).slice(d.innate.length)) {
       if (!a.id.startsWith('sub')) continue;

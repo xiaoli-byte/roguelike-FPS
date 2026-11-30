@@ -25,6 +25,7 @@ import { PetSystem } from '../pets/PetSystem';
 import { HEROES } from '../player/Heroes';
 import { PlayerController } from '../player/PlayerController';
 import { WeaponSystem } from '../weapons/WeaponSystem';
+import { parseDebugWeapons, type DebugWeaponSpec } from '../weapons/arsenal/DebugLoadout';
 import { EnemyManager } from '../enemies/EnemyManager';
 import { registerStandardEnemies } from '../enemies';
 import { registerBosses } from '../enemies/bosses';
@@ -892,6 +893,15 @@ export class Game implements IGame {
       return report;
     };
     ctx.events.on('game:stateChanged', ({ to }) => console.info('[debug] state →', to));
+    // ?debug&weapon=arcchain[:品质 0-4][,sunchaser[:品质]]：开局（新开一局 / 继续征程）把指定武器塞进武器槽，替掉原来的（试新枪用；最多两把）
+    const unknownWeapons: string[] = [];
+    const debugWeapons = parseDebugWeapons(new URLSearchParams(location.search).get('weapon'), unknownWeapons);
+    if (unknownWeapons.length > 0) console.warn(`[debug] 没有武器 ${unknownWeapons.join('、')}`);
+    if (debugWeapons.length > 0) {
+      ctx.events.on('run:started', () => {
+        (ctx.weapons as unknown as { debugLoadout?: (specs: readonly DebugWeaponSpec[]) => void }).debugLoadout?.(debugWeapons);
+      });
+    }
     // ?debug&spawn=mirage_toad[,id2…]：每进一关在玩家前方约 15 米处生成这些敌人（试玩新怪用，不进正式波次）
     const spawnIds = (new URLSearchParams(location.search).get('spawn') ?? '').split(',').filter(Boolean);
     if (spawnIds.length > 0) {

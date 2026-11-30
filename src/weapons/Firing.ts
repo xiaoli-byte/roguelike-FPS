@@ -12,7 +12,7 @@
  * shareAim 让同一轮的后续弹体复用第一枚的准星落点（扇形以准星为中心）。
  */
 import * as THREE from 'three';
-import type { DamageRequest, Element, GameContext, IEnemy, WeaponInstance } from '../core/types';
+import type { DamageRequest, DamageResult, Element, GameContext, IEnemy, ProjectileSpec, WeaponInstance } from '../core/types';
 import { ELEMENT_COLORS } from '../core/types';
 import { lerp, randomInCone } from '../core/math';
 import type { WorldRayHit, StaticBox } from '../world/Collision';
@@ -103,6 +103,13 @@ export class Ballistics {
   elementOverride: Element | null = null;
   /** 满蓄一击的虹光（Unity RailgunBeam.Spawn 的虹光那一层；WeaponSystem 接到 weapons/RailgunBeam.ts） */
   fullChargeFx: ((from: THREE.Vector3, to: THREE.Vector3, width: number) => void) | null = null;
+  /**
+   * 命中扫描每打中一名敌人回调一次（伤害已经结算；req.point / req.direction 是这次命中的落点与方向，res 为 null = 没结算）。
+   * 机制模块（连珠雷铳的连跳）经 WeaponSystem 在自己那一发前后设上 / 清掉，平时为 null；回调里别同步再开枪
+   */
+  onEnemyHit: ((enemy: IEnemy, req: DamageRequest, res: DamageResult | null) => void) | null = null;
+  /** 最近一次命中扫描的曳光宽度倍率（逐日机铳过载的粗曳光）；WeaponSystem 在那一发前后设上 / 复位成 1 */
+  tracerScale = 1;
   /** 最近一次 projectile() 的散布后方向与准星落点（shareAim 复用） */
   private readonly volleyDir = new THREE.Vector3(0, 0, -1);
   private readonly volleyTarget = new THREE.Vector3();
@@ -181,6 +188,7 @@ export class Ballistics {
       };
       if (this.rollCrit(forceCrit, R)) req.forceCrit = true;
       const res = ctx.combat.damageEnemy(enemy, req);
+      this.onEnemyHit?.(enemy, req, res);
       // 满蓄：引爆目标身上已有的元素状态（只入队，不同步造成伤害；无状态时 Combat 返回 null）；打在免疫上不引爆（Unity Ballistics）
       if (detonate && res && !res.immune && !res.killed && enemy.alive) {
         ctx.combat.detonate(enemy, { power: Math.min(res.dealt, enemy.maxHp * 0.5), depth: 0, weaponUid: inst.uid, point: req.point });
@@ -200,7 +208,7 @@ export class Ballistics {
     }
     if (endDist > 1.2) {
       _end.copy(origin).addScaledVector(dir, endDist);
-      ctx.fx.tracer(_muzzle, _end, color, def.tracerWidth * k);
+      ctx.fx.tracer(_muzzle, _end, color, def.tracerWidth * k * this.tracerScale);
       // 满蓄一击：沿弹道追加一道短暂的虹光
       if (shot.full) {
         ctx.fx.beam(_muzzle, _end, el === 'none' ? FULL_CHARGE_GLOW : color, def.tracerWidth * 0.7, 0.16);
@@ -228,7 +236,7 @@ export class Ballistics {
    */
   projectile(
     inst: WeaponInstance, R: ResolvedWeapon, spread: number, forceCrit: boolean, mult: number, fan: number,
-    yawOffset = 0, shareAim = false,
+    yawOffset = 0, shareAim = false, extra: Partial<ProjectileSpec> | null = null,
   ): void {
     const ctx = this.ctx;
     const def = R.def;
@@ -290,7 +298,7 @@ export class Ballistics {
     };
     if (this.rollCrit(forceCrit, R)) req.forceCrit = true;
     const color = el === 'none' ? p.color : ELEMENT_COLORS[el];
-    ctx.projectiles.spawn({
+    const spec: ProjectileSpec = {
       owner: 'player',
       position: _spawn.clone(),
       velocity: _vel.clone(),
@@ -308,7 +316,14 @@ export class Ballistics {
       visual: p.visual,
       scale: p.scale,
       explodeOnExpire: p.explodeOnExpire ? true : undefined,
-    });
+      // 网页原创枪：穿透全部 / 回旋（回雪环刃）
+      pierceAll: p.pierceAll ? true : undefined,
+      returnAfter: p.returnAfter > 0 ? p.returnAfter : undefined,
+      returnSpeedMult: p.returnAfter > 0 ? p.returnSpeedMult : undefined,
+    };
+    // 机制模块（src/weapons/arsenal/）附加的回调：onTurn / onCatch / onStick…
+    if (extra) Object.assign(spec, extra);
+    ctx.projectiles.spawn(spec);
   }
 
   // ───────────── 光束 ─────────────

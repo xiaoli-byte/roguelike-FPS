@@ -8,6 +8,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import * as THREE from 'three';
+import { webOnlyIds } from '../scripts/web/defs-parity.mjs';
 
 const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
 const data = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
@@ -241,7 +242,10 @@ test('handling: every gun has a profile matching its reload style (Unity EveryGu
     assert.ok(p.loadAt >= p.magInEnd - 1e-4 && p.loadAt <= p.finishEnd, `${def.id}：弹匣入位（加弹）要在装入之后、收尾之前`);
     n++;
   }
-  assert.equal(n, 17);
+  // Unity 的 17 把枪一把不少；多出来的正好是登记过的网页原创枪（scripts/web/defs-parity.mjs 的 WEB_ONLY），它们同样过上面的检查
+  const extra = WEAPON_DEFS.filter(d => !d.blade && !UNITY_PROFILES[d.id]).map(d => d.id);
+  assert.equal(n - extra.length, 17);
+  assert.deepEqual(extra, webOnlyIds('weapons'));
   assert.equal(H.WEAPON_HANDLING.revolver.cylinderSteps, 8);
   assert.equal(H.WEAPON_HANDLING.trinity.cylinderSteps, 0, '三才转轮由 TrinityCycle 那一路转');
   assert.ok(H.WEAPON_HANDLING.shotgun.pumpStroke > 0.05);
@@ -783,6 +787,9 @@ async function weaponSystem() {
     './FireControl': fcUrl,
     './FlameCone': data('export class FlameCone { emit() {} } export function flameConeHandles() { return false; }'),
     './RailgunBeam': data('export class RailgunBeams { update() {} clear() {} spawn() {} }'),
+    // 网页原创枪的机制总入口：这里测的是换弹，桩成「什么枪都不归它管」
+    './arsenal/Arsenal': data(`export class Arsenal { handles() { return false; } emit() { return false; } rateMult() { return 1; } pitchMult() { return 1; }
+      gauge() { return 0; } gaugeLabel() { return undefined; } awaiting() { return false; } update() {} writeView() {} stop() {} pause() {} clear() {} }`),
     './Viewmodel': data(`export function createViewmodelState() { return { blade: null }; }
       export class Viewmodel { constructor() { this.onCommitLoad = null; globalThis.__vm = this; this.shells = 0; this.racks = 0; }
         init() {} setWeapon() {} prune() {} update() {} clearTransient() {} resetModels() {} setVisible() {} bladeView() { return null; }

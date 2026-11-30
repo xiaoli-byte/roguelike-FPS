@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import {
-  EXCEPTIONS, ENEMY_FIELDS, HERO_FIELDS, WEAPON_FIELDS, compare, loadBaseline, loadWeb, staleExceptions,
+  EXCEPTIONS, ENEMY_FIELDS, HERO_FIELDS, WEAPON_FIELDS, WEB_ONLY, compare, loadBaseline, loadWeb, splitWebWeapons, staleExceptions, webOnlyIds,
 } from '../scripts/web/defs-parity.mjs';
 import { importTs } from './hanba-load.mjs';
 
@@ -19,8 +19,28 @@ test('every Unity hero, enemy and weapon has a web definition', () => {
   assert.equal(unity.schema, 2);
   const missing = result.missing.filter((m) => !m.reason);
   assert.deepEqual(missing, [], `网页表里缺：${missing.map((m) => `${m.table}/${m.id}`).join(', ')}`);
-  // 武器表顺序同 Unity（[Defs(order)] = TS WEAPON_DEFS 下标 × 10），掉落 / 商店按这个顺序列
-  assert.deepEqual(web.weapons.WEAPON_DEFS.map((w) => w.id), unity.weapons.map((w) => w.id));
+  // 武器表顺序同 Unity（[Defs(order)] = TS WEAPON_DEFS 下标 × 10），掉落 / 商店按这个顺序列。
+  // 网页原创枪（WEB_ONLY）不在 Unity 表里：去掉它们之后顺序与 Unity 完全一致
+  const { shared } = splitWebWeapons(unity, web);
+  assert.deepEqual(shared, unity.weapons.map((w) => w.id));
+});
+
+test('web-only weapons: exactly the WEB_ONLY list, appended after the Unity rows, each with a reason', () => {
+  for (const e of WEB_ONLY) assert.ok(typeof e.reason === 'string' && e.reason.length >= 10, `${e.table}/${e.id} 缺原因`);
+  assert.equal(new Set(WEB_ONLY.map((e) => `${e.table}/${e.id}`)).size, WEB_ONLY.length, 'WEB_ONLY 里有重复');
+  const unityIds = new Set(unity.weapons.map((w) => w.id));
+  const only = webOnlyIds('weapons');
+  for (const id of only) assert.ok(!unityIds.has(id), `${id} 在 Unity 表里也有：从 WEB_ONLY 删掉，改走逐字段对照`);
+  // 网页多出来的 id 正好是登记的那几把（多一把没登记、少一把没删登记都红），顺序也一样
+  const { extra } = splitWebWeapons(unity, web);
+  assert.deepEqual(extra, only, '网页武器表里 Unity 没有的 id 要和 WEB_ONLY 一一对应');
+  // 只往表尾加：Unity 的 18 把占住前面的下标（掉落 / 图鉴 / 商店的排列不变）
+  const ids = web.weapons.WEAPON_DEFS.map((w) => w.id);
+  assert.deepEqual(ids.slice(0, unity.weapons.length), unity.weapons.map((w) => w.id), '网页专有的武器只能排在 Unity 那些之后');
+  assert.deepEqual(ids.slice(unity.weapons.length), only);
+  assert.equal(new Set(ids).size, ids.length, '武器 id 不重复');
+  // 目前只有武器表有网页专有行；别的表要加时先把对应的断言补上
+  assert.deepEqual([...new Set(WEB_ONLY.map((e) => e.table))], ['weapons']);
 });
 
 for (const [table, fields] of [['weapons', WEAPON_FIELDS], ['enemies', ENEMY_FIELDS], ['heroes', HERO_FIELDS]]) {

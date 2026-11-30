@@ -26,6 +26,11 @@ import { FlashEffects } from './Flash';
 import {
   ORDER_GLOW, ORDER_SMOKE, WARM_WHITE, WHITE, finite3, hexToColor, isDustColor, jitter, mixColor, posOr, rand, randomDir,
 } from './shared';
+import type { GunFx, GunFxKit } from './guns/kit';
+import { ArcChainFx } from './guns/ArcChainFx';
+import { GlaiveFx } from './guns/GlaiveFx';
+import { FirecrackerFx } from './guns/FirecrackerFx';
+import { SunchaserFx } from './guns/SunchaserFx';
 
 const DEFAULT_IMPACT = 0xffc98a;
 const DEFAULT_HIT = 0xffd2a0;
@@ -140,12 +145,28 @@ export class FxSystem implements IFx {
   private lightAt = -10;
   /** 余韵层的累计计数（自查用）：气浪 / 扬尘 / 光屑 / 落点余韵 / 击穿 / 死亡余韵 / 魂火发出 / 魂火到达 */
   readonly stats = { air: 0, kick: 0, wake: 0, after: 0, through: 0, death: 0, souls: 0, arrived: 0 };
-  /** 上次预编译时的雾类型（0 无 / 1 线性 / 2 指数），变化时重新预编译 */
-  private compiledFog = -1;
+  // 网页原创枪的专属特效（src/fx/guns/，约定见 guns/kit.ts）：这里只持有实例并转发
+  private readonly arcFx: ArcChainFx;
+  private readonly glaiveFx: GlaiveFx;
+  private readonly crackerFx: FirecrackerFx;
+  private readonly sunFx: SunchaserFx;
+  private readonly gunFx: GunFx[];
 
   constructor(readonly ctx: GameContext) {
     this.root.name = 'fx';
     this.trails = new TrailEffects(this.glow, this.sparks);
+    const kit: GunFxKit = {
+      glow: this.glow, smoke: this.smoke, sparks: this.sparks, trails: this.trails, ground: this.ground, flashes: this.flashes, root: this.root,
+      count: (n) => this.count(n),
+      now: () => this.time,
+      light: (x, y, z, color, peak, distance, life) => this.afterLight(x, y, z, color, peak, distance, life),
+      groundBelow: (p) => this.groundBelow(p),
+    };
+    this.arcFx = new ArcChainFx(kit);
+    this.glaiveFx = new GlaiveFx(kit);
+    this.crackerFx = new FirecrackerFx(kit);
+    this.sunFx = new SunchaserFx(kit);
+    this.gunFx = [this.arcFx, this.glaiveFx, this.crackerFx, this.sunFx];
     this.glow.points.renderOrder = ORDER_GLOW;
     this.smoke.points.renderOrder = ORDER_SMOKE;
     this.root.add(this.smoke.points, this.glow.points, this.ribbons.mesh, this.ground.group, this.flashes.group, this.seals.group);
@@ -182,10 +203,10 @@ export class FxSystem implements IFx {
     // 低画质：把爆炸点光源整体移出光照计算。只在换关时切换——世界模块的灯光数量此时本来就会变、
     // 受光材质本来就要重编译；玩法中切换画质要到下一关才生效（与阴影、粒子数一致）。
     this.flashes.setLightsEnabled(this.ctx.settings.quality !== 'low');
-    const fog = this.ctx.scene.fog;
-    const key = !fog ? 0 : (fog as THREE.FogExp2).isFogExp2 ? 2 : 1;
-    if (key === this.compiledFog) return;
-    this.compiledFog = key;
+    // 每关都编一遍（同 Projectiles.warmUp）：程序的缓存键除了雾的类型还带灯光数量，吃雾的材质换了雾对象也会重新取程序——
+    // 只按雾类型判断会漏掉「雾没变、灯数变了」的关，藏着等用的池化网格（爆竹钉的纸筒等）就得在战斗中第一次出现时现编。
+    // 已有的程序直接命中缓存，开销很小。
+    // 注：PostStack 接管的图是画进 HDR 目标的（输出色彩空间不同），这里按画到屏幕的状态编出来的变体在那条路上用不上，是原有的缺口
     try {
       this.ctx.renderer.compile(this.root, this.ctx.camera, this.ctx.scene);
     } catch (err) {
@@ -1246,6 +1267,77 @@ export class FxSystem implements IFx {
     this.glow.spawn(STYLE_JET, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, _c, size, life);
   }
 
+  // ───────────── 网页原创枪（IFxExtras 的四组可选方法）：只挡非法位置、转发给 src/fx/guns/<枪>Fx.ts ─────────────
+  // 实现一律写在各自的文件里（约定见 guns/kit.ts）；这里不加逻辑，免得四把枪的改动挤在同一个文件
+
+  chainMuzzle(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void {
+    if (finite3(pos)) this.arcFx.chainMuzzle(pos, dir, color);
+  }
+
+  chainHop(from: THREE.Vector3, to: THREE.Vector3, color: number, hop: number): void {
+    if (finite3(from)) this.arcFx.chainHop(from, to, color, hop);
+  }
+
+  chainEnd(pos: THREE.Vector3, color: number): void {
+    if (finite3(pos)) this.arcFx.chainEnd(pos, color);
+  }
+
+  glaiveThrow(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void {
+    if (finite3(pos)) this.glaiveFx.glaiveThrow(pos, dir, color);
+  }
+
+  glaiveWake(pos: THREE.Vector3, vel: THREE.Vector3, color: number, radius?: number): void {
+    if (finite3(pos)) this.glaiveFx.glaiveWake(pos, vel, color, radius);
+  }
+
+  glaiveHit(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void {
+    if (finite3(pos)) this.glaiveFx.glaiveHit(pos, dir, color);
+  }
+
+  glaiveTurn(pos: THREE.Vector3, dir: THREE.Vector3, color: number, wall: boolean): void {
+    if (finite3(pos)) this.glaiveFx.glaiveTurn(pos, dir, color, wall);
+  }
+
+  glaiveCatch(pos: THREE.Vector3, color: number): void {
+    if (finite3(pos)) this.glaiveFx.glaiveCatch(pos, color);
+  }
+
+  crackerShot(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void {
+    if (finite3(pos)) this.crackerFx.crackerShot(pos, dir, color);
+  }
+
+  crackerStick(pos: THREE.Vector3, out: THREE.Vector3, color: number): void {
+    if (finite3(pos)) this.crackerFx.crackerStick(pos, out, color);
+  }
+
+  crackerNail(pos: THREE.Vector3, out: THREE.Vector3, color: number, urgency: number, id: number): void {
+    if (finite3(pos)) this.crackerFx.crackerNail(pos, out, color, urgency, id);
+  }
+
+  crackerFuse(pos: THREE.Vector3, color: number, urgency: number): void {
+    if (finite3(pos)) this.crackerFx.crackerFuse(pos, color, urgency);
+  }
+
+  crackerPop(pos: THREE.Vector3, color: number, radius: number, chained: boolean, id?: number): void {
+    if (finite3(pos)) this.crackerFx.crackerPop(pos, color, radius, chained, id);
+  }
+
+  sunHeat(pos: THREE.Vector3, dir: THREE.Vector3, heat: number): void {
+    if (finite3(pos)) this.sunFx.sunHeat(pos, dir, heat);
+  }
+
+  sunOverdrive(pos: THREE.Vector3, dir: THREE.Vector3, color: number, ignite?: boolean): void {
+    if (finite3(pos)) this.sunFx.sunOverdrive(pos, dir, color, ignite);
+  }
+
+  sunHit(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void {
+    if (finite3(pos)) this.sunFx.sunHit(pos, dir, color);
+  }
+
+  sunVent(pos: THREE.Vector3, dir: THREE.Vector3, heat: number): void {
+    if (finite3(pos)) this.sunFx.sunVent(pos, dir, heat);
+  }
+
   // ───────────── 生命周期 ─────────────
 
   update(dt: number): void {
@@ -1271,6 +1363,8 @@ export class FxSystem implements IFx {
       this.updateLaters(d);
       this.updateSouls(d);
     }
+    // 原创枪的专属特效：暂停 / 弹窗时 d = 0（各自的排队只在 d > 0 时推进）；要在线状特效进批次之前推进，这一帧新画的闪电才赶得上
+    for (const g of this.gunFx) g.update(d);
     this.afterN = this.wakeN = this.throughN = this.deathN = 0;
 
     // 线状特效先占批次容量，火花拖尾在后（容量不足时先丢火花）
@@ -1298,6 +1392,7 @@ export class FxSystem implements IFx {
     for (const l of this.laters) l.t = -1;
     for (const o of this.souls) o.live = false;
     this.soulsLive = 0;
+    for (const g of this.gunFx) g.clear();
   }
 
   // ───────────── 出生发射器 ─────────────

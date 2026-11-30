@@ -1,5 +1,6 @@
 /**
- * 投射物的程序化外观：7 种造型（orb / bolt / rocket / arrow / grenade / shard / flame）+ 带状拖尾。
+ * 投射物的程序化外观：9 种造型（orb / bolt / rocket / arrow / grenade / shard / flame，网页原创枪的 glaive / cracker）+ 带状拖尾。
+ * 本文件被测试当成只替换了 '../core/math' 的单个模块加载（tests/frost-pack）：不能新增其他运行时 import。
  *
  * - 几何体、共享的受光材质、发光贴图全部模块级缓存，永不释放。
  * - 每个 ProjectileView 自带一套发光材质（换色 / 淡出不影响别人），由 ProjectileSystem 对象池复用。
@@ -93,6 +94,10 @@ const M = {
   metal: lazy(() => new THREE.MeshStandardMaterial({ color: 0x2c2f36, metalness: 0.55, roughness: 0.42 })),
   wood: lazy(() => new THREE.MeshStandardMaterial({ color: 0x6b5238, roughness: 0.8 })),
   bone: lazy(() => new THREE.MeshStandardMaterial({ color: 0xd9cdb0, roughness: 0.7 })),
+  /** 爆竹钉的红纸筒（元素色只染引线火星，纸筒一直是红的） */
+  paper: lazy(() => new THREE.MeshStandardMaterial({ color: 0xd4261c, roughness: 0.85 })),
+  /** 爆竹钉纸筒上的金箍 */
+  gold: lazy(() => new THREE.MeshStandardMaterial({ color: 0xe8b93e, metalness: 0.5, roughness: 0.45 })),
 };
 
 function additive(opacity: number): THREE.MeshBasicMaterial {
@@ -133,7 +138,7 @@ export function tailOffset(kind: ProjectileVisual): number {
 }
 
 /** 全部造型（换关时逐一预热；新增造型记得加进来） */
-export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame', 'firebird'];
+export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame', 'glaive', 'cracker', 'firebird'];
 
 // ───────────────────────────── 投射物外观 ─────────────────────────────
 
@@ -287,6 +292,13 @@ export class ProjectileView {
         this.haloScale = 0.55;
         break;
       }
+      // 网页原创枪的两种造型各在自己的方法里（本类末尾，各占一节）：改造型只动自己那两个方法，不碰这个 switch
+      case 'glaive':
+        this.buildGlaive();
+        break;
+      case 'cracker':
+        this.buildCracker();
+        break;
       case 'firebird':
         this.buildFirebird();
         break;
@@ -372,6 +384,12 @@ export class ProjectileView {
         this.halo.scale.setScalar(hs * flick);
         break;
       }
+      case 'glaive':
+        this.animateGlaive(age, dt, hs, pulseAmp);
+        break;
+      case 'cracker':
+        this.animateCracker(age, dt, hs);
+        break;
       case 'firebird':
         grow = this.animateFirebird(age, dt, hs);
         break;
@@ -458,7 +476,154 @@ export class ProjectileView {
     this.halo.scale.setScalar(hs * (0.9 + 0.12 * Math.sin(age * 37 + this.phase)));
     return this.boost;
   }
+
+  // ───────────── 回雪环刃（'glaive'）─────────────
+  // 以投射物半径为单位建模（viewSize 的缺省分支：size = 半径 × scale；外沿半径 = 1）。造型只在下面两个方法里；
+  // 冷白拖尾在 Projectiles.spawn 的拖尾条件里，一路落下的刃风残影在 fx/guns/GlaiveFx（Projectiles.present 按路程调 glaiveWake）
+
+  /** 回雪环刃的转轮（月牙们挂在它下面，绕环轴自转）；其他造型为 null */
+  private wheel: THREE.Group | null = null;
+
+  /**
+   * 旋转的月牙环：一大一小两枚月牙（偏心的环——一边厚、一边收成两个尖，缺口错开半圈，转起来一明一暗）+ 外沿一圈加法的刃光，
+   * 底下垫一片很淡的整环（转得太快时看到的那一圈残影）。实心的月牙不透明、近白，亮天空底下也看得清。
+   * 层次：root（+Z = 飞行方向）→ spin（固定倾角：环面朝掷出的人倾过来，不然从身后看只是一条线）→ wheel（自转）。
+   */
+  private buildGlaive(): void {
+    this.coreWhiten = 0.78;
+    // 月牙是单层面片，正反都要看得见（回程看到的是背面）
+    this.coreMat.side = THREE.DoubleSide;
+    const wheel = new THREE.Group();
+    this.spin.add(wheel);
+    this.wheel = wheel;
+    this.mesh(glaiveCrescent(), this.coreMat, wheel);
+    const inner = this.mesh(glaiveCrescent(), this.coreMat, wheel);
+    inner.scale.setScalar(0.5);
+    inner.rotation.y = Math.PI;
+    this.glow = this.mesh(glaiveEdge(), this.glowMat, wheel);
+    this.glowOpacity = 0.7;
+    this.accent = this.mesh(glaiveSweep(), this.accentMat);
+    this.haloScale = 2.6;
+  }
+
+  /**
+   * 每帧：转轮自转，环面保持倾角、带一点晃；刚出手的一小段从小长到全尺寸（就在镜头前，别一出手就是一个大环）；
+   * 刃光随转动闪，整环残影和光晕压得很淡（亮的是月牙本身）。hs = 光晕基准大小，pulseAmp = 呼吸幅度
+   */
+  private animateGlaive(age: number, dt: number, hs: number, pulseAmp: number): void {
+    const wheel = this.wheel!;
+    // 和刃风残影同一个转向（fx/guns/GlaiveFx：粗头朝前 = 绕 −Y）
+    wheel.rotation.y -= dt * GLAIVE_SPIN;
+    this.spin.rotation.set(GLAIVE_BANK_X + 0.07 * Math.sin(age * 9 + this.phase), 0, GLAIVE_BANK_Z + 0.09 * Math.sin(age * 6.3 + this.phase * 1.7));
+    this.spin.scale.setScalar(Math.min(1, 0.3 + age / GLAIVE_GROW_TIME * 0.7));
+    const flick = 0.75 + 0.25 * Math.sin(age * 47 + this.phase);
+    this.glowMat.opacity = this.glowOpacity * flick;
+    this.accentMat.opacity = 0.16;
+    this.haloMat.opacity = 0.4;
+    this.halo.scale.setScalar(hs * (1 + pulseAmp * Math.sin(age * 16 + this.phase)));
+  }
+
+  // ───────────── 爆竹钉（'cracker'）─────────────
+  // 以投射物半径为单位建模（viewSize 的缺省分支：size = 半径 × scale；定义里 0.07 × 1.3，纸筒长约 0.2 米、和钉在目标上的那枚
+  // （fx/guns/FirecrackerFx 的池化网格）一样大）。造型只在下面两个方法里；纸筒 / 金箍用共享的受光材质（元素色只染引线火星和火尾）
+
+  /** 爆竹钉的火尾（筒尾往后拖的一道加法光）；其他造型为 null */
+  private streak: THREE.Mesh | null = null;
+
+  /**
+   * 红纸筒 + 两道金箍 + 钢钉尖（root 的 +Z 是飞行方向，钉尖朝前）；筒尾一截引线，引线头一颗火星（accent），
+   * 火星后面拖一道细长的火尾（glow）——弹速 70 米 / 秒、纸筒只有 20 厘米，一路读得出来靠的是这道火尾和光晕。
+   */
+  private buildCracker(): void {
+    this.coreWhiten = 0.5;
+    const tube = this.mesh(G.cylZ(), M.paper());
+    tube.scale.set(0.37, 0.37, 2.25);
+    tube.position.z = -0.18;
+    for (const z of [0.68, -1.04]) {
+      const band = this.mesh(G.cylZ(), M.gold());
+      band.scale.set(0.42, 0.42, 0.2);
+      band.position.z = z;
+    }
+    const tip = this.mesh(G.coneZ(), M.metal());
+    tip.scale.set(0.16, 0.16, 0.8);
+    tip.position.z = 1.34;
+    const cord = this.mesh(G.cylZThin(), M.wood());
+    cord.scale.set(0.06, 0.06, 0.4);
+    cord.position.z = -1.5;
+    this.accent = this.mesh(G.octa(), this.accentMat);
+    this.accent.position.z = -1.72;
+    const streak = this.mesh(G.octa(), this.glowMat);
+    this.streak = streak;
+    this.glowOpacity = 0.6;
+    this.halo.position.z = -1.72;
+    this.haloScale = 2.6;
+  }
+
+  /** 每帧：纸筒绕飞行方向打转，引线火星忽明忽暗，火尾忽长忽短。hs = 光晕基准大小 */
+  private animateCracker(_age: number, dt: number, hs: number): void {
+    this.spin.rotation.z += dt * 21;
+    // 火星偏暖白（元素色往暖白里掺），不随元素变成一颗纯色的点
+    this.accentMat.color.copy(this.glowMat.color).lerp(WARM, 0.6);
+    const f = 0.6 + Math.random() * 0.8;
+    this.accent!.scale.setScalar(0.3 * f);
+    const len = 2.4 + Math.random() * 1.8;
+    const streak = this.streak!;
+    streak.scale.set(0.2 * f, 0.2 * f, len);
+    streak.position.z = -1.72 - len;
+    this.halo.scale.setScalar(hs * (0.7 + 0.5 * Math.random()));
+  }
 }
+
+// ───────────────────────────── 回雪环刃的几何 ─────────────────────────────
+
+/** 环面的固定倾角（弧度）：绕 X 往后仰（环面朝掷出的人）、绕 Z 侧倾一点。fx/guns/GlaiveFx.ts 的 BANK_X / BANK_Z 照抄这两个数 */
+const GLAIVE_BANK_X = -0.95;
+const GLAIVE_BANK_Z = 0.3;
+/** 自转角速度（弧度 / 秒，约 4 圈 / 秒） */
+const GLAIVE_SPIN = 26;
+/** 出手后用这么久（秒）从三成大小长到全尺寸 */
+const GLAIVE_GROW_TIME = 0.09;
+
+/**
+ * 月牙（XZ 平面）：外沿是以原点为圆心、半径 outer 的圆，内沿是圆心偏到 (shift, 0)、半径 inner 的圆——
+ * −X 一侧最厚（outer + shift − inner），往 +X 两边收成尖，+X 方向留一个缺口（要求 shift + inner > outer）。
+ */
+function crescent(outer: number, inner: number, shift: number, seg: number): THREE.BufferGeometry {
+  /** 角度 a 方向上内沿到原点的距离 */
+  const innerAt = (a: number): number => shift * Math.cos(a) + Math.sqrt(Math.max(0, inner * inner - shift * shift * Math.sin(a) * Math.sin(a)));
+  // 两个尖的位置：内沿正好碰到外沿的角度（二分）
+  let lo = 0, hi = Math.PI;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (innerAt(mid) > outer) lo = mid;
+    else hi = mid;
+  }
+  const a0 = hi;
+  const pos = new Float32Array((seg + 1) * 2 * 3);
+  const idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = a0 + (i / seg) * (TAU - 2 * a0);
+    const r = i === 0 || i === seg ? outer : Math.min(outer, innerAt(a));
+    const cs = Math.cos(a), sn = Math.sin(a);
+    pos.set([cs * outer, 0, sn * outer, cs * r, 0, sn * r], i * 6);
+    if (i < seg) {
+      const o = i * 2;
+      idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** 实心月牙：外沿半径 1，最厚处 0.5，缺口约 83° */
+const glaiveCrescent = lazy(() => crescent(1, 0.8, 0.3, 40));
+/** 外沿的刃光：贴着外沿的一道细月牙（最宽 0.12），比实心的大一圈 */
+const glaiveEdge = lazy(() => crescent(1.1, 1.04, 0.07, 40));
+/** 整环残影：不随转轮转的一片薄环（XZ 平面） */
+const glaiveSweep = lazy(() => new THREE.RingGeometry(0.56, 1.03, 36).rotateX(-Math.PI / 2));
 
 // ───────────────────────────── 拖尾 ─────────────────────────────
 

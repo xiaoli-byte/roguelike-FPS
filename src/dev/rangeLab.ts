@@ -207,6 +207,7 @@ function frame(): void {
 const held = ctx.weapons.active;
 const fullMag = held?.mag ?? 0;
 const w0Name = getWeaponDef(WEAPON)?.name ?? WEAPON;
+document.title = `${w0Name} · 靶场`;
 
 window.addEventListener('keydown', (ev) => {
   if (game.state !== 'playing') return;

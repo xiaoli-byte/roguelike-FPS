@@ -408,6 +408,34 @@ export const EXCEPTIONS = [
   })),
 ];
 
+/**
+ * 网页专有的行（表、id → 原因）：Unity 冻结的定义表里没有、网页自己加的。compare() 只遍历 Unity 的行，多出来的行它看不见，
+ * 所以另列在这里。测试断言：网页表去掉这些之后与 Unity 的顺序完全一致，而且网页多出来的 id 正好等于这张表（多一把少一把都红）。
+ * 新加原创内容时在这里登记一行；它们没有 Unity 数值可对，各自的字段由 tests/arsenal-guns.test.mjs 之类的网页测试管。
+ */
+export const WEB_ONLY = [
+  { table: 'weapons', id: 'arcchain', reason: '网页原创枪「连珠雷铳」（命中后电弧连跳）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/ArcChain.ts' },
+  { table: 'weapons', id: 'glaive', reason: '网页原创枪「回雪环刃」（穿透全部、折返飞回、接住返还弹药）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/GlaiveReturn.ts' },
+  { table: 'weapons', id: 'firecracker', reason: '网页原创枪「爆竹钉铳」（钉住目标、引线爆炸、叠满连环爆）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/Firecracker.ts' },
+  { table: 'weapons', id: 'sunchaser', reason: '网页原创枪「逐日机铳」（按住升温、越打越快、热度满过载）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/SunRamp.ts' },
+];
+
+/** 某张表里登记为网页专有的 id（按登记顺序） */
+export function webOnlyIds(table) {
+  return WEB_ONLY.filter((e) => e.table === table).map((e) => e.id);
+}
+
+/**
+ * 网页的武器表拆成两份：shared = 去掉网页专有之后剩下的 id（应当与 Unity 的顺序完全一致），
+ * extra = 网页有、Unity 没有的 id（应当正好等于 WEB_ONLY 登记的那几把）
+ */
+export function splitWebWeapons(unity, web) {
+  const unityIds = new Set(unity.weapons.map((w) => w.id));
+  const only = new Set(webOnlyIds('weapons'));
+  const ids = web.weapons.WEAPON_DEFS.map((w) => w.id);
+  return { shared: ids.filter((id) => !only.has(id)), extra: ids.filter((id) => !unityIds.has(id)) };
+}
+
 const exceptionKey = (table, id, key) => `${table}/${id}/${key}`;
 
 /** 逐表逐行逐列比较，返回 { diffs: [{ table, id, key, unity, web, reason? }], missing: [{ table, id, reason? }] } */
@@ -456,6 +484,7 @@ export function report(result) {
   for (const d of open) lines.push(`  差异 ${d.table}/${d.id}.${d.key}：Unity ${show(d.unity)} ≠ 网页 ${show(d.web)}`);
   for (const d of known) lines.push(`  例外 ${d.table}/${d.id}.${d.key}：Unity ${show(d.unity)} / 网页 ${show(d.web)}（${d.reason}）`);
   for (const e of staleExceptions(result)) lines.push(`  过期例外 ${e.table}/${e.id}.${e.key}：两边已经一致，从 EXCEPTIONS 删掉`);
+  for (const e of WEB_ONLY) lines.push(`  网页专有 ${e.table}/${e.id}：${e.reason}`);
   return lines.join('\n');
 }
 

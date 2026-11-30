@@ -548,8 +548,10 @@ export interface IWeaponSystem extends System {
   readonly reloadProgress: number;
   /** 当前准星扩散（弧度），HUD 用来画准星 */
   readonly currentSpread: number;
-  /** 蓄力武器的当前蓄力进度 0..1（非蓄力 / 未蓄力为 0） */
+  /** 蓄力武器的当前蓄力进度 0..1（非蓄力 / 未蓄力为 0）；逐日机铳这里是热度（满 = 过载） */
   readonly chargeProgress?: number;
+  /** chargeProgress 那条计量在 HUD 上叫什么（缺省「蓄力」；逐日机铳「热度」） */
+  readonly gaugeLabel?: string;
   /** 当前武器的武器技能状态（当前武器没有武器技能时为 null） */
   readonly weaponSkill?: WeaponSkillState | null;
   /** 当前武器是碎刃时的状态（其他武器 / 空手为 null） */
@@ -799,7 +801,8 @@ export interface ICombat extends System {
   previewMultiplier?(enemy: IEnemy, req: DamageRequest): number;
 }
 
-export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame' | 'firebird';
+/** 'glaive' = 回雪环刃的旋转月牙环，'cracker' = 爆竹钉铳的红纸筒钉（网页原创枪，Unity 没有） */
+export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame' | 'glaive' | 'cracker' | 'firebird';
 
 export interface ProjectileSpec {
   owner: 'player' | 'enemy';
@@ -838,6 +841,25 @@ export interface ProjectileSpec {
   /** 命中回调（命中敌人、玩家或墙体时），hitEnemy 为 null 表示打中墙或玩家 */
   /** 命中敌人、玩家或墙体时回调；没有伤害与爆炸的载体投射物（手雷、信标）到期时也会在原地回调一次 (point, null) */
   onImpact?: (point: THREE.Vector3, hitEnemy: IEnemy | null) => void;
+
+  // ───── 网页原创枪（src/weapons/arsenal/）用的可选项；只对玩家投射物有意义，缺省都不生效 ─────
+  /** 穿透所有敌人，不消耗 pierce（回雪环刃）；每个敌人在一段飞行里只中一次 */
+  pierceAll?: boolean;
+  /** 回旋（回雪环刃）：飞出这么多米、或撞墙后折返飞回玩家，回程能再次命中去程打过的敌人；0 / 缺省 = 不折返 */
+  returnAfter?: number;
+  /** 回程速度倍率（缺省 1） */
+  returnSpeedMult?: number;
+  /** 回程飞到玩家身边多近算接住（米，缺省 1.6） */
+  catchRadius?: number;
+  /** 折返那一刻回调一次（point 为副本；wall = 是撞墙折返的） */
+  onTurn?: (point: THREE.Vector3, wall: boolean) => void;
+  /** 回程被玩家接住时回调一次（point 为副本），随后弹体消失 */
+  onCatch?: (point: THREE.Vector3) => void;
+  /**
+   * 黏附（爆竹钉铳）：碰到敌人（直击伤害照常先结算）或墙 / 地面时回调一次并销毁弹体，不再穿透 / 反弹。
+   * point / dir / normal 都是副本；enemy = null 表示钉在墙或地上（这时才有 normal）；到期不回调
+   */
+  onStick?: (point: THREE.Vector3, enemy: IEnemy | null, dir: THREE.Vector3, normal: THREE.Vector3 | null) => void;
 }
 
 /**

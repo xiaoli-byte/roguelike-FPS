@@ -43,6 +43,11 @@ export const WEAPON_NAMES: Record<string, { name: string; category: string }> = 
   railgun: { name: '贯虹灵炮', category: '蓄能炮' },
   lantern: { name: '蚀蛊灯', category: '蛊灯' },
   demon_blade: { name: '碎刃', category: '刀' },
+  // 网页原创（WeaponDefs 表尾）
+  arcchain: { name: '连珠雷铳', category: '雷铳' },
+  glaive: { name: '回雪环刃', category: '环刃' },
+  firecracker: { name: '爆竹钉铳', category: '钉铳' },
+  sunchaser: { name: '逐日机铳', category: '机铳' },
 };
 
 export function weaponName(defId: string): string {
