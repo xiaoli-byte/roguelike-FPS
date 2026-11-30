@@ -21,7 +21,7 @@ export const DRESSING: DressConfig = {
   quiet: [{ at: [84, 165], r: 15 }, { at: [328, 162], r: 13 }, { at: [287, 130], r: 30 }, { at: [254, 136], r: 14 }],
   groves: [
     // 出生驿站
-    { kind: 'ruins', at: [44, 124], r: 12, count: 1 },
+    { kind: 'ruins', at: [44, 124], r: 12, count: 1, cache: '驿站残墙 · 灶台下的陶罐' },
     { kind: 'deadwood', at: [24, 198], r: 10, count: 1 },
     { kind: 'nebkha', at: [62, 204], r: 16, count: 2 },
     { kind: 'nebkha', at: [60, 120], r: 12, count: 1, scale: 0.8 },
@@ -42,7 +42,7 @@ export const DRESSING: DressConfig = {
     { kind: 'nebkha', at: [314, 66], r: 16, count: 2, scale: 1.2 },
     { kind: 'boulders', at: [336, 104], r: 12, count: 1 },
     // 南戈壁
-    { kind: 'ruins', at: [150, 248], r: 12, count: 1 },
+    { kind: 'ruins', at: [150, 248], r: 12, count: 1, cache: '南戈壁残墙 · 戍卒的钱袋' },
     { kind: 'stubs', at: [252, 234], r: 22, count: 3 },
     { kind: 'boulders', at: [178, 272], r: 12, count: 2 },
     { kind: 'nebkha', at: [270, 270], r: 14, count: 2 },

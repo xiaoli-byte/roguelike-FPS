@@ -45,7 +45,7 @@ export const DRESSING: DressConfig = {
     { kind: 'boulders', at: [106, 177], r: 4, count: 1 },
     { kind: 'deadwood', at: [122, 176], r: 4, count: 1 },
     { kind: 'boulders', at: [140, 178], r: 3, count: 1 },
-    { kind: 'bones', at: [158, 181], r: 3, count: 1 },
+    { kind: 'bones', at: [158, 181], r: 3, count: 1, cache: '中河道 · 驼骨旁的褡裢' },
     { kind: 'boulders', at: [184, 186], r: 4, count: 1 },
     // 岛 A、岛 D 的背风尾（岛与岛之间的风口）：小红柳包
     { kind: 'nebkha', at: [130, 120], r: 3, count: 1, scale: 0.8 },
@@ -55,7 +55,7 @@ export const DRESSING: DressConfig = {
     { kind: 'deadwood', at: [96, 84], r: 4, count: 1 },
     // ── ② 屋脊之海（被埋的村子）：场地中心和流沙留白，东西只放在盆沿 ──
     // 盆北沿：沙里露头的院墙、院里的枯树；西北角岩嘴背后一丛红柳包
-    { kind: 'ruins', at: [198, 51], r: 6, count: 1 },
+    { kind: 'ruins', at: [198, 51], r: 6, count: 1, cache: '佛殿后墙下的供器' },
     { kind: 'deadwood', at: [180, 53], r: 5, count: 1 },
     { kind: 'nebkha', at: [146, 54], r: 4, count: 1, scale: 1.2 },
     // 盆东北角（北崖和东北岩肩的夹角，风把沙推到这儿）：两丛红柳包、北崖脚落石；东南角一丛

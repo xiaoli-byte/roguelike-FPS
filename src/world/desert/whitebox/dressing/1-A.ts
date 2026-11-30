@@ -29,7 +29,7 @@ export const DRESSING: DressConfig = {
     { kind: 'deadwood', at: [100, 216], r: 11, count: 2 },
     { kind: 'deadwood', at: [96, 194], r: 9, count: 1 },
     { kind: 'nebkha', at: [78, 232], r: 13, count: 2 },
-    { kind: 'bones', at: [130, 190], r: 8, count: 1 },
+    { kind: 'bones', at: [130, 190], r: 8, count: 1, cache: '河滩驼骨旁的褡裢' },
     // ── 过河：河心小沙洲上的红柳包，主线两侧的矮件 ──
     { kind: 'nebkha', at: [193, 195], r: 7, count: 1, scale: 0.8 },
     { kind: 'nebkha', at: [213, 203], r: 7, count: 1, scale: 0.8 },
@@ -54,7 +54,7 @@ export const DRESSING: DressConfig = {
     { kind: 'nebkha', at: [120, 174], r: 11, count: 2 },
     // ── 崖顶西台地（③ → ④）：坡顶左手接着塌石再一簇矮石；残墩、红柳包退在路北 25 m 外的缓丘上，孤丘压在后崖脚下；院墙西外一处残墙 ──
     { kind: 'boulders', at: [103, 87], r: 8, count: 1, scale: 0.9 },
-    { kind: 'ruins', at: [146, 56], r: 7, count: 1 },
+    { kind: 'ruins', at: [146, 56], r: 7, count: 1, cache: '崖顶残墙下的经匣' },
     { kind: 'stubs', at: [112, 58], r: 17, count: 3, scale: 0.8 },
     { kind: 'nebkha', at: [134, 72], r: 8, count: 2, scale: 0.9 },
     { kind: 'buttes', at: [100, 40], r: 7, count: 1, scale: 0.85 },

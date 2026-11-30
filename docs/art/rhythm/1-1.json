@@ -4,16 +4,10 @@
   "name": "古道穿越戈壁",
   "length": 360,
   "meanOpen": 47,
-  "cv": 0.609,
+  "cv": 0.608,
   "tight": 11,
   "wide": 11,
   "reveals": [
-   {
-    "from": 36,
-    "at": 51,
-    "before": 8,
-    "after": 42
-   },
    {
     "from": 84,
     "at": 93,
@@ -61,9 +55,9 @@
     "name": "雅丹石阵",
     "onRoute": true,
     "at": 126,
-    "squeezeBefore": 48,
+    "squeezeBefore": 40,
     "openInside": 49,
-    "contrast": 1
+    "contrast": 1.2
    },
    {
     "id": "3",
@@ -94,16 +88,16 @@
    }
   },
   "density": {
-   "mean": 7.2,
+   "mean": 7.3,
    "dense": 26,
-   "bare": 7,
+   "bare": 6,
    "flips": 3,
    "longestBare": {
     "from": 162,
     "to": 171
    },
-   "denseAt": 9.3,
-   "bareAt": 3.6
+   "denseAt": 9.5,
+   "bareAt": 3.7
   },
   "fights": [
    {
@@ -116,7 +110,7 @@
      51,
      72
     ],
-    "open": 33
+    "open": 32
    },
    {
     "title": "雅丹石阵",
@@ -128,7 +122,7 @@
      126,
      147
     ],
-    "open": 48
+    "open": 49
    },
    {
     "title": "烽燧台地",
@@ -164,7 +158,7 @@
      87,
      105
     ],
-    "open": 51
+    "open": 49
    },
    {
     "title": "雅丹西 · 河源沙洲",
@@ -176,7 +170,7 @@
      168,
      183
     ],
-    "open": 40
+    "open": 41
    },
    {
     "title": "戍卒残营",
@@ -188,7 +182,7 @@
      258,
      273
     ],
-    "open": 33
+    "open": 34
    },
    {
     "title": "商队遗货守军",
@@ -196,6 +190,15 @@
     "waves": 1,
     "enemies": 3,
     "weight": 5,
+    "zone": null,
+    "open": null
+   },
+   {
+    "title": "河床东岸 · 伏沙",
+    "optional": true,
+    "waves": 1,
+    "enemies": 4,
+    "weight": 6,
     "zone": null,
     "open": null
    }
@@ -275,7 +278,7 @@
    "marks": 3,
    "site": null,
    "y": 0,
-   "near": 11
+   "near": 12
   },
   {
    "s": 9,
@@ -449,7 +452,7 @@
    "s": 51,
    "x": 65,
    "z": 105.5,
-   "open": 42,
+   "open": 38,
    "ahead": 21,
    "wall": 2.9,
    "marks": 3,
@@ -515,7 +518,7 @@
    "marks": 2,
    "site": "1",
    "y": 0,
-   "near": 10
+   "near": 9
   },
   {
    "s": 69,
@@ -539,7 +542,7 @@
    "marks": 0,
    "site": "1",
    "y": 0,
-   "near": 10
+   "near": 9
   },
   {
    "s": 75,
@@ -551,7 +554,7 @@
    "marks": 0,
    "site": null,
    "y": 0,
-   "near": 9
+   "near": 8
   },
   {
    "s": 78,
@@ -593,7 +596,7 @@
    "s": 87,
    "x": 92.3,
    "z": 86.4,
-   "open": 48,
+   "open": 44,
    "ahead": 104,
    "wall": 2.4,
    "marks": 3,
@@ -605,13 +608,13 @@
    "s": 90,
    "x": 94.3,
    "z": 84.1,
-   "open": 52,
+   "open": 40,
    "ahead": 8,
    "wall": 2.5,
    "marks": 3,
    "site": null,
    "y": -0.1,
-   "near": 5
+   "near": 7
   },
   {
    "s": 93,
@@ -623,7 +626,7 @@
    "marks": 2,
    "site": null,
    "y": 0.1,
-   "near": 6
+   "near": 7
   },
   {
    "s": 96,
@@ -635,7 +638,7 @@
    "marks": 2,
    "site": null,
    "y": 0.4,
-   "near": 6
+   "near": 7
   },
   {
    "s": 99,
@@ -647,7 +650,7 @@
    "marks": 3,
    "site": null,
    "y": -0.1,
-   "near": 5
+   "near": 6
   },
   {
    "s": 102,
@@ -659,7 +662,7 @@
    "marks": 3,
    "site": null,
    "y": -0.1,
-   "near": 5
+   "near": 6
   },
   {
    "s": 105,
@@ -671,7 +674,7 @@
    "marks": 2,
    "site": null,
    "y": -0.1,
-   "near": 6
+   "near": 7
   },
   {
    "s": 108,
@@ -683,7 +686,7 @@
    "marks": 1,
    "site": null,
    "y": -0.1,
-   "near": 7
+   "near": 8
   },
   {
    "s": 111,
@@ -695,7 +698,7 @@
    "marks": 0,
    "site": null,
    "y": -0.1,
-   "near": 9
+   "near": 10
   },
   {
    "s": 114,
@@ -707,7 +710,7 @@
    "marks": 0,
    "site": null,
    "y": -0.1,
-   "near": 9
+   "near": 10
   },
   {
    "s": 117,
@@ -719,7 +722,7 @@
    "marks": 0,
    "site": null,
    "y": 0,
-   "near": 10
+   "near": 11
   },
   {
    "s": 120,
@@ -731,7 +734,7 @@
    "marks": 0,
    "site": null,
    "y": 0,
-   "near": 10
+   "near": 12
   },
   {
    "s": 123,
@@ -743,7 +746,7 @@
    "marks": 0,
    "site": null,
    "y": 0,
-   "near": 9
+   "near": 10
   },
   {
    "s": 126,
@@ -797,8 +800,8 @@
    "s": 138,
    "x": 119.6,
    "z": 55,
-   "open": 50,
-   "ahead": 48,
+   "open": 48,
+   "ahead": 124,
    "wall": 2.5,
    "marks": 1,
    "site": "2",
@@ -821,10 +824,10 @@
    "s": 144,
    "x": 124,
    "z": 59.1,
-   "open": 48,
+   "open": 54,
    "ahead": 102,
    "wall": 2.5,
-   "marks": 1,
+   "marks": 2,
    "site": "2",
    "y": 0,
    "near": 6
@@ -845,7 +848,7 @@
    "s": 150,
    "x": 129.2,
    "z": 61.6,
-   "open": 44,
+   "open": 48,
    "ahead": 40,
    "wall": 1.2,
    "marks": 2,
@@ -857,7 +860,7 @@
    "s": 153,
    "x": 132.1,
    "z": 62.2,
-   "open": 46,
+   "open": 50,
    "ahead": 27,
    "wall": 0,
    "marks": 2,
@@ -917,7 +920,7 @@
    "s": 168,
    "x": 146.8,
    "z": 65.2,
-   "open": 40,
+   "open": 44,
    "ahead": 13,
    "wall": 4.7,
    "marks": 1,
@@ -947,7 +950,7 @@
    "marks": 1,
    "site": null,
    "y": -1.1,
-   "near": 6
+   "near": 4
   },
   {
    "s": 177,
@@ -959,7 +962,7 @@
    "marks": 1,
    "site": null,
    "y": -1.1,
-   "near": 5
+   "near": 4
   },
   {
    "s": 180,
@@ -1265,7 +1268,7 @@
    "s": 255,
    "x": 209.4,
    "z": 96.7,
-   "open": 44,
+   "open": 42,
    "ahead": 46,
    "wall": 3.4,
    "marks": 1,
@@ -1313,7 +1316,7 @@
    "s": 267,
    "x": 218.3,
    "z": 93,
-   "open": 29,
+   "open": 32,
    "ahead": 200,
    "wall": 2.9,
    "marks": 1,
@@ -1403,25 +1406,25 @@
    "marks": 2,
    "site": null,
    "y": -0.1,
-   "near": 5
+   "near": 6
   },
   {
    "s": 291,
    "x": 210.7,
    "z": 112.8,
-   "open": 48,
+   "open": 50,
    "ahead": 46,
    "wall": 2.8,
    "marks": 2,
    "site": null,
    "y": -0.7,
-   "near": 6
+   "near": 7
   },
   {
    "s": 294,
    "x": 210.9,
    "z": 115.8,
-   "open": 32,
+   "open": 36,
    "ahead": 36,
    "wall": 3.5,
    "marks": 2,
@@ -1472,7 +1475,7 @@
    "open": 29,
    "ahead": 24,
    "wall": 0.2,
-   "marks": 2,
+   "marks": 3,
    "site": "4",
    "y": -1.7,
    "near": 10
@@ -1481,10 +1484,10 @@
    "s": 309,
    "x": 211.3,
    "z": 130.8,
-   "open": 29,
+   "open": 28,
    "ahead": 26,
    "wall": 0.2,
-   "marks": 2,
+   "marks": 3,
    "site": "4",
    "y": -1.7,
    "near": 9
@@ -1493,7 +1496,7 @@
    "s": 312,
    "x": 211.2,
    "z": 133.8,
-   "open": 26,
+   "open": 29,
    "ahead": 11,
    "wall": 0.2,
    "marks": 3,
@@ -1505,7 +1508,7 @@
    "s": 315,
    "x": 211,
    "z": 136.8,
-   "open": 28,
+   "open": 25,
    "ahead": 9,
    "wall": 0.2,
    "marks": 2,
@@ -1556,7 +1559,7 @@
    "open": 25,
    "ahead": 19,
    "wall": 1.2,
-   "marks": 2,
+   "marks": 3,
    "site": null,
    "y": -1.7,
    "near": 9
@@ -1568,7 +1571,7 @@
    "open": 21,
    "ahead": 15,
    "wall": 1.2,
-   "marks": 2,
+   "marks": 3,
    "site": null,
    "y": -1.7,
    "near": 7
@@ -1604,7 +1607,7 @@
    "open": 38,
    "ahead": 28,
    "wall": 0.7,
-   "marks": 3,
+   "marks": 2,
    "site": null,
    "y": -1.2,
    "near": 2
@@ -1616,7 +1619,7 @@
    "open": 52,
    "ahead": 25,
    "wall": 0.1,
-   "marks": 3,
+   "marks": 2,
    "site": null,
    "y": -0.6,
    "near": 2
@@ -1628,10 +1631,10 @@
    "open": 52,
    "ahead": 22,
    "wall": 0,
-   "marks": 2,
+   "marks": 1,
    "site": null,
    "y": 0,
-   "near": 4
+   "near": 5
   },
   {
    "s": 348,
@@ -1640,22 +1643,22 @@
    "open": 52,
    "ahead": 19,
    "wall": 0,
-   "marks": 2,
+   "marks": 1,
    "site": null,
    "y": 0.1,
-   "near": 4
+   "near": 5
   },
   {
    "s": 351,
    "x": 242.7,
    "z": 125.7,
-   "open": 50,
+   "open": 52,
    "ahead": 16,
    "wall": 0,
-   "marks": 2,
+   "marks": 1,
    "site": null,
    "y": 0.2,
-   "near": 4
+   "near": 5
   },
   {
    "s": 354,
@@ -1664,10 +1667,10 @@
    "open": 48,
    "ahead": 13,
    "wall": 9.3,
-   "marks": 2,
+   "marks": 1,
    "site": null,
    "y": 0.1,
-   "near": 3
+   "near": 4
   },
   {
    "s": 357,
@@ -1676,10 +1679,10 @@
    "open": 54,
    "ahead": 10,
    "wall": 9.3,
-   "marks": 2,
+   "marks": 1,
    "site": null,
    "y": 0.1,
-   "near": 5
+   "near": 6
   },
   {
    "s": 360,
@@ -1688,10 +1691,10 @@
    "open": 76,
    "ahead": 7,
    "wall": 9.3,
-   "marks": 2,
+   "marks": 1,
    "site": null,
    "y": 0.1,
-   "near": 5
+   "near": 8
   }
  ]
 }

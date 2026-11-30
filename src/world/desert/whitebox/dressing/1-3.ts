@@ -35,7 +35,7 @@ export const DRESSING: DressConfig = {
     // ── 丘顶 → ① 城门：主线两侧的驼骨、西残门楼外脚的残墙 ──
     { kind: 'bones', at: [128, 95], r: 2.5, count: 1 },
     { kind: 'bones', at: [108, 107], r: 3, count: 1 },
-    { kind: 'ruins', at: [98, 110], r: 3.5, count: 1 },
+    { kind: 'ruins', at: [98, 110], r: 3.5, count: 1, cache: '城外残墙下的陶瓮' },
     // ── 沙扇南脚（① → 长街西口的右手、s1 的中景）──
     { kind: 'ruins', at: [145, 147], r: 3, count: 1 },
     { kind: 'nebkha', at: [168, 166], r: 5, count: 2 },
@@ -45,7 +45,7 @@ export const DRESSING: DressConfig = {
     { kind: 'ruins', at: [259, 165], r: 2.5, count: 1 },
     { kind: 'deadwood', at: [270, 163], r: 2.5, count: 1 },
     // ── 东坊：东墙豁口里的塌墙、空院 ──
-    { kind: 'ruins', at: [325, 215], r: 4, count: 1 },
+    { kind: 'ruins', at: [325, 215], r: 4, count: 1, cache: '东墙根的地窖' },
     { kind: 'nebkha', at: [321, 188], r: 4, count: 1, scale: 0.9 },
     // ── ④ → 坑口：南大道南边的空沙地 ──
     { kind: 'ruins', at: [228, 281], r: 4, count: 1 },

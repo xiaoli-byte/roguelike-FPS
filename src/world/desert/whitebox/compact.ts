@@ -20,6 +20,8 @@ export interface CompactZone {
   r: number;
   /** 圈里的局部缩放（圈心按全局 k 挪）：1 = 原尺寸整圈搬过去 */
   scale: number;
+  /** 整圈再平移多少（压缩后的米）：圈里的东西和圈外的要对上一条视线 / 轴线时用 */
+  offset?: V2;
 }
 
 export interface CompactConfig {
@@ -32,6 +34,8 @@ export interface CompactConfig {
   minArena?: number;
   /** 这些圈里的体块压完直接删（原坐标）：压小以后摆不下的 */
   drop?: { at: V2; r: number }[];
+  /** 名字 / 件名里带这些字的体块压完不删（围成一圈的回廊少一段就豁了）：和它叠在一起的别的小件让路 */
+  keep?: string[];
   /** 这些圈里的地形图章不要了（原坐标，按图章的中心 / 折线中点算）：大图里用来打断长平段的小土坎，图小了反而堵路 */
   dropTerrain?: { at: V2; r: number }[];
 }
@@ -65,7 +69,9 @@ export function compactWhitebox(spec: WhiteboxSpec, cfg: CompactConfig | undefin
   const zoneOf = (p: V2): CompactZone | undefined => zones.find(z => Math.hypot(p[0] - z.at[0], p[1] - z.at[1]) <= z.r);
   const M = (p: V2): V2 => {
     const z = zoneOf(p);
-    return z ? [r2(z.at[0] * k + (p[0] - z.at[0]) * z.scale), r2(z.at[1] * k + (p[1] - z.at[1]) * z.scale)] : [r2(p[0] * k), r2(p[1] * k)];
+    return z
+      ? [r2(z.at[0] * k + (z.offset?.[0] ?? 0) + (p[0] - z.at[0]) * z.scale), r2(z.at[1] * k + (z.offset?.[1] ?? 0) + (p[1] - z.at[1]) * z.scale)]
+      : [r2(p[0] * k), r2(p[1] * k)];
   };
   const S = (p: V2): number => zoneOf(p)?.scale ?? k;
 
@@ -135,7 +141,7 @@ export function compactWhitebox(spec: WhiteboxSpec, cfg: CompactConfig | undefin
   const reach = (b: WbBlock): number => b.kind === 'cyl' ? b.size[0] : Math.hypot(b.size[0], b.size[1]) / 2;
   const out: (WbBlock | null)[] = spec.blocks.map(() => null);
   /** 每组：原中心、新中心、占地半径、能不能删 */
-  const placed: { from: V2; to: V2; rad: number; keep: boolean; indices: number[]; label: string }[] = [];
+  const placed: { from: V2; to: V2; rad: number; keep: boolean; indices: number[]; label: string; asset: string }[] = [];
   const dropped: string[] = [];
   for (const indices of groups.values()) {
     const parts = indices.map(i => spec.blocks[i]);
@@ -163,8 +169,9 @@ export function compactWhitebox(spec: WhiteboxSpec, cfg: CompactConfig | undefin
       };
     });
     const rad = Math.max(...parts.map(b => Math.hypot(b.at[0] - from[0], b.at[1] - from[1]) + reach(b)));
-    const keep = wall || s >= 0.99 || parts.some(b => !!b.landmark || b.mat === 'plant' || b.canopy && parts.length === 1) || rad > 7;
-    placed.push({ from, to, rad, keep, indices, label });
+    const keep = wall || s >= 0.99 || parts.some(b => !!b.landmark || b.mat === 'plant' || b.canopy && parts.length === 1) || rad > 7
+      || (cfg.keep ?? []).some(w => label.includes(w));
+    placed.push({ from, to, rad, keep, indices, label, asset: parts[0].asset ?? parts[0].needs?.split('：')[0] ?? '' });
   }
   // 压完叠在一起的小件：两件都能删时删后放的；一件不能删（墙、地标、原样搬的）时删能删的那件
   const gone = new Set<number>();
@@ -175,6 +182,8 @@ export function compactWhitebox(spec: WhiteboxSpec, cfg: CompactConfig | undefin
       if (i === j || gone.has(i)) continue;
       const a = placed[i];
       if (!a.keep && i > j) continue;
+      // 同一种件排成一排的（回廊一段接一段、一排店铺、一排民居）是故意挨着的，压近了互相咬进去一点也不删
+      if (a.asset && a.asset === b.asset) continue;
       // 原来就挨着 / 叠着的不算（手写白盒里故意靠在一起的车和货堆）
       const was = Math.hypot(a.from[0] - b.from[0], a.from[1] - b.from[1]), now = Math.hypot(a.to[0] - b.to[0], a.to[1] - b.to[1]);
       const touch = (a.keep ? Math.min(a.rad, 2.5) : a.rad) + b.rad;

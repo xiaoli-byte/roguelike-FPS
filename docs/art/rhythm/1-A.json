@@ -186,6 +186,18 @@
     "weight": 12,
     "zone": null,
     "open": null
+   },
+   {
+    "title": "崖顶伏兵",
+    "optional": true,
+    "waves": 1,
+    "enemies": 3,
+    "weight": 7,
+    "zone": [
+     390,
+     390
+    ],
+    "open": 81
    }
   ],
   "gaps": [
@@ -211,8 +223,13 @@
    },
    {
     "from": "西崖窟檐",
+    "to": "崖顶伏兵",
+    "gap": 78
+   },
+   {
+    "from": "崖顶伏兵",
     "to": "崖顶塔院",
-    "gap": 135
+    "gap": 57
    },
    {
     "from": "崖顶塔院",

@@ -32,6 +32,11 @@ export interface Grove {
   count: number;
   /** 整体大小倍率（缺省 1） */
   scale?: number;
+  /**
+   * 这一片的第一组东西旁边藏一处宝（值 = 藏宝点的名字）：探索要有回报——走到主线外的残墙、驼骨、卧石跟前能捡到东西。
+   * 编进游戏是一处无守军的藏宝（玩法数据里没有同名条目时奖励是金币）；地图压缩时带藏宝的片不会被减掉
+   */
+  cache?: string;
 }
 
 export interface DressConfig {
@@ -73,7 +78,7 @@ export function mapDress(cfg: DressConfig | undefined, m: CompactMapper): DressC
     ...cfg,
     swells: cfg.swells?.map(s => ({ ...s, at: m.point(s.at), r: [s.r[0] * m.scaleAt(s.at), s.r[1] * m.scaleAt(s.at)] as V2, h: s.h * m.kv })),
     streaks: cfg.streaks && { ...cfg.streaks, count: Math.max(1, Math.round(cfg.streaks.count * m.k * m.k)) },
-    groves: cfg.groves?.map(g => ({ ...g, at: m.point(g.at), r: Math.max(Math.min(g.r, 6), g.r * m.scaleAt(g.at)), count: fewer(g.count) })).filter(g => g.count > 0),
+    groves: cfg.groves?.map(g => ({ ...g, at: m.point(g.at), r: Math.max(Math.min(g.r, 6), g.r * m.scaleAt(g.at)), count: g.cache ? Math.max(1, fewer(g.count)) : fewer(g.count) })).filter(g => g.count > 0),
     quiet: cfg.quiet?.map(q => ({ at: m.point(q.at), r: q.r * m.scaleAt(q.at) })),
   };
 }
@@ -160,6 +165,17 @@ export function dressWhitebox(spec: WhiteboxSpec, cfg: DressConfig | undefined):
   };
 
   const ops: TerrainOp[] = [], blocks: WbBlock[] = [];
+  const caches: WhiteboxSpec['caches'] = [];
+  /** 在 (x, z) 这组东西旁边找一处站得住、不压在体块里的点当藏宝点：先试正中（残墙的缺口），再绕一圈 */
+  const stash = (x: number, z: number, rad: number, name: string): void => {
+    const clear = (px: number, pz: number): boolean => px > 4 && pz > 4 && px < W - 4 && pz < D - 4
+      && SOFT.has(base.matAt(px, pz)) && slopeAt(px, pz) < 16
+      && ![...spec.blocks, ...blocks].some(b => !b.canopy && Math.hypot(px - b.at[0], pz - b.at[1]) < blockReach(b) + 0.9)
+      && !(spec.water ?? []).some(w => pointInPolygon(px, pz, w.pts));
+    const tries: V2[] = [[x, z], ...Array.from({ length: 12 }, (_, n): V2 => [x + Math.cos(n / 12 * Math.PI * 2) * (rad * 0.5 + 1.6), z + Math.sin(n / 12 * Math.PI * 2) * (rad * 0.5 + 1.6)])];
+    const at = tries.find(p => clear(p[0], p[1]));
+    if (at) caches.push({ id: `D${caches.length + 1}`, name, at: [r2(at[0]), r2(at[1])], r: 10, note: '地景装点带的藏宝（无守军）' });
+  };
 
   // ── 沙尾 ──
   if (cfg.tails !== false) {
@@ -265,6 +281,7 @@ export function dressWhitebox(spec: WhiteboxSpec, cfg: DressConfig | undefined):
           break;
       }
       added.push({ at: [x, z], r: rad });
+      if (g.cache && left === g.count) stash(x, z, rad, g.cache);
       left--;
     }
   });
@@ -290,5 +307,5 @@ export function dressWhitebox(spec: WhiteboxSpec, cfg: DressConfig | undefined):
   let tail = terrain.length;
   while (tail > 0 && terrain[tail - 1].op === 'paint') tail--;
   terrain.splice(tail, 0, ...ops);
-  return { ...spec, terrain, blocks: [...spec.blocks, ...blocks] };
+  return { ...spec, terrain, blocks: [...spec.blocks, ...blocks], caches: [...spec.caches, ...caches] };
 }
