@@ -73,16 +73,35 @@ export const STYLED_VOLUME = {
   key: 0.42, keyDir: [-0.55, 0.75, 0.35] as [number, number, number],
 } as const;
 
+/**
+ * 火纹底色乘上的颜色（材质 userData.glowDim，白 = 原样）：Tripo 的底色贴图里火纹本身就画成亮橙、亮黄，自发光遮罩
+ * （T_*_E）只盖住最亮的黄芯（朱雀：占贴图 0.3%，火纹一共 1.3%），只调暗自发光的话火纹还是亮的、看不出「火灭了」。
+ * 着色器里按底色选出火纹（线性空间：偏橙黄的色相、高饱和、够亮——红羽色相不够，米色甲片饱和不够，葫芦不够亮），
+ * 把它们的底色乘上这个颜色（空仓用，见 ZHUQUE_EMPTY.char）。阈值是照朱雀的贴图量的，新枪的贴图配色差得远要重新量
+ */
+function glowDimOf(m: THREE.Material): { value: THREE.Color } {
+  return (m.userData.glowDim ??= { value: new THREE.Color(1, 1, 1) }) as { value: THREE.Color };
+}
+
 function addVolume(m: THREE.MeshToonMaterial): void {
   const V = STYLED_VOLUME;
+  const glowDim = glowDimOf(m);
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uStyGlowDim = glowDim;
     shader.uniforms.uStyAmbient = { value: V.ambient };
     shader.uniforms.uStyUnder = { value: V.under };
     shader.uniforms.uStyRim = { value: new THREE.Color(V.rimColor[0], V.rimColor[1], V.rimColor[2]).multiplyScalar(V.rim) };
     shader.uniforms.uStyKey = { value: V.key };
     shader.uniforms.uStyKeyDir = { value: new THREE.Vector3(V.keyDir[0], V.keyDir[1], V.keyDir[2]).normalize() };
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uStyAmbient;\nuniform float uStyUnder;\nuniform vec3 uStyRim;\nuniform float uStyKey;\nuniform vec3 uStyKeyDir;\nvoid main() {')
+      .replace('void main() {', 'uniform float uStyAmbient;\nuniform float uStyUnder;\nuniform vec3 uStyRim;\nuniform float uStyKey;\nuniform vec3 uStyKeyDir;\nuniform vec3 uStyGlowDim;\nvoid main() {')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float styHue = (diffuseColor.g - diffuseColor.b) / max(diffuseColor.r - diffuseColor.b, 0.001);
+          float stySat = (diffuseColor.r - min(diffuseColor.g, diffuseColor.b)) / max(diffuseColor.r, 0.001);
+          float styFire = smoothstep(0.03, 0.09, styHue) * smoothstep(0.82, 0.92, stySat) * smoothstep(0.5, 0.7, diffuseColor.r);
+          diffuseColor.rgb *= mix(vec3(1.0), uStyGlowDim, styFire);
+        }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         reflectedLight.indirectDiffuse *= uStyAmbient;
         float styShade = mix(uStyUnder, 1.0, smoothstep(-0.55, 0.35, normal.y));
@@ -186,6 +205,34 @@ export const ZHUQUE_RELOAD = {
   pop: 0.1,                                               // 点火时枪口上扬
   swing: 0.22,                                            // 挂上后葫芦在绳上晃的幅度
 } as const;
+/**
+ * 空仓（弹匣打空、新火还没点上）：身上的火光一直压在暗处，只剩一点余烬慢慢明灭，两翼微微垂拢——不看弹数也知道该换弹了。
+ * 换弹的起势本来是「从亮暗下去」，空仓时已经是暗的，就从暗处接着走；挂上新葫芦点火（进度 0.78，弹数也是这一下加）照常涌亮。
+ * 没有备弹、换不了弹时就一直是这副样子。
+ * dim = 自发光压到原来的多少（自发光平时开到过曝，0.1 看着还是亮的，要压到接近没有），
+ * char = 发光纹路的底色乘上的颜色（底色贴图里纹路本身画成亮橙色，不压的话自发光再暗纹路也还是亮的；压成暗红的余烬色），
+ * ember / emberHz = 余烬明灭的幅度（占 char 的比例）和每秒次数，
+ * droop = 两翼垂拢的角度（弧度），rate = 暗下去、垂下去的快慢（每秒趋近率；点火那一下是立刻放开的）
+ */
+export const ZHUQUE_EMPTY = {
+  dim: 0.02, char: [0.3, 0.06, 0.035] as [number, number, number], ember: 0.4, emberHz: 0.9, droop: 0.09, rate: 7,
+} as const;
+/** 换弹进度过了这里算「新火点上了」（和 ZHUQUE_RELOAD 的点火节点、WeaponHandling 的加弹点是同一下） */
+const ZHUQUE_IGNITE_AT = 0.78;
+
+/**
+ * 朱雀身上火光的亮度倍率（乘在各发光材质原来的自发光强度上）。
+ * reloadP = 换弹进度 0–1（没在换弹传负数），empty = 空仓程度 0–1（{@link ZHUQUE_EMPTY}，已经做过缓动）。
+ * 换弹：起势暗下去，挂上后涌到过亮再回落；空仓：压到几乎没有，换弹途中取两者里更暗的那个
+ */
+export function zhuqueFireGlow(reloadP: number, empty: number): number {
+  const R = ZHUQUE_RELOAD;
+  const reload = reloadP >= 0
+    ? 1 - (1 - R.dim) * ramp(0.02, 0.14, reloadP) * (1 - ramp(0.77, 0.8, reloadP)) + (R.flash - 1) * pulse(ZHUQUE_IGNITE_AT, 0.81, 0.95, reloadP)
+    : 1;
+  if (empty <= 0) return reload;
+  return reload + (Math.min(reload, ZHUQUE_EMPTY.dim) - reload) * Math.min(1, empty);
+}
 
 const clamp01 = (t: number): number => Math.min(1, Math.max(0, t));
 /** a → b 之间 0 → 1 的平滑过渡 */
@@ -258,7 +305,7 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   const owned: THREE.Material[] = [];
   toonize(model, owned);
   // 换弹时火光明暗按卡通材质的原始自发光强度乘（FlameJet 的材质后加进 owned，不在这里）
-  const glowMats = owned.map((mat) => ({ mat: mat as THREE.MeshToonMaterial, base: (mat as THREE.MeshToonMaterial).emissiveIntensity }));
+  const glowMats = owned.map((mat) => ({ mat: mat as THREE.MeshToonMaterial, base: (mat as THREE.MeshToonMaterial).emissiveIntensity, dim: glowDimOf(mat) }));
   const node = (n: string): THREE.Object3D => model.getObjectByName(n) ?? new THREE.Object3D();
   const wingL = node('wing_l'), wingR = node('wing_r'), gourd = node('gourd');
   const gourdBase = gourd.position.clone(), gourdRot = gourd.rotation.clone();
@@ -275,6 +322,7 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   m.loadGrab = m.leftHand.clone().sub(gourd.position.clone().multiply(model.scale));
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
+  let empty = 0;
   const anim: StyledAnim = (s, dt, time, sfx) => {
     model.scale.x = view.scale * view.width; // 横向微调（右手、左手都在中线上，不受影响）
     // 开镜补偿（腰射摆位 → 开镜摆位，和 Viewmodel 一样按 smoothstep 过渡）
@@ -295,11 +343,18 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     gourd.position.copy(gourdBase).add(gourdPose.pos);
     gourd.rotation.set(gourdRot.x + gourdPose.rot.x, gourdRot.y + gourdPose.rot.y, gourdRot.z + gourdPose.rot.z);
     gourd.visible = gourdPose.visible;
-    // 火光：起势暗下去，挂上后涌到过亮再回落
-    const glow = live
-      ? 1 - (1 - R.dim) * ramp(0.02, 0.14, rp) * (1 - ramp(0.77, 0.8, rp)) + (R.flash - 1) * pulse(0.78, 0.81, 0.95, rp)
-      : 1;
-    for (const g of glowMats) g.mat.emissiveIntensity = g.base * glow;
+    // 空仓：弹匣空着、新火还没点上。暗下去是缓的，点火那一下立刻放开（不然点火的过亮被它压住）
+    const dry = (s.ammoFrac ?? 1) <= 0 && !(live && rp >= ZHUQUE_IGNITE_AT);
+    empty = dry ? empty + (1 - empty) * (1 - Math.exp(-dt * ZHUQUE_EMPTY.rate)) : 0;
+    // 火光：换弹时起势暗下去、挂上后涌到过亮再回落；空仓时压成余烬
+    const glow = zhuqueFireGlow(p, empty);
+    // 发光纹路的底色：空仓时染成暗红余烬，慢慢明灭
+    const E = ZHUQUE_EMPTY;
+    const ember = 1 + E.ember * Math.sin(time * Math.PI * 2 * E.emberHz);
+    for (const g of glowMats) {
+      g.mat.emissiveIntensity = g.base * glow;
+      g.dim.value.setRGB(1 + (E.char[0] * ember - 1) * empty, 1 + (E.char[1] * ember - 1) * empty, 1 + (E.char[2] * ember - 1) * empty);
+    }
     // 全自动武器的 s.firing 不置位（只有光束 / 机炮 / 蓄力才置），按「刚开过火」判断：每发火球后两翼扇开 0.15 秒再收拢
     const firing = s.firing || s.sinceShot < 0.15;
     const target = firing ? 1 : 0;
@@ -308,7 +363,9 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     // 换弹：起势收拢贴身，点火时猛地一张再带两下余颤收回
     const wingReload = live * (-R.tuck * ramp(0.02, 0.12, rp) * (1 - ramp(0.76, 0.8, rp))
       + R.flare * pulse(0.78, 0.82, 0.94, rp) + 0.25 * R.flare * wobble(0.9, rp, 9, 14));
-    const a = open * ZHUQUE_WING.open + flutter + wingReload;
+    // 空仓：两翼微微垂拢；换弹起势的收拢进来时让出去（两个都是往里收，不叠加）
+    const droop = ZHUQUE_EMPTY.droop * empty * (1 - live * ramp(0.02, 0.12, rp));
+    const a = open * ZHUQUE_WING.open + flutter + wingReload - droop;
     // 绕枪身长轴（z）向外翻：右翼 +、左翼 −；再绕横轴（x）微微上抬
     wingR.rotation.set(restR.x - open * ZHUQUE_WING.lift, restR.y, restR.z + a);
     wingL.rotation.set(restL.x - open * ZHUQUE_WING.lift, restL.y, restL.z - a);
