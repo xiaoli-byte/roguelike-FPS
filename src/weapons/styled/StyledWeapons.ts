@@ -219,6 +219,45 @@ export const ZHUQUE_EMPTY = {
 } as const;
 /** 换弹进度过了这里算「新火点上了」（和 ZHUQUE_RELOAD 的点火节点、WeaponHandling 的加弹点是同一下） */
 const ZHUQUE_IGNITE_AT = 0.78;
+/**
+ * 拔枪分镜（「火鸟醒来、展翅」）：开局、捡枪、切回这把枪时，枪从画面下面抬上来。
+ * 切枪本身只有 0.35 秒（有旧枪时先收旧枪 0.14 秒、这把抬起 0.21 秒），抬完就能开火——这个时长是全部武器通用的，不动。
+ * 醒来的动作从开始抬起那一刻自己计时（单位是秒，不是进度），抬到位后接着演完，不挡开火：中途开火，cut 秒内让给开火的扇翼。
+ *   0–0.14     睡着：两翼收拢贴身、鸟喙低着、火纹是暗红的余烬（跟着枪抬上来）
+ *   0.14–0.26  醒：鸟眼和火纹亮起来，冲到过亮；puffAt 鸟喙喷一小口火
+ *   0.20–0.46  展翅：两翼猛地张到最大（0.30 到顶）再收，枪口跟着一扬
+ *   0.46–0.75  收：两翼带两下余颤收回持枪位，火光落回平时
+ * 收枪（切到另一把，这把往下沉）是反着来的：两翼跟着下沉收拢、火纹暗成余烬——睡回去。
+ * 弹匣是空的时候照样醒、照样展翅，只是火点不起来（空仓的余烬压着），也不喷火。
+ */
+export const ZHUQUE_DRAW = {
+  length: 0.75,
+  tuck: 0.2,                                    // 睡着 / 收枪时两翼收拢（向内，弧度）
+  dip: 0.14,                                    // 睡着时鸟喙低多少（弧度）
+  wake: [0.14, 0.26] as [number, number],       // 醒：火纹从暗到亮
+  flash: 2.2,                                   // 醒来时火光过亮倍数
+  flashEnd: 0.5,                                // 过亮落回平时的时刻
+  puffAt: 0.18,                                 // 鸟喙喷火
+  flare: 0.85,                                  // 展翅张开的角度（弧度）
+  spread: [0.2, 0.3, 0.46] as [number, number, number], // 展翅：起、到顶、收回
+  pop: 0.1,                                     // 展翅时枪口上扬（弧度）
+  cut: 0.1,                                     // 中途开火，这么多秒内让出去
+} as const;
+
+/**
+ * 拔枪 dT 秒时的姿态分量（纯函数，dT 超出 length 全是 0）：
+ * asleep 睡着的程度 0–1、flash 火光过亮的增量、flare 两翼张开的角度（含余颤）、pop 枪口上扬的角度
+ */
+export function zhuqueDrawPose(dT: number, out: { asleep: number; flash: number; flare: number; pop: number }): void {
+  const D = ZHUQUE_DRAW;
+  if (dT < 0 || dT >= D.length) { out.asleep = 0; out.flash = 0; out.flare = 0; out.pop = 0; return; }
+  out.asleep = 1 - ramp(D.wake[0], D.wake[1], dT);
+  out.flash = (D.flash - 1) * pulse(D.wake[0], D.wake[1], D.flashEnd, dT);
+  // 余颤在收尾前衰减完（wobble 是指数衰减，末尾再压到 0，不留一下跳变）
+  out.flare = D.flare * pulse(D.spread[0], D.spread[1], D.spread[2], dT)
+    + 0.22 * D.flare * wobble(D.spread[2], dT, 6, 9) * (1 - ramp(D.length - 0.1, D.length, dT));
+  out.pop = D.pop * pulse(D.spread[0] + 0.02, D.spread[1] + 0.02, 0.55, dT);
+}
 
 /**
  * 朱雀身上火光的亮度倍率（乘在各发光材质原来的自发光强度上）。
@@ -325,8 +364,27 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
   const restL = wingL.rotation.clone(), restR = wingR.rotation.clone();
   let open = 0;
   let empty = 0;
+  // 拔枪 / 收枪（ZHUQUE_DRAW）：drawAt = 开始抬起的游戏时间，drawCut = 中途开火时已经演到第几秒（没开火 −1），
+  // lastAnim = 上次被驱动的时间（隔了一阵 = 这把刚重新显示出来），lowering = 正在往下沉
+  let drawAt = -1e9, drawCut = -1, prevD = 99, lastAnim = -1e9, prevLower = 0, lowering = false;
+  const draw = { asleep: 0, flash: 0, flare: 0, pop: 0 };
   const anim: StyledAnim = (s, dt, time, sfx) => {
     model.scale.x = view.scale * view.width; // 横向微调（右手、左手都在中线上，不受影响）
+    // 拔枪计时：这把刚重新显示出来而且还沉在下面，或者沉到了底 → 从头醒一遍
+    const D = ZHUQUE_DRAW;
+    if ((time - lastAnim > 0.1 && s.lowerT > 0.3) || s.lowerT >= 0.98) { drawAt = time; drawCut = -1; prevD = -1; }
+    lastAnim = time;
+    if (s.lowerT > prevLower + 1e-5) lowering = true;
+    else if (s.lowerT < prevLower - 1e-5 || s.lowerT <= 0) lowering = false;
+    prevLower = s.lowerT;
+    const dT = time - drawAt;
+    const fired = s.sinceShot < lastSince;
+    if (fired && drawCut < 0 && dT < D.length) drawCut = dT;
+    zhuqueDrawPose(dT, draw);
+    const drawK = drawCut < 0 ? 1 : 1 - ramp(0, D.cut, dT - drawCut);
+    // 睡着的程度：拔枪前段按分镜走，收枪时跟着下沉量走
+    const lowE = clamp01(s.lowerT);
+    const sleep = Math.max(draw.asleep * drawK, lowering ? lowE * lowE * (3 - 2 * lowE) : 0);
     // 开镜补偿（腰射摆位 → 开镜摆位，和 Viewmodel 一样按 smoothstep 过渡）
     const t = Math.min(1, Math.max(0, s.aimT)), k = t * t * (3 - 2 * t);
     const aim = ZHUQUE_AIM;
@@ -338,8 +396,10 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     // 枪：起势一沉，点火一扬再微微回落
     const pitchR = live * (-R.dip * pulse(0, 0.06, 0.16, rp) + R.pop * pulse(0.78, 0.83, 0.93, rp) - 0.3 * R.pop * pulse(0.9, 0.95, 1, rp));
     const liftR = live * (-0.012 * pulse(0, 0.06, 0.16, rp) + 0.014 * pulse(0.78, 0.83, 0.93, rp));
+    // 拔枪：睡着时鸟喙低着，展翅时枪口一扬
+    const pitchD = -D.dip * sleep + draw.pop * drawK;
     root.position.set(view.shift[0] + aim.shift[0] * k, view.shift[1] + aim.shift[1] * k + liftR, view.shift[2] + aim.shift[2] * k);
-    root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k + pitchR, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
+    root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k + pitchR + pitchD, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
     // 葫芦：摘、甩、取、挂、晃（Viewmodel 先按通用弹匣偏移摆过，这里整套覆盖；左手随后按它的位置摆）
     zhuqueGourdPose(p, gourdPose);
     gourd.position.copy(gourdBase).add(gourdPose.pos);
@@ -348,14 +408,15 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     // 空仓：弹匣空着、新火还没点上。暗下去是缓的，点火那一下立刻放开（不然点火的过亮被它压住）
     const dry = (s.ammoFrac ?? 1) <= 0 && !(live && rp >= ZHUQUE_IGNITE_AT);
     empty = dry ? empty + (1 - empty) * (1 - Math.exp(-dt * ZHUQUE_EMPTY.rate)) : 0;
-    // 火光：换弹时起势暗下去、挂上后涌到过亮再回落；空仓时压成余烬
-    const glow = zhuqueFireGlow(p, empty);
-    // 发光纹路的底色：空仓时染成暗红余烬，慢慢明灭
+    // 火光：换弹时起势暗下去、挂上后涌到过亮再回落；空仓、睡着（拔枪前段 / 收枪）时压成余烬；拔枪醒来那一下冲到过亮
+    const dark = Math.max(empty, sleep);
+    const glow = zhuqueFireGlow(p, dark) * (1 + draw.flash * drawK);
+    // 发光纹路的底色：空仓 / 睡着时染成暗红余烬，慢慢明灭
     const E = ZHUQUE_EMPTY;
     const ember = 1 + E.ember * Math.sin(time * Math.PI * 2 * E.emberHz);
     for (const g of glowMats) {
       g.mat.emissiveIntensity = g.base * glow;
-      g.dim.value.setRGB(1 + (E.char[0] * ember - 1) * empty, 1 + (E.char[1] * ember - 1) * empty, 1 + (E.char[2] * ember - 1) * empty);
+      g.dim.value.setRGB(1 + (E.char[0] * ember - 1) * dark, 1 + (E.char[1] * ember - 1) * dark, 1 + (E.char[2] * ember - 1) * dark);
     }
     // 全自动武器的 s.firing 不置位（只有光束 / 机炮 / 蓄力才置），按「刚开过火」判断：每发火球后两翼扇开 0.15 秒再收拢
     const firing = s.firing || s.sinceShot < 0.15;
@@ -367,18 +428,27 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
       + R.flare * pulse(0.78, 0.82, 0.94, rp) + 0.25 * R.flare * wobble(0.9, rp, 9, 14));
     // 空仓：两翼微微垂拢；换弹起势的收拢进来时让出去（两个都是往里收，不叠加）
     const droop = ZHUQUE_EMPTY.droop * empty * (1 - live * ramp(0.02, 0.12, rp));
-    const a = open * ZHUQUE_WING.open + flutter + wingReload - droop;
-    // 绕枪身长轴（z）向外翻：右翼 +、左翼 −；再绕横轴（x）微微上抬
-    wingR.rotation.set(restR.x - open * ZHUQUE_WING.lift, restR.y, restR.z + a);
-    wingL.rotation.set(restL.x - open * ZHUQUE_WING.lift, restL.y, restL.z - a);
+    // 拔枪：睡着 / 收枪时收拢贴身，醒来猛地张到最大再带余颤收回
+    const flare = draw.flare * drawK;
+    const a = open * ZHUQUE_WING.open + flutter + wingReload - droop - D.tuck * sleep + flare;
+    // 绕枪身长轴（z）向外翻：右翼 +、左翼 −；再绕横轴（x）微微上抬（展翅时抬得更明显）
+    const lift = (open + 0.9 * Math.max(0, flare) / D.flare) * ZHUQUE_WING.lift;
+    wingR.rotation.set(restR.x - lift, restR.y, restR.z + a);
+    wingL.rotation.set(restL.x - lift, restL.y, restL.z - a);
+    // 拔枪的声音节点：展翅破风的一下；火点得起来（弹匣不空）才有醒来那口火
+    const awake = drawK > 0.5 && dT < D.length;
+    if (awake && dT >= D.spread[0] && prevD < D.spread[0]) sfx?.('blade_swing', 0.2, 1.3);
+    const puff = awake && empty < 0.5 && dT >= D.puffAt && prevD < D.puffAt;
+    if (puff) sfx?.('skill_fire', 0.28, 1.4);
+    prevD = dT;
     // 刚射出一发（sinceShot 归零）或换弹点火（进度跨过 0.8）：鸟喙口迸一簇火舌
-    const ignite = p >= 0.8 && prevP < 0.8;
+    const ignite = (p >= 0.8 && prevP < 0.8) || puff;
     // 换弹的声音节点：摘葫芦（脱开绳结的一下）、甩出去、点火（挂上卡死那一声是加弹事件放的 reload_end）
     if (p >= 0.16 && prevP < 0.16) sfx?.('weapon_switch', 0.35, 0.8);
     if (p >= 0.27 && prevP < 0.27) sfx?.('blade_throw', 0.22, 1.35);
-    if (ignite) sfx?.('skill_fire', 0.45, 1.15);
+    if (p >= 0.8 && prevP < 0.8) sfx?.('skill_fire', 0.45, 1.15);
     prevP = p;
-    jet.update(dt, s.sinceShot < lastSince || ignite);
+    jet.update(dt, fired || ignite);
     lastSince = s.sinceShot;
   };
   extras.set(root, { anim, mats: owned, cleanup });
