@@ -22,6 +22,8 @@ export interface CompactZone {
   scale: number;
   /** 整圈再平移多少（压缩后的米）：圈里的东西和圈外的要对上一条视线 / 轴线时用 */
   offset?: V2;
+  /** 圈里地形高度的缩放（缺省 = 全图的 kv）：圈里是按高差算好的建筑（二层台、木梯）时给 1，木梯顶才对得上楼板 */
+  kv?: number;
 }
 
 export interface CompactConfig {
@@ -60,8 +62,8 @@ export const IDENTITY_MAPPER: CompactMapper = {
 const DEG = Math.PI / 180;
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 const mid = (pts: V2[]): V2 => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-/** 按长度连排的墙件（长度跟着版面缩）：名字以 Wall / Rampart / RampartPlain / Panel 结尾，断口 End、角 Corner 不算 */
-const LINEAR = /(Wall|Rampart|RampartPlain|Panel)$/;
+/** 按长度连排的件（长度跟着版面缩）：墙（名字以 Wall / Rampart / RampartPlain / Panel 结尾，断口 End、角 Corner 不算）、女墙、贴崖的佛龛崖壁 */
+const LINEAR = /(Wall|Rampart|RampartPlain|Panel|Parapet|Niches)$/;
 
 export function compactWhitebox(spec: WhiteboxSpec, cfg: CompactConfig | undefined): { spec: WhiteboxSpec; mapper: CompactMapper; dropped: string[] } {
   if (!cfg || (cfg.k === 1 && (cfg.kv ?? 1) === 1 && !cfg.zones?.length)) return { spec, mapper: IDENTITY_MAPPER, dropped: [] };
@@ -74,6 +76,18 @@ export function compactWhitebox(spec: WhiteboxSpec, cfg: CompactConfig | undefin
       : [r2(p[0] * k), r2(p[1] * k)];
   };
   const S = (p: V2): number => zoneOf(p)?.scale ?? k;
+  /** 这一点上地形高度怎么缩 */
+  const KV = (p: V2): number => zoneOf(p)?.kv ?? kv;
+  /**
+   * 折线 / 多边形的图章：所有顶点都落在同一个圈里才按那个圈缩，否则按全图的——
+   * 拿顶点的中点去找圈会出错（围着碗的一圈沙山脊，中点正好落在碗里的建筑圈上，坡宽就不缩了、内坡变缓能走出碗去）
+   */
+  const zoneOfAll = (pts: V2[]): CompactZone | undefined => {
+    const z = zoneOf(pts[0]);
+    return z && pts.every(p => zoneOf(p) === z) ? z : undefined;
+  };
+  const SL = (pts: V2[]): number => zoneOfAll(pts)?.scale ?? k;
+  const KVL = (pts: V2[]): number => zoneOfAll(pts)?.kv ?? kv;
 
   // ── 地形 ──
   const mapOp = (o: TerrainOp): TerrainOp => {
@@ -81,34 +95,34 @@ export function compactWhitebox(spec: WhiteboxSpec, cfg: CompactConfig | undefin
       case 'base': return { ...o, h: r2(o.h * kv) };
       case 'noise': return { ...o, amp: r2(o.amp * kv), scale: r2(o.scale * k), keep: o.keep?.map(c => ({ at: M(c.at), r: r2(c.r * S(c.at)) })) };
       case 'ridge': {
-        const s = S(mid(o.pts));
+        const s = SL(o.pts);
         return {
-          ...o, pts: o.pts.map(M), h: typeof o.h === 'number' ? r2(o.h * kv) : o.h.map(v => r2(v * kv)), stoss: r2(o.stoss * s),
-          ...(o.slip !== undefined ? { slip: r2(o.slip * s) } : {}), ...(o.base !== undefined ? { base: r2(o.base * kv) } : {}), ...(o.taper !== undefined ? { taper: r2(o.taper * s) } : {}),
+          ...o, pts: o.pts.map(M), h: typeof o.h === 'number' ? r2(o.h * KVL(o.pts)) : o.h.map((v, n) => r2(v * KV(o.pts[n]))), stoss: r2(o.stoss * s),
+          ...(o.slip !== undefined ? { slip: r2(o.slip * s) } : {}), ...(o.base !== undefined ? { base: r2(o.base * KVL(o.pts)) } : {}), ...(o.taper !== undefined ? { taper: r2(o.taper * s) } : {}),
         };
       }
       case 'mound': {
         const s = S(o.at);
-        return { ...o, at: M(o.at), r: [r2(o.r[0] * s), r2(o.r[1] * s)], h: r2(o.h * kv), ...(o.base !== undefined ? { base: r2(o.base * kv) } : {}) };
+        return { ...o, at: M(o.at), r: [r2(o.r[0] * s), r2(o.r[1] * s)], h: r2(o.h * KV(o.at)), ...(o.base !== undefined ? { base: r2(o.base * KV(o.at)) } : {}) };
       }
       case 'drift': {
         const s = S(o.at);
-        return { ...o, at: M(o.at), r: [r2(o.r[0] * s), r2(o.r[1] * s)], h: r2(o.h * kv) };
+        return { ...o, at: M(o.at), r: [r2(o.r[0] * s), r2(o.r[1] * s)], h: r2(o.h * KV(o.at)) };
       }
-      case 'poly': return { ...o, pts: o.pts.map(M), h: r2(o.h * kv), edge: r2(o.edge * S(mid(o.pts))) };
+      case 'poly': return { ...o, pts: o.pts.map(M), h: r2(o.h * KVL(o.pts)), edge: r2(o.edge * SL(o.pts)) };
       case 'disc': {
         const s = S(o.at);
-        return { ...o, at: M(o.at), r: r2(o.r * s), h: r2(o.h * kv), edge: r2(o.edge * s) };
+        return { ...o, at: M(o.at), r: r2(o.r * s), h: r2(o.h * KV(o.at)), edge: r2(o.edge * s) };
       }
       case 'channel': {
-        const s = S(mid(o.pts));
-        return { ...o, pts: o.pts.map(M), half: r2(o.half * s), h: r2(o.h * kv), bank: r2(o.bank * s) };
+        const s = SL(o.pts);
+        return { ...o, pts: o.pts.map(M), half: r2(o.half * s), h: r2(o.h * KVL(o.pts)), bank: r2(o.bank * s) };
       }
       case 'ramp': {
         // 能走的坡道 / 栈道（半宽 ≥ 3 m）宽度不缩（到 4.5 m 为止）：主线要留 4 m 净宽，坡道两侧各有一米上下是陡边，3.4 m 半宽实测只剩 2–4 m 净宽；
         // 窄的（土坎、栈梯）照常缩
-        const s = S(mid(o.pts));
-        return { ...o, pts: o.pts.map(M), hs: o.hs.map(v => r2(v * kv)), half: r2(o.half >= 3 ? Math.max(o.half * s, Math.min(o.half, 4.5)) : Math.max(o.half * s, Math.min(o.half, 1.2))), ...(o.edge !== undefined ? { edge: r2(o.edge * s) } : {}) };
+        const s = SL(o.pts);
+        return { ...o, pts: o.pts.map(M), hs: o.hs.map((v, n) => r2(v * KV(o.pts[n]))), half: r2(o.half >= 3 ? Math.max(o.half * s, Math.min(o.half, 4.5)) : Math.max(o.half * s, Math.min(o.half, 1.2))), ...(o.edge !== undefined ? { edge: r2(o.edge * s) } : {}) };
       }
       case 'paint': {
         const at = o.at ?? (o.pts ? mid(o.pts) : [0, 0] as V2), s = S(at);
@@ -201,7 +215,7 @@ export function compactWhitebox(spec: WhiteboxSpec, cfg: CompactConfig | undefin
   const via = (v: string | V2): string | V2 => typeof v === 'string' ? v : M(v);
   const compact: WhiteboxSpec = {
     ...spec, size, terrain, blocks,
-    water: spec.water?.map(w => ({ pts: w.pts.map(M), level: r2(w.level * kv) })),
+    water: spec.water?.map(w => ({ pts: w.pts.map(M), level: r2(w.level * KVL(w.pts)) })),
     play: spec.play?.map(M),
     spawn: site(spec.spawn),
     strongholds: spec.strongholds.map(s => site(s, minArena)),
