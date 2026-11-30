@@ -137,8 +137,8 @@ function bounds(pts: V2[], margin: number): [number, number, number, number] {
   return [x0 - margin, x1 + margin, z0 - margin, z1 + margin];
 }
 
-export function buildTerrain(spec: WhiteboxSpec): WbTerrain {
-  const cell = WB_METRICS.cell;
+/** cell 缺省 0.5 m（探针 / 导航 / 高度场都按它）；图外的中景地形环（redo/compile.ts buildOuter）用粗格子借同一套图章 */
+export function buildTerrain(spec: WhiteboxSpec, cell: number = WB_METRICS.cell): WbTerrain {
   const nx = Math.round(spec.size[0] / cell) + 1, nz = Math.round(spec.size[1] / cell) + 1;
   const ground = new Float32Array(nx * nz);
   const mat = new Uint8Array(nx * nz);

@@ -1,4 +1,4 @@
-import type { V2 } from '../whitebox/types';
+import type { TerrainOp, V2 } from '../whitebox/types';
 import type { AtmosphereProfile } from '../../Atmosphere';
 import type { CloudSkyProfile } from '../../CloudSky';
 import type { VolumeOverrides } from '../../../render/UrpVolume';
@@ -33,6 +33,13 @@ export interface RedoMapConfig {
   poplar?: 'green' | 'gold';
   /** 看得见走不到的远景地标（摆在图外，不进碰撞和导航） */
   far?: FarLandmark[];
+  /**
+   * 中景地形环（2026-11-30，「场景感觉很单薄」）：高度场外面（图外 120 m 以外）再往外 reach 米（缺省 480）的一圈真实地形——台地、沙山、雅丹，
+   * 看得见走不到，不进碰撞和导航。以前这一圈是一张平的沙地，可玩区和 850 m 外的远景剪影之间什么都没有，地平线只有薄薄一条。
+   * 用白盒同一套地形图章写（世界坐标，x / z 可以是负的或超出图幅）；高度从远景地面算起；材质缺省沙丘，台地写 rock。
+   * 离高度场边 40 m 内、离外沿 80 m 内的高度会被收回到远景地面（接缝），大形摆在这两条线之间
+   */
+  outer?: { reach?: number; ops: TerrainOp[] };
   /** 周期沙暴：从哪个据点（白盒点位 id）、从哪边刮来（网页 XZ） */
   storm?: { site: string; from: V2; radius: number };
   /** 流沙（白盒里画成泥色圆斑的位置、半径） */
@@ -71,9 +78,41 @@ export interface RedoLook {
   far?: { rows: FarRowSpec[]; veils?: FarVeil[]; look?: Partial<FarLook> };
 }
 
+/**
+ * 中景台地（outer 用）：沙裙（风积沙漫到崖脚）+ 一级低台 + 盖岩平顶，三个图章。r = 平顶的半轴 [沿 rot, 垂直]，h = 顶高（远景地面以上）。
+ * 4 m 一格的网格上陡壁至少要占两格：flat 0.8 时崖带宽 = r × 0.2，r 的短轴别小于 26 m
+ */
+const mesa = (at: V2, r: V2, h: number, rot = 0, bench = 0.5): TerrainOp[] => [
+  { op: 'mound', at, r: [r[0] * 1.5, r[1] * 1.7], h: h * 0.28, rot, mat: 'dune' },
+  { op: 'mound', at, r: [r[0] * 1.14, r[1] * 1.2], h: h * bench, rot, shape: 'mesa', flat: 0.86, mat: 'rock' },
+  { op: 'mound', at, r, h, rot, shape: 'mesa', flat: 0.8, mat: 'rock' },
+];
+/** 中景沙山（outer 用）：一道大沙丘脊，落沙面在折线前进方向的 side 侧 */
+const sandRidge = (pts: V2[], h: number[], stoss: number, side: 1 | -1 = 1): TerrainOp => ({ op: 'ridge', pts, h, stoss, side, mat: 'dune' });
+
 export const REDO_MAPS: Record<string, RedoMapConfig> = {
   '1-1': {
     margin: { rise: 5, dunes: 6 },
+    // 中景（2026-11-30）：概念图每个机位的地平线上都压着几座长长的平顶台地（北、东北、东南），游戏里可玩区外面是一张平沙地。
+    // 北：沙丘带后面再起一道沙垄 + 两座长台地；东北角一座；远景坐佛（283, −47）背后那一片（x 380–520、z −150…−300）留空，佛的剪影衬着天；
+    // 东：太阳（方位 102°）两侧各一座逆光的孤台，中间留给朝阳和沙暴墙；南：冲沟对岸两片低台地；西：出生点背后的石山接着往外起
+    outer: {
+      ops: [
+        { op: 'noise', amp: 16, scale: 120, seed: 31 },
+        sandRidge([[-140, -196], [40, -176], [210, -192], [360, -172]], [12, 24, 16, 22], 64),
+        ...mesa([30, -262], [130, 40], 70, 6),
+        ...mesa([250, -330], [100, 46], 96, -5),
+        ...mesa([640, -262], [110, 44], 80, 14),
+        // 出生 / ① 望烽燧的视线延长线在 x 690 处落在 z 20–40：孤台收在它北边，烽燧和狼烟衬着亮天
+        ...mesa([690, -76], [40, 62], 84, 8),
+        ...mesa([650, 356], [34, 60], 54, -6),
+        sandRidge([[610, 486], [470, 512], [300, 496], [120, 520], [-60, 500]], [10, 20, 14, 22, 12], 70),
+        ...mesa([110, 596], [140, 44], 60, -4),
+        ...mesa([420, 640], [110, 48], 78, 5),
+        ...mesa([-262, 60], [50, 96], 76, 4),
+        ...mesa([-280, 330], [58, 84], 58, -8),
+      ],
+    },
     far: [
       // 用户 2026-11-25 看旧 1-1：「这个佛像远景做的很不错」。照旧场景的构图：出生点左前方约 40°（北偏东），
       // 旧的是 244 m 外放大 2.2 倍；这里推到图外 330 m，放大 3 倍保持同样的视角大小，面朝古道
@@ -97,7 +136,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         // 天色略偏蓝——影子从暖灰挪向冷灰（量表影子 b* 11.7、冷暖分离 8.2，目标 ≤ 8 / ≥ 15）；强度不动（背光面别回到发黑）
         // 主光往金挪（1-1 / 1-2 / 1-3 / 1-4 的主光原来近白，亮处不够暖：只冷影子时冷暖分离反而 8.2 → 7.7）；1-A 原本就是金色
         ambient: { sky: [0.48, 0.6, 0.85], equator: [0.72, 0.63, 0.55], ground: [0.46, 0.4, 0.35], intensity: 2.1 },
-        fog: { color: [0.9, 0.74, 0.56], start: 80, end: 520 },
+        // 雾终点 520 → 700（2026-11-30）：中景台地离镜头 300–450 m，520 时七成化进雾里、只剩一道淡影；概念图的中景台地明暗分得清
+        fog: { color: [0.9, 0.74, 0.56], start: 80, end: 700 },
         // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
         // 量色（2026-11-28）：天顶左概念图是蓝 (154, 170, 198)、彩度 0.28，游戏是灰紫 (169, 163, 167)、彩度 0.03；太阳旁概念图是饱和暖金（彩度 0.5–0.95），游戏发白 → 天顶加深加蓝、日晕加强偏金
         // 天顶加蓝反而更紫（色调映射把饱和的蓝往紫推，再叠上偏暖的白平衡）→ 往青里挪、曝光收一点
@@ -111,9 +151,10 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       // 远景：近排低沙丘，二排台地（太阳底下钉一座逆光方山），三排更高更淡的台地；东边天际压一道沙暴纱幕
       far: {
         rows: [
-          { distance: 850, height: [18, 36], kind: 'dunes', density: 0.5, aerial: 0.1 },
-          { distance: 1250, height: [40, 85], kind: { mesas: 3, yardangs: 1 }, density: 0.45, aerial: 0.18, pins: [{ azimuth: 78, kind: 'mesas', height: 95, width: 1.4 }] },
-          { distance: 1900, height: [75, 140], kind: 'mesas', density: 0.35, aerial: 0.3 },
+          // 2026-11-30 三排都加高（原来 18–36 / 40–85 / 75–140 m，在 850–1900 m 外只有 1–4°，地平线上薄薄一条）：最高一排到 6–7°
+          { distance: 1100, height: [30, 60], kind: 'dunes', density: 0.5, aerial: 0.1 },
+          { distance: 1450, height: [70, 135], kind: { mesas: 3, yardangs: 1 }, density: 0.45, aerial: 0.18, pins: [{ azimuth: 78, kind: 'mesas', height: 160, width: 1.4 }] },
+          { distance: 2100, height: [130, 240], kind: 'mesas', density: 0.35, aerial: 0.3 },
         ],
         veils: [{ azimuth: 95, width: 40, amount: 0.55 }],
       },
@@ -128,6 +169,23 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
   },
   '1-2': {
     margin: { rise: 6, dunes: 7 }, quicksand: [{ at: [148, 97], r: 5 }, { at: [162, 96], r: 5.5 }, { at: [181, 100], r: 5 }],
+    // 中景（2026-11-30）：迷城在图边戛然而止，外面是一张平沙毯。概念图里近处的雅丹岛后面是一层层退进暖雾的大台地——
+    // 四面起一圈顺风（东西向）的大雅丹台地，越往外越高；正东出口方向（z 100–190）留一道天缝
+    outer: {
+      ops: [
+        { op: 'noise', amp: 12, scale: 100, seed: 37 },
+        ...mesa([40, -236], [120, 38], 50, 0),
+        ...mesa([300, -262], [140, 44], 72, 4),
+        ...mesa([620, -190], [96, 40], 60, -8),
+        ...mesa([650, 30], [70, 34], 48, 6),
+        ...mesa([690, 262], [100, 42], 76, -4),
+        ...mesa([540, 520], [110, 40], 56, 5),
+        ...mesa([140, 536], [130, 42], 60, -3),
+        ...mesa([350, 596], [100, 40], 78, 3),
+        ...mesa([-250, 30], [70, 36], 54, 5),
+        ...mesa([-268, 262], [84, 40], 66, -6),
+      ],
+    },
     // 沙层压彩度、压亮度（2026-11-29 实测）：出生沙扇亮度 0.72 / 彩度 0.86、② 屋脊之海沙盆 0.65 / 0.60，概念图 0.55 / 0.54、0.49 / 0.35——
     // 太阳在前进方向右前方，朝东落下去的沙坡正对日光，亮成一片艳桃色
     layerTone: { sand: [0.62, 0.82], rock: [1, 0.86] },
@@ -139,7 +197,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         sun: { color: [1, 0.83, 0.58], intensity: 1.72, shadowStrength: 0.8 },
         // 游戏内复核（2026-11-28）：白模回补换上的河口墩台、残墩在逆光里黑成剪影，概念图里背光面还透着浅黄夯土 → 环境光（沙地反光）抬高、偏暖
         ambient: { sky: [0.54, 0.6, 0.81], equator: [0.72, 0.66, 0.62], ground: [0.51, 0.47, 0.43], intensity: 1.8 },
-        fog: { color: [0.88, 0.72, 0.54], start: 50, end: 320 },
+        // 雾终点 320 → 430（2026-11-30）：中景台地离河道 250–380 m，320 时全化在雾里；起风的沙雾留在近处的低雾带（mistDensity）
+        fog: { color: [0.88, 0.72, 0.54], start: 50, end: 430 },
         // 放大对比（2026-11-28）：概念图迎着太阳是一片暖奶油色的天（地平线 (234, 196, 167)），游戏里是淡紫灰 (179, 168, 172)、满天斑块云——
         // 天顶提亮往暖白里收，地平线和日晕加强
         sky: { top: [0.72, 0.74, 0.82], horizon: [1, 0.86, 0.7], bottom: [0.66, 0.52, 0.38], sun: [1, 0.9, 0.72], sharpness: 1.7, horizonGlow: 1.1, sunSize: 0.0012, sunHalo: 0.95, exposure: 1.32 },
@@ -164,6 +223,20 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
   },
   '1-3': {
     margin: { rise: 5, dunes: 8 },
+    // 中景（2026-11-30）：城泡在沙海里——西北（上风向）压过来两道大沙山，落沙面朝城；南、东是赭红的台地（概念图 ① 右手一整面红崖）。
+    // 出生丘顶望寺塔的视线延长线（380–450, 460–540）留空，塔尖衬着天
+    outer: {
+      ops: [
+        { op: 'noise', amp: 14, scale: 110, seed: 41 },
+        sandRidge([[-300, 360], [-210, 130], [-70, -60], [110, -210]], [26, 48, 40, 28], 96),
+        sandRidge([[-80, -250], [130, -300], [350, -262], [540, -200]], [22, 38, 30, 24], 84),
+        ...mesa([90, 566], [130, 44], 74, 4),
+        ...mesa([-230, 520], [80, 40], 56, -10),
+        ...mesa([650, 250], [44, 100], 92, 10),
+        ...mesa([600, 540], [90, 42], 64, -20),
+        ...mesa([660, -70], [84, 40], 60, 12),
+      ],
+    },
     // 配色复量（2026-11-29）：出生丘顶 / ① 的前景沙坡比概念图亮一大截（明度 68–71，概念图 53–54）——沙压暗一档
     layerTone: { sand: [0.92, 0.88] },
     // 午后高日：街巷里是又深又冷的影，沙瀑从墙头倾进城里发亮；寺塔始终立在天际线上
@@ -173,7 +246,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         // 游戏内复核（2026-11-28）：① 的残门楼、② 的店铺楼朝镜头的立面是擦光 / 背光，环境光 0.8 下发黑成深褐；概念图里背光的立面
         // 还看得清浅黄夯土和壁画 → 环境光（天光 + 沙地反光）抬高、偏暖
         ambient: { sky: [0.5, 0.6, 0.85], equator: [0.67, 0.64, 0.62], ground: [0.48, 0.44, 0.41], intensity: 1.8 },
-        fog: { color: [0.86, 0.78, 0.66], start: 80, end: 520 },
+        fog: { color: [0.86, 0.78, 0.66], start: 80, end: 680 },
         // 放大对比（2026-11-28）：概念图是饱和的蓝天（天顶 (119, 166, 222)、地平线 (160, 198, 239)），游戏里暗而灰（亮度低 0.15–0.25、彩度只有一半）
         sky: { top: [0.3, 0.54, 0.92], horizon: [0.8, 0.88, 0.96], bottom: [0.6, 0.5, 0.4], sun: [1, 0.95, 0.82], sharpness: 2.6, horizonGlow: 0.5, sunSize: 0.0011, sunHalo: 0.5, exposure: 1.5 },
       },
@@ -184,9 +257,10 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       // 远景：城泡在沙海里——近排、二排都是沙丘，最远一排台地
       far: {
         rows: [
-          { distance: 850, height: [22, 44], kind: 'dunes', density: 0.7, aerial: 0.12 },
-          { distance: 1350, height: [40, 85], kind: 'dunes', density: 0.55, aerial: 0.22 },
-          { distance: 2100, height: [80, 150], kind: 'mesas', density: 0.3, aerial: 0.34 },
+          // 2026-11-30 三排加高（原来 22–44 / 40–85 / 80–150 m）
+          { distance: 1080, height: [36, 70], kind: 'dunes', density: 0.7, aerial: 0.12 },
+          { distance: 1500, height: [70, 140], kind: 'dunes', density: 0.55, aerial: 0.22 },
+          { distance: 2200, height: [140, 250], kind: 'mesas', density: 0.3, aerial: 0.34 },
         ],
       },
       // 沙偏黄（色相 33°，概念图 26°）：色调往品红挪
@@ -196,6 +270,16 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
   '1-4': {
     // 白杨：概念图 1-4 出生 / 首领进场里是偏橄榄的黄绿叶（2026-11-28 羽状叶片树冠做好后对照：'gold' 是饱和的金黄，'green' 那一档暖黄绿更接近）
     margin: { rise: 10, dunes: 10 }, poplar: 'green',
+    // 中景（2026-11-30）：鸣沙山是一圈比碗沿高得多的大沙山。四面各一道 70–120 m 的大沙山脊，落沙面都朝碗里，从出生观景台望出去越过碗沿一层层压上来
+    outer: {
+      ops: [
+        { op: 'noise', amp: 18, scale: 130, seed: 43 },
+        sandRidge([[-230, -250], [30, -290], [290, -270], [540, -230]], [60, 104, 84, 70], 150),
+        sandRidge([[610, -150], [668, 110], [610, 400]], [70, 116, 84], 140),
+        sandRidge([[520, 560], [230, 610], [-80, 566]], [60, 96, 72], 140),
+        sandRidge([[-270, 450], [-330, 170], [-250, -110]], [70, 108, 64], 140),
+      ],
+    },
     // 沙层压彩度、压亮度（2026-11-29 实测出生台）：碗底亮度 0.75 / 彩度 0.72、右手沙山 0.77 / 0.65，概念图 0.59 / 0.32、0.60 / 0.41——
     // 整个碗一片艳桃色，沙山和碗底分不开（同 1-2）
     layerTone: { sand: [0.6, 0.82] },
@@ -241,6 +325,21 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
   },
   '1-A': {
     margin: { rise: 4, dunes: 5 }, poplar: 'gold',
+    // 中景（2026-11-30）：千佛崖只有 18 m 高，背后要有一级级更高的崖才撑得起「崖」。北：两级长台地（一级 70 m、后面一级 110 m）；
+    // 东西：崖线顺着河往两头接出去的孤台；南：对岸沙垄后面一片低台地
+    outer: {
+      ops: [
+        { op: 'noise', amp: 12, scale: 110, seed: 47 },
+        ...mesa([230, -246], [300, 40], 72, 0),
+        ...mesa([130, -356], [210, 46], 112, 3),
+        ...mesa([650, 80], [44, 84], 58, 6),
+        ...mesa([690, 330], [50, 70], 40, -8),
+        ...mesa([-256, 60], [50, 96], 64, -4),
+        ...mesa([-280, 330], [56, 70], 44, 6),
+        sandRidge([[620, 500], [420, 520], [200, 500], [-40, 524]], [10, 18, 14, 16], 70),
+        ...mesa([210, 610], [210, 44], 46, 2),
+      ],
+    },
     // 配色复量（2026-11-29）：河滩 / 窟前的地面被暖斜阳染成橙褐（平均彩度 24，概念图 16：灰褐砾石地衬着金崖）——砾石、土路再去饱和
     layerTone: { gravel: [0.7, 0.95], earth: [0.75, 0.95], rock: [1.1, 1.15] },
     // 岩层往金赭挪、提亮（2026-11-29 自查）：近处崖面游戏 L 0.39 / S 0.53 / 色相 22，概念图 0.57 / 0.44 / 28——千佛崖是被斜阳照亮的金赭砂岩，
@@ -253,7 +352,7 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
         sun: { color: [1, 0.78, 0.5], intensity: 2.05, shadowStrength: 0.95 },
         // 游戏内复核（2026-11-28）：背光的土坯殿、崖面阴影里黑成剪影，概念图背光面还透着暖色 → 环境光抬高、偏暖（同 1-2 / 1-3 / 1-4）
         ambient: { sky: [0.5, 0.58, 0.83], equator: [0.68, 0.64, 0.62], ground: [0.48, 0.44, 0.41], intensity: 1.8 },
-        fog: { color: [0.86, 0.72, 0.58], start: 80, end: 520 },
+        fog: { color: [0.86, 0.72, 0.58], start: 80, end: 680 },
         // 放大对比（2026-11-28）：五张图游戏里的天都比概念图暗 0.15–0.25（亮度），天提亮
         // 天顶往青里挪（2026-11-29 自查）：出调色（饱和 −8、色调 +3）后天是灰紫（色相 266、彩度 0.06），概念图 ① ② 的天是干净的蔚蓝（色相 220、彩度 0.35–0.45）
         sky: { top: [0.26, 0.56, 0.9], horizon: [0.96, 0.84, 0.7], bottom: [0.6, 0.48, 0.36], sun: [1, 0.86, 0.6], sharpness: 2.2, horizonGlow: 0.75, sunSize: 0.0012, sunHalo: 0.6, exposure: 1.45 },
@@ -268,9 +367,9 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       far: {
         rows: [
           // 构成复核（2026-11-26）：崖只有 18 m，出生点看过去是一条矮带——北边两排台地抬高，从河滩上看越过崖顶 + 后崖一层层露出来
-          { distance: 800, height: [80, 125], kind: 'mesas', density: 0.6, sectors: [[110, 250]], outside: 0.3, aerial: 0.14 },
-          { distance: 1250, height: [120, 180], kind: 'mesas', density: 0.5, sectors: [[95, 265]], outside: 0.35, aerial: 0.24 },
-          { distance: 1900, height: [120, 190], kind: { mesas: 3, dunes: 1 }, density: 0.35, aerial: 0.32 },
+          { distance: 1080, height: [100, 160], kind: 'mesas', density: 0.6, sectors: [[110, 250]], outside: 0.3, aerial: 0.14 },
+          { distance: 1500, height: [150, 230], kind: 'mesas', density: 0.5, sectors: [[95, 265]], outside: 0.35, aerial: 0.24 },
+          { distance: 2200, height: [160, 260], kind: { mesas: 3, dunes: 1 }, density: 0.35, aerial: 0.32 },
         ],
       },
       grade: { ColorAdjustments: { postExposure: -0.72, saturation: -8, contrast: 30 }, WhiteBalance: { temperature: -3, tint: 3 } },

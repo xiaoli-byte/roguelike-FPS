@@ -45,6 +45,8 @@ async function launchOnce({ width = 1280, height = 720, port = 9300, headless = 
     '--allow-file-access-from-files',
   ];
   if (headless) args.push('--headless=new');
+  // 额外的启动参数（空格分隔）。双显卡本上 Chromium 缺省落在核显：CHROME_ARGS=--force_high_performance_gpu 切到独显
+  if (process.env.CHROME_ARGS) args.push(...process.env.CHROME_ARGS.split(/\s+/).filter(Boolean));
   const proc = spawn(findChrome(), [...args, 'about:blank'], { stdio: 'ignore' });
   // 一次性的配置目录（每个约 400 MB）：关浏览器后删掉，进程退出时再兜底删一次——以前从不删，%TEMP% 攒了 800 多个把 H 盘写满（2026-11-22）
   const dropProfile = () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* 还被占着就算了 */ } };

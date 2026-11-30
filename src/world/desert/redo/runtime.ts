@@ -228,6 +228,8 @@ export function redoArt(id: string): DesertMapArt | null {
       const c = compiled.get(id);
       if (!c) return [];
       const parts: DesertPart[] = [await terrainPart(b.document, c, b.group), ...waterParts(b.document, c, b.group), await farGroundPart(b.document, c, b.group)];
+      const outer = await outerPart(b.document, c, b.group);
+      if (outer) parts.push(outer);
       for (const p of REDO_MAPS[id]?.paving ?? []) parts.push(await pavingPart(c, b.group, p));
       // 远景剪影环：一排排沙丘 / 台地 / 雅丹退进雾里（farLayer.ts）
       const far = REDO_MAPS[id]?.look?.far;
@@ -384,6 +386,56 @@ async function terrainPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE
 }
 
 /**
+ * 中景地形环（maps.ts 的 outer，compile.ts buildOuter）：高度场外面一圈看得见走不到的台地 / 沙山，和地形同一套风格化四层材质
+ * （陡坡三平面出岩层），离得远、不投影。高度场那一块挖掉（往里留一格压在高度场最外一圈底下，不留缝）
+ */
+async function outerPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE.Group): Promise<DesertPart | null> {
+  const o = c.outer;
+  if (!o) return null;
+  const n = o.n, data = new Uint8Array(o.control.length);
+  for (let k = 0; k < n * n; k++) data.set(o.control.subarray((n * n - 1 - k) * 4, (n * n - k) * 4), k * 4);
+  const control = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+  control.magFilter = THREE.LinearFilter;
+  control.minFilter = THREE.LinearFilter;
+  control.colorSpace = THREE.NoColorSpace;
+  control.needsUpdate = true;
+  const raw = await Promise.all(LAYERS.map(l => UnityLevelLibrary.loadTexture(l.url, true)));
+  const tone = layerTone(doc.id), tint = layerTint(doc.id);
+  const layers = raw.map((t, k) => toneTexture(t, ...tone[k], tint[k]));
+  const material = new THREE.MeshStandardMaterial({ map: control });
+  const style = terrainStyle(doc.id), shadow = REDO_MAPS[doc.id]?.look?.terrainShadow ?? ([0.52, 0.62, 0.98, 1] as [number, number, number, number]);
+  stylizeTerrain(material, { control, layers, tiles: LAYERS.map(l => l.tile) }, { ...style, shadowTint: shadow, steepTriplanar: true }, doc.environment);
+  const source = new THREE.Group();
+  source.add(new THREE.Mesh(new THREE.BufferGeometry(), material));
+  const mesh = createUnityTerrainMesh(o.heightfield, source);
+  // 挖洞：四个角都落在高度场里（往里缩一格半）的格子不要
+  const [W, D] = c.spec.size, [x0, , z0] = o.heightfield.origin, [sx, , sz] = o.heightfield.scale;
+  const inside = (i: number, j: number): boolean => {
+    const x = x0 + i * sx, z = z0 + j * sz;
+    return x > -MARGIN + sx * 1.5 && x < W + MARGIN - sx * 1.5 && z > -MARGIN + sz * 1.5 && z < D + MARGIN - sz * 1.5;
+  };
+  const idx: number[] = [];
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+    if (inside(i, j) && inside(i + 1, j) && inside(i, j + 1) && inside(i + 1, j + 1)) continue;
+    const a = j * n + i, b = a + 1, cc = a + n, d = cc + 1;
+    idx.push(a, cc, b, b, cc, d);
+  }
+  mesh.geometry.setIndex(idx);
+  mesh.name = 'Terrain_Outer';
+  mesh.position.y = -0.06;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return {
+    dispose(): void {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      material.dispose();
+      control.dispose();
+    },
+  };
+}
+
+/**
  * 画面上的水面：白盒的水面多边形铺成一张平面（水体盒管玩法，这张只管看）。1-4 的叫 CrescentSpring Surface——
  * UnityWaterView 按这个名字找到它，旱魃吸干泉水时让它跟着水位落下去、见底时藏起来。
  */
@@ -486,7 +538,8 @@ async function farGroundPart(doc: UnitySceneDocument, c: CompiledMap, group: THR
   const material = createStylizedLit(new THREE.MeshStandardMaterial({ map: sand, roughness: 1, metalness: 0 }), doc.environment);
   // 只铺在高度场外面：中间挖掉高度场那一块（往里缩 1 m，钻到高度场最外一圈底下，不留缝）。
   // 不挖的话这张平面会从低处穿出来（1-4 的泉、1-A 的河床都比远景地面低），把泉水和盆底盖住
-  const [W, D] = c.spec.size, M = MARGIN - 1, half = size / 2, cx = W / 2, cz = D / 2;
+  // 有中景地形环时洞开到环的外沿（环的最外一圈已经收回到 baseY）
+  const [W, D] = c.spec.size, M = MARGIN + (c.outer?.reach ?? 0) - 1, half = size / 2, cx = W / 2, cz = D / 2;
   const shape = new THREE.Shape([new THREE.Vector2(-half, -half), new THREE.Vector2(half, -half), new THREE.Vector2(half, half), new THREE.Vector2(-half, half)]);
   // ShapeGeometry 在 XY 平面、绕 x 转 −90° 放平：平面上的 (x, y) → 世界 (x, 0, −y)
   shape.holes.push(new THREE.Path([

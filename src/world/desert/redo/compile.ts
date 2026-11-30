@@ -1,7 +1,7 @@
 import type { UnityEncounter, UnityMonsterEntry, UnityRenderer, UnitySceneDocument } from '../../UnityLevelLibrary';
 import type { MechanismBase, SceneMechanisms } from '../../mechanisms/MechanismData';
 import { WB_ASSETS } from '../whitebox/assets';
-import { buildTerrain, fbm, pointInPolygon, type ResolvedBlock, type WbTerrain } from '../whitebox/terrain';
+import { WB_MATS, buildTerrain, fbm, pointInPolygon, type ResolvedBlock, type WbTerrain } from '../whitebox/terrain';
 import { WhiteboxProbe, probeWhitebox, type ProbeReport } from '../whitebox/probe';
 import { WB_METRICS, type TerrainOp, type V2, type WbBlock, type WbMat, type WbSite, type WhiteboxSpec } from '../whitebox/types';
 import { REDO_MAPS, type RedoMapConfig } from './maps';
@@ -30,6 +30,9 @@ type Collider = UnitySceneDocument['colliders'][number];
 export const MARGIN = 120;
 /** 高度场分辨率（同旧场景 1025²） */
 export const FIELD_N = 1025;
+/** 中景地形环：高度场外面再往外多宽（m，缺省）、网格分辨率（约 4 m 一格） */
+export const OUTER_REACH = 480;
+export const OUTER_N = 385;
 
 /** 运行时要建的新件 */
 export type PieceRequest =
@@ -52,6 +55,8 @@ export interface CompiledMap {
   field: { origin: Vec3; scale: Vec3; n: number; heights: Float32Array; baseY: number };
   /** 地形四层贴图权重（RGBA，n × n，行 = z；和高度场同一网格） */
   control: Uint8Array;
+  /** 中景地形环（maps.ts 的 outer）：高度场外面一圈看得见走不到的台地 / 沙山，自己的高度场和权重图；没配就是 null */
+  outer: { heightfield: UnitySceneDocument['heightfields'][number]; control: Uint8Array; n: number; reach: number } | null;
   /** 软边界距离场（Unity 坐标：网页点按 (−x, z) 采样；区内为负） */
   boundary: { width: number; height: number; origin: [number, number]; cell: number; field: Float32Array };
   pieces: PieceRequest[];
@@ -119,6 +124,8 @@ const LAYER: Record<WbMat, [number, number, number, number]> = {
   water: [0, 0.3, 0.7, 0], plant: [0.35, 0, 0.65, 0],
 };
 
+const MAT_ORDER: WbMat[] = ['sand', 'dune', 'gravel', 'road', 'mud', 'rock', 'earth', 'timber', 'roof', 'stone', 'water', 'plant'];
+
 function buildField(spec: WhiteboxSpec, ground: WbTerrain, config: RedoMapConfig): CompiledMap['field'] & { mats: Uint8Array } {
   const [W, D] = spec.size, n = FIELD_N;
   const sx = (W + MARGIN * 2) / (n - 1), sz = (D + MARGIN * 2) / (n - 1);
@@ -149,7 +156,7 @@ function buildField(spec: WhiteboxSpec, ground: WbTerrain, config: RedoMapConfig
       const inside = x >= 0 && x <= W && z >= 0 && z <= D;
       if (inside) {
         world[k] = ground.groundAt(x, z);
-        mats[k] = ['sand', 'dune', 'gravel', 'road', 'mud', 'rock', 'earth', 'timber', 'roof', 'stone', 'water', 'plant'].indexOf(ground.matAt(x, z));
+        mats[k] = MAT_ORDER.indexOf(ground.matAt(x, z));
       } else {
         const d = Math.hypot(x - Math.min(W, Math.max(0, x)), z - Math.min(D, Math.max(0, z)));
         const t = Math.min(1, d / 60), ease = t * t * (3 - 2 * t);
@@ -162,11 +169,64 @@ function buildField(spec: WhiteboxSpec, ground: WbTerrain, config: RedoMapConfig
         }
         const e = Math.min(x + MARGIN, W + MARGIN - x, z + MARGIN, D + MARGIN - z), f = Math.min(1, Math.max(0, e / 40));
         world[k] = baseY + (h - baseY) * f * f * (3 - 2 * f);
-        mats[k] = 1;   // dune
+        // 图边的地面材质往外续一段再换成沙（2026-11-30：原来图外一律是沙，砾石滩 / 河床 / 路在图边被一刀切成直线，俯看是一块方毯子）：
+        // 续多远按噪声定（36–106 m，岩层 70–100 m），交界是一道参差的沙线
+        // 取图边材质的位置沿图边晃一晃（越往外晃得越开）：不同材质之间的分界不再是垂直于图边的直线
+        const warp = Math.min(1, d / 30) * 44;
+        const em = ground.matAt(
+          Math.min(W, Math.max(0, x + (fbm(x / 34, z / 34, 61) - 0.5) * warp)),
+          Math.min(D, Math.max(0, z + (fbm(x / 34, z / 34, 67) - 0.5) * warp)),
+        );
+        const keep = em === 'rock' ? 70 + 30 * fbm(x / 40, z / 40, 59) : 36 + 70 * fbm(x / 46, z / 46, 57);
+        mats[k] = d < keep ? MAT_ORDER.indexOf(em) : 1;   // 1 = dune
       }
     }
   }
   return { origin: [-MARGIN, 0, -MARGIN], scale: [sx, 1, sz], n, heights: world, mats, baseY };
+}
+
+/** 图章里的坐标整体平移（中景地形环借白盒的图章，原点挪到环的西北角） */
+function shiftOp(o: TerrainOp, dx: number, dz: number): TerrainOp {
+  const p = (v: V2): V2 => [v[0] + dx, v[1] + dz];
+  const c = structuredClone(o) as TerrainOp & { at?: V2; pts?: V2[]; keep?: { at: V2; r: number }[] };
+  if (c.at) c.at = p(c.at);
+  if (c.pts) c.pts = c.pts.map(p);
+  if (c.keep) c.keep = c.keep.map(k => ({ ...k, at: p(k.at) }));
+  return c;
+}
+
+/**
+ * 中景地形环：高度场（图 + MARGIN）外面再往外 reach 米的一圈。图章按 4 m 一格盖（借白盒的 buildTerrain），
+ * 高度从远景地面 baseY 算起；贴着高度场的 40 m、贴着外沿的 80 m 收回到 baseY（里面接高度场的边、外面接平的远景地面）。
+ */
+function buildOuter(spec: WhiteboxSpec, config: RedoMapConfig, baseY: number): CompiledMap['outer'] {
+  if (!config.outer?.ops.length) return null;
+  const [W, D] = spec.size, reach = config.outer.reach ?? OUTER_REACH, n = OUTER_N, off = MARGIN + reach;
+  const stamp = buildTerrain({
+    ...spec, size: [W + off * 2, D + off * 2], blocks: [], water: undefined, play: undefined,
+    terrain: [{ op: 'base', h: 0, mat: 'dune' }, ...config.outer.ops.map(o => shiftOp(o, off, off))],
+  }, 4);
+  const sx = (W + off * 2) / (n - 1), sz = (D + off * 2) / (n - 1);
+  const world = new Float32Array(n * n), mats = new Uint8Array(n * n);
+  const ss = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  let minY = Infinity, maxY = -Infinity;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = -off + i * sx, z = -off + j * sz, k = j * n + i;
+    const din = Math.hypot(x - Math.min(W + MARGIN, Math.max(-MARGIN, x)), z - Math.min(D + MARGIN, Math.max(-MARGIN, z)));
+    const dout = Math.min(x + off, W + off - x, z + off, D + off - z);
+    world[k] = baseY + stamp.groundAt(x + off, z + off) * ss(6, 40, din) * ss(0, 80, dout);
+    mats[k] = WB_MATS.indexOf(stamp.matAt(x + off, z + off));
+    minY = Math.min(minY, world[k]);
+    maxY = Math.max(maxY, world[k]);
+  }
+  minY -= 1;
+  maxY += 1;
+  const norm = new Float32Array(n * n);
+  for (let k = 0; k < norm.length; k++) norm[k] = (world[k] - minY) / (maxY - minY);
+  return {
+    heightfield: { origin: [-off, minY, -off], scale: [sx, maxY - minY, sz], resolution: n, heights: encodeFloats(norm) },
+    control: buildControl(mats, n), n, reach,
+  };
 }
 
 /** 材质下标 → 四层权重，再糊开 ~1.5 m（交界做过渡带），行序同高度场（行 = z） */
@@ -693,7 +753,8 @@ export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = PLAY[
   };
   const boundary = buildBoundary(spec);
   const mechanisms = buildMechanisms(spec, config, play, terrain, boundary, doc.camps);
-  return { doc, spec, config, terrain, probe, report, field, control, boundary, pieces, mechanisms, grade: play?.grade ?? null, notes };
+  const outer = buildOuter(spec, config, field.baseY);
+  return { doc, spec, config, terrain, probe, report, field, control, outer, boundary, pieces, mechanisms, grade: play?.grade ?? null, notes };
 }
 
 /**
