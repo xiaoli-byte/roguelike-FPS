@@ -145,7 +145,8 @@ export const REDO_MAPS: Record<string, RedoMapConfig> = {
       },
       atmosphere: { mistDensity: 0.0024, mistScaleHeight: 16, sunScatter: 0.55, airSkyBlend: 0.4, cloudShadow: 0.5 },
       // 概念图里是一团团暖白的积云（不是细丝）
-      clouds: { low: 0.95, mid: 0.05, high: 0.08, height: 260, sunGlow: 0, white: 1, shade: 1.02, lit: 1.5, ember: [0.1, 0.05, 0], puff: 0.6, crisp: 0.15, bulk: 0.6, cover: 0.1, reach: 3.2, round: 1, lobe: 0.6, flat: 0.6 },
+      // 云量 0.1 → 0.2（2026-11-30）：天占画面上半，只有零星几朵时上半张图是空的；概念图是一片片被朝阳照亮的积云
+      clouds: { low: 0.95, mid: 0.05, high: 0.08, height: 260, sunGlow: 0, white: 1, shade: 1.02, lit: 1.5, ember: [0.1, 0.05, 0], puff: 0.6, crisp: 0.15, bulk: 0.6, cover: 0.2, reach: 3.2, round: 1, lobe: 0.6, flat: 0.6 },
       shafts: { strength: 0.32 },
       rimBack: 1.3,
       // 远景：近排低沙丘，二排台地（太阳底下钉一座逆光方山），三排更高更淡的台地；东边天际压一道沙暴纱幕

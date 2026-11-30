@@ -53,7 +53,9 @@ export interface RedoFx {
   /** 天边的沙暴墙（圆心 = 图中心，墙脚 = 远景地面高度，受光朝白盒的太阳） */
   storm?: Omit<StormWallOptions, 'center' | 'baseY' | 'sunAzimuth'>;
   /** 地面散布（groundScatter.ts）：枯草、碎石按白盒地面材质的密度撒；路 = 白盒里路材质的涂抹 / 坡道，自动出车辙和砾石路肩 */
-  ground?: Pick<GroundScatterOptions, 'grass' | 'pebbles' | 'shrubs' | 'shoulder' | 'grassScale' | 'grassColor' | 'pebbleColors' | 'ruts' | 'rutTint'> & {
+  ground?: Pick<GroundScatterOptions, 'grass' | 'pebbles' | 'shrubs' | 'shoulder' | 'grassScale' | 'grassColor' | 'pebbleColors' | 'ruts' | 'rutTint' | 'clump' | 'stones' | 'skirt'> & {
+    /** 草石影子的浓度（缺省 0.8），false = 不画 */
+    shade?: number | false;
     /** 芦苇：沿白盒水面（spec.water）的岸边一圈，density 丛 / m²，band = 水面以下 / 以上多少米（缺省 0.35 / 0.6） */
     reeds?: { density: number; below?: number; above?: number; scale?: number };
   };
@@ -136,12 +138,32 @@ function poplarCrowns(spec: WhiteboxSpec, b: DesertBuild, color: number): LeafCr
   return crowns.length > 36 ? crowns.filter((_, k) => k % 2 === 0) : crowns;
 }
 
+/**
+ * 全章缺省的石块簇和裙边（2026-11-30，「场景感觉很单薄」）：每张图 fxMaps 的 ground 里可以盖。
+ * 石块簇主要在砾石滩、河床、岩脚；每件露出地面半米以上的实心体块脚下 2.4 m 一圈加碎石、枯草、石块簇
+ */
+const GROUND_DEFAULTS = {
+  stones: { gravel: 0.9, mud: 0.6, stone: 0.5, rock: 1.4, earth: 0.3, sand: 0.2 } as Partial<Record<string, number>>,
+  skirt: { width: 2.4, grass: 0.42, pebbles: 1.5, stones: 4 },
+};
+
 export function redoFx(b: DesertBuild, spec: WhiteboxSpec, fx: RedoFx | undefined, baseY = 0, terrain?: WbTerrain): DesertPart[] {
   if (!fx) return [];
   const parts: DesertPart[] = [];
   if (fx.ground && terrain) {
+    const az = spec.sun.azimuth * Math.PI / 180;
+    const { shade, ...ground } = fx.ground;
     const scatter = new GroundScatter(scatterSurface(b, terrain), {
-      ...fx.ground,
+      ...GROUND_DEFAULTS,
+      ...ground,
+      // 物件占地：露出地面半米以上的实心体块（悬空的顶、埋到只剩一线的不算）
+      skirts: terrain.blocks
+        .filter(k => !k.canopy && k.y1 - terrain.groundAt(k.at[0], k.at[1]) > 0.5)
+        .map(k => k.kind === 'cyl'
+          ? { x: k.at[0], z: k.at[1], hx: k.size[0], hz: k.size[0], rot: 0, round: true }
+          : { x: k.at[0], z: k.at[1], hx: k.size[0] / 2, hz: k.size[1] / 2, rot: k.rot ?? 0 }),
+      // 影子倒向 = 背着太阳（白盒太阳方位从北顺时针：朝太阳 = (sin a, −cos a)）
+      shadows: shade === false ? undefined : { dir: [-Math.sin(az), Math.cos(az)], elevation: spec.sun.elevation, opacity: shade ?? 0.8 },
       bounds: [0, 0, spec.size[0], spec.size[1]],
       roads: whiteboxRoads(spec),
       wind: spec.wind,

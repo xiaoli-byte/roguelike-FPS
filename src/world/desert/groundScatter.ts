@@ -22,6 +22,16 @@ export interface ScatterRoad {
   half: number;
 }
 
+/** 物件占地：盒（中心、半宽 hx / 半深 hz、俯视逆时针转角，度）或圆（round：半径 hx） */
+export interface ScatterSkirt {
+  x: number;
+  z: number;
+  hx: number;
+  hz: number;
+  rot: number;
+  round?: boolean;
+}
+
 export interface GroundScatterOptions {
   /** 散布范围 [x0, z0, x1, z1] */
   bounds: [number, number, number, number];
@@ -32,11 +42,30 @@ export interface GroundScatterOptions {
   /** 碎石密度（块 / m²） */
   pebbles?: Partial<Record<string, number>>;
   /** 灌丛（骆驼刺、红柳）：现成的件按密度实例化（public/assets/props/<asset>.glb），路肩上加 shoulder 的密度 */
-  shrubs?: { asset: string; density: Partial<Record<string, number>>; shoulder?: number; scale?: [number, number] }[];
+  shrubs?: { asset: string; density: Partial<Record<string, number>>; shoulder?: number; scale?: [number, number]; /** 件脚下额外的密度（丛 / m²） */ skirt?: number; /** 件在 scale = 1 时的高度（m，只用来算影子），缺省 0.6 */ height?: number }[];
   /** 路肩：路边多宽算路肩（m），路肩上额外加的草 / 石密度 */
   shoulder?: { width: number; grass: number; pebbles: number };
   /** 这些圆里密度减半（据点场地中心：交战区不要满地碎东西） */
   calm?: { x: number; z: number; r: number }[];
+  /**
+   * 聚散（2026-11-30，level-art.md「聚散有致：物件成簇摆，簇间留空，不均匀撒点」）：0 = 均匀撒（原来的样子），1 = 一片密一片空。
+   * 草、碎石、石块簇、灌丛各用一张低频噪声（尺度不同、互相错开），密度乘 0.12–2.2。缺省 0.85
+   */
+  clump?: number;
+  /**
+   * 石块簇（簇 / 100 m²，按地面材质）：一簇 = 一块 0.4–0.7 m 宽的扁石带着 3–8 块小石，簇的位置也按噪声成片。
+   * 石块没有碰撞（最高 0.25 m，迈得过去）；再大的石头要挡路，写在白盒里
+   */
+  stones?: Partial<Record<string, number>>;
+  /** 物件的占地（墙、车、石、台）：脚下一圈加碎石、枯草、石块簇，盖住件和地面的接缝（level-art.md「物件和地面的接缝用碎石、草…盖住」） */
+  skirts?: ScatterSkirt[];
+  /** 裙边：离占地多远算脚下（m），圈里额外加的草 / 碎石密度（个 / m²）、石块簇（簇 / 100 m²） */
+  skirt?: { width: number; grass: number; pebbles: number; stones: number };
+  /**
+   * 草和石的影子（贴地的软椭圆，乘法混合）：dir = 影子倒向（网页 XZ 单位向量，背着太阳），elevation = 太阳仰角（度）。
+   * 草石太小，进不了实时阴影；低太阳角下概念图里每丛草、每块石头都拖着一道长影，地面的「笔触」一半是它。不给 = 不画
+   */
+  shadows?: { dir: [number, number]; elevation: number; tint?: Rgb; opacity?: number };
   /**
    * 芦苇（2026-11-29 自查：概念图 1-4 泉心机位，月牙泉岸边一圈带穗的芦苇丛）：只种在地面高度落在 band（世界 y）里的地方
    * ——水面上下一小段 = 浅水里和岸边那一圈。复用枯草的实例网格，放大成 1 m 多高、换黄绿色，不加绘制次数
@@ -68,6 +97,52 @@ function rng(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+function hash2(ix: number, iz: number, seed: number): number {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(seed, 2147483647);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+/** 值噪声 0..1 */
+function vnoise(x: number, z: number, seed: number): number {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed), c = hash2(ix, iz + 1, seed), d = hash2(ix + 1, iz + 1, seed);
+  return a + (b - a) * ux + (c + (d - c) * ux - a - (b - a) * ux) * uz;
+}
+
+/** 影子片：本地 x ∈ [0, 1] 是影子从脚下往外倒的方向，z ∈ [−0.5, 0.5] 是宽 */
+function shadowGeometry(): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0, 0, 0.5, 1, 0, 0.5, 1, 0, -0.5], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, -1, 0, 1, 1, 1, 1, -1], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  return g;
+}
+
+const SHADOW_VERTEX = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  vUv = uv;
+  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const SHADOW_FRAGMENT = /* glsl */ `
+uniform vec3 uTint;
+uniform float uOpacity;
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  // 脚下最实、往外渐淡，两侧软边；影子头是圆的
+  float along = vUv.x, across = abs(vUv.y);
+  float body = (1.0 - smoothstep(0.35, 1.0, across)) * (1.0 - smoothstep(0.55, 1.0, along)) * smoothstep(0.0, 0.06, along);
+  float a = body * (0.55 + 0.45 * (1.0 - along)) * uOpacity;
+  a *= 1.0 - smoothstep(48.0, 66.0, distance(cameraPosition.xz, vWorld.xz));
+  gl_FragColor = vec4(mix(vec3(1.0), uTint, a), 1.0);
+}`;
 
 /** 一丛枯草：20 根细丝从中心往外弯（矮、蓬、细，放大对比概念图：是一团干草丝，不是芦荟那样的宽叶），根部 0.5 倍色、梢 1.15 倍色（实例色再乘上去） */
 function tuftGeometry(): THREE.BufferGeometry {
@@ -228,6 +303,52 @@ export class GroundScatter implements DesertPart {
       return t;
     };
     const calmAt = (x: number, z: number): number => (o.calm ?? []).some(c => Math.hypot(x - c.x, z - c.z) < c.r) ? 0.5 : 1;
+    // 聚散：低频噪声把密度拉成一片密、一片空（两层：大片 + 小簇）
+    const clumpK = o.clump ?? 0.85;
+    const clumpAt = (x: number, z: number, scale: number, seed: number): number => {
+      const n = vnoise(x / scale, z / scale, seed) * 0.62 + vnoise(x / scale * 2.7, z / scale * 2.7, seed + 13) * 0.38;
+      const k = Math.min(1, Math.max(0, (n - 0.36) / 0.28));
+      return 1 - clumpK + clumpK * (0.12 + 2.1 * k * k * (3 - 2 * k));
+    };
+    // 物件脚下：1 m 一格的距离场（到最近一件占地的距离，圈外 = 很大）
+    const skirt = o.skirt ?? { width: 0, grass: 0, pebbles: 0, stones: 0 };
+    const sw = Math.max(1, Math.ceil(x1 - x0)), sh = Math.max(1, Math.ceil(z1 - z0));
+    const skirtField = o.skirts?.length && skirt.width > 0 ? new Float32Array(sw * sh).fill(1e9) : null;
+    if (skirtField) for (const b of o.skirts!) {
+      const reach = Math.hypot(b.hx, b.hz) + skirt.width + 1, cs = Math.cos(b.rot * Math.PI / 180), sn = Math.sin(b.rot * Math.PI / 180);
+      for (let j = Math.max(0, Math.floor(b.z - reach - z0)); j <= Math.min(sh - 1, Math.ceil(b.z + reach - z0)); j++) {
+        for (let i = Math.max(0, Math.floor(b.x - reach - x0)); i <= Math.min(sw - 1, Math.ceil(b.x + reach - x0)); i++) {
+          const dx = x0 + i + 0.5 - b.x, dz = z0 + j + 0.5 - b.z;
+          let d: number;
+          if (b.round) d = Math.hypot(dx, dz) - b.hx;
+          else {
+            const u = Math.abs(dx * cs - dz * sn) - b.hx, v = Math.abs(dx * sn + dz * cs) - b.hz;
+            d = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(0, Math.max(u, v));
+          }
+          const k = j * sw + i;
+          if (d < skirtField[k]) skirtField[k] = d;
+        }
+      }
+    }
+    /** 脚下系数 0..1：贴着件 = 1，到裙边宽度处 = 0 */
+    const nearAt = (x: number, z: number): number => {
+      if (!skirtField) return 0;
+      const i = Math.floor(x - x0), j = Math.floor(z - z0);
+      if (i < 0 || j < 0 || i >= sw || j >= sh) return 0;
+      const d = skirtField[j * sw + i];
+      return d < skirt.width ? 1 - Math.max(0, d) / skirt.width : 0;
+    };
+    type Shade = { x: number; y: number; z: number; len: number; wid: number };
+    const shades = new Map<string, Shade[]>();
+    const cotSun = o.shadows ? 1 / Math.tan(Math.max(8, o.shadows.elevation) * Math.PI / 180) : 0;
+    /** 记一道影子：h = 东西有多高（m），w = 多宽 */
+    const shade = (x: number, y: number, z: number, h: number, w: number): void => {
+      if (!o.shadows || o.low) return;
+      const key = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
+      let list = shades.get(key);
+      if (!list) shades.set(key, list = []);
+      list.push({ x, y, z, len: Math.min(2.6, h * cotSun) + w * 0.5, wid: w });
+    };
     const slopeOk = (x: number, z: number, h: number): boolean => {
       const dx = surface.height(x + 0.7, z) - h, dz = surface.height(x, z + 0.7) - h;
       return Math.hypot(dx, dz) / 0.7 < 0.55;  // ≈ 29°
@@ -236,13 +357,20 @@ export class GroundScatter implements DesertPart {
     const [root, tip] = o.grassColor ?? [[0.42, 0.31, 0.18], [0.74, 0.55, 0.27]];
     const stones = o.pebbleColors ?? [[0.66, 0.59, 0.51], [0.73, 0.63, 0.5], [0.58, 0.51, 0.45], [0.76, 0.58, 0.42], [0.5, 0.44, 0.39]];
     // 抖动网格：每格按密度掷骰子（1 m 一格放碎石，1.4 m 一格放草）
-    const place = (cell: number, density: (kind: string, road: number) => number, out: 'grass' | 'pebbles'): void => {
+    const pushStone = (px: number, pz: number, y: number, s: number, c: Rgb): void => {
+      tileOf(px, pz).pebbles.push({ x: px, y: y - s * 0.18, z: pz, s, yaw: r() * Math.PI * 2, tilt: (r() - 0.5) * 0.5, c });
+      if (s >= 0.1) shade(px, y + 0.02, pz, s * 0.52, s * 1.7);
+    };
+    const place = (cell: number, density: (kind: string, road: number, near: number) => number, out: 'grass' | 'pebbles', scale: number, seed: number): void => {
       for (let z = z0; z < z1; z += cell) for (let x = x0; x < x1; x += cell) {
         const px = x + r() * cell, pz = z + r() * cell;
         const kind = surface.kind(px, pz);
         if (!kind) continue;
         const road = o.roads.length ? roadDistance(px, pz, o.roads) : Infinity;
-        const p = density(kind, road) * cell * cell * thin * calmAt(px, pz);
+        const near = nearAt(px, pz);
+        // 路肩和件脚下不跟着聚散走（那两处本来就该一直有）
+        const lump = clumpAt(px, pz, scale, seed);
+        const p = density(kind, road, near) * cell * cell * thin * calmAt(px, pz) * (near > 0 || (road > -0.6 && road < shoulder.width) ? Math.max(1, lump) : lump);
         if (p <= 0 || r() > p) continue;
         const y = surface.height(px, pz);
         if (!Number.isFinite(y) || !slopeOk(px, pz, y)) continue;
@@ -251,17 +379,45 @@ export class GroundScatter implements DesertPart {
           const c: Rgb = [root[0] + (tip[0] - root[0]) * t * 0.3, root[1] + (tip[1] - root[1]) * t * 0.3, root[2] + (tip[2] - root[2]) * t * 0.3];
           // 实例色 = 梢色的 0.85–1.1（几何里已经带了根暗梢亮）
           const k = 0.85 + r() * 0.25;
-          tileOf(px, pz).grass.push({ x: px, y: y - 0.03, z: pz, s: (0.85 + r() * 0.75) * (o.grassScale ?? 1), yaw: r() * Math.PI * 2, tilt: 0, c: [tip[0] * k * 0.92 + c[0] * 0.08, tip[1] * k * 0.92 + c[1] * 0.08, tip[2] * k * 0.92 + c[2] * 0.08] });
+          // 十丛里一丛是大丛（芨芨草墩，两倍大、颜色深一点）：大小错开，草才不像一个模子撒出来的
+          const tall = r() < 0.1 ? 1.7 + r() * 0.7 : 1, dim = tall > 1 ? 0.86 : 1;
+          const s = (0.85 + r() * 0.75) * (o.grassScale ?? 1) * tall;
+          tileOf(px, pz).grass.push({ x: px, y: y - 0.03, z: pz, s, yaw: r() * Math.PI * 2, tilt: 0, c: [(tip[0] * k * 0.92 + c[0] * 0.08) * dim, (tip[1] * k * 0.92 + c[1] * 0.08) * dim, (tip[2] * k * 0.92 + c[2] * 0.08) * dim] });
+          shade(px, y + 0.02, pz, 0.3 * s, 0.34 * s);
         } else {
           const big = r() < 0.04;
           const s = big ? 0.24 + r() * 0.16 : 0.06 + r() * r() * 0.18;
-          tileOf(px, pz).pebbles.push({ x: px, y: y - s * 0.18, z: pz, s, yaw: r() * Math.PI * 2, tilt: (r() - 0.5) * 0.5, c: stones[Math.floor(r() * stones.length)] });
+          pushStone(px, pz, y, s, stones[Math.floor(r() * stones.length)]);
         }
       }
     };
     const inShoulder = (road: number): boolean => road > -0.6 && road < shoulder.width;
-    place(1.4, (kind, road) => (o.grass?.[kind] ?? 0) + (inShoulder(road) ? shoulder.grass : 0) * (kind === 'rock' ? 0 : 1), 'grass');
-    place(1, (kind, road) => (o.pebbles?.[kind] ?? 0) + (inShoulder(road) ? shoulder.pebbles : 0), 'pebbles');
+    place(1.4, (kind, road, near) => (o.grass?.[kind] ?? 0) + ((inShoulder(road) ? shoulder.grass : 0) + near * skirt.grass) * (kind === 'rock' ? 0 : 1), 'grass', 13, 71);
+    place(1, (kind, road, near) => (o.pebbles?.[kind] ?? 0) + (inShoulder(road) ? shoulder.pebbles : 0) + near * skirt.pebbles, 'pebbles', 9, 83);
+    // 石块簇：6 m 一格掷骰子；一簇 = 一块主石（0.4–0.7 m 宽）+ 3–8 块小的，围着主石越远越小
+    if (o.stones || skirt.stones > 0) {
+      for (let z = z0; z < z1; z += 6) for (let x = x0; x < x1; x += 6) {
+        const cx = x + r() * 6, cz = z + r() * 6;
+        const kind = surface.kind(cx, cz);
+        if (!kind) continue;
+        const road = o.roads.length ? roadDistance(cx, cz, o.roads) : Infinity;
+        if (road < 1.2) continue;
+        const near = nearAt(cx, cz);
+        const p = ((o.stones?.[kind] ?? 0) * clumpAt(cx, cz, 27, 97) + near * skirt.stones) * 0.36 * thin * calmAt(cx, cz);
+        if (p <= 0 || r() > p) continue;
+        const base = stones[Math.floor(r() * stones.length)], n = 3 + Math.floor(r() * 6), spread = 0.7 + r() * 1.5;
+        for (let i = 0; i <= n; i++) {
+          const a = r() * Math.PI * 2, dist = i === 0 ? 0 : spread * (0.35 + 0.65 * Math.sqrt(r()));
+          const px = cx + Math.cos(a) * dist, pz = cz + Math.sin(a) * dist;
+          if (!surface.kind(px, pz)) continue;
+          const y = surface.height(px, pz);
+          if (!Number.isFinite(y) || !slopeOk(px, pz, y)) continue;
+          const s = i === 0 ? 0.2 + r() * 0.14 : (0.05 + r() * r() * 0.15) * (1.2 - 0.5 * dist / (spread + 0.01));
+          const k = 0.88 + r() * 0.2;
+          pushStone(px, pz, y, s, [base[0] * k, base[1] * k, base[2] * k]);
+        }
+      }
+    }
     if (o.reeds) {
       const reeds = o.reeds, [lo, hi] = reeds.band, rc = reeds.color ?? [0.62, 0.6, 0.32], rs = reeds.scale ?? 3.2;
       for (let z = z0; z < z1; z += 0.7) for (let x = x0; x < x1; x += 0.7) {
@@ -316,13 +472,50 @@ export class GroundScatter implements DesertPart {
         const road = o.roads.length ? roadDistance(px, pz, o.roads) : Infinity;
         // 路面上不长，路肩上加密
         if (road < -0.5) continue;
-        const p = ((shrub.density[kind] ?? 0) + (road < shoulder.width + 1.5 ? shrub.shoulder ?? 0 : 0)) * 16 * thin * calmAt(px, pz);
+        const p = ((shrub.density[kind] ?? 0) * clumpAt(px, pz, 21, 101 + (o.shrubs ?? []).indexOf(shrub) * 7) + (road < shoulder.width + 1.5 ? shrub.shoulder ?? 0 : 0) + nearAt(px, pz) * (shrub.skirt ?? 0)) * 16 * thin * calmAt(px, pz);
         if (p <= 0 || r() > p) continue;
         const y = surface.height(px, pz);
         if (!Number.isFinite(y) || !slopeOk(px, pz, y)) continue;
-        list.push({ x: px, y: y - 0.05, z: pz, s: s0 + r() * (s1 - s0), yaw: r() * Math.PI * 2, tilt: 0, c: [1, 1, 1] });
+        const s = s0 + r() * (s1 - s0);
+        list.push({ x: px, y: y - 0.05, z: pz, s, yaw: r() * Math.PI * 2, tilt: 0, c: [1, 1, 1] });
+        shade(px, y + 0.02, pz, (shrub.height ?? 0.6) * s, (shrub.height ?? 0.6) * s * 1.5);
       }
       if (list.length) void this.loadShrub(shrub.asset, list);
+    }
+    if (o.shadows && shades.size) this.buildShades(surface, shades, o.shadows);
+  }
+
+  /** 草石的影子：每块一个实例网格，片从脚下倒向 dir，贴着地形的坡（两头各取一次地面高度） */
+  private buildShades(surface: ScatterSurface, shades: Map<string, { x: number; y: number; z: number; len: number; wid: number }[]>, s: NonNullable<GroundScatterOptions['shadows']>): void {
+    const l = Math.hypot(s.dir[0], s.dir[1]) || 1, dx = s.dir[0] / l, dz = s.dir[1] / l;
+    const geo = shadowGeometry();
+    const tint = s.tint ?? [0.5, 0.52, 0.64];
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SHADOW_VERTEX, fragmentShader: SHADOW_FRAGMENT,
+      uniforms: { uTint: { value: new THREE.Vector3(...tint) }, uOpacity: { value: s.opacity ?? 0.8 } },
+      transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: false,
+    });
+    this.owned.push(geo, mat);
+    const m4 = new THREE.Matrix4(), ax = new THREE.Vector3(), ay = new THREE.Vector3(), az = new THREE.Vector3();
+    for (const [key, list] of shades) {
+      if (!list.length) continue;
+      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((it, i) => {
+        const ex = it.x + dx * it.len, ez = it.z + dz * it.len;
+        const ey = surface.height(ex, ez);
+        ax.set(ex - it.x, (Number.isFinite(ey) ? ey + 0.02 : it.y) - it.y, ez - it.z);
+        az.set(-dz, 0, dx).multiplyScalar(it.wid);
+        ay.crossVectors(az, ax).normalize();
+        m4.makeBasis(ax, ay, az).setPosition(it.x - dx * it.wid * 0.25, it.y + 0.012, it.z - dz * it.wid * 0.25);
+        mesh.setMatrixAt(i, m4);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.name = `DesertGroundScatter.shades ${key}`;
+      mesh.renderOrder = -9;
+      this.group.add(mesh);
+      this.owned.push({ dispose: () => mesh.dispose() });
     }
   }
 

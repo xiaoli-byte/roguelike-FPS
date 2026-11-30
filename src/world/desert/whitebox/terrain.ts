@@ -154,8 +154,25 @@ export function buildTerrain(spec: WhiteboxSpec, cell: number = WB_METRICS.cell)
   const combine = (mode: 'set' | 'max' | 'min' | 'add' | undefined, old: number, target: number): number =>
     mode === 'max' ? Math.max(old, target) : mode === 'min' ? Math.min(old, target) : mode === 'add' ? old + target : target;
 
+  /** 第一个 drift 图章执行时的地面（风积沙都从它算起，叠在一起取高的） */
+  let driftBase: Float32Array | null = null;
   const apply = (o: TerrainOp): void => {
     switch (o.op) {
+      case 'drift': {
+        driftBase ??= ground.slice();
+        const from = driftBase;
+        const rot = (o.rot ?? 0) * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot), m = matIndex(o.mat ?? 'sand');
+        const reach = Math.max(o.r[0], o.r[1]) + 1;
+        each([o.at[0] - reach, o.at[0] + reach, o.at[1] - reach, o.at[1] + reach], (x, z, i) => {
+          const dx = x - o.at[0], dz = z - o.at[1];
+          const q = Math.hypot((dx * c - dz * s) / o.r[0], (dx * s + dz * c) / o.r[1]);
+          if (q >= 1) return;
+          const f = Math.cos(q * Math.PI) * 0.5 + 0.5;
+          ground[i] = Math.max(ground[i], from[i] + o.h * f);
+          if (f > 0.3) mat[i] = m;
+        });
+        break;
+      }
       case 'base': {
         ground.fill(o.h);
         if (o.mat) mat.fill(matIndex(o.mat));

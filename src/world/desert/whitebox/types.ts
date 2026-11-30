@@ -48,6 +48,12 @@ export type TerrainOp =
    * shape：dome 圆丘；mesa 平顶陡壁（flat = 平顶占半径的比例）；yardang 鲸背（迎风头钝、背风尾尖，头在长轴负方向）。
    */
   | (OpBase & { op: 'mound'; at: V2; r: V2; h: number; rot?: number; shape?: 'dome' | 'mesa' | 'yardang'; flat?: number; base?: number; mode?: 'max' | 'add' | 'min' })
+  /**
+   * 风积沙：椭圆沙堆（中心 at、半轴 r = [沿 rot, 垂直]、长轴方位 rot，同 mound），把地面抬到「盖沙之前的地面 + h × 余弦丘」。
+   * 几道沙叠在一起取高的、不累加（墙根的沙、车后的沙舌挨在一起不会堆成一个陡包）。「盖沙之前」= 第一个 drift 图章执行时的地面。
+   * mat 缺省 sand
+   */
+  | (OpBase & { op: 'drift'; at: V2; r: V2; h: number; rot?: number })
   /** 多边形：内部改到 h，边外 edge 米内过渡回原地面（edge 小 = 陡壁）。台地用 max，洼地用 min，平整场地用 set */
   | (OpBase & { op: 'poly'; pts: V2[]; h: number; edge: number; mode: 'set' | 'max' | 'min' })
   /** 圆：同 poly */

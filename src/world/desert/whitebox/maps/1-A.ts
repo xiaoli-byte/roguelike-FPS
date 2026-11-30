@@ -91,6 +91,7 @@ const POSTWALL = 'SM_Tripo_DesertPosthouseWall', PARAPET = 'SM_Tripo_DesertBeaco
 const FINIAL = 'SM_Tripo_DesertFinial', STUPA = 'SM_Tripo_DesertStupaBuried', SHRINE = 'SM_Tripo_DesertPortalShrine';
 const BUDDHA = 'SM_Tripo_DesertSeatedColossus', STELE = 'SM_Prop_DesertStele', BURNER = 'SM_Prop_DesertIncenseBurner', BRAZIER = 'SM_Tripo_DesertBrazier';
 const COLUMN_RUIN = 'SM_Tripo_DesertColumnRuin', RUIN = 'SM_Env_DesertRuin', BOULDER = 'SM_Env_DesertSandstone';
+const ROCK_A = 'SM_Tripo_DesertLowRockA', ROCK_B = 'SM_Tripo_DesertLowRockB';
 const WRECK = 'SM_Tripo_DesertCaravanWreck', GOODS = 'SM_Tripo_DesertGoodsPile', BARRICADE = 'SM_Tripo_DesertBarricade', STALL = 'SM_Tripo_DesertMarketStall';
 const HOARD = 'SM_Tripo_DesertTreasureHoard', RELIQUARY = 'SM_Prop_DesertReliquary';
 const TENT = 'SM_Tripo_DesertCaravanTent', WHITE_STUPA = 'SM_Tripo_DesertWhiteStupa';
@@ -229,6 +230,9 @@ export const WB_1_A: WhiteboxSpec = {
     { op: 'channel', pts: [[300, 229], [322, 217], [345, 212]], half: 5, h: -1, bank: 3, mat: 'gravel' },
     // ① 河心沙洲（+0.8 m，四面缓坡上得去）
     { op: 'mound', at: [250, 200], r: [28, 14], h: 1.4, base: -0.6, rot: -5, shape: 'mesa', flat: 0.6, mat: 'sand' },
+    // 地景装点（2026-12-01，「场景单薄」）：① 上游再一座河心小沙洲（顶 +0.3 m，比 ① 的洲矮一半，四面缓坡），夹在南北两股河槽之间——
+    // 出生点望过去 100 m 的平河床中间多一层浅色的洲（洲上的红柳包由 dressing/1-A.ts 放）；不在主线和西线上
+    { op: 'mound', at: [190, 195], r: [22, 7.5], h: 0.9, base: -0.6, rot: 8, shape: 'mesa', flat: 0.45, mat: 'sand' },
     // ② 大佛窟前的广场（平，石铺）
     { op: 'disc', at: [215, 139], r: 20, h: 0, edge: 8, mode: 'set', mat: 'stone' },
     // ③ 沙堆坡：一堆靠在崖脚墙角里的沙（圆丘）+ 顶上踩实的一条脊，坡顶和窟檐层齐平。排在窟檐层和崖体前面：只抬不压，沙色不会染到窟檐层和崖顶上
@@ -257,6 +261,11 @@ export const WB_1_A: WhiteboxSpec = {
     // 不是一马平川的崖顶。比后崖（56 m）和寺塔塔尖（42.6 m）都低
     { op: 'mound', at: [34, 152], r: [30, 36], h: 16, base: 18, shape: 'mesa', flat: 0.7, mat: 'rock' },
     { op: 'mound', at: [384, 100], r: [34, 62], h: 16, base: 18, shape: 'mesa', flat: 0.7, mat: 'rock' },
+    // 地景装点（2026-12-01）：崖顶台地原来是一张 18 m 的平桌面（崖体是绝对高度，装点模块的大起伏 / 小起伏都被它盖掉），③ → ④ → 出口 200 m 两侧一马平川。
+    // 香道北侧东西各起一道缓丘（+1.8 m / 80 m，'add'，比眼高低，不挡开阔度）：地面自己分出前后，丘上的残墩 / 孤丘（dressing/1-A.ts）站在坡上。
+    // 都离香道 18 m 以上，不碰塔院、崖沿、两条上崖的坡道和已有的树
+    { op: 'mound', at: [116, 58], r: [40, 24], h: 1.8, rot: 25, mode: 'add' },
+    { op: 'mound', at: [280, 58], r: [40, 22], h: 1.8, rot: -12, mode: 'add' },
     // ① 木栈梯：每跑宽 8 m，下跑 17°、上跑 22°，西头一个 4 m 高的平台
     { op: 'ramp', pts: STAIR, hs: STAIR_H, half: 4, edge: 0, mode: 'max', mat: 'timber', piece: '贴崖木栈梯' },
     // ② 崩塌碎石坡：在崖体上豁开一道口子，8 → 12.2 → 18 m（17–19°），两侧是塌下来的碎石斜面
@@ -426,6 +435,22 @@ export const WB_1_A: WhiteboxSpec = {
     piece(BOULDER, [112, 160], { rot: 20, mat: 'rock' }),
     piece(BOULDER, [100, 168], { rot: -10, sink: 1.8, mat: 'rock' }),
     piece(BOULDER, [282, 153], { rot: 35, mat: 'rock' }),
+    // 地景装点（2026-12-01）：崖脚的落石成串——装点模块按圆避让长条的佛龛崖壁件，贴不到崖脚，这几簇手摆：
+    // 东崖脚（之字石阶以东）两簇、③ 平台墙脚一簇、西段崖脚一簇、西角崖脚一簇。都离崖壁件 2 m 以上，离东线 / 西线 / 沙堆坡 10 m 以上，在各据点场地半径外
+    piece(BOULDER, onFace(10, 13, 10), { rot: 25, mat: 'rock' }),
+    piece(BOULDER, onFace(10, 18.5, 12.5), { rot: -40, sink: 1.5, mat: 'rock' }),
+    piece(ROCK_A, onFace(10, 9.5, 12), { rot: 60, mat: 'rock' }),
+    piece(ROCK_B, onFace(10, 16, 7.5), { rot: 10, mat: 'rock' }),
+    piece(BOULDER, onFace(10, 29, 9), { s: 0.85, rot: -15, sink: 0.6, mat: 'rock' }),
+    piece(ROCK_A, onFace(10, 33, 11), { rot: -50, mat: 'rock' }),
+    piece(BOULDER, onFace(4, 9, 29), { rot: 50, mat: 'rock' }),
+    piece(BOULDER, onFace(4, 15.5, 31.5), { rot: -20, sink: 1.6, mat: 'rock' }),
+    piece(ROCK_B, onFace(4, 5, 28), { rot: 75, mat: 'rock' }),
+    piece(BOULDER, onFace(3, 22, 21), { s: 0.9, rot: 10, sink: 0.5, mat: 'rock' }),
+    piece(ROCK_A, onFace(3, 27, 23), { rot: 35, mat: 'rock' }),
+    piece(BOULDER, onFace(2, 12, 9.5), { rot: -30, mat: 'rock' }),
+    piece(ROCK_B, onFace(2, 17, 8), { rot: 20, mat: 'rock' }),
+    piece(BOULDER, onFace(2, 22, 12), { s: 1.1, rot: 40, sink: 1.7, mat: 'rock' }),
     // 南岸白杨林（成簇，出生点到地标的视线上不种）
     ...poplars(0, [[140, 256], [133, 266, 11], [144, 272], [128, 278, 9], [150, 282, 11], [136, 288], [120, 262, 9],
       [190, 268, 11], [198, 280], [210, 266, 9], [184, 286], [216, 288, 11],

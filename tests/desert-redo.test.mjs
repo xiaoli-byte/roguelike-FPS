@@ -61,10 +61,14 @@ for (const [id, spec] of Object.entries(WHITEBOXES)) {
 
 // 特效（redo/fxMaps.ts）：都摆在图里；立杆的幡不立在据点场地中间（交战区留干净，level-art.md「特效」）
 const { REDO_FX } = await import('../src/world/desert/redo/fxMaps.ts');
+const { mapFx } = await import('../src/world/desert/redo/compactConfig.ts');
+const { compactMapper } = await import('../src/world/desert/whitebox/index.ts');
 test('特效都摆在图里、幡杆不进据点场地中心', () => {
-  for (const [id, fx] of Object.entries(REDO_FX)) {
+  for (const [id, raw] of Object.entries(REDO_FX)) {
     const spec = WHITEBOXES[id];
     assert.ok(spec, `${id} 没有白盒`);
+    // 特效是按手写白盒的原坐标写的，图压缩过（whitebox/compact.ts）就先换算
+    const fx = mapFx(raw, compactMapper(id));
     const [W, D] = spec.size;
     const inside = (x, z, what) => assert.ok(x >= -20 && x <= W + 20 && z >= -20 && z <= D + 20, `${id} ${what} (${x}, ${z}) 在图外`);
     for (const s of fx.smoke ?? []) inside(s.origin[0], s.origin[2], '烟');
@@ -93,10 +97,23 @@ test('地面散布：数量按密度、车辙带朝上', () => {
   const s = new GroundScatter(surface, {
     bounds: [0, 0, 100, 100], roads: [{ pts: [[0, 50], [100, 50]], half: 3 }], wind: [1, 0],
     grass: { gravel: 0.1 }, pebbles: { gravel: 0.3, sand: 0.05 }, shoulder: { width: 2, grass: 0, pebbles: 0 }, seed: 7,
+    // 不聚散（均匀撒）才对得上密度；聚散开着时一片密一片空，总数另查
+    clump: 0,
   });
   // 砾石半边 50 × 100 m²：草约 500、石约 1500 + 沙地 250（据点减半没给）
   assert.ok(s.counts.grass > 350 && s.counts.grass < 650, `草 ${s.counts.grass}`);
   assert.ok(s.counts.pebbles > 1400 && s.counts.pebbles < 2100, `石 ${s.counts.pebbles}`);
+  // 缺省的聚散（0.85）：总数和均匀撒差不到一半，石块簇、影子都出得来
+  const clumped = new GroundScatter(surface, {
+    bounds: [0, 0, 100, 100], roads: [], wind: [1, 0], grass: { gravel: 0.1 }, pebbles: { gravel: 0.3, sand: 0.05 }, stones: { gravel: 1 }, seed: 7,
+    shadows: { dir: [1, 0], elevation: 20 },
+  });
+  assert.ok(clumped.counts.grass > 250 && clumped.counts.grass < 900, `聚散后草 ${clumped.counts.grass}`);
+  assert.ok(clumped.counts.pebbles > 1000 && clumped.counts.pebbles < 3200, `聚散后石 ${clumped.counts.pebbles}`);
+  let shades = 0;
+  clumped.group.traverse(o => { if (o.name.startsWith('DesertGroundScatter.shades')) shades += o.count; });
+  assert.ok(shades > 300, `影子 ${shades}`);
+  clumped.dispose();
   let ruts;
   s.group.traverse(o => { if (o.name === 'DesertGroundScatter.ruts') ruts = o; });
   assert.ok(ruts, '没有车辙带');

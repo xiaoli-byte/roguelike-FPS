@@ -5,6 +5,8 @@
 //   前方视距 = 顺着前进方向看得多远（封顶 200 m）
 //   围合高  = 身边 15 m 内最高的遮挡比眼睛高多少（高墙 / 崖 / 塔压在头上）
 //   地标    = 看得见几个地标（WbBlock.landmark 的顶）
+//   高低    = 脚下的高度（2026-11-30 加）：累计爬升 / 下降、≥ 2 m 的起伏次数、最长的平走段
+//   疏密    = 身边 20 m 内的物件数（露出 0.6 m 以上的实心体块，按「件」算：同名的一组算一件；加上 1.5 m 以上的小地形——残墩、孤丘、沙包）
 // 再标出主线经过的据点（交战的高潮）。输出 <图>.json + <图>.png（曲线），终端打印诊断：
 //   · 「收→放」转折（开阔度在 30 m 内从 < 25 m 涨到 > 2.5 倍）——塞尔达出洞、利耶尼亚那种豁然开朗
 //   · 平段：连续 ≥ 90 m 开阔度在 ±35% 内不变——没有节奏
@@ -124,8 +126,69 @@ for (const id of ids) {
     p.marks = visible(p.x, y, p.z);
     const near = sites.find(s => Math.hypot(s.at[0] - p.x, s.at[1] - p.z) < s.r * 0.6);
     p.site = near ? near.id : null;
+    p.y = r1(t.walkAt(p.x, p.z));
     delete p.dir;
   }
+  // 疏密：身边 20 m 内的物件数。体块按件算（同名一组 = 一件，没名字的一块一件），小地形（半径 ≤ 26 m、高 ≥ 1.5 m 的丘，高 ≥ 0.8 m 的沙包）各算一件
+  const things = [];
+  {
+    const groups = new Map();
+    spec.blocks.forEach((b, i) => {
+      if (b.canopy) return;
+      const g = t.groundAt(b.at[0], b.at[1]);
+      if ((b.top ?? g + (b.h ?? 1)) - g < 0.6) return;
+      const key = b.name ? `n:${b.name}` : `#${i}`;
+      if (!groups.has(key)) groups.set(key, b.at);
+    });
+    things.push(...groups.values());
+    for (const o of spec.terrain) {
+      if (o.op === 'mound' && Math.max(o.r[0], o.r[1]) <= 26 && Math.abs(o.h) >= 1.5 && o.mat) things.push(o.at);
+      else if (o.op === 'drift' && o.h >= 0.8) things.push(o.at);
+    }
+  }
+  for (const p of samples) p.near = things.reduce((n, a) => n + (Math.hypot(a[0] - p.x, a[1] - p.z) < 20 ? 1 : 0), 0);
+  // 高低：累计爬升 / 下降；起伏 = 高度从上一个转折点起涨 / 落了 2 m 以上再掉头
+  let up = 0, down = 0, swings = 0, pivot = samples[0].y, trend = 0;
+  for (let k = 1; k < samples.length; k++) {
+    const dy = samples[k].y - samples[k - 1].y;
+    if (dy > 0) up += dy; else down -= dy;
+    const off = samples[k].y - pivot;
+    if (trend >= 0 && off >= 2) { if (trend === 0 || trend < 0) swings++; trend = 1; pivot = samples[k].y; }
+    else if (trend > 0 && off > 0) pivot = samples[k].y;
+    else if (trend <= 0 && off <= -2) { swings++; trend = -1; pivot = samples[k].y; }
+    else if (trend < 0 && off < 0) pivot = samples[k].y;
+    else if (trend > 0 && off <= -2) { swings++; trend = -1; pivot = samples[k].y; }
+    else if (trend < 0 && off >= 2) { swings++; trend = 1; pivot = samples[k].y; }
+  }
+  let level = { from: 0, to: 0 }, l0 = 0;
+  for (let k = 1; k <= samples.length; k++) {
+    const seg = samples.slice(l0, k), lo = Math.min(...seg.map(p => p.y)), hi = Math.max(...seg.map(p => p.y));
+    if (k === samples.length || hi - lo > 1) {
+      const end = samples[Math.max(l0, k - 2)].s;
+      if (end - samples[l0].s > level.to - level.from) level = { from: samples[l0].s, to: end };
+      l0 = k - 1;
+    }
+  }
+  // 疏密（相对这张图自己的平均：图压小以后身边 20 m 里总有东西，绝对件数分不出节拍）：密 = 身边件数 ≥ 平均 × 1.3，空 = ≤ 平均 × 0.5；
+  // 交替 = 密段和空段之间来回的次数；最长空段
+  const nears = samples.map(p => p.near);
+  const nearMean = nears.reduce((a, v) => a + v, 0) / nears.length, DENSE = Math.max(2, nearMean * 1.3), BARE = Math.max(1, nearMean * 0.5);
+  let flips = 0, state = 0, bare = { from: 0, to: 0 }, b0 = -1;
+  for (let k = 0; k < samples.length; k++) {
+    const s = nears[k] >= DENSE ? 1 : nears[k] <= BARE ? -1 : 0;
+    if (s !== 0 && s !== state) { if (state !== 0) flips++; state = s; }
+    if (nears[k] <= BARE) { if (b0 < 0) b0 = k; }
+    if ((nears[k] > BARE || k === samples.length - 1) && b0 >= 0) {
+      const end = samples[nears[k] > BARE ? k - 1 : k].s;
+      if (end - samples[b0].s > bare.to - bare.from) bare = { from: samples[b0].s, to: end };
+      b0 = -1;
+    }
+  }
+  const relief = { up: Math.round(up), down: Math.round(down), swings, level };
+  const density = {
+    mean: r1(nearMean), dense: Math.round(nears.filter(v => v >= DENSE).length / nears.length * 100),
+    bare: Math.round(nears.filter(v => v <= BARE).length / nears.length * 100), flips, longestBare: bare, denseAt: r1(DENSE), bareAt: r1(BARE),
+  };
   // 诊断
   const total = samples.at(-1).s;
   const reveals = [];
@@ -181,12 +244,14 @@ for (const id of ids) {
   const climax = onRoute.length ? onRoute.reduce((a, f) => f.weight > a.weight ? f : a) : null;
   const summary = {
     id, name: spec.name, length: Math.round(total), meanOpen: Math.round(mean), cv: r1(sd / mean * 100) / 100, tight: Math.round(tight * 100), wide: Math.round(wide * 100), reveals, flats, entries,
-    fights, gaps, climax: climax && { title: climax.title, weight: climax.weight, at: climax.zone[0], open: climax.open, lastThird: climax.zone[0] >= total * 0.55 },
+    relief, density, fights, gaps, climax: climax && { title: climax.title, weight: climax.weight, at: climax.zone[0], open: climax.open, lastThird: climax.zone[0] >= total * 0.55 },
   };
   writeFileSync(`${outDir}/${id}.json`, JSON.stringify({ summary, samples }, null, 1));
   console.log(`\n## ${id} ${spec.name}：主线 ${summary.length} m，平均开阔度 ${summary.meanOpen} m，起伏（变异系数）${summary.cv}，收（< 25 m）${summary.tight}%，放（≥ 80 m）${summary.wide}%`);
   console.log(`  收→放转折 ${reveals.length} 处：${reveals.map(r => `${Math.round(r.at)} m（${r.before} → ${r.after}）`).join('、') || '无'}`);
   console.log(`  平段 ${flats.length} 段：${flats.map(f => `${Math.round(f.from)}–${Math.round(f.to)} m（约 ${f.open} m）`).join('、') || '无'}`);
+  console.log(`  高低：累计上 ${relief.up} m / 下 ${relief.down} m，≥ 2 m 的起伏 ${relief.swings} 次，最长平走 ${Math.round(level.from)}–${Math.round(level.to)} m（高差 < 1 m）`);
+  console.log(`  疏密：身边 20 m 的物件数平均 ${density.mean}，密（≥ ${density.denseAt} 件）${density.dense}%，空（≤ ${density.bareAt} 件）${density.bare}%，疏密交替 ${flips} 次，最长空段 ${Math.round(bare.from)}–${Math.round(bare.to)} m`);
   for (const e of entries) console.log(`  据点 ${e.id} ${e.name}：${e.onRoute ? `${Math.round(e.at)} m 进场，进场前 40 m 最窄 ${e.squeezeBefore} m，场内 ${e.openInside} m（反差 ${e.contrast}×）` : '主线不经过'}`);
   if (fights.length) {
     console.log(`  遭遇 ${fights.length} 场（主线经过 ${onRoute.length} 场），强度 = 跳鼠当量（总血量 / ${UNIT}，精英 ×2.6）：`);
@@ -210,7 +275,14 @@ for id in sys.argv[3:]:
     d = json.load(open(f'{out}/{id}.json', encoding='utf8'))
     S, sm = d['samples'], d['summary']
     s = [p['s'] for p in S]
-    fig, (ax, bx) = plt.subplots(2, 1, figsize=(13, 5.6), dpi=110, sharex=True, gridspec_kw={'height_ratios': [3, 1.1]})
+    fig, (ax, cx, bx) = plt.subplots(3, 1, figsize=(13, 7.2), dpi=110, sharex=True, gridspec_kw={'height_ratios': [3, 1.1, 1.1]})
+    if S and 'near' in S[0]:
+        cx.bar(s, [p['near'] for p in S], width=3, color='#8a6a3a', alpha=0.55, label='疏密：身边 20 m 的物件数')
+        cx.axhline(sm.get('density', {}).get('denseAt', 6), color='#8a6a3a', lw=0.6, ls='--'); cx.axhline(sm.get('density', {}).get('bareAt', 1), color='#8a6a3a', lw=0.6, ls=':'); cx.set_ylabel('物件数', fontsize=8, color='#8a6a3a')
+        cx2 = cx.twinx(); cx2.plot(s, [p['y'] for p in S], color='#3a6a4a', lw=1.3, label='高低：脚下高度（m）')
+        cx2.set_ylabel('高度（m）', fontsize=8, color='#3a6a4a')
+        rl, dn = sm.get('relief', {}), sm.get('density', {})
+        cx.set_title(f"高低：上 {rl.get('up')} m / 下 {rl.get('down')} m，起伏 {rl.get('swings')} 次　　疏密：平均 {dn.get('mean')} 件，密 {dn.get('dense')}% / 空 {dn.get('bare')}%，交替 {dn.get('flips')} 次", fontsize=8.5, loc='left')
     for f in sm.get('fights', []):
         if not f.get('zone'): continue
         a, b = f['zone'][0] - 2, f['zone'][1] + 2

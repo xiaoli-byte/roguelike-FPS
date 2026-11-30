@@ -5,6 +5,8 @@ import { WB_MATS, buildTerrain, fbm, pointInPolygon, type ResolvedBlock, type Wb
 import { WhiteboxProbe, probeWhitebox, type ProbeReport } from '../whitebox/probe';
 import { WB_METRICS, type TerrainOp, type V2, type WbBlock, type WbMat, type WbSite, type WhiteboxSpec } from '../whitebox/types';
 import { REDO_MAPS, type RedoMapConfig } from './maps';
+import { mapConfig } from './compactConfig';
+import { WHITEBOXES, compactMapper } from '../whitebox';
 import { PLAY, type MapPlay, type PlayEncounter } from './play';
 import { applyDesertLight } from '../document';
 import type { DesertLight } from '../spec';
@@ -527,7 +529,8 @@ function anchorsFor(site: WbSite, radius: number, roles: number[], lanes: number
 // ───────────── 编译 ─────────────
 
 export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = PLAY[spec.id] ?? null): CompiledMap {
-  const config = REDO_MAPS[spec.id] ?? { margin: { rise: 5, dunes: 6 } };
+  // 每图配置是按手写白盒的原坐标写的：登记表里取出来的图（压缩过）要换算；直接拿手写白盒来编的不换
+  const config = mapConfig(REDO_MAPS[spec.id] ?? { margin: { rise: 5, dunes: 6 } }, spec === WHITEBOXES[spec.id] ? compactMapper(spec.id) : compactMapper(''));
   const notes: string[] = [];
   const terrain = buildTerrain(spec);
   const probe = new WhiteboxProbe(terrain);

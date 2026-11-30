@@ -6,7 +6,8 @@ import { createStylizedLit } from '../../UnityStylizedLit';
 import { createFarLayer } from '../farLayer';
 import { setStylizedEnvironment, stylizeTerrain, terrainStyle } from '../../UnityStylizedLit';
 import { provideBoundaryField } from '../../mechanisms/MechanismData';
-import { WHITEBOXES } from '../whitebox';
+import { WHITEBOXES, compactMapper } from '../whitebox';
+import { mapFx } from './compactConfig';
 import { buildDeadPoplars, buildPoplars } from '../pieces/flora';
 import { buildCamelBones } from '../pieces/bones';
 import { redoFx } from './fx';
@@ -230,7 +231,7 @@ export function redoArt(id: string): DesertMapArt | null {
       const parts: DesertPart[] = [await terrainPart(b.document, c, b.group), ...waterParts(b.document, c, b.group), await farGroundPart(b.document, c, b.group)];
       const outer = await outerPart(b.document, c, b.group);
       if (outer) parts.push(outer);
-      for (const p of REDO_MAPS[id]?.paving ?? []) parts.push(await pavingPart(c, b.group, p));
+      for (const p of c.config.paving ?? []) parts.push(await pavingPart(c, b.group, p));
       // 远景剪影环：一排排沙丘 / 台地 / 雅丹退进雾里（farLayer.ts）
       const far = REDO_MAPS[id]?.look?.far;
       if (far) {
@@ -248,7 +249,7 @@ export function redoArt(id: string): DesertMapArt | null {
         parts.push({ update: p.update?.bind(p), dispose: () => { p.object.removeFromParent(); p.dispose(); } });
       }
       // 特效（fx.ts）：沙脊吹沙、狼烟、尘卷风、落沙、贴地流沙、旗幡、落叶
-      parts.push(...redoFx(b, spec, REDO_FX[id], c.field.baseY, c.terrain));
+      parts.push(...redoFx(b, spec, mapFx(REDO_FX[id], compactMapper(id)), c.field.baseY, c.terrain));
       const rock = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[3].url, true), ...layerTone(id)[3], layerTint(id)[3]);
       parts.push(propAo(b.group, { texture: rock, tile: LAYERS[3].tile }));
       return parts;
