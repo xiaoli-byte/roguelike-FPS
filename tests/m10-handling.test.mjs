@@ -8,7 +8,11 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import * as THREE from 'three';
-import { webOnlyIds } from '../scripts/web/defs-parity.mjs';
+import { REMOVED_WEAPONS, webOnlyIds } from '../scripts/web/defs-parity.mjs';
+
+// 2026-11-30 用户只留 11 把武器（scripts/web/defs-parity.mjs 的 REMOVED_WEAPONS 登记了删掉的 11 把）。下面两张 Unity 表
+// （UNITY_PROFILES / UNITY_GRIPS）是冻结数据，原样留着；逐把对照时跳过已删除的。
+const REMOVED = new Set(REMOVED_WEAPONS.map(([id]) => id));
 
 const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
 const data = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
@@ -60,6 +64,7 @@ test('handling: every gun has the Unity HandlingProfile (action, reload style ti
   const U = UNITY_PROFILES;
   assert.equal(Object.keys(U).length, 17, 'Unity 17 把枪各一份');
   for (const [id, u] of Object.entries(U)) {
+    if (REMOVED.has(id)) { assert.equal(H.WEAPON_HANDLING[id], undefined, `${id} 已删除，持握表里不该还有`); continue; }
     const p = H.WEAPON_HANDLING[id];
     assert.ok(p, id);
     assert.equal(p.action, u.action, `${id} 装填动作`);
@@ -133,6 +138,7 @@ test('grips: right hand / pitch, left grip / roll equal the Unity weapon table (
   };
   let checked = 0;
   for (const w of weapons) {
+    if (REMOVED.has(w.id)) continue;
     const h = H.WEAPON_HANDLING[w.id];
     assert.ok(h, `网页缺 ${w.id} 的持握`);
     const skip = GRIP_EXCEPTIONS[w.id] ?? [];
@@ -147,7 +153,7 @@ test('grips: right hand / pitch, left grip / roll equal the Unity weapon table (
     }
     checked++;
   }
-  assert.equal(checked, 18);
+  assert.equal(checked, 18 - REMOVED.size);
   // 例外只是右手 / 俯仰 / 横滚三项（Unity 表这三项全 0），左手握点照样逐把比过了
   const table = Object.fromEntries(weapons.map(w => [w.id, w]));
   for (const id of ['launcher', 'beam', 'stormpod']) {
@@ -244,12 +250,12 @@ test('handling: every gun has a profile matching its reload style (Unity EveryGu
   }
   // Unity 的 17 把枪一把不少；多出来的正好是登记过的网页原创枪（scripts/web/defs-parity.mjs 的 WEB_ONLY），它们同样过上面的检查
   const extra = WEAPON_DEFS.filter(d => !d.blade && !UNITY_PROFILES[d.id]).map(d => d.id);
-  assert.equal(n - extra.length, 17);
+  assert.equal(n - extra.length, Object.keys(UNITY_PROFILES).filter(id => !REMOVED.has(id)).length);
+  assert.equal(n - extra.length, 6, '左轮、冲锋枪、雷弧、蜂群、朱雀、三才');
   assert.deepEqual(extra, webOnlyIds('weapons'));
   assert.equal(H.WEAPON_HANDLING.revolver.cylinderSteps, 8);
   assert.equal(H.WEAPON_HANDLING.trinity.cylinderSteps, 0, '三才转轮由 TrinityCycle 那一路转');
-  assert.ok(H.WEAPON_HANDLING.shotgun.pumpStroke > 0.05);
-  assert.ok(H.WEAPON_HANDLING.minigun.weight > H.WEAPON_HANDLING.smg.weight, '机炮比冲锋枪重');
+  assert.ok(H.WEAPON_HANDLING.swarm.weight > H.WEAPON_HANDLING.smg.weight, '蜂群飞弹比冲锋枪重');
 });
 
 test('handling: mag curve and envelope follow the Three.js timeline (Unity MagCurveAndEnvelopeFollowThreeJs)', () => {
@@ -264,7 +270,7 @@ test('handling: mag curve and envelope follow the Three.js timeline (Unity MagCu
 });
 
 test('handling: magazine hand goes grip → load → finish → grip (Unity MagazineHandGoesGripLoadFinishGrip)', () => {
-  const p = { ...H.WEAPON_HANDLING.rifle, leftRoll: 0.1 };
+  const p = { ...H.WEAPON_HANDLING.smg, leftRoll: 0.1 };
   const grip = [0, 0.006, -0.36], load = [-0.015, -0.065, -0.095], finish = [-0.04, 0.06, 0.005];
   const out = {};
   const at = o => [o.x, o.y, o.z];
@@ -284,7 +290,8 @@ test('handling: magazine hand goes grip → load → finish → grip (Unity Maga
 });
 
 test('handling: shell hand shuttles pouch → port (Unity ShellHandShuttlesPouchToPort)', () => {
-  const p = H.WEAPON_HANDLING.shotgun;
+  // 逐发装填的两把（碎岩霰弹 / 赤蛟霰铳）2026-11-30 删了，手型代码还在：用碎岩霰弹原来的握点合成一份持握档
+  const p = H.makeHandling({ right: [0, 0.006, 0.02], rightPitch: -0.12, leftRoll: 0, load: [-0.018, -0.03, -0.08], finish: [0, -0.002, -0.3] }, 'shell', 'shell', { pumpStroke: 0.075, weight: 1.15 });
   const grip = [0, -0.002, -0.3], load = [-0.018, -0.03, -0.08];
   const out = {};
   const dist = (o, b) => Math.hypot(o.x - b[0], o.y - b[1], o.z - b[2]);
@@ -386,7 +393,7 @@ const VM = await import(await ts('../src/weapons/Viewmodel.ts', vmImports));
 const VMO = await import(await ts('../src/weapons/Viewmodel.ts', {
   ...vmImports,
   '../assets/OriginalWeaponLibrary': data(`export const OriginalWeaponLibrary = { get: () => null,
-    loaded: id => (['smg', 'revolver', 'railgun'].includes(id) ? { gltf: {}, motion: {} } : null) };`),
+    loaded: id => (['smg', 'revolver'].includes(id) ? { gltf: {}, motion: {} } : null) };`),
   './OriginalWeaponView': data(`import * as THREE from '${threeUrl}';
 export class OriginalRecoil { constructor() { this.position = new THREE.Vector3(); this.rotation = new THREE.Euler(); } update() {} fire() {} reset() {} }
 export class OriginalWeaponView {
@@ -481,16 +488,16 @@ test('viewmodel: kick stacks to 2.4× and decays slower on heavier guns; the sho
   const smg = run('smg');
   assert.ok(smg.max <= def.kick.back * VM.VM_SCALE * VM.VIEW_KICK_SCALE * 2.4 * 1.25, '叠加有上限');
   assert.ok(smg.peak.indexOf(smg.max) >= 1, '显示走弹簧：后坐过一两帧才到峰（不是瞬移）');
-  const mini = run('minigun');
+  const heavy = run('swarm');
   const t = r => r.peak.findIndex(v => v < r.max * 0.2);
-  // 机炮 1.6 倍重：回位比冲锋枪慢（单位后坐量归一）
-  assert.ok(t(mini) > t(smg), `重枪回位慢：机炮 ${t(mini)} 帧 vs 冲锋枪 ${t(smg)} 帧`);
+  // 蜂群飞弹 1.35 倍重（原来拿 1.6 倍重的旋风机炮比，2026-11-30 删了）：回位比冲锋枪慢（单位后坐量归一）
+  assert.ok(t(heavy) > t(smg), `重枪回位慢：蜂群飞弹 ${t(heavy)} 帧 vs 冲锋枪 ${t(smg)} 帧`);
 });
 
 test('viewmodel: landing pushes the gun down by ≈ min(5 cm, v × 0.0035) × weight^0.3 and springs back', () => {
   const { vm, ctx } = vmHarness();
   const s = VM.createViewmodelState();
-  vm.setWeapon(inst('rifle'));
+  vm.setWeapon(inst('smg'));
   ctx.events.emit('player:landed', { fallSpeed: 10 });
   let peak = 0, low = 0;
   for (let f = 0; f < 90; f++) {
@@ -534,31 +541,14 @@ test('viewmodel: full reload tilts by the profile envelope, seats at loadAt (com
   assert.ok(vm.debug().forearmSwing < 1, '静止时 IK 不改摆好的握持姿势');
 });
 
-test('viewmodel: shell reload ignores the commit event and uses the shell tilt', () => {
-  const { vm } = vmHarness();
-  const s = VM.createViewmodelState();
-  let commits = 0;
-  vm.onCommitLoad = () => commits++;
-  vm.setWeapon(inst('shotgun'));
-  s.reloading = true;
-  s.shellMode = true;
-  for (let i = 0; i <= 60; i++) {
-    s.reloadP = (i % 30) / 29;
-    vm.update(1 / 60, s);
-  }
-  assert.equal(commits, 0, '逐发装填按每一发的时间压弹');
-  assert.ok(vm.debug().shellTilt > 0.9);
-  near(vm.debug().reloadTilt, 0, '整匣姿态不叠');
-});
-
 /** 没有持握表时弹匣入位那一顿的进度：FirstPersonViewmodel.seatAt 默认 0.8（Pipeline/Runtime/FirstPersonViewmodel.cs:40） */
 const FPV_SEAT_AT = 0.8;
 
-test('viewmodel: original-model guns (smg / revolver / railgun) seat at the handling loadAt, not the 0.8 default (Unity WeaponRigFactory.Configure writes seatAt before the original branch)', () => {
+test('viewmodel: original-model guns (smg / revolver) seat at the handling loadAt, not the 0.8 default (Unity WeaponRigFactory.Configure writes seatAt before the original branch)', () => {
   // Unity Weapons/WeaponRigFactory.cs：Build 先 Configure(vm, profile)（:51；里面 vm.seatAt = profile.loadAt，:109），
   // 原作分支 if (original) vm.reloadTiltRot = … = Vector3.zero（:52）之后只清换弹 / 逐发姿态，没动 seatAt；也不挂 WeaponHandRig（if (!original)，:65）
   const steps = 200;
-  for (const id of ['smg', 'revolver', 'railgun']) {
+  for (const id of ['smg', 'revolver']) {
     const { vm } = vmHarness(VMO);
     vm.setWeapon(inst(id));
     assert.ok(vm.cur?.original, `${id} 走原作枪模`);
@@ -632,34 +622,6 @@ test('railgun charge glow pulse and the energy colour (Unity RailgunCharge)', as
  */
 const railOrbBoost = charge => 1.5 + 1.5 * charge;
 const railOrbAlpha = charge => 0.2 + 0.45 * charge;
-
-test('railgun charge orb: energy colour × HDR boost (1.5 + 1.5·t), opacity a (Unity RailgunCharge orb tint)', () => {
-  const { vm } = vmHarness();
-  const s = VM.createViewmodelState();
-  vm.setWeapon(inst('railgun'));
-  s.firing = true;
-  for (const c of [0.1, 0.5, 0.95]) {
-    s.spin = c;
-    s.chargeFull = false;
-    vm.update(1 / 60, s);
-    const mat = vm.flash.material;
-    assert.equal(vm.flash.visible, true, `蓄力 ${c} 光球亮着`);
-    assert.equal(mat.blending, THREE.AdditiveBlending, '加色');
-    assert.equal(mat.toneMapped, false, 'HDR 值不被色调映射压掉');
-    const want = new THREE.Color(0xc9a8ff).multiplyScalar(railOrbBoost(c));
-    near(mat.color.r, want.r, `蓄力 ${c} r`, 1e-6); near(mat.color.g, want.g, `蓄力 ${c} g`, 1e-6); near(mat.color.b, want.b, `蓄力 ${c} b`, 1e-6);
-    near(mat.opacity, railOrbAlpha(c), `蓄力 ${c} 透明度`, 1e-6);
-  }
-  // 满蓄：透明度在 a .. a + 0.2 之间闪，颜色倍率到 3
-  s.spin = 1;
-  s.chargeFull = true;
-  vm.update(1 / 60, s);
-  const mat = vm.flash.material;
-  assert.ok(mat.opacity >= railOrbAlpha(1) - 1e-9 && mat.opacity <= railOrbAlpha(1) + 0.2 + 1e-9, `满蓄透明度 ${mat.opacity}`);
-  near(mat.color.b, new THREE.Color(0xc9a8ff).b * 3, '满蓄 ×3', 1e-6);
-  near(VM.chargeOrbBoost(0), 1.5);
-  near(VM.chargeOrbBoost(1), 3);
-});
 
 /**
  * Unity Weapons/WeaponTint.cs：稀有度亮度 Glow = { 0.5, 0.8, 1.1, 1.5, 2.0 }（:26）、MaterialBase 1.6（:27）；
@@ -745,7 +707,7 @@ test('hand rests on the grip and the trinity cylinder is left to the cycle (Unit
  */
 const BREAK_ACTION = { OpenAngle: 0.48, BoreX: 0.019, BoreY: 0.04, ChamberZ: -0.065, ShellLength: 0.052 };
 
-test('break action: magmashot opens 0.48 rad and slides a shell into alternating barrels (Unity BreakAction)', async () => {
+test('break action: opens 0.48 rad and slides a shell into alternating barrels (Unity BreakAction; no weapon uses it since 2026-11-30)', async () => {
   for (const [k, v] of Object.entries(BREAK_ACTION)) near(VM.BREAK[k], v, k);
   // 55% 以前停在膛口后上方，92% 以后全进去
   near(VM.breakShellPose(0.55, 0, new THREE.Vector3()).y, BREAK_ACTION.BoreY + 0.035, '55% 还没动');
@@ -755,18 +717,7 @@ test('break action: magmashot opens 0.48 rad and slides a shell into alternating
   near(held.y, 0.075); near(held.z, -0.02);
   near(seated.y, 0.04); near(seated.z, -0.065 - 0.026);
   assert.ok(VM.breakShellPose(0.95, 1, new THREE.Vector3()).x === -seated.x, '两管交替');
-  // 赤蛟霰铳手里不拿弹（弹壳画在膛口），泵动霰弹枪手里拿一发
-  const { vm } = vmHarness();
-  const s = VM.createViewmodelState();
-  vm.setWeapon(inst('magmashot'));
-  assert.equal(vm.root.getObjectByName('reload.rounds'), undefined);
-  s.reloading = true; s.shellMode = true; s.reloadP = 0.5; s.shellsInserted = 1;
-  vm.update(1 / 60, s);
-  const shell = vm.root.getObjectByName('reload.shell');
-  assert.equal(shell.visible, true);
-  near(shell.position.x, VM.BREAK.BoreX, '第二发进另一根枪管');
-  vm.setWeapon(inst('shotgun'));
-  assert.ok(vm.root.getObjectByName('reload.rounds'));
+  // 原来还拿赤蛟霰铳（弹壳画在膛口）和碎岩霰弹（手里拿一发）上手验了一遍；两把 2026-11-30 都删了，现在没有武器走折开上膛
 });
 
 // ───────────── 加弹的动画事件（WeaponSystem.commitLoad，Unity WeaponStateMachine.CommitLoad） ─────────────
@@ -850,8 +801,8 @@ test('commit load adds ammo early without changing the reload time (Unity Commit
 
 test('reload without a first-person rig still loads at the end (Unity ReloadWithoutRigStillLoadsAtTheEnd)', async () => {
   const h = await weaponSystem();
-  const def = getWeaponDef('rifle');
-  const w = h.mk('rifle', 0);
+  const def = getWeaponDef('swarm');
+  const w = h.mk('swarm', 0);
   h.ws.slots = [w, null];
   h.frame(true);
   h.idle(def.reloadTime * 0.9);
@@ -861,10 +812,10 @@ test('reload without a first-person rig still loads at the end (Unity ReloadWith
   assert.equal(h.ws.isLoadCommitted, true);
 });
 
-test('a magazine loaded at the end (original-model smg / revolver / railgun: no hand event) still ends with the reload_end click, not only the soft weapon_switch', async () => {
+test('a magazine loaded at the end (original-model smg / revolver: no hand event) still ends with the reload_end click, not only the soft weapon_switch', async () => {
   // Unity 原作枪不挂 WeaponHandRig，到时 Load → LoadCommitted 也是真，收尾只放轻声；那边原作动画（GunfireOriginalAnimation）自己播原作换弹音。
   // 网页不迁原作动画，所以按「这一匣是不是动画事件加的」选：到时才加的照旧咔哒一声（M10 之前三把枪都是 reload_end 0.85）
-  for (const id of ['smg', 'revolver', 'railgun']) {
+  for (const id of ['smg', 'revolver']) {
     const h = await weaponSystem();
     const def = getWeaponDef(id);
     const w = h.mk(id, 0);
@@ -882,12 +833,12 @@ test('a magazine loaded at the end (original-model smg / revolver / railgun: no 
   }
   // 动画事件加的那一匣：入位时咔哒，收尾只给轻声（Unity Loaded / Reloaded）
   const h = await weaponSystem();
-  const w = h.mk('rifle', 0);
+  const w = h.mk('swarm', 0);
   h.ws.slots = [w, null];
   h.frame(true);
   h.audio.length = 0;
   h.ws.commitLoad();
-  h.idle(getWeaponDef('rifle').reloadTime + 0.1);
+  h.idle(getWeaponDef('swarm').reloadTime + 0.1);
   assert.equal(h.ws.isLoadedByEvent, true);
   assert.deepEqual(h.audio.filter(([k]) => k === 'reload_end' || k === 'weapon_switch'),
     [['reload_end', { volume: 0.85 }], ['weapon_switch', { volume: 0.45, pitch: 1.25 }]]);
@@ -907,12 +858,3 @@ test('switching after the mag seats keeps the ammo and counts as a reload (Unity
   assert.equal(h.vm.racks, 0, '整匣换弹没有上膛动作');
 });
 
-test('shell reload ignores commit load (Unity ShellReloadIgnoresCommitLoad)', async () => {
-  const h = await weaponSystem();
-  const w = h.mk('shotgun', 0);
-  h.ws.slots = [w, null];
-  h.frame(true);
-  assert.equal(h.ws.isReloading, true);
-  assert.equal(h.ws.commitLoad(), false, '逐发装填按每一发的时间压弹');
-  assert.equal(w.mag, 0);
-});

@@ -35,23 +35,6 @@
       },
       "meshes": 3,
       "skins": 3
-    },
-    "1008": {
-      "url": "assets/gunfire-original/Gunfire_1008.glb",
-      "weapon": "1008",
-      "target": "railgun",
-      "bytes": 3756384,
-      "sha256": "be13b24f7c07db9ba9d9eb0750894d8ed7be0ef3122a3c00e0f1cbff522bfae0",
-      "motion": "assets/gunfire-original/motion/1008.json",
-      "animations": {
-        "Right_Pose": "Right_Pose",
-        "Right_Fire": "Right_Fire",
-        "Right_Reload": "Right_Reload",
-        "Left_Pose": "Left_Pose",
-        "Left_Fire": "Left_Fire"
-      },
-      "meshes": 4,
-      "skins": 4
     }
   }
 }

@@ -360,7 +360,7 @@ export const PLAY: Record<string, MapPlay> = {
     "requires": [
      "黑戈壁砾石滩"
     ],
-    "reward": "weapon:stormpod:1",
+    "reward": "weapon:swarm:1",
     "chestOffset": [
      0,
      0,

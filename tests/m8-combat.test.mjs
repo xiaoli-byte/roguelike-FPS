@@ -315,8 +315,7 @@ test('projectiles: roll / bounce constants match Unity ProjectileMath', async ()
   near(tsConst('ROLL_ENTRY_KEEP'), m.RollEntryKeep);
   near(tsConst('BOUNCE_NORMAL_KEEP'), m.BounceNormalKeep);
   near(tsConst('BOUNCE_TANGENT_KEEP'), m.BounceTangentKeep);
-  // 青冥雷蛊：反弹用完后滚动
-  assert.match(await src('weapons/WeaponDefs.ts'), /id: 'stormpod'[\s\S]{0,700}rollAfter: true/);
+  // 反弹用完后滚动：原来只有青冥雷蛊在用（2026-11-30 删了），透传还在，留给后面的新枪
   assert.match(await src('weapons/Firing.ts'), /rollAfter: p\.rollAfter \? true : undefined/);
 });
 

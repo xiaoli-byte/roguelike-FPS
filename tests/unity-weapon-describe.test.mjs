@@ -44,18 +44,11 @@ test('蜂鸣冲锋枪的每一行（SmgMatchesTsFormat）', () => {
     ['11', '13.0 发/秒', '约 143', '36', '252', '1.7 秒', '×2.0', '物理', null]);
 });
 
-test('各开火方式的专属写法：弹丸 ×N、逐发装填、连发、每跳 / 能量、蓄力区间、三相轮转、碎刃', () => {
-  const shotgun = describe('shotgun');
-  assert.ok(stat(shotgun, '伤害').endsWith(' ×9'));
-  assert.ok(stat(shotgun, '换弹').endsWith('秒/发'), '逐发装填写每发耗时');
-  assert.ok(stat(describe('burst'), '射速').includes('连发）'));
+test('各开火方式的专属写法：每跳 / 能量、三相轮转、碎刃（弹丸 ×N、逐发装填、连发、蓄力区间的武器 2026-11-30 都删了）', () => {
   const beam = describe('beam');
   assert.ok(stat(beam, '伤害').endsWith(' /跳'));
   assert.ok(stat(beam, '射速').endsWith('跳/秒'));
   assert.ok(stat(beam, '弹匣').endsWith('能量'));
-  const rail = describe('railgun');
-  assert.ok(stat(rail, '伤害').includes('–'), '蓄力武器写伤害区间');
-  assert.ok(stat(rail, '射速').startsWith('蓄力 '));
   const tri = describe('trinity');
   assert.equal(tri.elementLabel, '三相');
   assert.ok(stat(tri, '元素').startsWith('三相轮转 '));
@@ -68,9 +61,9 @@ test('各开火方式的专属写法：弹丸 ×N、逐发装填、连发、每�
 });
 
 test('品质放大伤害和秒伤；秒伤行 = 约 round(dps)', () => {
-  const a = WS.resolveWeapon(make('rifle', 0), stats), b = WS.resolveWeapon(make('rifle', 4), stats);
+  const a = WS.resolveWeapon(make('smg', 0), stats), b = WS.resolveWeapon(make('smg', 4), stats);
   assert.ok(Math.abs(b.dps / a.dps - W.RARITY_DAMAGE[4]) < 1e-9);
-  assert.equal(stat(describe('rifle', 4), '秒伤'), `约 ${Math.floor(b.dps + 0.5)}`);
+  assert.equal(stat(describe('smg', 4), '秒伤'), `约 ${Math.floor(b.dps + 0.5)}`);
 });
 
 test('数字格式：≥ 10 取整、< 10 留一位小数；百分比 .5 进位（NumberFormatsFollowTs）', () => {

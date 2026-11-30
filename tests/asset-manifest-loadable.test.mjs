@@ -12,9 +12,8 @@ const manifest = JSON.parse(await readFile(new URL('public/assets/manifest.json'
  * 已知加载不了、运行时退回程序化模型的条目（2026-11-25 实测控制台报「GLB 里没有按 _LOD<n> 命名的网格」）。
  * 修好一条就从这里删掉；新出现的不许进来，先修资产。
  */
-const KNOWN_UNLOADABLE = {
-  SK_Weapon_Gunfire1301: 'LOD0 有 2 个图元（两个材质），GLTFLoader 拆成 Group；运行时退回程序化霰弹枪',
-};
+// 原来有一条 SK_Weapon_Gunfire1301（LOD0 两个图元），2026-11-30 随碎岩霰弹一起删了
+const KNOWN_UNLOADABLE = {};
 
 async function glbJson(url) {
   const bytes = await readFile(new URL(`public/${url}`, root));

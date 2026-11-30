@@ -376,18 +376,35 @@ const show = (v) => {
 };
 
 /**
+ * Unity 冻结表里有、网页 2026-11-30 有意删掉的武器（id、中文名；按 Unity 表的顺序）。用户在靶场的选枪列表上框出要保留的 11 把：
+ * 赤铜左轮、蜂鸣冲锋枪、雷弧发射器、蜂群飞弹、朱雀吐息、三才转轮、碎刃，加网页原创的连珠雷铳、回雪环刃、爆竹钉铳、逐日机铳；其余都删。
+ * 这些武器用过的开火方式（点射、蓄力、预热、弹丸、逐发装填、弹跳）代码还在，目前没有武器在用，留给后面的新枪。
+ */
+export const REMOVED_WEAPONS = [
+  ['rifle', '裂风步枪'], ['burst', '三叠点射枪'], ['shotgun', '碎岩霰弹'], ['sniper', '鹰隼狙击'], ['launcher', '焚城榴弹'], ['crossbow', '追魂连弩'],
+  ['minigun', '旋风机炮'], ['stormpod', '青冥雷蛊'], ['magmashot', '赤蛟霰铳'], ['railgun', '贯虹灵炮'], ['lantern', '蚀蛊灯'],
+];
+const REMOVED_IDS = new Set(REMOVED_WEAPONS.map(([id]) => id));
+
+/** Unity 冻结表里网页还留着的武器 id（按 Unity 的顺序）：网页表去掉网页专有的之后应当和它完全一致 */
+export function unityKeptWeaponIds(unity) {
+  return unity.weapons.map((w) => w.id).filter((id) => !REMOVED_IDS.has(id));
+}
+
+/**
  * 有意保留的差异（表、id、字段 → 原因）。测试断言：除这些之外没有差异，且这里每一条仍然是真的差异（修好了就删掉）。
  * key 为 '*' 表示整行（网页表里没有这个 id）。
  */
 export const EXCEPTIONS = [
-  {
-    table: 'weapons', id: 'rifle', key: 'viewAim',
-    reason: 'Unity 步枪第一人称换成 Gunfire 1001 原作模型（提把机瞄，开镜高 0.055）；GunfireOriginal 不迁，网页仍是自家 SK_Weapon_Rifle + 程序红点（准心高 0.1），开镜位置跟自家瞄具走',
-  },
-  {
-    table: 'weapons', id: 'lantern', key: 'projectile.visual',
-    reason: 'Unity 给蚀蛊灯新做了 lantern 弹体外观（ProjectileVisuals 的 Lantern 飘行 + 光晕）；网页 ProjectileVisual 还没有这一种，随 M11b 特效核心迁，之前沿用 orb',
-  },
+  // 2026-11-30 用户看过靶场里的 22 把，只留 11 把：Unity 冻结表里的这 11 把网页不再有（整行缺，见 REMOVED_WEAPONS）
+  ...REMOVED_WEAPONS.map(([id, name]) => ({
+    table: 'weapons', id, key: '*',
+    reason: `2026-11-30 用户删除「${name}」（「这几把枪都是可以保留的，其他的都删除掉」）：定义、持握、枪模、原作枪模资产都已删，网页表里没有这一行`,
+  })),
+  ...['startWeapon', 'description'].map((key) => ({
+    table: 'heroes', id: 'bear', key,
+    reason: '磐的初始武器「碎岩霰弹」2026-11-30 随 11 把武器一起删了，改成保留下来的「爆竹钉铳」（工匠武僧配钉铳），描述里的武器名跟着改',
+  })),
   {
     table: 'enemies', id: 'huodou', key: 'WeakHeight',
     reason: 'Unity weakHeight 0.56 是肋下熔火（弱点）中心，只给缺 Prefab 的占位体用；网页 headY 0.92 是头心（视线 / 血条 / 身体胶囊上沿），弱点由 Huodou 的逐骨命中球给出（肋下 r 0.11，同 Unity weakBone chest / weakRadius）',

@@ -321,10 +321,10 @@ export const BEAR: HeroDef = {
   name: '磐',
   title: '工匠武僧',
   description:
-    '修了一辈子山门石阶的穿山甲武僧，慢吞吞、推不动，一身鳞甲就是最好的盾。生命与护盾冠绝众人，并天生减免 10% 伤害；扛着钻炮霰弹走进人堆，一拳裂地把敌人震上半空，是队伍里那座山。',
+    '修了一辈子山门石阶的穿山甲武僧，慢吞吞、推不动，一身鳞甲就是最好的盾。生命与护盾冠绝众人，并天生减免 10% 伤害；端着爆竹钉铳走进人堆，一拳裂地把敌人震上半空，是队伍里那座山。',
   color: 0xc9a36b,
   base: { maxHp: 140, maxShield: 80, moveSpeed: 7.0, damageReduction: 0.1 },
-  startingWeapon: 'shotgun',
+  startingWeapon: 'firecracker',
   primary: bastion,
   secondary: earthSplitter,
   passive: {

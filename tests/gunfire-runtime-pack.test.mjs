@@ -11,9 +11,7 @@ const GUNFIRE = JSON.parse(await readFile(new URL('tests/fixtures/spec/gunfire.j
 const cases = [
   { id: 'SK_Weapon_Gunfire1002', target: 'smg', tris: 2394, moving: 'mag', movingTris: 290 },
   { id: 'SK_Weapon_Gunfire1202', target: 'revolver', tris: 3068, moving: 'cylinder', movingTris: 300 },
-  { id: 'SK_Weapon_Gunfire1008', target: 'railgun', tris: 3336, moving: 'spinner', movingTris: 252 },
-  { id: 'SK_Weapon_Gunfire1106', target: 'sniper', tris: 6502, moving: 'mag', movingTris: 0 },
-  { id: 'SK_Weapon_Gunfire1301', target: 'shotgun', tris: 2574, moving: 'pump', movingTris: 216 },
+  // 1008（贯虹灵炮）、1106（鹰隼狙击）、1301（碎岩霰弹）2026-11-30 随武器一起删了
 ];
 
 for (const c of cases) test(`${c.id}: runtime mesh, weights, materials and sockets`, async () => {

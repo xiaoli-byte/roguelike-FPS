@@ -23,8 +23,8 @@ const CATEGORIES = [
  * public/assets/gunfire-original/（OriginalWeaponLibrary 读的那份）同属这一批，没有进主清单。
  */
 const NOT_REDISTRIBUTABLE_ALLOWED = new Set([
-  'SK_Weapon_Gunfire1001', 'SK_Weapon_Gunfire1002', 'SK_Weapon_Gunfire1008',
-  'SK_Weapon_Gunfire1106', 'SK_Weapon_Gunfire1202', 'SK_Weapon_Gunfire1301',
+  // 2026-11-30 用户只留 11 把武器：绑在被删武器上的 1001 / 1008 / 1106 / 1301 四把原作枪模已删，剩蜂鸣冲锋枪和赤铜左轮的两把
+  'SK_Weapon_Gunfire1002', 'SK_Weapon_Gunfire1202',
 ]);
 
 const category = (license) => CATEGORIES.find((c) => c.match.test(license));

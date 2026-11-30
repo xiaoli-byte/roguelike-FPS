@@ -358,8 +358,7 @@ test('秒伤口径：裸单体持续秒伤（含换弹，和 Unity 的 18 把同
   const inBand = (v, what) => assert.ok(v >= 63 - 1e-6 && v <= 86 + 0.05, `${what} = ${v.toFixed(2)}，要在 63–86`);
   /** 持续秒伤（docs/arsenal-expansion.md 第 6 节）：每发伤害 × 弹匣 ÷ (弹匣 ÷ 每秒发数 + 换弹) */
   const sustained = (d, perShot = d.damage) => (perShot * d.mag) / (d.mag / d.fireRate + d.reloadTime);
-  // 这个带是从现有的枪来的：同一公式下蚀蛊灯约 63（带底）、雷弧约 66、左轮约 78；新枪用不含换弹的数去比会系统性偏弱
-  near(sustained(def('lantern')), 62.9, '蚀蛊灯', 0.05);
+  // 这个带是从现有的枪来的：同一公式下雷弧约 66（带底附近；原来垫底的蚀蛊灯约 63，2026-11-30 已删）、左轮约 78；新枪用不含换弹的数去比会系统性偏弱
   near(sustained(def('beam')), 65.6, '雷弧', 0.05);
   near(sustained(def('revolver')), 78.2, '左轮', 0.05);
   // 连珠雷铳：只算主目标，压在带底（和雷弧 / 蚀蛊灯一档，差额换连跳）；卡面的理论秒伤不含换弹
@@ -557,7 +556,7 @@ test('Arsenal 分派：每把枪的一发交给自己的模块，弹道走宿主
   const last = () => host.calls.at(-1);
 
   // 不归它管的枪：什么都不做
-  assert.equal(arsenal.emit(shotOf(gun('rifle'))), false);
+  assert.equal(arsenal.emit(shotOf(gun('smg'))), false);
   assert.equal(host.calls.length, 0);
 
   // 连珠雷铳：普通命中扫描 + 命中回调。开火要出声、出枪口电火，所以单独给它一份带 audio / fx / player 的 ctx（arcCtx 在文件末尾连珠雷铳那一节）；
@@ -639,7 +638,7 @@ test('Arsenal 分派：每把枪的一发交给自己的模块，弹道走宿主
   assert.ok(arsenal.pitchMult(d) > 1);
   assert.equal(arsenal.gauge(d), 1);
   // 别的枪没有计量、不变速
-  for (const id of ['rifle', 'arcchain', 'glaive', 'firecracker']) assert.deepEqual([arsenal.rateMult(def(id)), arsenal.pitchMult(def(id)), arsenal.gauge(def(id)), arsenal.gaugeLabel(def(id))], [1, 1, 0, undefined], id);
+  for (const id of ['smg', 'arcchain', 'glaive', 'firecracker']) assert.deepEqual([arsenal.rateMult(def(id)), arsenal.pitchMult(def(id)), arsenal.gauge(def(id)), arsenal.gaugeLabel(def(id))], [1, 1, 0, undefined], id);
 
   // 第一人称状态
   const s = {};
@@ -653,7 +652,7 @@ test('Arsenal 分派：每把枪的一发交给自己的模块，弹道走宿主
   assert.equal(s.bladeOut, false, '下一枚转上来了');
   arsenal.writeView(s, def('glaive'), gun('glaive', { mag: 0 }), 4);
   assert.equal(s.bladeOut, true, '弹匣空：架上一直空着');
-  arsenal.writeView(s, def('rifle'), gun('rifle', { mag: 30 }), 30);
+  arsenal.writeView(s, def('smg'), gun('smg', { mag: 30 }), 30);
   assert.deepEqual(s, { ammoFrac: 1, heat: 0, overdrive: false, bladeOut: false, sinceCatch: 99 });
 
   // 切枪清热度；换关全清
@@ -795,7 +794,7 @@ test('拿在手上真的能开火：四把枪各打一轮，弹药 / 事件 / �
     const od = a.hits.at(-1);
     near(od.base, def('sunchaser').damage * 1.15, '过载伤害 ×1.15', 1e-6);
     // 换一把别的枪：计量归零
-    h.equip('rifle');
+    h.equip('smg');
     assert.equal(h.ws.chargeProgress, 0);
     assert.equal(h.ws.gaugeLabel, undefined);
   }
@@ -810,7 +809,7 @@ test('调试开局武器：?debug&weapon=<id>[:品质][,<id2>[:品质]] 的解�
   assert.deepEqual(parseDebugWeapons(' firecracker : 3 '.replace(/ : /, ':')), [{ defId: 'firecracker', rarity: 3 }]);
   assert.deepEqual(parseDebugWeapons('arcchain:9,glaive:x,sunchaser:-1'), [{ defId: 'arcchain', rarity: 0 }, { defId: 'glaive', rarity: 0 }], '品质不合法按 0；最多两把');
   const unknown = [];
-  assert.deepEqual(parseDebugWeapons('nope,,rifle:1,also_nope', unknown), [{ defId: 'rifle', rarity: 1 }]);
+  assert.deepEqual(parseDebugWeapons('nope,,smg:1,also_nope', unknown), [{ defId: 'smg', rarity: 1 }]);
   assert.deepEqual(unknown, ['nope', 'also_nope']);
   // 只在 ?debug 下读这个参数
   const game = src('core/Game.ts');
@@ -820,7 +819,7 @@ test('调试开局武器：?debug&weapon=<id>[:品质][,<id2>[:品质]] 的解�
   assert.match(game, /if \(this\.debug\) this\.installDebug\(\);/);
   // 装进武器槽
   const h = await weaponRig();
-  h.equip('rifle');
+  h.equip('smg');
   h.ws.debugLoadout([{ defId: 'sunchaser', rarity: 3 }, { defId: 'glaive', rarity: 0 }]);
   assert.deepEqual(h.ws.slots.map(w => [w.defId, w.rarity]), [['sunchaser', 3], ['glaive', 0]]);
   assert.equal(h.ws.active.defId, 'sunchaser');
@@ -1366,7 +1365,7 @@ test('连珠雷铳·实装：真的 WeaponSystem 里开一枪，主弹 + 连跳�
     const { h, b, c } = await rig();
     const w = h.equip('arcchain');
     h.tap();
-    h.equip('rifle');
+    h.equip('smg');
     assert.deepEqual([b.hits.length, c.hits.length, b.hits[0].weaponUid], [1, 1, w.uid]);
     h.equip('arcchain');
     h.tap();
@@ -1768,7 +1767,7 @@ test('回雪环刃·机制：出手 / 切过 / 折返 / 接住的表现与退弹
   {
     const s = rig();
     const c = s.toss();
-    s.state.hand = gun('rifle');
+    s.state.hand = gun('smg');
     c.onCatch(new THREE.Vector3(0, 1.3, -1.5));
     assert.deepEqual([s.count('refund'), s.count('kick')], [1, 0]);
     assert.deepEqual(s.fxOf('glaiveCatch')[0][0].toArray(), [0, 1.3, -1.5]);
@@ -1928,7 +1927,7 @@ test('回雪环刃·在外面的环刃：每掷一枚记一条、接住销一条
   const host = fakeHost();
   const arsenal = new Arsenal(glaiveCtx().ctx, host);
   const g = arsenal.glaive;
-  const a = gun('glaive'), b = gun('glaive'), rifle = gun('rifle');
+  const a = gun('glaive'), b = gun('glaive'), plain = gun('smg');
   for (const w of [a, b]) host.heldMap.set(w.uid, w);
   assert.deepEqual([g.airborne(a.uid), arsenal.awaiting(a, def('glaive'))], [0, false]);
   arsenal.emit(shotOf(a));
@@ -1936,9 +1935,9 @@ test('回雪环刃·在外面的环刃：每掷一枚记一条、接住销一条
   arsenal.update(0.3, null);
   arsenal.emit(shotOf(a));
   arsenal.emit(shotOf(b));
-  assert.deepEqual([g.airborne(a.uid), g.airborne(b.uid), g.airborne(rifle.uid)], [2, 1, 0]);
-  assert.deepEqual([arsenal.awaiting(a, def('glaive')), arsenal.awaiting(b, def('glaive')), arsenal.awaiting(rifle, def('rifle'))], [true, true, false]);
-  assert.equal(arsenal.awaiting(a, def('rifle')), false, '按定义判：别的枪不等');
+  assert.deepEqual([g.airborne(a.uid), g.airborne(b.uid), g.airborne(plain.uid)], [2, 1, 0]);
+  assert.deepEqual([arsenal.awaiting(a, def('glaive')), arsenal.awaiting(b, def('glaive')), arsenal.awaiting(plain, def('smg'))], [true, true, false]);
+  assert.equal(arsenal.awaiting(a, def('smg')), false, '按定义判：别的枪不等');
   // 接住一枚：销掉这把枪最早掷的那一条
   first.onCatch(new THREE.Vector3());
   assert.deepEqual([g.airborne(a.uid), g.airborne(b.uid)], [1, 1]);
@@ -2449,7 +2448,7 @@ test('爆竹钉铳·接线：真的弹体钉住（敌人 / 墙）→ 引线 → 
     assert.equal(h.fxCalls.filter(c => c[0] === 'crackerPop').length, 5);
     // 钉出去以后切到别的枪：照炸，还是算在那把爆竹钉铳头上
     stickOn(5, null);
-    h.equip('rifle');
+    h.equip('smg');
     h.idle(0.5);
     assert.equal(h.explosions.length, 6);
     assert.deepEqual([h.explosions[5].req.weaponUid, h.explosions[5].req.base], [w.uid, 8]);
@@ -2918,7 +2917,7 @@ test('逐日机铳·换弹 / 暂停 / 不在手上 / 切枪：换弹只慢慢掉
   assert.deepEqual([sun.heat, sun.vents], [0, 1], '清零之后不补喷');
   // 别的枪的帧（Arsenal 只把自己的帧传进来；万一传错了：定义里没有 ramp 就当不在手上）
   sun.heat = 0.5;
-  sun.update(0.1, { inst: gun('rifle'), R: resolve(gun('rifle')), firing: true, reloading: false, sinceShot: 0 });
+  sun.update(0.1, { inst: gun('smg'), R: resolve(gun('smg')), firing: true, reloading: false, sinceShot: 0 });
   near(sun.heat, 0.5 - 0.1 * S.SUN_RAMP.AwayCoolRate);
 });
 
@@ -3084,10 +3083,10 @@ test('逐日机铳·实装：真的 WeaponSystem 里按住越打越快、2.2 秒
   assert.equal(sun.heat, 1);
   // 切枪：清零，计量跟着没了；切回来是冷枪
   const fxBefore = h.fxCalls.length;
-  h.ws.slots = [w, gun('rifle')];
+  h.ws.slots = [w, gun('smg')];
   h.pressed.add('weapon2');
   h.frame();
-  assert.deepEqual([h.ws.active.defId, sun.heat, h.ws.chargeProgress, h.ws.gaugeLabel], ['rifle', 0, 0, undefined]);
+  assert.deepEqual([h.ws.active.defId, sun.heat, h.ws.chargeProgress, h.ws.gaugeLabel], ['smg', 0, 0, undefined]);
   h.idle(1);
   assert.equal(h.fxCalls.slice(fxBefore).filter(c => String(c[0]).startsWith('sun')).length, 0, '切走不喷汽、不冒火星');
   h.pressed.add('weapon1');

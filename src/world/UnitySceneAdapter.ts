@@ -42,7 +42,7 @@ function room(id: string, label: string, center: WhiteboxPoint, radius: number) 
 }
 
 /**
- * 藏宝点的奖励串（Unity RewardRegistry：第一段是种类）→ 网页宝箱奖励：带参数的武器奖励（'weapon:min=1' / 'weapon:stormpod:1'）原样交给
+ * 藏宝点的奖励串（Unity RewardRegistry：第一段是种类）→ 网页宝箱奖励：带参数的武器奖励（'weapon:min=1' / 'weapon:swarm:1'）原样交给
  * LootSystem.grant 解析（rewardRules.parseWeaponReward）；灵兽封印（'pet' / 'pet:<id>' / 'pet:rarity=N'，M9 灵宠）原样；秘卷 / 治疗 / 强化按种类；
  * 网页没有的退成灵石。
  * 这里不 import rewardRules：测试按模块名打桩

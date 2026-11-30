@@ -47,7 +47,8 @@ const sheet = (rate = 0, mag = 0, reload = 0) => {
 const roundHalfUp = v => Math.floor(v + 0.5);
 /** 「一分不差」：只容许相对 1e-6（Unity 是 float32） */
 const same = (actual, expected, msg) => near(assert, actual, expected, Math.max(1e-6, Math.abs(expected) * 1e-6), msg);
-const CURRENT = ['revolver', 'smg', 'shotgun', 'launcher', 'beam', 'stormpod'];
+// 2026-11-30 用户只留 11 把武器：样本换成留下来的（原来是左轮、冲锋枪、霰弹、榴弹、雷弧、雷蛊）
+const CURRENT = ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity'];
 
 test('品质 / 强化 / 解析器下限的常量同 Unity', () => {
   assert.deepEqual([...W.RARITY_DAMAGE], rarityDamage);
@@ -86,17 +87,17 @@ test('没有词条时：每把武器 × 品质 × 强化 × 属性表，解析�
   });
 });
 
-test('弹匣取整是 Math.round（.5 进位）：青冥雷蛊 5 × 1.3 = 6.5 → 7', () => {
+test('弹匣取整是 Math.round（.5 进位）：三才转轮 6 × 1.25 = 7.5 → 8', () => {
   const s = new Stats();
-  s.add('magSizePct', 0.3, 'bottomless');
-  assert.equal(WS.resolveWeapon(inst('stormpod'), s).magCap, 7);
+  s.add('magSizePct', 0.25, 'bottomless');
+  assert.equal(WS.resolveWeapon(inst('trinity'), s).magCap, 8);
   for (const id of CURRENT) assert.equal(WS.resolveWeapon(inst(id), new Stats()).magCap, def(id).mag, `${id}：没有加成时弹匣 = 定义`);
 });
 
 test('秒伤：perShot = 伤害 × 弹丸 × 弹体；dps = perShot × 射速 × 点射数；蓄力按「冷却 + 蓄力时长」', () => {
-  const shotgun = WS.resolveWeapon(inst('shotgun'), new Stats());
-  near(assert, shotgun.perShot, 12 * 9, 1e-4);
-  near(assert, shotgun.dps, 12 * 9 * 1.4, 1e-3);
+  // 原来先拿碎岩霰弹验「× 弹丸」（12 × 9）；多弹丸的两把 2026-11-30 都删了，下面的循环里 pellets 都是 1，「× 弹体」由蜂群飞弹（一轮 5 枚）覆盖
+  const swarm = WS.resolveWeapon(inst('swarm'), new Stats());
+  near(assert, swarm.perShot, def('swarm').damage * 5, 1e-4);
   const smg = WS.resolveWeapon(inst('smg', 2, { level: 2 }), new Stats());
   near(assert, smg.dps, 11 * 1.35 * 1.24 * 13, 1e-2);
   for (const d of W.WEAPON_DEFS) {
@@ -157,13 +158,13 @@ test('词条合计按 Unity 的公式进解析器（AffixTotalsFollowTsFormulas�
   r = WS.resolveWeapon(fire, new Stats());
   near(assert, r.elementChance, Math.min(1, d.elementChance + 0.1), 1e-9, '有元素时 = 定义 + 词条，上限 1');
 
-  const launcher = inst('launcher', 0, { affixes: [{ id: 'blast', value: 0.2 }, { id: 'projSpeed', value: 0.3 }] });
+  const launcher = inst('swarm', 0, { affixes: [{ id: 'blast', value: 0.2 }, { id: 'projSpeed', value: 0.3 }] });
   const s = new Stats();
   s.add('explosionRadiusPct', 0.25, 'test');
   s.add('projectileSpeedPct', 0.1, 'test');
   const lr = WS.resolveWeapon(launcher, s);
-  near(assert, lr.explosionRadius, 4 * 1.25 * 1.2, 1e-9);
-  near(assert, def('launcher').projectile.speed * lr.projSpeedMult, 34 * 1.1 * 1.3, 1e-9, '弹速 = 定义 × 玩家弹速 × 词条');
+  near(assert, lr.explosionRadius, 1.8 * 1.25 * 1.2, 1e-9);
+  near(assert, def('swarm').projectile.speed * lr.projSpeedMult, 24 * 1.1 * 1.3, 1e-9, '弹速 = 定义 × 玩家弹速 × 词条');
 });
 
 test('下限：散布倍率 0.1、后坐倍率 0、换弹倍率 0.25', () => {
@@ -275,7 +276,7 @@ test('保底与幸运：保底后按剩余权重分；普通 ÷ (1 + 0.12L)，�
 test('随机元素：只给精良以上、定义里没有元素的武器；35%，三种均分', () => {
   const s = system(99);
   for (let i = 0; i < 2000; i++) assert.equal(s.roll({ defId: 'revolver', rarity: 0 }).element, 'none', '普通不掷随机元素');
-  for (let i = 0; i < 200; i++) assert.equal(s.roll({ defId: 'launcher', rarity: 4 }).element, 'fire', '有元素的武器保持定义元素');
+  for (let i = 0; i < 200; i++) assert.equal(s.roll({ defId: 'flamer', rarity: 4 }).element, 'fire', '有元素的武器保持定义元素');
   const n = 60000, counts = { none: 0, fire: 0, shock: 0, corrode: 0 };
   for (let i = 0; i < n; i++) counts[s.roll({ defId: 'revolver', rarity: 2 }).element]++;
   const withElement = n - counts.none;
@@ -297,8 +298,8 @@ test('roll 出来的实例：弹匣 / 备弹装满、固有词条排最前、保
     seen.add(w.defId);
   }
   assert.equal(seen.size, W.WEAPON_DEFS.length, '500 次里每把都出现过（按掉落权重）');
-  const fixed = s.roll({ defId: 'stormpod', rarity: 1 });
-  assert.deepEqual([fixed.defId, fixed.rarity, fixed.element], ['stormpod', 1, 'corrode']);
+  const fixed = s.roll({ defId: 'arcchain', rarity: 1 });
+  assert.deepEqual([fixed.defId, fixed.rarity, fixed.element], ['arcchain', 1, 'shock']);
   // 掉落权重：出现率 = dropWeight ÷ 总和
   const n = 40000, counts = {}, total = W.WEAPON_DEFS.reduce((t, d) => t + d.dropWeight, 0), t = system(31);
   for (let i = 0; i < n; i++) { const id = t.roll({ rarity: 0 }).defId; counts[id] = (counts[id] ?? 0) + 1; }
@@ -323,7 +324,7 @@ test('武器奖励串同 Unity WeaponReward.Parse（WeaponStatsTests.WeaponRewar
   assert.deepEqual(p('weapon'), { id: null, rarity: null, minRarity: 0 });
   assert.deepEqual(p('weapon:min=3'), { id: null, rarity: null, minRarity: 3 });
   assert.deepEqual(p('weapon:beam'), { id: 'beam', rarity: 0, minRarity: 0 }, '旧写法：指定武器 = 普通品质');
-  assert.deepEqual(p('weapon:stormpod:1'), { id: 'stormpod', rarity: 1, minRarity: 0 });
+  assert.deepEqual(p('weapon:swarm:1'), { id: 'swarm', rarity: 1, minRarity: 0 });
   assert.deepEqual(p('weapon:revolver:min=2'), { id: 'revolver', rarity: null, minRarity: 2 });
   assert.equal(p('weapon:min=9').minRarity, 4, '保底夹到传说');
   // 参数顺序随意、空段跳过、品质夹到 0–4、第一个非数字段才是 id
@@ -344,13 +345,13 @@ test('武器奖励串的发放与提示同 Unity（EconomyConfig.ApplyTier + Wea
   assert.deepEqual(roll('weapon', 'boss', 2), { minRarity: 4 });
   assert.deepEqual(roll('weapon:smg', 'boss', 1), { defId: 'smg', rarity: 0 }, '关卡写死的武器原样（ScrollRuntimeTests：ApplyTier("weapon:smg", Elite) = "weapon:smg"）');
   assert.deepEqual(roll('weapon:min=1', 'boss', 1), { minRarity: 1 });
-  assert.deepEqual(roll('weapon:stormpod:1', 'combat', 0), { defId: 'stormpod', rarity: 1 });
+  assert.deepEqual(roll('weapon:swarm:1', 'combat', 0), { defId: 'swarm', rarity: 1 });
   assert.deepEqual(roll('weapon:revolver:min=2', 'combat', 0), { defId: 'revolver', minRarity: 2 });
   // 交给 WeaponSystem.roll：指定的武器 / 品质 / 保底都生效（Unity WeaponRoller.Roll：rarity 写了就用，低于保底抬到保底）
   for (let seed = 1; seed <= 40; seed++) {
     const s = system(seed, { chapter: 0 });
-    const a = s.roll({ chapter: 0, ...roll('weapon:stormpod:1', 'combat', 0) });
-    assert.deepEqual([a.defId, a.rarity], ['stormpod', 1]);
+    const a = s.roll({ chapter: 0, ...roll('weapon:swarm:1', 'combat', 0) });
+    assert.deepEqual([a.defId, a.rarity], ['swarm', 1]);
     const b = s.roll({ chapter: 0, ...roll('weapon:revolver:min=2', 'combat', 0) });
     assert.equal(b.defId, 'revolver'); assert.ok(b.rarity >= 2, `保底稀有，掷出 ${b.rarity}`);
     assert.ok(s.roll({ chapter: 0, ...roll('weapon:min=3', 'combat', 0) }).rarity >= 3);
@@ -362,20 +363,20 @@ test('武器奖励串的发放与提示同 Unity（EconomyConfig.ApplyTier + Wea
   assert.equal(hint('weapon:min=3'), '一把史诗及以上品质的武器');
   assert.equal(hint('weapon:min=4'), '一把传说品质的武器');
   assert.equal(hint('weapon', 'boss', 0), '一把史诗及以上品质的武器', '不带参数按关卡档位（同 weaponRewardHint）');
-  assert.equal(hint('weapon:stormpod:1'), `精良 · ${def('stormpod').name}`);
+  assert.equal(hint('weapon:swarm:1'), `精良 · ${def('swarm').name}`);
   assert.equal(hint('weapon:beam'), def('beam').name, '普通品质只写名字');
   assert.equal(hint('weapon:revolver:min=2'), `${def('revolver').name}（稀有及以上）`);
   assert.equal(hint('weapon:no_such_gun:2'), '一把稀有品质的武器', '查不到的武器按没指定说；固定品质不写「及以上」');
 });
 
-test('场景文档里的武器奖励串（weapon:beam、weapon:stormpod:1、weapon:min=1）都是网页认得的武器', () => {
+test('场景文档里的武器奖励串（weapon:beam、weapon:swarm:1、weapon:min=1）都是网页认得的武器（1-1 烽燧台地原来给青冥雷蛊，2026-11-30 换成蜂群飞弹）', () => {
   const dir = new URL('../public/assets/levels/', import.meta.url);
   const seen = new Set();
   for (const f of ['1-1', '1-2', '1-3', '1-A', '2-1', '2-2', '2-3', '2-A', '3-1', '3-2', '3-3', '3-4', '3-A', '4-1', '4-3']) {
     const doc = JSON.parse(readFileSync(new URL(`${f}/level.json`, dir), 'utf8'));
     for (const r of [...doc.caches.map(c => c.reward), ...doc.encounters.map(e => e.reward)]) if (r?.startsWith('weapon:')) seen.add(r);
   }
-  assert.ok(seen.has('weapon:min=1') && seen.has('weapon:beam') && seen.has('weapon:stormpod:1'), [...seen].join(' '));
+  assert.ok(seen.has('weapon:min=1') && seen.has('weapon:beam') && seen.has('weapon:swarm:1'), [...seen].join(' '));
   for (const r of seen) {
     const spec = rules.parseWeaponReward(r);
     if (spec.id !== null) assert.ok(W.hasWeaponDef(spec.id), `${r}：武器 ${spec.id} 在网页的武器表里`);

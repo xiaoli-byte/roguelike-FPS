@@ -46,7 +46,7 @@ const AUTO_RELOAD_DELAY = WEAPON_TIMING.AutoReloadDelay;
  * 没有它的话「装一发打一发」几乎不花额外时间（装一发 ≈ 射击间隔），霰弹枪等于无限弹匣，持续秒伤从约 85 涨到 140。
  */
 const SHELL_RACK_TIME = WEAPON_TIMING.ShellRack;
-const SLOW_SOURCE = 'weapon:minigun';
+const SLOW_SOURCE = 'weapon:moveSlow';
 const HELD_SOURCE = 'weapon:held';
 const RANDOM_ELEMENTS: readonly Element[] = ['fire', 'shock', 'corrode'];
 /** 精良及以上获得随机元素的概率 */
@@ -320,7 +320,7 @@ export class WeaponSystem implements IWeaponSystem {
     this.clear();
     this.blade.resetForRun();
     this.vm.resetModels();
-    const inst = this.roll({ defId: hasWeaponDef(startingWeaponId) ? startingWeaponId : 'rifle', rarity: 0 });
+    const inst = this.roll({ defId: hasWeaponDef(startingWeaponId) ? startingWeaponId : 'smg', rarity: 0 });
     this.slots = [inst, null];
     this.activeSlot = 0;
     this.holster = null;

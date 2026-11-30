@@ -660,7 +660,7 @@ export class Viewmodel {
       rounds.visible = false;
       leftArm.add(rounds);
     }
-    if (def.id === 'magmashot') {
+    if (profile?.action === 'breech') {
       breech = addReloadBreech(gun.root, ownedGeometry);
       chamberShell = new THREE.Mesh(boxGeo(0.013, 0.013, BREAK.ShellLength), solidMat(0xb86b32, 0.4, 0.5));
       chamberShell.name = 'reload.shell';

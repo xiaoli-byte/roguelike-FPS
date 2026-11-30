@@ -68,8 +68,8 @@ test('蓄力伤害曲线：最低倍率 + (1 − 最低倍率) × t²（ChargeCu
   assert.match(web, /shot\.mult = chargeMult\(def\.chargeMinMult, t\);/);
   assert.match(web, /shot\.pierceBonus = t >= 1 \? def\.chargeFullPierce : 0;/);
   assert.match(web, /shot\.full = t >= 1;/);
-  const railgun = getWeaponDef('railgun');
-  assert.deepEqual([railgun.mode, railgun.chargeMinMult, railgun.chargeFullPierce], ['charge', 0.2, 3]);
+  // 原来还对了贯虹灵炮的定义（charge、最低 0.2、满蓄穿透 3）；它 2026-11-30 删了，现在没有蓄力武器
+  assert.equal(getWeaponDef('smg').mode, 'auto');
 });
 
 test('SwitchPoseHolstersThenDraws: 先收旧枪（前 40%）再抬新枪', () => {

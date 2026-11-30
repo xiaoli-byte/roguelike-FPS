@@ -59,16 +59,18 @@ const legendaryCs = SPEC.legendary.map(withAllow);
 /** 测试里造的武器（同 Unity 测试里 new WeaponDef { … } 的那几把） */
 const smg = def('smg');
 const synth = {
-  bolt: { ...smg, id: 't_bolt', kind: 'crossbow', mode: 'semi', fireRate: 1.2, cycle: null, projectile: { ...def('crossbow').projectile ?? def('launcher').projectile, count: 1, explosionRadius: 0 }, innate: [] },
+  bolt: { ...smg, id: 't_bolt', kind: 'crossbow', mode: 'semi', fireRate: 1.2, cycle: null, projectile: { ...def('swarm').projectile, count: 1, explosionRadius: 0 }, innate: [] },
   rail: { ...smg, id: 't_rail', kind: 'sniper', mode: 'charge', fireRate: 2, chargeTime: 0.9, chargeDetonate: true, projectile: null, innate: [] },
   trinity: { ...smg, id: 't_trinity', kind: 'pistol', mode: 'semi', fireRate: 2, cycle: ['fire', 'shock', 'corrode'], innate: [] },
   blade: { ...smg, id: 't_blade', kind: 'blade', mode: 'semi', fireRate: 1, blade: { combo: [] }, innate: [] },
-  swarm: { ...smg, id: 't_swarm', mode: 'semi', fireRate: 0.75, projectile: { ...def('launcher').projectile, count: 5 }, innate: [] },
+  swarm: { ...smg, id: 't_swarm', mode: 'semi', fireRate: 0.75, projectile: { ...def('swarm').projectile, count: 5, explosionRadius: 4 }, innate: [] },
 };
 /**
  * 和 Unity 逐把对照的武器：网页原创枪（scripts/web/defs-parity.mjs 的 WEB_ONLY）不在内——Unity 没有它们，也没有它们的机制，
  * 准入 / 归一化有网页自己的规则（回雪环刃不出弹匣 / 换弹 / 备弹 / 回填类词条，回旋 / 升温计入每秒命中数），由 tests/arsenal-guns.test.mjs 管
  */
+// 2026-11-30 用户只留 11 把武器：下面拿霰弹 / 榴弹 / 雷蛊 / 蛊灯当样本的地方都换成了留下来的枪（冲锋枪、左轮、蜂群飞弹、朱雀吐息），
+// 词条规则本身没变。多弹丸（pellets > 1）、固有词条（innate）现在没有武器在用，分别用合成定义、手写词条表接着测
 const WEB_ONLY_IDS = new Set(webOnlyIds('weapons'));
 const UNITY_DEFS = W.WEAPON_DEFS.filter(d => !WEB_ONLY_IDS.has(d.id));
 const allDefs = [...UNITY_DEFS, ...Object.values(synth)];
@@ -145,8 +147,8 @@ test('传说文本：【传说·名】前缀、发 / 跳 / 轮 / 段斩击；武
 });
 
 test('特性行：固有特性在最前，词条按顺序在后（AffixTests.TraitsListNotesThenAffixes）', () => {
-  const d = def('stormpod');
-  const inst = { uid: 2, defId: 'stormpod', rarity: 3, level: 0, element: 'corrode', mag: 0, reserve: 0, affixes: [{ id: 'subShock', value: 0.4 }, { id: 'dmg', value: 0.13 }, { id: 'swift', value: 0.5 }] };
+  const d = def('swarm');
+  const inst = { uid: 2, defId: 'swarm', rarity: 3, level: 0, element: 'none', mag: 0, reserve: 0, affixes: [{ id: 'subShock', value: 0.4 }, { id: 'dmg', value: 0.13 }, { id: 'swift', value: 0.5 }] };
   const traits = D.describeWeapon(inst, WS.resolveWeapon(inst, new Stats())).traits;
   assert.deepEqual(traits.slice(0, d.notes.length), [...d.notes], '固有特性在最前');
   assert.equal(traits.at(-2), '伤害 +13%');
@@ -163,7 +165,7 @@ test('普通词条准入：每把武器 × 每种元素 × 抽没抽到副元素
     assert.deepEqual(web, unity, `${d.id}/${e}/[${picked}]`);
     checked++;
   }
-  assert.ok(checked > 200);
+  assert.ok(checked > 100);
 });
 
 test('普通词条准入：Unity 测试里写死的那几组', () => {
@@ -176,10 +178,9 @@ test('普通词条准入：Unity 测试里写死的那几组', () => {
   N('revolver', 'none', 'spread', 'recoil', 'pierce');
   N('revolver', 'fire', 'spread', 'recoil', 'pierce', 'elemChance');
   N('smg', 'none', 'spread', 'recoil', 'pierce');
-  N('shotgun', 'shock', 'spread', 'recoil', 'pierce', 'elemChance');
   N('beam', 'shock', 'elemChance');
-  N('launcher', 'fire', 'recoil', 'blast', 'projSpeed', 'elemChance');
-  N('stormpod', 'corrode', 'recoil', 'blast', 'projSpeed', 'elemChance');
+  N('swarm', 'fire', 'recoil', 'blast', 'projSpeed', 'elemChance');
+  N('flamer', 'fire', 'recoil', 'blast', 'projSpeed', 'elemChance');
   // AffixTriggerTests.EligibilityMatchesTs
   const subs = ['subFire', 'subShock', 'subCorrode'], always = ['killRefill', 'hitShield', 'statusHunter'], react = ['rxnDmg', 'rxnRefill', 'rxnHaste', 'rxnShield'];
   const T = (d, e, picked, ...groups) => expect(trigger, d, e, picked, groups.flat());
@@ -187,7 +188,7 @@ test('普通词条准入：Unity 测试里写死的那几组', () => {
   T(def('revolver'), 'none', ['subFire'], always, subs, react, ['headBlast', 'ricochet', 'detonate']);
   T(def('revolver'), 'fire', [], always, react, ['subShock', 'subCorrode', 'headBlast', 'ricochet', 'detonate']);
   T(def('beam'), 'shock', [], always, react, ['subFire', 'subCorrode']);
-  T(def('launcher'), 'fire', [], always, react, ['subShock', 'subCorrode']);
+  T(def('flamer'), 'fire', [], always, react, ['subShock', 'subCorrode']);
   T(synth.bolt, 'none', [], always, subs, ['headBlast', 'ricochet', 'detonate', 'seed']);
   T(synth.rail, 'none', [], always, subs, react, ['headBlast', 'ricochet']);
   T(synth.trinity, 'fire', [], always, react, ['headBlast', 'ricochet', 'detonate']);
@@ -216,17 +217,16 @@ test('传说数值：天命按每秒射击分档、万象 1.6 ÷ 每秒命中数
   assert.equal(V('lg_nth', 'smg'), 6);
   assert.equal(V('lg_nth', 'beam'), 6);
   assert.equal(V('lg_nth', 'revolver'), 5);
-  assert.equal(V('lg_nth', 'shotgun'), 4);
-  assert.equal(V('lg_nth', 'launcher'), 4);
+  assert.equal(V('lg_nth', 'swarm'), 4);
   assert.equal(V('lg_nth', bare({ fireRate: 8 })), 6);
   assert.equal(V('lg_nth', bare({ fireRate: 7.99 })), 5);
   assert.equal(V('lg_nth', bare({ fireRate: 2.5 })), 5);
   assert.equal(V('lg_nth', bare({ fireRate: 2.49 })), 4);
   assert.equal(V('lg_nth', bare({ fireRate: 1.6, burstCount: 3 })), 5, '点射 1.6 轮 × 3 发');
   near(assert, V('lg_prism', 'smg'), 1.6 / 13, EPS);
-  near(assert, V('lg_prism', 'shotgun'), 1.6 / (1.4 * 9), EPS, '霰弹按弹丸');
+  near(assert, V('lg_prism', bare({ fireRate: 1.4, pellets: 9 })), 1.6 / (1.4 * 9), EPS, '多弹丸按弹丸数（合成定义：原来是碎岩霰弹）');
   near(assert, V('lg_prism', 'beam'), 0.16, EPS);
-  near(assert, V('lg_prism', 'launcher'), 0.75, EPS, '上限');
+  near(assert, V('lg_prism', bare({ fireRate: 1 })), 0.75, EPS, '上限');
   near(assert, V('lg_prism', bare({ fireRate: 20, pellets: 10 })), 0.05, EPS, '下限');
   // 固定值：每个 Legendary_*.cs 的 Value（写死一个数的；随武器变的冻结成 null）
   for (const l of legendaryCs) {
@@ -242,7 +242,7 @@ const legendaryOf = list => list.filter(a => A.isLegendaryId(a.id));
 
 test('词条数按稀有度、固有词条排最前且不放大、同 id 不抽两次、传说只在传说品质且排最后', () => {
   const rng = new Rng(3);
-  for (const id of ['smg', 'stormpod', 'beam']) {
+  for (const id of ['smg', 'swarm', 'beam']) {
     const d = def(id);
     for (let rarity = 0; rarity < 5; rarity++) for (let i = 0; i < 200; i++) {
       const list = A.rollAffixes(d, rarity, d.element, rng);
@@ -284,9 +284,10 @@ test('第一条按权重抽（冲锋枪无元素：出现率 = 权重 ÷ 准入�
 test('perHit 归一：原始值 × 稀有度 × 3.5 ÷ 每秒命中数，钳在 [2%, 75%]', () => {
   assert.deepEqual([rules.PerHitBase, rules.PerHitMin, rules.PerHitMax], [3.5, 0.02, 0.75]);
   near(assert, U.hitsPerSecond(smg), 13, EPS);
-  near(assert, U.hitsPerSecond(def('shotgun')), 1.4 * 9, EPS, '霰弹：每秒发数 × 弹丸');
+  near(assert, U.hitsPerSecond(def('swarm')), 0.75 * 5, EPS, '蜂群飞弹：每秒发数 × 一轮 5 枚');
+  near(assert, U.hitsPerSecond({ ...smg, mode: 'semi', fireRate: 1.4, pellets: 9 }), 1.4 * 9, EPS, '多弹丸：每秒发数 × 弹丸');
   near(assert, U.perHitChance(smg, 0.1), 0.1 * 3.5 / 13, 1e-9);
-  near(assert, U.perHitChance(def('launcher'), 0.261), 0.75, 1e-9, '上限 75%');
+  near(assert, U.perHitChance({ ...smg, mode: 'semi', fireRate: 1 }, 0.261), 0.75, 1e-9, '上限 75%');
   near(assert, U.perHitChance(def('beam'), 0.01), 0.02, 1e-9, '下限 2%');
   // 网页的 perHitChance 不导出：从抽出来的副元素数值反查，每把武器每个稀有度都要落在 Unity 公式的区间里
   const sub = triggerCs.find(a => a.id === 'subFire');
@@ -470,9 +471,9 @@ test('触发在下一次 flush 才执行；只认自己槽里的枪的直接命�
   assert.equal(r.env.blasts.length, 1, '别人的枪 / 衍生伤害 / 技能 / 反应伤害 / 不是爆头都不触发');
 });
 
-test('爆头爆炸：一发霰弹 0.08 s 内只炸一次', () => {
+test('爆头爆炸：同一枪 0.08 s 内的多次爆头只炸一次', () => {
   const r = fxRig();
-  const w = r.gun('shotgun', [['headBlast', 0.5]]), e = r.enemy();
+  const w = r.gun('revolver', [['headBlast', 0.5]]), e = r.enemy();
   r.env.now = 5;
   for (let i = 0; i < 9; i++) r.hit(e, w, 12, { weak: true });
   r.env.now = 5.05;
@@ -487,7 +488,7 @@ test('爆头爆炸：一发霰弹 0.08 s 内只炸一次', () => {
 
 test('副元素：同一把枪对同一敌人同帧只排一条，强度 = 上一帧合并伤害，钳到最大生命一半', () => {
   const r = fxRig({ rand: 0 });
-  const w = r.gun('shotgun', [['subFire', 0.3]]);
+  const w = r.gun('smg', [['subFire', 0.3]]);
   const e = r.enemy(1000), other = r.enemy(1000);
   for (let i = 0; i < 9; i++) r.hit(e, w, 12);
   r.hit(other, w, 20);
@@ -512,11 +513,9 @@ test('副元素：同一把枪对同一敌人同帧只排一条，强度 = 上�
   assert.equal(r.env.applied.length, before, '这一击已附着同种状态 / 打死了 / 掷骰没中都不附着');
 });
 
-test('青冥雷蛊的固有「副·雷」40% 走词条', () => {
+test('「副·雷」40% 排在词条最前也照样走词条（原来是青冥雷蛊的固有词条）', () => {
   const r = fxRig({ rand: 0.39 });
-  const d = def('stormpod');
-  assert.deepEqual(d.innate[0], { id: 'subShock', value: 0.4 });
-  const w = r.gun('stormpod', d.innate.map(a => [a.id, a.value]), { element: 'corrode' });
+  const w = r.gun('smg', [['subShock', 0.4]], { element: 'corrode' });
   const e = r.enemy();
   r.hit(e, w, 60, { element: 'corrode' });
   r.fx.flush();
@@ -535,9 +534,9 @@ test('击杀回填：round(容量 × 值)、至少 1 发，衍生击杀不回填
   assert.equal(r.env.refills[0].rounds, Math.max(1, Math.floor(R.magCap * 0.2 + 0.5)));
   r.kill(e, w, { depth: 1 });
   assert.equal(r.env.refills.length, 1, '衍生击杀（弹射、爆头爆炸）不回填');
-  const tiny = r.gun('magmashot', [['killRefill', 0.12]]);
+  const tiny = r.gun('swarm', [['killRefill', 0.12]]);
   r.kill(e, tiny);
-  assert.equal(r.env.refills.at(-1).rounds, 1, '2 发弹匣 × 12% → 至少 1 发');
+  assert.equal(r.env.refills.at(-1).rounds, 1, '4 发弹匣 × 12% → 至少 1 发');
 });
 
 test('命中回盾：实际伤害 × 值，0 伤害不加', () => {
@@ -566,10 +565,10 @@ test('弹射：几率按 1/√弹丸数折算，50% 基础伤害、深度 1、�
   r.hit(s.target, w, 20, { depth: 1 });
   r.fx.flush();
   assert.equal(r.env.strikes.length, 1, '衍生伤害不会再弹');
-  const sg = r.gun('shotgun', [['ricochet', 0.3]]);
+  const sg = r.gun('swarm', [['ricochet', 0.3]]);
   r.hit(e, sg, 12);
   r.fx.flush();
-  assert.equal(r.env.strikes.length, 1, '霰弹：0.2 > 0.3 / 3，不弹');
+  assert.equal(r.env.strikes.length, 1, '蜂群飞弹一轮 5 枚：0.2 > 0.3 / √5，不弹');
   r.env.nearest = null;
   r.hit(e, w, 40);
   r.fx.flush();
@@ -650,7 +649,7 @@ test('破势：要暴击或爆头、目标身上有元素状态，同一把枪 1
 
 test('蛊种：6 s 内目标发生反应时以词条威力传染给 8 m 内一名敌人，只传一次、传染出的不再传', () => {
   const r = fxRig();
-  const w = r.gun('lantern', [['seed', 0.4]], { element: 'corrode' }), e = r.enemy(), near1 = r.enemy();
+  const w = r.gun('smg', [['seed', 0.4]], { element: 'corrode' }), e = r.enemy(), near1 = r.enemy();
   r.env.nearest = near1;
   r.hit(e, w, 30, { element: 'corrode' });
   r.env.now = 3;
@@ -700,10 +699,10 @@ test('clear 丢掉没执行的触发；flush 里排进来的留到下一次', ()
 
 test('狂热：命中叠层（同帧多弹丸只一层）到 10 层；鼎沸：自己引发的反应叠层到 8 层、4 s 清空，武器与反应伤害都吃', () => {
   const r = fxRig();
-  const frenzy = r.gun('shotgun', [['lg_frenzy', 0.04]], { rarity: 4 }), e = r.enemy();
+  const frenzy = r.gun('smg', [['lg_frenzy', 0.04]], { rarity: 4 }), e = r.enemy();
   r.env.now = 1;
   for (let i = 0; i < 9; i++) r.hit(e, frenzy, 12);
-  assert.equal(r.host.runtime(frenzy).frenzy, 1, '一发霰弹只叠一层');
+  assert.equal(r.host.runtime(frenzy).frenzy, 1, '同一帧的九次命中只叠一层');
   for (let i = 0; i < 20; i++) { r.env.now += 0.1; r.hit(e, frenzy, 12); }
   assert.equal(r.host.runtime(frenzy).frenzy, lgConsts.lg_frenzy.MaxStacks);
 

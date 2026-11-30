@@ -30,9 +30,9 @@ export interface LoadedOriginalWeapon {
 }
 
 export const ORIGINAL_WEAPON_IDS: Readonly<Record<string, string>> = {
-  rifle: '1001', smg: '1002', railgun: '1008', sniper: '1106', revolver: '1202', shotgun: '1301',
+  smg: '1002', revolver: '1202',
 };
-export const NATIVE_VIEWMODEL_WEAPONS = new Set(['smg', 'revolver', 'railgun']);
+export const NATIVE_VIEWMODEL_WEAPONS = new Set(['smg', 'revolver']);
 
 const BASE = import.meta.env.BASE_URL;
 

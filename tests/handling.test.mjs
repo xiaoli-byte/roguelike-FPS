@@ -11,7 +11,13 @@ async function tsModule(path, imports = {}) {
   source = source.replaceAll("'three'", `'${new URL('../node_modules/three/build/three.module.js', import.meta.url).href}'`);
   return `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString('base64')}`;
 }
-const { WEAPON_HANDLING, sampleLoadingHand } = await import(await tsModule('../src/weapons/WeaponHandling.ts'));
+const { WEAPON_HANDLING, sampleLoadingHand, makeHandling } = await import(await tsModule('../src/weapons/WeaponHandling.ts'));
+// 2026-11-30 用户只留 11 把武器，逐发装填的两把（碎岩霰弹 = 泵动喂弹、赤蛟霰铳 = 折开喂弹）都删了。逐发装填的手型代码还在
+// （留给后面的新枪），这里用它们原来的握点合成两份持握档接着测
+const SHELL_PROFILES = {
+  pump: makeHandling({ right: [0, 0.006, 0.02], rightPitch: -0.12, leftRoll: 0, load: [-0.018, -0.03, -0.08], finish: [0, -0.002, -0.3] }, 'shell', 'shell', { pumpStroke: 0.075, weight: 1.15 }),
+  breech: makeHandling({ right: [0, 0.006, 0.02], rightPitch: -0.1, leftRoll: -0.12, load: [0, 0.045, -0.04], finish: [0, -0.02, -0.16] }, 'breech', 'shell'),
+};
 const { WEAPON_DEFS } = await import(await tsModule('../src/weapons/WeaponDefs.ts'));
 const mathUrl = await tsModule('../src/core/math.ts');
 const { buildHumanoid, reachWeaponGrip } = await import(await tsModule('../src/enemies/Models.ts', { '../core/math': mathUrl }));
@@ -59,9 +65,9 @@ test('double-barrel animation partitions existing art without losing triangles o
 });
 
 test('all weapons have handling profiles and finite, continuous loading paths', () => {
-  // 持握表与武器表一一对应（原来写死 18 把）：新枪漏登记持握、删了枪没删持握都红；Unity 的 18 把一把不少
+  // 持握表与武器表一一对应：新枪漏登记持握、删了枪没删持握都红。2026-11-30 起是用户留下的 11 把
   assert.deepEqual(Object.keys(WEAPON_HANDLING).sort(), WEAPON_DEFS.map(d => d.id).sort());
-  assert.ok(WEAPON_DEFS.length >= 18);
+  assert.deepEqual(WEAPON_DEFS.map(d => d.id), ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade', 'arcchain', 'glaive', 'firecracker', 'sunchaser']);
   for (const def of WEAPON_DEFS) {
     const profile = WEAPON_HANDLING[def.id];
     assert.ok(profile, def.id);
@@ -81,7 +87,7 @@ test('all weapons have handling profiles and finite, continuous loading paths', 
 });
 
 test('detached magazines, cells and drums carry the hand with the actual moving part', () => {
-  for (const id of ['smg', 'sniper', 'crossbow', 'flamer', 'railgun', 'stormpod', 'minigun', 'lantern']) {
+  for (const id of ['smg', 'beam', 'swarm', 'flamer', 'arcchain', 'glaive', 'firecracker', 'sunchaser']) {
     const contact = [-0.08, -0.15, -0.06];
     const out = {};
     sampleLoadingHand(WEAPON_HANDLING[id], 0.5, [0, 0, -0.25], contact, out);
@@ -89,12 +95,13 @@ test('detached magazines, cells and drums carry the hand with the actual moving 
   }
 });
 
-test('pump-fed and break-action shotguns use different loading ports and hand actions', () => {
-  assert.equal(WEAPON_HANDLING.shotgun.action, 'shell');
-  assert.equal(WEAPON_HANDLING.magmashot.action, 'breech');
-  assert.notDeepEqual(WEAPON_HANDLING.shotgun.load, WEAPON_HANDLING.magmashot.load);
-  assert.equal(WEAPON_HANDLING.flamer.action, 'cellBottom');
-  assert.equal(WEAPON_HANDLING.railgun.action, 'cellTop');
+test('each kept weapon loads its own way (no two-handed gun shares a generic magazine swap by accident)', () => {
+  const action = id => WEAPON_HANDLING[id].action;
+  assert.deepEqual(['flamer', 'arcchain', 'glaive', 'firecracker', 'sunchaser'].map(action), ['cellBottom', 'cellTop', 'boltClip', 'ammoBox', 'magazine']);
+  // 逐发装填的两种（泵动喂弹 / 折开喂弹）现在没有武器在用，手型仍然是两套
+  assert.deepEqual([SHELL_PROFILES.pump.action, SHELL_PROFILES.breech.action], ['shell', 'breech']);
+  assert.notDeepEqual(SHELL_PROFILES.pump.load, SHELL_PROFILES.breech.load);
+  for (const id of Object.keys(WEAPON_HANDLING)) assert.ok(!['shell', 'breech'].includes(action(id)), `${id}：留下的武器里没有逐发装填的`);
 });
 
 function rig(shoulderX, shoulderY, upperArm, foreArm) {
@@ -182,8 +189,8 @@ test('scene prop exports have textured geometry, a single LOD and bounded downlo
 });
 
 test('consecutive shells continue from the loading port instead of snapping back to the fore-grip', () => {
-  for (const id of ['shotgun', 'magmashot']) {
-    const profile = WEAPON_HANDLING[id], support = [0, 0, -0.25], out = { x: 0, y: 0, z: 0, roll: 0, pitch: 0 };
+  for (const id of ['pump', 'breech']) {
+    const profile = SHELL_PROFILES[id], support = [0, 0, -0.25], out = { x: 0, y: 0, z: 0, roll: 0, pitch: 0 };
     sampleLoadingHand(profile, 1, support, profile.load, out, true);
     const end = { ...out };
     sampleLoadingHand(profile, 0, support, profile.load, out, false);

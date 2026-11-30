@@ -13,7 +13,7 @@ import { sunchaserLab } from '../fx/guns/SunchaserFx';
  *   ?quality=low|medium|high      画质档（粒子密度、点光源）
  *   ?play=名字[,名字…]            载入后立刻触发（名字见下）；?at=0.15 触发后推进到第几秒；?still 不自己跑动画帧（配合控制台逐步推进）
  * 按键（也是 lab.play 的名字）：
- *   1 smg 冲锋枪连射 0.5 秒   2 revolver 左轮一发   3 shotgun 霰弹一发
+ *   1 smg 冲锋枪连射 0.5 秒   2 revolver 左轮一发   
  *   4 impact 无元素落点   5 fire 火弹落点   6 shock 雷弹落点   7 corrode 蚀弹落点
  *   H hit 命中敌人   C crit 暴击   K death 击杀   X explosion 爆炸
  *   G grenade 燃爆雷落点（爆炸 + 火舌 + 烙印）   F foxfire 火灵飞行并命中   N ninetails 脚下法印 + 火星收拢
@@ -158,7 +158,6 @@ const gunLab: GunFxLab = {
 const plays: Record<string, () => void> = {
   smg: () => { for (let i = 0; i < 7; i++) after(i * 0.077, () => shot(0.02, 1, 0.8, WARM, 0.6)); },
   revolver: () => shot(0.03, 1, 0.2, WARM, 0.9),
-  shotgun: () => shot(0.0072, 8, 1.6, WARM, 0.6),
   impact: () => fx.impact(v(0, 0, -4.5), UP, WARM, 1.2),
   fire: () => fx.impact(v(-1.5, 0, -4.5), UP, FIRE, 1.2),
   shock: () => fx.impact(v(0, 0, -4.5), UP, SHOCK, 1.2),
@@ -230,12 +229,12 @@ function draw(): void {
   const s = fx.stats;
   status.textContent = `特效检视  地面 ${groundKind}  画质 ${quality}  t=${clock.toFixed(2)}${paused ? '（暂停）' : ''}\n`
     + `气浪 ${s.air}  扬尘 ${s.kick}  光屑 ${s.wake}  落点余韵 ${s.after}  击穿 ${s.through}  死亡余韵 ${s.death}  魂火 ${s.arrived}/${s.souls}\n`
-    + `1 冲锋枪 2 左轮 3 霰弹 4-7 落点（无/火/雷/蚀） H 命中 C 暴击 K 击杀 X 爆炸 G 燃爆雷 F 火灵 N 尾焰 E 砸地 Z 落雷 S 法印 B 换地面\n`
+    + `1 冲锋枪 2 左轮 4-7 落点（无/火/雷/蚀） H 命中 C 暴击 K 击杀 X 爆炸 G 燃爆雷 F 火灵 N 尾焰 E 砸地 Z 落雷 S 法印 B 换地面\n`
     + `8 连珠雷铳 9 回雪环刃 0 爆竹钉铳 - 逐日机铳`;
 }
 
 const KEYS: Record<string, string> = {
-  Digit1: 'smg', Digit2: 'revolver', Digit3: 'shotgun', Digit4: 'impact', Digit5: 'fire', Digit6: 'shock', Digit7: 'corrode',
+  Digit1: 'smg', Digit2: 'revolver', Digit4: 'impact', Digit5: 'fire', Digit6: 'shock', Digit7: 'corrode',
   KeyH: 'hit', KeyC: 'crit', KeyK: 'death', KeyX: 'explosion', KeyG: 'grenade', KeyF: 'foxfire', KeyN: 'ninetails', KeyE: 'earth', KeyZ: 'arc', KeyS: 'seal',
   Digit8: 'arcchain', Digit9: 'glaive', Digit0: 'firecracker', Minus: 'sunchaser',
 };

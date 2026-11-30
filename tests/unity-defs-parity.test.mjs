@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import {
-  EXCEPTIONS, ENEMY_FIELDS, HERO_FIELDS, WEAPON_FIELDS, WEB_ONLY, compare, loadBaseline, loadWeb, splitWebWeapons, staleExceptions, webOnlyIds,
+  EXCEPTIONS, ENEMY_FIELDS, HERO_FIELDS, REMOVED_WEAPONS, WEAPON_FIELDS, WEB_ONLY, compare, loadBaseline, loadWeb, splitWebWeapons, staleExceptions,
+  unityKeptWeaponIds, webOnlyIds,
 } from '../scripts/web/defs-parity.mjs';
 import { importTs } from './hanba-load.mjs';
 
@@ -20,9 +21,14 @@ test('every Unity hero, enemy and weapon has a web definition', () => {
   const missing = result.missing.filter((m) => !m.reason);
   assert.deepEqual(missing, [], `网页表里缺：${missing.map((m) => `${m.table}/${m.id}`).join(', ')}`);
   // 武器表顺序同 Unity（[Defs(order)] = TS WEAPON_DEFS 下标 × 10），掉落 / 商店按这个顺序列。
-  // 网页原创枪（WEB_ONLY）不在 Unity 表里：去掉它们之后顺序与 Unity 完全一致
+  // 网页原创枪（WEB_ONLY）不在 Unity 表里：去掉它们之后，顺序与 Unity 表里还留着的那些完全一致
+  // （2026-11-30 用户只留 11 把，删掉的登记在 REMOVED_WEAPONS，对照脚本按整行例外放行）
   const { shared } = splitWebWeapons(unity, web);
-  assert.deepEqual(shared, unity.weapons.map((w) => w.id));
+  assert.deepEqual(shared, unityKeptWeaponIds(unity));
+  assert.deepEqual(shared, ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade']);
+  const webIds = new Set(web.weapons.WEAPON_DEFS.map((w) => w.id));
+  for (const [id] of REMOVED_WEAPONS) assert.ok(!webIds.has(id), `${id} 登记为已删除，网页武器表里却还有`);
+  assert.equal(REMOVED_WEAPONS.length + shared.length, unity.weapons.length, 'Unity 的 18 把 = 留下的 + 登记删除的');
 });
 
 test('web-only weapons: exactly the WEB_ONLY list, appended after the Unity rows, each with a reason', () => {
@@ -34,10 +40,11 @@ test('web-only weapons: exactly the WEB_ONLY list, appended after the Unity rows
   // 网页多出来的 id 正好是登记的那几把（多一把没登记、少一把没删登记都红），顺序也一样
   const { extra } = splitWebWeapons(unity, web);
   assert.deepEqual(extra, only, '网页武器表里 Unity 没有的 id 要和 WEB_ONLY 一一对应');
-  // 只往表尾加：Unity 的 18 把占住前面的下标（掉落 / 图鉴 / 商店的排列不变）
+  // 只往表尾加：Unity 表里留下来的那几把占住前面的下标（掉落 / 图鉴 / 商店的排列不变）
   const ids = web.weapons.WEAPON_DEFS.map((w) => w.id);
-  assert.deepEqual(ids.slice(0, unity.weapons.length), unity.weapons.map((w) => w.id), '网页专有的武器只能排在 Unity 那些之后');
-  assert.deepEqual(ids.slice(unity.weapons.length), only);
+  const kept = unityKeptWeaponIds(unity);
+  assert.deepEqual(ids.slice(0, kept.length), kept, '网页专有的武器只能排在 Unity 那些之后');
+  assert.deepEqual(ids.slice(kept.length), only);
   assert.equal(new Set(ids).size, ids.length, '武器 id 不重复');
   // 目前只有武器表有网页专有行；别的表要加时先把对应的断言补上
   assert.deepEqual([...new Set(WEB_ONLY.map((e) => e.table))], ['weapons']);
@@ -74,9 +81,11 @@ test('effective spread follows Unity: spreadTuned verbatim, otherwise TS × 0.4 
   const byId = Object.fromEntries(web.weapons.WEAPON_DEFS.map((w) => [w.id, w]));
   const tuned = unity.weapons.filter((u) => u.spreadTuned).map((u) => u.id).sort();
   assert.deepEqual(tuned, ['beam', 'launcher', 'revolver', 'shotgun', 'smg', 'stormpod']);
+  const removed = new Set(REMOVED_WEAPONS.map(([id]) => id));
   // 整把重新设计、例外表里登记了 spreadTs 的枪（例如 2026-11-29 改成火球铳的朱雀吐息）：规则照样查，基准换成网页自己的 spreadTs / spreadTuned
   const redesigned = new Set(EXCEPTIONS.filter((e) => e.table === 'weapons' && e.key === 'spreadTs').map((e) => e.id));
   for (const u of unity.weapons) {
+    if (removed.has(u.id)) continue;
     const w = byId[u.id];
     const base = redesigned.has(u.id) ? { spreadTs: w.spreadTs, spreadTuned: w.spreadTuned } : u;
     const t = base.spreadTuned;
@@ -86,9 +95,6 @@ test('effective spread follows Unity: spreadTuned verbatim, otherwise TS × 0.4 
   }
   // 运行时读的是有效值（WeaponSystem.updateSpread / fire 同 Unity WeaponController）
   assert.equal(byId.smg.spreadAim, 0.005);
-  assert.equal(byId.shotgun.pelletCone, 0.06);
-  assert.equal(byId.magmashot.damage, 10);
-  assert.equal(byId.stormpod.projectile.rollAfter, true);
 });
 
 test('weapon library constants match Unity WeaponLibrary', () => {
