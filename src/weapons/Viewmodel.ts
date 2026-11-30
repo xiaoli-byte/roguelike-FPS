@@ -67,15 +67,11 @@ export interface ViewmodelState {
   chargeFull?: boolean;
 
   // ───── 网页原创枪（src/weapons/arsenal/；WeaponSystem 经 Arsenal.writeView 逐帧写，其他武器是缺省值）─────
-  /** 逐日机铳：热度 0..1（其他武器 0） */
-  heat?: number;
-  /** 逐日机铳：过载中（热度满） */
-  overdrive?: boolean;
   /** 回雪环刃：架上的环刃不在（刚掷出还没轮到下一枚、或弹匣打空） */
   bladeOut?: boolean;
   /** 回雪环刃：距上次接住飞回的环刃的秒数（没接过为 99） */
   sinceCatch?: number;
-  /** 当前显示的那把枪的弹匣余量 0..1（爆竹钉铳的弹链随它变短；所有武器都写） */
+  /** 当前显示的那把枪的弹匣余量 0..1（所有武器都写；连珠雷铳的电荷环、回雪环刃的备用环刃、朱雀吐息的空仓表现读它） */
   ammoFrac?: number;
 
   /** 碎刃：控制器的姿态输入（WeaponSystem 每帧写入；其他武器为 null） */
@@ -93,7 +89,7 @@ export function createViewmodelState(): ViewmodelState {
   return {
     aimT: 0, lowerT: 0, reloading: false, reloadP: 0, shellMode: false, firstShell: true, shellsInserted: 0, firing: false, spin: 0, scoped: false, sinceShot: 99, cock: 1,
     elementHint: null, cycleIndex: -1, chargeFull: false,
-    heat: 0, overdrive: false, bladeOut: false, sinceCatch: 99, ammoFrac: 1,
+    bladeOut: false, sinceCatch: 99, ammoFrac: 1,
     blade: null, overlayPos: null, overlayRot: null,
   };
 }
@@ -1110,7 +1106,7 @@ export class Viewmodel {
       setCrossbowString(g, c);
       if (g.bolt) g.bolt.visible = s.cock >= 0.98;
     }
-    // 网页原创枪的专属部件（电弧件 / 架上的环刃 / 弹链 / 散热片…）：动画写在各自的 buildXxx 里（GunModel.anim）
+    // 网页原创枪的专属部件（电弧件 / 架上的环刃…）：动画写在各自的 buildXxx 里（GunModel.anim）
     g.anim?.(s, dt, time);
     this.animateGlow(dt, e, s, time);
   }

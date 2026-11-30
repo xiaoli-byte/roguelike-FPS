@@ -1,7 +1,7 @@
 /**
  * 调试开局武器：网址 ?debug&weapon=<id>[:<品质 0-4>][,<id2>[:<品质>]]（只在 ?debug 下生效，Game.installDebug 读）。
  * 开新局时把指定的武器塞进武器槽（第一把在手上、第二把在副槽），替掉英雄的初始武器；品质缺省 0（普通）。
- * 例：?debug&weapon=arcchain,sunchaser:3    ?debug&weapon=glaive:4
+ * 例：?debug&weapon=arcchain,flamer:3    ?debug&weapon=glaive:4
  * 认不得的 id 跳过并在控制台警告；最多取前两把。
  */
 import { hasWeaponDef } from '../WeaponDefs';

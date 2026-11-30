@@ -893,7 +893,7 @@ export class Game implements IGame {
       return report;
     };
     ctx.events.on('game:stateChanged', ({ to }) => console.info('[debug] state →', to));
-    // ?debug&weapon=arcchain[:品质 0-4][,sunchaser[:品质]]：开局（新开一局 / 继续征程）把指定武器塞进武器槽，替掉原来的（试新枪用；最多两把）
+    // ?debug&weapon=arcchain[:品质 0-4][,glaive[:品质]]：开局（新开一局 / 继续征程）把指定武器塞进武器槽，替掉原来的（试新枪用；最多两把）
     const unknownWeapons: string[] = [];
     const debugWeapons = parseDebugWeapons(new URLSearchParams(location.search).get('weapon'), unknownWeapons);
     if (unknownWeapons.length > 0) console.warn(`[debug] 没有武器 ${unknownWeapons.join('、')}`);

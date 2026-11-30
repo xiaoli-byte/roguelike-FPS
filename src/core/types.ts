@@ -548,10 +548,8 @@ export interface IWeaponSystem extends System {
   readonly reloadProgress: number;
   /** 当前准星扩散（弧度），HUD 用来画准星 */
   readonly currentSpread: number;
-  /** 蓄力武器的当前蓄力进度 0..1（非蓄力 / 未蓄力为 0）；逐日机铳这里是热度（满 = 过载） */
+  /** 蓄力武器的当前蓄力进度 0..1（非蓄力 / 未蓄力为 0） */
   readonly chargeProgress?: number;
-  /** chargeProgress 那条计量在 HUD 上叫什么（缺省「蓄力」；逐日机铳「热度」） */
-  readonly gaugeLabel?: string;
   /** 当前武器的武器技能状态（当前武器没有武器技能时为 null） */
   readonly weaponSkill?: WeaponSkillState | null;
   /** 当前武器是碎刃时的状态（其他武器 / 空手为 null） */
@@ -801,8 +799,8 @@ export interface ICombat extends System {
   previewMultiplier?(enemy: IEnemy, req: DamageRequest): number;
 }
 
-/** 'glaive' = 回雪环刃的旋转月牙环，'cracker' = 爆竹钉铳的红纸筒钉（网页原创枪，Unity 没有） */
-export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame' | 'glaive' | 'cracker' | 'firebird';
+/** 'glaive' = 回雪环刃的旋转月牙环（网页原创枪，Unity 没有） */
+export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame' | 'glaive' | 'firebird';
 
 export interface ProjectileSpec {
   owner: 'player' | 'enemy';
@@ -855,11 +853,6 @@ export interface ProjectileSpec {
   onTurn?: (point: THREE.Vector3, wall: boolean) => void;
   /** 回程被玩家接住时回调一次（point 为副本），随后弹体消失 */
   onCatch?: (point: THREE.Vector3) => void;
-  /**
-   * 黏附（爆竹钉铳）：碰到敌人（直击伤害照常先结算）或墙 / 地面时回调一次并销毁弹体，不再穿透 / 反弹。
-   * point / dir / normal 都是副本；enemy = null 表示钉在墙或地上（这时才有 normal）；到期不回调
-   */
-  onStick?: (point: THREE.Vector3, enemy: IEnemy | null, dir: THREE.Vector3, normal: THREE.Vector3 | null) => void;
 }
 
 /**

@@ -378,6 +378,7 @@ const show = (v) => {
 /**
  * Unity 冻结表里有、网页 2026-11-30 有意删掉的武器（id、中文名；按 Unity 表的顺序）。用户在靶场的选枪列表上框出要保留的 11 把：
  * 赤铜左轮、蜂鸣冲锋枪、雷弧发射器、蜂群飞弹、朱雀吐息、三才转轮、碎刃，加网页原创的连珠雷铳、回雪环刃、爆竹钉铳、逐日机铳；其余都删。
+ * 2026-12-01 用户又删掉网页原创的爆竹钉铳、逐日机铳（「这两把枪不要了」），现为 9 把；这两把不在 Unity 冻结表里，不进这张表（见 WEB_ONLY）。
  * 这些武器用过的开火方式（点射、蓄力、预热、弹丸、逐发装填、弹跳）代码还在，目前没有武器在用，留给后面的新枪。
  */
 export const REMOVED_WEAPONS = [
@@ -403,7 +404,7 @@ export const EXCEPTIONS = [
   })),
   ...['startWeapon', 'description'].map((key) => ({
     table: 'heroes', id: 'bear', key,
-    reason: '磐的初始武器「碎岩霰弹」2026-11-30 随 11 把武器一起删了，改成保留下来的「爆竹钉铳」（工匠武僧配钉铳），描述里的武器名跟着改',
+    reason: '磐的初始武器随武器删除改了两次：Unity 表里的「碎岩霰弹」2026-11-30 随 11 把武器一起删了，先改成「爆竹钉铳」；2026-12-01 爆竹钉铳也删了，现在是「朱雀吐息」（flamer），描述里的武器名跟着改',
   })),
   {
     table: 'enemies', id: 'huodou', key: 'WeakHeight',
@@ -433,8 +434,6 @@ export const EXCEPTIONS = [
 export const WEB_ONLY = [
   { table: 'weapons', id: 'arcchain', reason: '网页原创枪「连珠雷铳」（命中后电弧连跳）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/ArcChain.ts' },
   { table: 'weapons', id: 'glaive', reason: '网页原创枪「回雪环刃」（穿透全部、折返飞回、接住返还弹药）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/GlaiveReturn.ts' },
-  { table: 'weapons', id: 'firecracker', reason: '网页原创枪「爆竹钉铳」（钉住目标、引线爆炸、叠满连环爆）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/Firecracker.ts' },
-  { table: 'weapons', id: 'sunchaser', reason: '网页原创枪「逐日机铳」（按住升温、越打越快、热度满过载）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/SunRamp.ts' },
 ];
 
 /** 某张表里登记为网页专有的 id（按登记顺序） */

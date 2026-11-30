@@ -118,11 +118,6 @@ const PRISM_REACTION_SCALE = 0.6;
 const DETONATE_ICD = 1.5;
 /** 斩击伤害请求的标签（碎刃的斩击与武器技能都带） */
 const SLASH_TAG = 'slash';
-/**
- * 爆竹钉铳引线爆炸的标签（weapons/arsenal/Firecracker.ts 的 pop 打上）：请求是深度 1 的衍生伤害，命中类效果不再触发，
- * 但爆炸是这把枪的大半伤害、溅射击杀全靠它，所以击杀类效果（击杀回填、涅槃）对它照认
- */
-const FUSE_TAG = 'fuse';
 /** 归一化后的「每次命中几率」上限 */
 const PER_HIT_CAP = 0.75;
 /** 「回元」「化盾」最短间隔 */
@@ -350,15 +345,7 @@ export class AffixEffects {
     const req = result.request;
     const uid = weaponUidOf(req);
     // 打在不可选中的敌人上（免疫提示）不触发词条（Unity AffixEffects.OnDamaged）
-    if (result.immune || uid === undefined) return;
-    if ((req.procDepth ?? 0) > 0) {
-      // 衍生伤害不触发命中类效果；引线爆炸打死的照认「涅槃」（击杀类，见 FUSE_TAG）
-      if (result.killed && hasTag(req, FUSE_TAG)) {
-        const owner = this.host.find(uid);
-        if (owner) this.nirvana(owner, this.host.resolve(owner), enemy, result);
-      }
-      return;
-    }
+    if (result.immune || uid === undefined || (req.procDepth ?? 0) > 0) return;
     // 同帧合并：累加本帧武器对该敌人的直接伤害
     if (result.dealt > 0) this.dealtNow.set(enemy, (this.dealtNow.get(enemy) ?? 0) + result.dealt);
     const inst = this.host.find(uid);
@@ -500,7 +487,7 @@ export class AffixEffects {
     const R = this.host.resolve(inst);
     const depth = req.procDepth ?? 0;
 
-    if (R.killRefill > 0 && (depth === 0 || hasTag(req, FUSE_TAG))) this.host.refill(inst, Math.max(1, Math.round(R.magCap * R.killRefill)));
+    if (R.killRefill > 0 && depth === 0) this.host.refill(inst, Math.max(1, Math.round(R.magCap * R.killRefill)));
 
     if (R.legendary === 'lg_nova' && depth < 2) {
       const p = this.allocFor('nova', inst, R, req.element);

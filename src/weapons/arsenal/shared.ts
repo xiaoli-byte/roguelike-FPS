@@ -1,8 +1,8 @@
 /**
- * 网页原创枪（连珠雷铳 / 回雪环刃 / 爆竹钉铳 / 逐日机铳）机制模块共用的类型。只有类型，没有运行时代码。
+ * 网页原创枪（连珠雷铳 / 回雪环刃）机制模块共用的类型。只有类型，没有运行时代码。
  *
  * 结构（WeaponSystem 只认识 {@link ./Arsenal.Arsenal} 这一个类，测试给它打一个桩就够）：
- *   WeaponSystem ──（ArsenalHost：弹道 / 枪口 / 退弹 / 枪模轻震）──▶ Arsenal ──▶ ArcChain / GlaiveReturn / Firecracker / SunRamp
+ *   WeaponSystem ──（ArsenalHost：弹道 / 枪口 / 退弹 / 枪模轻震）──▶ Arsenal ──▶ ArcChain / GlaiveReturn
  * 每把枪的机制只写在自己的模块里：导出判定函数 xxxHandles(def)、常量对象、纯函数，和一个类（emit / update / stop / clear）。
  *
  * 写机制模块时的硬约束（都有测试卡着）：
@@ -11,7 +11,7 @@
  *   · 不 new PointLight / 材质 / 几何体；需要每帧推进的东西自己建对象池 + 定时队列（update 里走），clear() 清空；
  *   · 特效走 fxExtras(ctx)?.xxx?.()（src/fx/extras.ts 的可选方法，实现在 src/fx/guns/），通用的走 ctx.fx.*；
  *   · 伤害请求：base 不乘玩家 damagePct（Combat 会乘）；source 固定 'weapon'、带 weaponUid；point / direction 传副本（Combat 会存）；
- *     衍生伤害（连跳、引线爆炸）设 procDepth ≥ 1，免得词条效果再连锁；连跳另带 tags: ['chain']；
+ *     衍生伤害（连跳）设 procDepth ≥ 1，免得词条效果再连锁；连跳另带 tags: ['chain']；
  *   · 结算里的回调可能同步又开一枪（重入）：遍历共享数组时照 FlameCone 的 burning 标志做保护。
  */
 import type * as THREE from 'three';
@@ -48,10 +48,11 @@ export interface ArsenalHost {
   rand(): number;
   /**
    * 照普通命中扫描打这一发（Ballistics.hitscan：散布、穿透、距离衰减、曳光、墙面落点都照常）。
-   * mods = 额外的伤害倍率 / 穿透 / 反馈强度（缺省无）；onHit = 每命中一名敌人回调一次；tracerScale = 曳光宽度倍率（缺省 1）
+   * mods = 额外的伤害倍率 / 穿透 / 反馈强度（缺省无；原样透传给 Ballistics.hitscan。现有两把枪都传 null——原来只有 2026-12-01 删掉的
+   * 机铳过载在用，留着给以后的枪）；onHit = 每命中一名敌人回调一次
    */
-  hitscan(shot: ArsenalShot, mods?: ShotMods | null, onHit?: HitscanHit | null, tracerScale?: number): void;
-  /** 照普通投射物发这一发（Ballistics.projectile）；extra 并进 ProjectileSpec（onTurn / onCatch / onStick 等回调从这里挂） */
+  hitscan(shot: ArsenalShot, mods?: ShotMods | null, onHit?: HitscanHit | null): void;
+  /** 照普通投射物发这一发（Ballistics.projectile）；extra 并进 ProjectileSpec（onImpact / onTurn / onCatch 等回调从这里挂） */
   projectile(shot: ArsenalShot, extra?: Partial<ProjectileSpec> | null): void;
   /** 实例当前的实际数值（稀有度 / 强化 / 词条 / 玩家属性） */
   resolve(inst: WeaponInstance): ResolvedWeapon;
@@ -63,15 +64,4 @@ export interface ArsenalHost {
   refund(inst: WeaponInstance, rounds: number): number;
   /** 第一人称枪模轻震一下（back 米、rot 弧度；接住环刃之类的手感反馈） */
   kick(back: number, rot: number): void;
-}
-
-/** 每帧的武器状态：当前手上是普通枪（不是碎刃、不是空手）时才有 */
-export interface ArsenalFrame {
-  inst: WeaponInstance;
-  R: ResolvedWeapon;
-  /** 这一帧扳机按着、而且能开火（没在切枪 / 换弹 / 冲刺，弹匣里有弹） */
-  firing: boolean;
-  reloading: boolean;
-  /** 距上一发的秒数（没开过为很大的数） */
-  sinceShot: number;
 }

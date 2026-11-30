@@ -358,7 +358,7 @@ export class CodexScreen extends UIScreen {
   private describeWeapon(e: CodexEntry): void {
     const w = e.def as {
       id: string; category: string; element: string; mode?: string; description?: string;
-      projectile?: { explosionRadius?: number; returnAfter?: number } | null; chain?: object | null; cracker?: object | null; ramp?: object | null;
+      projectile?: { explosionRadius?: number; returnAfter?: number } | null; chain?: object | null;
     };
     const inst = { uid: -1, defId: w.id, rarity: 0, element: w.element, level: 0, mag: 0, reserve: 0, affixes: [] } as unknown as WeaponInstance;
     const desc = this.ctx.weapons.describe(inst);
@@ -367,11 +367,9 @@ export class CodexScreen extends UIScreen {
     else if (w.element !== 'none') this.chip(ELEMENT_NAMES[w.element as keyof typeof ELEMENT_NAMES] ?? w.element, elementColor(w.element));
     if (w.mode) this.chip(MODE_NAMES[w.mode] ?? w.mode, null);
     if ((w.projectile?.explosionRadius ?? 0) > 0) this.chip('爆炸', null);
-    // 网页原创枪的机制标签（数值在下面的属性行：连跳 / 回旋 / 引线 / 过载）
+    // 网页原创枪的机制标签（数值在下面的属性行：连跳 / 回旋）
     if (w.chain) this.chip('电弧连跳', null);
     if ((w.projectile?.returnAfter ?? 0) > 0) this.chip('回旋', null);
-    if (w.cracker) this.chip('引线爆炸', null);
-    if (w.ramp) this.chip('越打越快', null);
     this.setDesc(w.description ?? '');
     if (desc) {
       for (const s of desc.stats) this.stat(s.label, s.value);

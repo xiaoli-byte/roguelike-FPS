@@ -108,8 +108,6 @@ export class Ballistics {
    * 机制模块（连珠雷铳的连跳）经 WeaponSystem 在自己那一发前后设上 / 清掉，平时为 null；回调里别同步再开枪
    */
   onEnemyHit: ((enemy: IEnemy, req: DamageRequest, res: DamageResult | null) => void) | null = null;
-  /** 最近一次命中扫描的曳光宽度倍率（逐日机铳过载的粗曳光）；WeaponSystem 在那一发前后设上 / 复位成 1 */
-  tracerScale = 1;
   /** 最近一次 projectile() 的散布后方向与准星落点（shareAim 复用） */
   private readonly volleyDir = new THREE.Vector3(0, 0, -1);
   private readonly volleyTarget = new THREE.Vector3();
@@ -208,7 +206,7 @@ export class Ballistics {
     }
     if (endDist > 1.2) {
       _end.copy(origin).addScaledVector(dir, endDist);
-      ctx.fx.tracer(_muzzle, _end, color, def.tracerWidth * k * this.tracerScale);
+      ctx.fx.tracer(_muzzle, _end, color, def.tracerWidth * k);
       // 满蓄一击：沿弹道追加一道短暂的虹光
       if (shot.full) {
         ctx.fx.beam(_muzzle, _end, el === 'none' ? FULL_CHARGE_GLOW : color, def.tracerWidth * 0.7, 0.16);
@@ -321,7 +319,7 @@ export class Ballistics {
       returnAfter: p.returnAfter > 0 ? p.returnAfter : undefined,
       returnSpeedMult: p.returnAfter > 0 ? p.returnSpeedMult : undefined,
     };
-    // 机制模块（src/weapons/arsenal/）附加的回调：onTurn / onCatch / onStick…
+    // 机制模块（src/weapons/arsenal/）附加的回调：onImpact / onTurn / onCatch…
     if (extra) Object.assign(spec, extra);
     ctx.projectiles.spawn(spec);
   }

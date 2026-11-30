@@ -54,34 +54,6 @@ export interface IFxExtras {
   glaiveTurn?(pos: THREE.Vector3, dir: THREE.Vector3, color: number, wall: boolean): void;
   /** 接住飞回的环刃的一闪 */
   glaiveCatch?(pos: THREE.Vector3, color: number): void;
-
-  // 爆竹钉铳（src/fx/guns/FirecrackerFx.ts）
-  /** 出膛：枪口迸出的几颗金火星（pos = 枪口，dir = 射击方向） */
-  crackerShot?(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void;
-  /** 钉住的那一下：钉入点溅几颗火星（out = 钉尾朝向，单位向量） */
-  crackerStick?(pos: THREE.Vector3, out: THREE.Vector3, color: number): void;
-  /**
-   * 挂着的那枚爆竹钉（池化网格）：玩法侧每帧调一次才留在场上，不调就自己收掉。pos = 钉入点，out = 钉尾朝向（单位向量），
-   * urgency 0..1（引线头越闪越快），id = 玩法侧的槽号（同一枚一直用同一个）
-   */
-  crackerNail?(pos: THREE.Vector3, out: THREE.Vector3, color: number, urgency: number, id: number): void;
-  /** 引线嘶嘶冒的火星：pos = 钉尾，urgency 0..1，越接近爆炸越大（火星越多越亮） */
-  crackerFuse?(pos: THREE.Vector3, color: number, urgency: number): void;
-  /**
-   * 炸开：一闪 + 红纸屑 + 金色火星 + 一小口硝烟（玩法侧的 combat.explode 带 noFx，爆炸的样子全在这儿）。
-   * radius = 爆炸半径（米），chained = 连环爆里的一枚，id = 挂着的那枚网格的槽号（顺手收掉；缺省不收）
-   */
-  crackerPop?(pos: THREE.Vector3, color: number, radius: number, chained: boolean, id?: number): void;
-
-  // 逐日机铳（src/fx/guns/SunchaserFx.ts）
-  /** 散热片冒的热浪火星：pos = 枪口，dir = 射击方向，heat 0..1。玩法侧热着的时候每帧调，这里按热度限流（越热越密） */
-  sunHeat?(pos: THREE.Vector3, dir: THREE.Vector3, heat: number): void;
-  /** 过载时枪口的放射状日芒（过载期间每发调一次）；ignite = 刚进过载的那一下（更大的一圈 + 一闪） */
-  sunOverdrive?(pos: THREE.Vector3, dir: THREE.Vector3, color: number, ignite?: boolean): void;
-  /** 过载那一发打中敌人迸的金星：pos = 落点，dir = 弹道方向 */
-  sunHit?(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void;
-  /** 停火回落、散热片合上喷的一口蒸汽：heat = 回落前的热度 */
-  sunVent?(pos: THREE.Vector3, dir: THREE.Vector3, heat: number): void;
 }
 
 export function fxExtras(ctx: GameContext): IFxExtras | null {

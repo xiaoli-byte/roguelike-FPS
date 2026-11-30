@@ -1,5 +1,6 @@
-// 网页原创枪（连珠雷铳 arcchain / 回雪环刃 glaive / 爆竹钉铳 firecracker / 逐日机铳 sunchaser）。
-// Unity 没有这四把，没有 C# 可对：这里直接验网页自己的约定——定义表、名称 / 持握 / 枪模 / 弹体外观的登记、机制模块的纯函数、
+// 网页原创枪（连珠雷铳 arcchain / 回雪环刃 glaive）。2026-12-01 用户删掉了另外两把（爆竹钉铳 firecracker、逐日机铳 sunchaser），
+// 它们的用例小节和四把共用用例里的相应部分一起删了；武器表只剩哪 9 把由下面第一条用例和 tests/handling.test.mjs 钉住。
+// Unity 没有这两把，没有 C# 可对：这里直接验网页自己的约定——定义表、名称 / 持握 / 枪模 / 弹体外观的登记、机制模块的纯函数、
 // 与 WeaponSystem / ProjectileSystem 的接线。各把枪的机制做完后把自己的用例加在本文件末尾对应的小节里（每节互不相干，免得合并打架）。
 //
 // 加载 TS 的帮助函数（都在本文件顶部，往下加用例直接用）：
@@ -49,7 +50,7 @@ const { Stats } = await load('core/Stats.ts');
 const { Rng } = await load('core/Rng.ts');
 const T = await load('core/types.ts');
 
-const GUNS = ['arcchain', 'glaive', 'firecracker', 'sunchaser'];
+const GUNS = ['arcchain', 'glaive'];
 const def = id => W.getWeaponDef(id);
 let uid = 9000;
 /** 一把没有词条的实例（弹匣 / 备弹装满） */
@@ -64,7 +65,7 @@ function fakeHost(o = {}) {
     calls, heldMap: held,
     muzzle: out => out.set(0.2, 1.5, -0.6),
     rand: () => 0.5,
-    hitscan: (shot, mods, onHit, tracerScale) => calls.push({ kind: 'hitscan', shot: { ...shot }, mods: mods ? { ...mods } : null, onHit: onHit ?? null, tracerScale: tracerScale ?? 1 }),
+    hitscan: (shot, mods, onHit) => calls.push({ kind: 'hitscan', shot: { ...shot }, mods: mods ? { ...mods } : null, onHit: onHit ?? null }),
     projectile: (shot, extra) => calls.push({ kind: 'projectile', shot: { ...shot }, extra: extra ?? null }),
     resolve: inst => resolve(inst),
     held: id => held.get(id) ?? null,
@@ -225,16 +226,15 @@ async function gunModel(id, element = def(id).element) {
 
 // ───────────── 定义表与登记 ─────────────
 
-test('四把原创枪在武器表尾，id / 类别 / 开火模式照设计，字段合法', () => {
+test('两把原创枪在武器表尾，id / 类别 / 开火模式照设计，字段合法', () => {
   const ids = W.WEAPON_DEFS.map(d => d.id);
-  assert.deepEqual(ids.slice(-4), GUNS, '排在表尾，顺序固定');
-  assert.deepEqual(webOnlyIds('weapons'), GUNS, 'scripts/web/defs-parity.mjs 的 WEB_ONLY 登记了同样的四把');
+  assert.deepEqual(ids, ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade', 'arcchain', 'glaive'], '2026-12-01 起武器表是这 9 把');
+  assert.deepEqual(ids.slice(-GUNS.length), GUNS, '排在表尾，顺序固定');
+  assert.deepEqual(webOnlyIds('weapons'), GUNS, 'scripts/web/defs-parity.mjs 的 WEB_ONLY 登记了同样的两把');
   assert.equal(WEB_ONLY.length, GUNS.length);
   const want = {
     arcchain: ['连珠雷铳', '雷铳', 'rifle', 'semi', 'shock', false],
     glaive: ['回雪环刃', '环刃', 'launcher', 'semi', 'none', true],
-    firecracker: ['爆竹钉铳', '钉铳', 'smg', 'auto', 'fire', true],
-    sunchaser: ['逐日机铳', '机铳', 'rifle', 'auto', 'none', false],
   };
   const sfxIds = new Set([...src('core/types.ts').match(/export type SfxId =([\s\S]*?);/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]));
   const visuals = new Set([...src('core/types.ts').match(/export type ProjectileVisual = ([^;]+);/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]));
@@ -262,15 +262,9 @@ test('四把原创枪在武器表尾，id / 类别 / 开火模式照设计，字
   const g = def('glaive').projectile;
   assert.deepEqual([g.visual, g.pierceAll, g.returnAfter, g.explosionRadius, g.count], ['glaive', true, 24, 0, 1]);
   assert.ok(g.returnSpeedMult >= 1);
-  const c = def('firecracker');
-  assert.deepEqual([c.cracker.fuse, c.cracker.radius, c.cracker.stack, c.cracker.stackMult, c.cracker.cap], [0.9, 2.2, 5, 1.5, 48]);
-  assert.deepEqual([c.projectile.visual, c.projectile.explosionRadius], ['cracker', 0], '弹体本身不爆炸（碰到就炸的话钉不住）');
-  const r = def('sunchaser').ramp;
-  assert.deepEqual([r.time, r.maxRate, r.coolDelay, r.overdrive.pierce, r.overdrive.damageMult], [2.2, 1.9, 0.5, 1, 1.15]);
-  assert.ok(r.coolRate > r.reloadCoolRate && r.reloadCoolRate > 0, '换弹只慢慢掉，停火才快速回落');
-  // Unity 的 18 把不带这些字段
-  for (const d of W.WEAPON_DEFS.slice(0, -4)) {
-    assert.deepEqual([d.chain, d.ramp, d.cracker, d.sfxPitch], [null, null, null, 1], d.id);
+  // Unity 表里留下的那几把不带这些字段
+  for (const d of W.WEAPON_DEFS.slice(0, -GUNS.length)) {
+    assert.deepEqual([d.chain, d.sfxPitch], [null, 1], d.id);
     if (d.projectile) assert.deepEqual([d.projectile.pierceAll, d.projectile.returnAfter, d.projectile.returnSpeedMult], [false, 0, 1], d.id);
   }
 });
@@ -295,7 +289,7 @@ test('名称 / 持握表 / 枪模构建函数 / 配色 / 弹体外观都登记�
     assert.match(palettes, new RegExp(`\\n  ${id}: \\{ body: 0x[0-9a-f]{6}, dark: 0x[0-9a-f]{6}, accent: 0x[0-9a-f]{6}, grip: 0x[0-9a-f]{6} \\}`), `PALETTES.${id}`);
   }
   const PV = await load('combat/ProjectileVisuals.ts');
-  for (const v of ['glaive', 'cracker']) {
+  for (const v of ['glaive']) {
     assert.ok(PV.PROJECTILE_VISUALS.includes(v), `${v} 要进 PROJECTILE_VISUALS（换关预热，不然第一发卡顿）`);
     // 造型能建、能摆、能动
     const view = new PV.ProjectileView(v);
@@ -310,8 +304,8 @@ test('名称 / 持握表 / 枪模构建函数 / 配色 / 弹体外观都登记�
   for (const id of GUNS) assert.ok(!new RegExp(`['"]${id}['"]`).test(orig), `${id} 不进 OriginalWeaponLibrary`);
 });
 
-test('程序化枪模：四把都建得出来，枪口 / 左手握点 / 弹匣 / 专属部件与动画回调齐全', async () => {
-  const parts = { arcchain: ['arc'], glaive: ['blade'], firecracker: ['belt'], sunchaser: ['finL', 'finR', 'glow'] };
+test('程序化枪模：两把都建得出来，枪口 / 左手握点 / 弹匣 / 专属部件与动画回调齐全', async () => {
+  const parts = { arcchain: ['arc'], glaive: ['blade'] };
   for (const id of GUNS) {
     const m = await gunModel(id);
     assert.equal(m.root.name, `gun:${id}`);
@@ -328,32 +322,25 @@ test('程序化枪模：四把都建得出来，枪口 / 左手握点 / 弹匣 /
     let count = 0;
     m.root.traverse(() => count++);
     for (const s of [
-      { sinceShot: 99, reloading: false, heat: 0, overdrive: false, bladeOut: false, sinceCatch: 99, ammoFrac: 1 },
-      { sinceShot: 0.01, reloading: false, heat: 0.6, overdrive: false, bladeOut: true, sinceCatch: 0.02, ammoFrac: 0.3 },
-      { sinceShot: 0.3, reloading: true, heat: 1, overdrive: true, bladeOut: true, sinceCatch: 99, ammoFrac: 0 },
+      { sinceShot: 99, reloading: false, bladeOut: false, sinceCatch: 99, ammoFrac: 1 },
+      { sinceShot: 0.01, reloading: false, bladeOut: true, sinceCatch: 0.02, ammoFrac: 0.3 },
+      { sinceShot: 0.3, reloading: true, bladeOut: true, sinceCatch: 99, ammoFrac: 0 },
       { sinceShot: 1, reloading: false },
     ]) m.anim(s, 1 / 60, 3.2);
     let after = 0;
     m.root.traverse(() => after++);
     assert.equal(after, count, `${id}：动画里不增删节点`);
   }
-  // 占位动画的可见效果：环刃掷出后隐去、散热片过载时张开、弹链随余弹变短
+  // 占位动画的可见效果：环刃掷出后隐去
   const glaive = await gunModel('glaive');
   glaive.anim({ sinceShot: 0, bladeOut: true }, 1 / 60, 0);
   assert.equal(glaive.parts.blade.visible, false);
   glaive.anim({ sinceShot: 1, bladeOut: false }, 1 / 60, 0);
   assert.equal(glaive.parts.blade.visible, true);
-  const sun = await gunModel('sunchaser');
-  sun.anim({ sinceShot: 0, heat: 0, overdrive: false }, 1 / 60, 0);
-  const closed = Math.abs(sun.parts.finR.rotation.z);
-  // 散热片是弹簧带着掀开的：给它几帧（细节的用例在文件末尾逐日机铳那一节）
-  for (let i = 0; i < 20; i++) sun.anim({ sinceShot: 1, heat: 1, overdrive: true }, 1 / 60, i / 60);
-  assert.ok(Math.abs(sun.parts.finR.rotation.z) > closed + 0.3 && sun.parts.finL.rotation.z === -sun.parts.finR.rotation.z, '散热片左右对称张开');
 });
 
 test('秒伤口径：裸单体持续秒伤（含换弹，和 Unity 的 18 把同一个公式）落在 63–86，描述里的秒伤 = WeaponDefs.mechanismDps（不含换弹的理论值）', async () => {
   const D = await load('weapons/Describe.ts');
-  const { rampRateMult } = await load('weapons/arsenal/SunRamp.ts');
   const dps = id => resolve(gun(id)).dps;
   const inBand = (v, what) => assert.ok(v >= 63 - 1e-6 && v <= 86 + 0.05, `${what} = ${v.toFixed(2)}，要在 63–86`);
   /** 持续秒伤（docs/arsenal-expansion.md 第 6 节）：每发伤害 × 弹匣 ÷ (弹匣 ÷ 每秒发数 + 换弹) */
@@ -370,38 +357,9 @@ test('秒伤口径：裸单体持续秒伤（含换弹，和 Unity 的 18 把同
   const g = def('glaive');
   near(dps('glaive'), g.damage * 2 * g.fireRate, 'glaive');
   inBand(dps('glaive'), '回雪环刃（去 + 回，接住不换弹）');
-  // 爆竹钉铳：盯着一个打（每枚都算连环倍率）在带内，卡面显示的也是它；零散命中（不连环）单体吃亏、但不至于掉到一半以下
-  const c = def('firecracker');
-  const loose = c.damage + c.cracker.damage, chained = c.damage + c.cracker.damage * c.cracker.stackMult;
-  near(dps('firecracker'), chained * c.fireRate, 'firecracker');
-  inBand(sustained(c, chained), '爆竹钉铳连环爆');
-  assert.ok(sustained(c, loose) >= 50 && sustained(c, loose) < sustained(c, chained), `爆竹钉铳零散命中 ${sustained(c, loose).toFixed(1)}`);
-  // 一匣打完之前叠不满的话「盯着一个打」就不成立：射速 × 引线 ≥ 叠层数
-  assert.ok(c.fireRate * c.cracker.fuse >= c.cracker.stack, '持续射击能在第一枚炸之前叠满');
-  // 逐日机铳：显示满热过载；从冷枪按住打空一匣再换弹（最吃亏的一轮）在带内，连着打下一匣（换弹只掉一部分热度）更高、也在带内
-  const s = def('sunchaser');
-  near(dps('sunchaser'), s.damage * s.fireRate * s.ramp.maxRate * s.ramp.overdrive.damageMult, 'sunchaser', 1e-6);
-  let heat = 0;
-  const dt = 1 / 600;
-  /** 按住打空一匣再换弹：返回这一轮的持续秒伤 */
-  const cycle = () => {
-    let t = 0, shots = 0, dealt = 0, cd = 0;
-    while (shots < s.mag) {
-      t += dt;
-      heat = Math.min(1, heat + dt / s.ramp.time);
-      cd -= dt;
-      if (cd <= 0) { cd += 1 / (s.fireRate * rampRateMult(s.ramp, heat)); shots++; dealt += s.damage * (heat >= 1 ? s.ramp.overdrive.damageMult : 1); }
-    }
-    heat = Math.max(0, heat - s.ramp.reloadCoolRate * s.reloadTime);
-    return dealt / (t + s.reloadTime);
-  };
-  const first = cycle(), next = cycle();
-  inBand(first, '逐日机铳从冷枪打空一匣（含换弹）');
-  inBand(next, '逐日机铳连着打的下一匣（含换弹）');
-  assert.ok(next > first, '换弹不清热度：下一匣起步更热');
-  assert.ok(s.damage * s.fireRate < 63, '冷枪明显弱于其他枪（要烧起来才值）');
-  // mechanismDps 对 Unity 的 18 把是恒等
-  for (const d of W.WEAPON_DEFS.slice(0, -4)) assert.equal(W.mechanismDps(d, 123.4, 1.6, 7), 123.4, d.id);
+  // mechanismDps 对 Unity 表里留下的那几把是恒等；对两把原创枪：连跳不加、回旋 ×2
+  for (const d of W.WEAPON_DEFS.slice(0, -GUNS.length)) assert.equal(W.mechanismDps(d, 123.4), 123.4, d.id);
+  assert.deepEqual([W.mechanismDps(a, 123.4), W.mechanismDps(g, 100)], [123.4, 200]);
   // 描述：每把都把机制写给玩家看
   const stat = (id, label) => { const inst = gun(id); return D.describeWeapon(inst, resolve(inst)).stats.find(x => x.label === label)?.value ?? null; };
   assert.equal(stat('arcchain', '连跳'), '4 次，每跳 ×0.7（12 米内）');
@@ -409,22 +367,13 @@ test('秒伤口径：裸单体持续秒伤（含换弹，和 Unity 的 18 把同
   assert.equal(stat('glaive', '伤害'), '28 ×2（去 / 回）');
   assert.equal(stat('glaive', '穿透'), '全部');
   assert.equal(stat('glaive', '回旋'), '飞出 24 米折返，接住返还 1 发');
-  assert.equal(stat('firecracker', '伤害'), '5 + 爆炸 8');
-  assert.equal(stat('firecracker', '爆炸范围'), '2.2 米');
-  assert.equal(stat('firecracker', '引线'), '0.9 秒；叠 5 枚连环爆 ×1.5');
-  assert.equal(stat('sunchaser', '射速'), '7.0 → 13.3 发/秒');
-  assert.equal(stat('sunchaser', '秒伤'), '约 50 → 110（过载）');
-  assert.equal(stat('sunchaser', '穿透'), '0（过载 +1）');
-  assert.equal(stat('sunchaser', '过载'), '2.2 秒升满；伤害 ×1.15');
-  // 品质放大爆炸伤害（爆炸 = 定义 × 本武器伤害倍率）
-  const epic = gun('firecracker', { rarity: 3 });
-  assert.equal(D.describeWeapon(epic, resolve(epic)).stats.find(x => x.label === '伤害').value, '8 + 爆炸 13');
-  // Unity 的枪没有这些行
+  // Unity 的枪没有这些行；删掉的两把的机制行（引线 / 过载）谁都不该再有
   const smg = gun('smg');
   for (const label of ['连跳', '回旋', '引线', '过载']) assert.equal(D.describeWeapon(smg, resolve(smg)).stats.find(x => x.label === label), undefined, label);
+  for (const id of GUNS) for (const label of ['引线', '过载']) assert.equal(stat(id, label), null, `${id} ${label}`);
 });
 
-test('词条准入与归一化：回雪环刃不出弹匣 / 换弹 / 备弹 / 回填类词条和「终焉」「无尽」；回旋 / 升温计入每秒命中数', async () => {
+test('词条准入与归一化：回雪环刃不出弹匣 / 换弹 / 备弹 / 回填类词条和「终焉」「无尽」；回旋计入每秒命中数', async () => {
   const A = await load('weapons/Affixes.ts');
   const pool = (id, e = def(id).element, picked = []) => A.AFFIXES.filter(a => a.allow(def(id), e, picked)).map(a => a.id);
   const legends = (id, e = def(id).element) => A.LEGENDARIES.filter(l => l.allow(def(id), e, [])).map(l => l.id);
@@ -441,30 +390,27 @@ test('词条准入与归一化：回雪环刃不出弹匣 / 换弹 / 备弹 / �
   for (const id of ['rxnDmg', 'rxnHaste', 'rxnShield', 'elemChance']) assert.ok(pool('glaive', 'fire').includes(id), `带元素的 glaive 仍可抽 ${id}`);
   assert.deepEqual(legends('glaive', 'none'), ['lg_nth', 'lg_nova', 'lg_prism', 'lg_frenzy', 'lg_lunhui', 'lg_nirvana', 'lg_boil'], '「终焉」要打到最后一发、「无尽」省的弹本来就用不完');
   assert.ok(legends('glaive', 'fire').includes('lg_bond'));
-  // 另外三把照常靠弹匣过日子
-  for (const id of ['arcchain', 'firecracker', 'sunchaser']) {
+  // 连珠雷铳照常靠弹匣过日子
+  for (const id of ['arcchain']) {
     for (const k of ['mag', 'reload', 'reserve', 'killRefill']) assert.ok(pool(id).includes(k), `${id} 可抽 ${k}`);
     assert.ok(legends(id).includes('lg_last') && legends(id).includes('lg_endless'), `${id} 可抽终焉 / 无尽`);
   }
-  assert.ok(pool('arcchain').includes('rxnRefill') && pool('firecracker').includes('rxnRefill'));
+  assert.ok(pool('arcchain').includes('rxnRefill'));
   // 真抽：传说品质抽上千把，一条废词条都不出
   const banned = new Set([...dead, 'lg_last', 'lg_endless']);
   const rng = new Rng(11);
   for (let i = 0; i < 1200; i++) for (const a of A.rollAffixes(def('glaive'), 4, ['none', 'fire', 'shock', 'corrode'][i % 4], rng)) assert.ok(!banned.has(a.id), `抽到了 ${a.id}`);
 
-  // 每秒命中数的口径同 mechanismDps：回旋去 + 回各中一次 ×2，升温按满热射速；Unity 的 18 把原样
+  // 每秒命中数的口径同 mechanismDps：回旋去 + 回各中一次 ×2；Unity 表里留下的那几把原样
   near(W.mechanismHitRate(def('glaive'), 1.5), 3);
-  near(W.mechanismHitRate(def('sunchaser'), 7), 7 * def('sunchaser').ramp.maxRate);
-  for (const id of ['arcchain', 'firecracker']) assert.equal(W.mechanismHitRate(def(id), 4.2), 4.2, `${id}：跳弹 / 引线爆炸是衍生伤害，不触发命中类词条`);
-  for (const d of W.WEAPON_DEFS.slice(0, -4)) assert.equal(W.mechanismHitRate(d, 12.3), 12.3, d.id);
-  // 「万象」：每目标每元素约 1.6 次 / 秒——环刃 53%（不再顶到 75% 的上限、一掷挂齐三种），逐日机铳按满热 13.3 发 / 秒算
+  for (const id of ['arcchain']) assert.equal(W.mechanismHitRate(def(id), 4.2), 4.2, `${id}：跳弹是衍生伤害，不触发命中类词条`);
+  for (const d of W.WEAPON_DEFS.slice(0, -GUNS.length)) assert.equal(W.mechanismHitRate(d, 12.3), 12.3, d.id);
+  // 「万象」：每目标每元素约 1.6 次 / 秒——环刃 53%（不再顶到 75% 的上限、一掷挂齐三种）
   const prism = id => A.LEGENDARIES.find(l => l.id === 'lg_prism').value(def(id));
   near(prism('glaive'), 1.6 / 3);
-  near(prism('sunchaser'), 1.6 / 13.3);
   near(prism('arcchain'), 1.6 / 3.2);
-  near(prism('firecracker'), 1.6 / 6);
-  // 副元素（原始值 × 稀有度 × 3.5 ÷ 每秒命中数，取整到 1%）：环刃、逐日机铳都按修正后的每秒命中数
-  const subRange = { glaive: 3, sunchaser: 13.3, arcchain: 3.2, firecracker: 6 };
+  // 副元素（原始值 × 稀有度 × 3.5 ÷ 每秒命中数，取整到 1%）：环刃按修正后的每秒命中数
+  const subRange = { glaive: 3, arcchain: 3.2 };
   for (const [id, hps] of Object.entries(subRange)) {
     let seen = 0;
     for (let i = 0; i < 500; i++) for (const a of A.rollAffixes(def(id), 1, 'none', rng)) {
@@ -478,37 +424,31 @@ test('词条准入与归一化：回雪环刃不出弹匣 / 换弹 / 备弹 / �
 
 // ───────────── 机制模块：判定函数、纯函数、分派 ─────────────
 
-test('判定函数：四把各归一个模块，Unity 的 18 把一把都不归；火焰锥不会误截新枪', async () => {
+test('判定函数：两把各归一个模块，Unity 表里留下的一把都不归；火焰锥不会误截新枪', async () => {
   const A = await load('weapons/arsenal/ArcChain.ts');
   const G = await load('weapons/arsenal/GlaiveReturn.ts');
-  const F = await load('weapons/arsenal/Firecracker.ts');
-  const S = await load('weapons/arsenal/SunRamp.ts');
   const { flameConeHandles } = await load('weapons/FlameCone.ts');
   const { Arsenal } = await load('weapons/arsenal/Arsenal.ts');
   const arsenal = new Arsenal({}, fakeHost());
-  const owner = d => [A.arcChainHandles(d), G.glaiveHandles(d), F.firecrackerHandles(d), S.sunRampHandles(d)];
-  assert.deepEqual(owner(def('arcchain')), [true, false, false, false]);
-  assert.deepEqual(owner(def('glaive')), [false, true, false, false]);
-  assert.deepEqual(owner(def('firecracker')), [false, false, true, false]);
-  assert.deepEqual(owner(def('sunchaser')), [false, false, false, true]);
+  const owner = d => [A.arcChainHandles(d), G.glaiveHandles(d)];
+  assert.deepEqual(owner(def('arcchain')), [true, false]);
+  assert.deepEqual(owner(def('glaive')), [false, true]);
   for (const d of W.WEAPON_DEFS) {
     const mine = GUNS.includes(d.id);
     assert.equal(arsenal.handles(d), mine, d.id);
     assert.equal(owner(d).filter(Boolean).length, mine ? 1 : 0, d.id);
     if (mine) assert.equal(flameConeHandles(d), false, `${d.id} 不该被火焰锥截走`);
   }
-  for (const f of [A.arcChainHandles, G.glaiveHandles, F.firecrackerHandles, S.sunRampHandles]) {
+  for (const f of [A.arcChainHandles, G.glaiveHandles]) {
     assert.equal(f(null), false);
     assert.equal(f(undefined), false);
   }
   assert.equal(arsenal.handles(null), false);
 });
 
-test('纯函数：连跳衰减 / 延迟、架上环刃、爆竹伤害 / 引线、升温曲线', async () => {
+test('纯函数：连跳衰减 / 延迟、架上环刃', async () => {
   const A = await load('weapons/arsenal/ArcChain.ts');
   const G = await load('weapons/arsenal/GlaiveReturn.ts');
-  const F = await load('weapons/arsenal/Firecracker.ts');
-  const S = await load('weapons/arsenal/SunRamp.ts');
   // 连珠雷铳：第 n 跳 × 0.7^n，依次错开 45 ms；打满 5 个目标一发合计 ≈ 2.77 倍
   const chain = def('arcchain').chain;
   near(A.chainHopMult(chain, 0), 1);
@@ -524,36 +464,14 @@ test('纯函数：连跳衰减 / 延迟、架上环刃、爆竹伤害 / 引线�
   assert.equal(G.rackEmpty(3, 0), true);
   assert.equal(G.rackEmpty(3, G.GLAIVE.RackDelay + 0.01), false);
   assert.equal(G.GLAIVE.Refund, 1);
-  // 爆竹钉铳：爆炸伤害随本武器伤害倍率；连环 ×1.5；引线越短越急；第 5 枚触发连环
-  const cr = def('firecracker').cracker;
-  near(F.crackerBlast(cr, 1, false), 8);
-  near(F.crackerBlast(cr, 1.6, true), 8 * 1.6 * 1.5);
-  near(F.fuseUrgency(0.9, 0.9), 0);
-  near(F.fuseUrgency(0, 0.9), 1);
-  assert.ok(F.fuseUrgency(0.3, 0.9) > F.fuseUrgency(0.6, 0.9));
-  assert.deepEqual([3, 4, 5].map(n => F.reachesStack(cr, n)), [false, true, true]);
-  // 逐日机铳：射速倍率 1 → 1.9；按住 2.2 秒烧满；停火 0.5 秒后快速回落；换弹只慢慢掉
-  const ramp = def('sunchaser').ramp;
-  near(S.rampRateMult(ramp, 0), 1);
-  near(S.rampRateMult(ramp, 0.5), 1.45);
-  near(S.rampRateMult(ramp, 7), 1.9, '热度钳在 1');
-  let heat = 0;
-  for (let i = 0; i < 132; i++) heat = S.rampStep(ramp, heat, 1 / 60, true, 0, false);
-  near(heat, 1, '按住 2.2 秒烧满', 1e-6);
-  assert.equal(S.rampStep(ramp, 1, 1 / 60, false, 0.3, false), 1, '停火不到 0.5 秒：不掉');
-  near(S.rampStep(ramp, 1, 0.1, false, 0.6, false), 1 - 0.1 * ramp.coolRate, '停火超过 0.5 秒：快速回落');
-  near(S.rampStep(ramp, 1, 0.1, false, 0.1, true), 1 - 0.1 * ramp.reloadCoolRate, '换弹：只慢慢掉');
-  assert.equal(S.rampStep(ramp, 0.02, 1, false, 9, false), 0, '不会掉到负数');
-  assert.equal(S.rampStep(ramp, 0.4, 0, true, 0, false), 0.4, 'dt = 0（暂停）不变');
 });
 
 test('Arsenal 分派：每把枪的一发交给自己的模块，弹道走宿主（ArsenalHost）', async () => {
-  const { Arsenal, HEAT_LABEL } = await load('weapons/arsenal/Arsenal.ts');
-  let active = null;
-  const host = fakeHost({ active: () => active });
-  // 逐日机铳过载那一发要出日芒、叠一声脆响，所以这份公用的也带上 audio / fx / player（sunCtx 在文件末尾逐日机铳那一节）
-  const arsenal = new Arsenal(sunCtx().ctx, host);
-  const last = () => host.calls.at(-1);
+  const A = await load('weapons/arsenal/Arsenal.ts');
+  const { Arsenal } = A;
+  const host = fakeHost();
+  // 公用的这一份带上 audio / fx / player / run（glaiveCtx 在文件末尾回雪环刃那一节）
+  const arsenal = new Arsenal(glaiveCtx().ctx, host);
 
   // 不归它管的枪：什么都不做
   assert.equal(arsenal.emit(shotOf(gun('smg'))), false);
@@ -567,7 +485,7 @@ test('Arsenal 分派：每把枪的一发交给自己的模块，弹道走宿主
     const own = new Arsenal(stub.ctx, arcHost);
     assert.equal(own.emit(shotOf(gun('arcchain'))), true);
     const call = arcHost.calls.at(-1);
-    assert.deepEqual([call.kind, call.mods, call.tracerScale, typeof call.onHit], ['hitscan', null, 1, 'function']);
+    assert.deepEqual([call.kind, call.mods, typeof call.onHit], ['hitscan', null, 'function']);
     assert.doesNotThrow(() => call.onHit(fakeEnemy(0, 0, -5), { base: 20, point: new THREE.Vector3(), direction: new THREE.Vector3(0, 0, -1) }, { dealt: 20, killed: false }));
     assert.deepEqual([own.arc.pending, stub.hits.length], [def('arcchain').chain.hops, 0]);
     own.clear();
@@ -600,86 +518,51 @@ test('Arsenal 分派：每把枪的一发交给自己的模块，弹道走宿主
     assert.equal(gHost.calls.filter(c => c.kind === 'kick').length, 1);
   }
 
-  // 爆竹钉铳：普通投射物 + 黏附回调。出膛要出声、出枪口火星，钉住 / 炸开要出特效和结算，所以也单独给它一份带 audio / fx / player / combat 的 ctx
-  // （crackerCtx 在文件末尾爆竹钉铳那一节，引线 / 连环 / 就地炸的用例也在那一节）；黏附回调只入队、不结算
-  {
-    const cHost = fakeHost();
-    const stub = crackerCtx();
-    const own = new Arsenal(stub.ctx, cHost);
-    assert.equal(own.emit(shotOf(gun('firecracker'))), true);
-    const call = cHost.calls.at(-1);
-    assert.deepEqual([call.kind, typeof call.extra.onStick], ['projectile', 'function']);
-    assert.doesNotThrow(() => call.extra.onStick(new THREE.Vector3(0, 1, -5), fakeEnemy(0, 0, -5), new THREE.Vector3(0, 0, -1), null));
-    assert.doesNotThrow(() => call.extra.onStick(new THREE.Vector3(0, 1, -9), null, new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, 1)));
-    assert.deepEqual([own.cracker.stuck, stub.explosions.length], [2, 0]);
-    own.update(1, null);
-    assert.deepEqual([own.cracker.stuck, stub.explosions.length], [0, 2], '手上不是这把枪（frame = null）也照样到时炸');
-    call.extra.onStick(new THREE.Vector3(0, 1, -9), null, new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, 1));
-    own.clear();
-    own.update(2, null);
-    assert.deepEqual([own.cracker.stuck, stub.explosions.length], [0, 2], '换关：挂着的全部作废，不炸');
-  }
+  // 2026-12-01 随逐日机铳一起删掉的钩子（射速倍率 / 枪声音高倍率 / HUD 计量）不该还留着
+  for (const k of ['rateMult', 'pitchMult', 'gauge', 'gaugeLabel', 'sun', 'cracker']) assert.equal(arsenal[k], undefined, `Arsenal.${k}`);
+  assert.equal(A.HEAT_LABEL, undefined);
 
-  // 逐日机铳：冷枪是普通命中扫描；过载时 +1 穿透、×1.15 伤害、曳光加粗
-  const sun = gun('sunchaser');
-  const d = def('sunchaser');
-  arsenal.sun.heat = 0;
-  assert.equal(arsenal.emit(shotOf(sun, { mult: 2 })), true);
-  assert.deepEqual([last().kind, last().mods, last().tracerScale, last().shot.mult], ['hitscan', null, 1, 2]);
-  assert.deepEqual([arsenal.rateMult(d), arsenal.pitchMult(d), arsenal.gauge(d), arsenal.gaugeLabel(d)], [1, 1, 0, HEAT_LABEL]);
-  arsenal.sun.heat = 1;
-  arsenal.emit(shotOf(sun, { mult: 2 }));
-  assert.equal(last().mods.pierceBonus, 1);
-  near(last().shot.mult, 2 * 1.15);
-  assert.equal(last().tracerScale, d.ramp.overdrive.tracerMult);
-  // 过载的曳光加粗但不进「重枪」那一档（曳光 ≥ 0.027 特效每发都掀地上的尘：过载一秒十三发，脚前会攒成尘雾）
-  assert.ok(d.ramp.overdrive.tracerMult > 1.3 && d.tracerWidth * d.ramp.overdrive.tracerMult < 0.027 && d.tracerWidth >= 0.016);
-  near(arsenal.rateMult(d), 1.9);
-  assert.ok(arsenal.pitchMult(d) > 1);
-  assert.equal(arsenal.gauge(d), 1);
-  // 别的枪没有计量、不变速
-  for (const id of ['smg', 'arcchain', 'glaive', 'firecracker']) assert.deepEqual([arsenal.rateMult(def(id)), arsenal.pitchMult(def(id)), arsenal.gauge(def(id)), arsenal.gaugeLabel(def(id))], [1, 1, 0, undefined], id);
-
-  // 第一人称状态
+  // 第一人称状态：只写弹匣余量和环刃那两项
   const s = {};
-  arsenal.writeView(s, d, gun('sunchaser', { mag: 35 }), 70);
-  assert.deepEqual(s, { ammoFrac: 0.5, heat: 1, overdrive: true, bladeOut: false, sinceCatch: 99 });
+  arsenal.writeView(s, def('arcchain'), gun('arcchain', { mag: 6 }), 12);
+  assert.deepEqual(s, { ammoFrac: 0.5, bladeOut: false, sinceCatch: 99 });
   arsenal.glaive.sinceThrow = 0;
   arsenal.writeView(s, def('glaive'), gun('glaive', { mag: 3 }), 4);
-  assert.deepEqual([s.ammoFrac, s.heat, s.overdrive, s.bladeOut], [0.75, 0, false, true], '刚掷出：架上空着');
-  arsenal.update(0.5, null);
+  assert.deepEqual([s.ammoFrac, s.bladeOut], [0.75, true], '刚掷出：架上空着');
+  arsenal.update(0.5);
   arsenal.writeView(s, def('glaive'), gun('glaive', { mag: 3 }), 4);
   assert.equal(s.bladeOut, false, '下一枚转上来了');
   arsenal.writeView(s, def('glaive'), gun('glaive', { mag: 0 }), 4);
   assert.equal(s.bladeOut, true, '弹匣空：架上一直空着');
   arsenal.writeView(s, def('smg'), gun('smg', { mag: 30 }), 30);
-  assert.deepEqual(s, { ammoFrac: 1, heat: 0, overdrive: false, bladeOut: false, sinceCatch: 99 });
+  assert.deepEqual(s, { ammoFrac: 1, bladeOut: false, sinceCatch: 99 });
 
-  // 切枪清热度；换关全清
-  arsenal.stop();
-  assert.equal(arsenal.sun.heat, 0);
-  arsenal.sun.heat = 0.7;
-  assert.doesNotThrow(() => { arsenal.pause(); arsenal.update(1 / 60, null); arsenal.clear(); });
-  assert.equal(arsenal.sun.heat, 0);
+  // 切枪 / 暂停不动已经打出去的；换关全清
+  arsenal.glaive.sinceThrow = 0;
+  assert.doesNotThrow(() => { arsenal.stop(); arsenal.pause(); arsenal.update(1 / 60); });
+  near(arsenal.glaive.sinceThrow, 1 / 60, '切枪 / 暂停不清环刃的计时');
+  arsenal.clear();
   assert.equal(arsenal.glaive.sinceThrow, 99);
 });
 
 // ───────────── 接线：WeaponSystem / ProjectileSystem ─────────────
 
-test('WeaponSystem 的钩子都在：分派链、射速倍率、三个出口、收尾、HUD 计量、第一人称状态', () => {
+test('WeaponSystem 的钩子都在：分派链、三个出口、收尾、第一人称状态；逐日机铳的射速倍率 / HUD 计量钩子已删', () => {
   const ws = src('weapons/WeaponSystem.ts');
   assert.match(ws, /import \{ Arsenal \} from '\.\/arsenal\/Arsenal';/);
   // 分派链：火焰锥之后、齐射 / 投射物 / 命中扫描之前
   assert.match(ws, /this\.flame\.emit\([^)]*\);\s*\} else if \(this\.arsenal\.handles\(def\)\) \{[\s\S]{0,200}this\.arsenal\.emit\(\{ inst, R, element: el, spread: this\.spreadNow, mult, forceCrit, consumed \}\);\s*\} else if \(volley\) \{/);
-  assert.match(ws, /const gap = fireInterval\(rate \* this\.arsenal\.rateMult\(R\.def\)\);/, '全自动的间隔吃升温倍率');
-  assert.equal([...ws.matchAll(/this\.arsenal\.update\(dt, /g)].length, 3, 'update 的三个出口（常规 / 碎刃 / 空手）都要推进，漏一个特效就冻在半空');
-  assert.match(ws, /this\.arsenal\.update\(dt, frame\);/);
-  assert.equal([...ws.matchAll(/this\.arsenal\.update\(dt, null\);/g)].length, 2);
+  assert.equal([...ws.matchAll(/this\.arsenal\.update\(dt\);/g)].length, 3, 'update 的三个出口（常规 / 碎刃 / 空手）都要推进，漏一个特效就冻在半空');
   assert.match(ws, /private stopActions\(\): void \{[\s\S]*?this\.arsenal\.stop\(\);[\s\S]*?\n  \}/);
   assert.match(ws, /this\.rail\.clear\(\);\s*this\.arsenal\.clear\(\);/);
   assert.match(ws, /if \(to !== 'playing'\) \{\s*this\.resetCharge\(\);\s*this\.arsenal\.pause\(\);/);
-  assert.match(ws, /get chargeProgress\(\): number \{\s*if \(this\.charging\) return this\.charge;[\s\S]{0,120}this\.arsenal\.gauge\(/);
   assert.match(ws, /this\.arsenal\.writeView\(s, getWeaponDef\(shown\.defId\), shown, this\.resolve\(shown\)\.magCap\);/);
+  // 2026-12-01 随逐日机铳删掉的钩子：全自动间隔不再乘升温倍率、枪声不再乘热度音高、计量条只剩蓄力、弹道不再有曳光倍率
+  assert.match(ws, /const gap = fireInterval\(rate\);/);
+  assert.match(ws, /get chargeProgress\(\): number \{\s*return this\.charging \? this\.charge : 0;\s*\}/);
+  assert.doesNotMatch(ws, /arsenal\.(rateMult|pitchMult|gauge|gaugeLabel)\b|gaugeLabel|tracerScale|ArsenalFrame/);
+  assert.doesNotMatch(src('weapons/Firing.ts'), /tracerScale/);
+  assert.doesNotMatch(src('core/types.ts'), /gaugeLabel|onStick|'cracker'/);
   // 不新增开火模式 / 武器种类
   const defs = src('weapons/WeaponDefs.ts');
   assert.match(defs, /export type FireMode = 'semi' \| 'auto' \| 'burst' \| 'beam' \| 'spinup' \| 'charge';/);
@@ -692,13 +575,13 @@ test('WeaponSystem 的钩子都在：分派链、射速倍率、三个出口、�
     ['three', '../core/math', './ProjectileVisuals', './Blast'], 'Projectiles.ts 的运行时 import 不能多（m8-combat / frost-pack 按名字打桩）');
   assert.deepEqual([...src('combat/ProjectileVisuals.ts').matchAll(/^import (?!type )[^\n]*from '([^']+)'/gm)].map(m => m[1]), ['three', '../core/math']);
   // 机制模块：运行时只许引 three / core / fx/extras / 本目录（WeaponSystem 的图要能在 node 里无 DOM 加载）
-  for (const f of ['Arsenal', 'ArcChain', 'GlaiveReturn', 'Firecracker', 'SunRamp', 'shared']) {
+  for (const f of ['Arsenal', 'ArcChain', 'GlaiveReturn', 'shared']) {
     const runtime = [...src(`weapons/arsenal/${f}.ts`).matchAll(/^import (?!type )[^\n]*from '([^']+)'/gm)].map(m => m[1]);
     for (const spec of runtime) assert.match(spec, /^(three|\.\.\/\.\.\/core\/(types|math)|\.\.\/\.\.\/fx\/extras|\.\/\w+)$/, `arsenal/${f}.ts 运行时 import '${spec}'`);
   }
 });
 
-test('拿在手上真的能开火：四把枪各打一轮，弹药 / 事件 / 枪声 / 弹道都对，不崩', async () => {
+test('拿在手上真的能开火：两把枪各打一轮，弹药 / 事件 / 枪声 / 弹道都对，不崩', async () => {
   // 连珠雷铳：半自动（按住只算一次），命中扫描、雷属性；主目标吃定义的伤害（31）
   {
     const h = await weaponRig();
@@ -718,7 +601,9 @@ test('拿在手上真的能开火：四把枪各打一轮，弹药 / 事件 / �
     assert.ok(h.fxCalls.some(c => c[0] === 'tracer' && c[1][2] === T.ELEMENT_COLORS.shock), '青白电光曳光（雷元素色）');
     assert.ok(h.audio.some(([id, o]) => id === def('arcchain').sfx && o.pitch > 1.1), '枪声用定义的音高倍率');
     assert.equal(h.ws.chargeProgress, 0);
-    assert.equal(h.ws.gaugeLabel, undefined);
+    assert.equal(h.ws.gaugeLabel, undefined, 'HUD 计量的名字（原来给逐日机铳的热度条）已删');
+    // 第一人称状态里没有热度 / 过载这两项了
+    assert.deepEqual(['heat' in h.vm.state, 'overdrive' in h.vm.state, h.vm.state.ammoFrac], [false, false, 0.5]);
   }
   // 回雪环刃：一发一枚穿透全部、会折返的环刃；接住返还 1 发
   {
@@ -749,54 +634,16 @@ test('拿在手上真的能开火：四把枪各打一轮，弹药 / 事件 / �
     for (let i = 0; i < 6; i++) { h.tap(); h.idle(0.13); }
     assert.equal(h.spawned.length, 3);
   }
-  // 爆竹钉铳：全自动，直击弹带黏附回调，弹体本身不爆炸
+  // 全自动的枪（冲锋枪）：射击间隔只按射速走（原来这里还乘逐日机铳的升温倍率，随那把枪删了），枪声音高只乘定义的倍率
   {
     const h = await weaponRig();
-    const w = h.equip('firecracker');
+    h.equip('smg');
     h.hold(1);
     const n = h.fired();
-    assert.ok(n >= 6 && n <= 7, `一秒 6 发左右，实际 ${n}`);
-    assert.equal(h.spawned.length, n);
-    assert.equal(w.mag, def('firecracker').mag - n);
-    const p = h.spawned[0];
-    assert.deepEqual([p.visual, p.explosionRadius, p.pierceAll, p.returnAfter, p.element], ['cracker', undefined, undefined, undefined, 'fire']);
-    assert.deepEqual([p.damage.base, p.damage.element, p.damage.weaponUid], [5, 'fire', w.uid]);
-    assert.equal(typeof p.onStick, 'function');
-    assert.equal(p.color, T.ELEMENT_COLORS.fire);
-  }
-  // 逐日机铳：全自动命中扫描；热度给 HUD 当计量、给第一人称当状态；过载时更快、更疼、多穿一个
-  {
-    const h = await weaponRig();
-    const a = fakeEnemy(0, 0, -8), b = fakeEnemy(0, 0, -12);
-    h.enemies.push(a, b);
-    const w = h.equip('sunchaser');
-    h.hold(0.5);
-    const cold = h.fired();
-    assert.ok(cold >= 3, `按住半秒至少 3 发，实际 ${cold}`);
-    assert.equal(w.mag, def('sunchaser').mag - cold);
-    assert.equal(h.spawned.length, 0);
-    assert.ok(a.hits.length >= cold && a.hits[0].base > 0);
-    // 过载（直接把热度写满：升温本身由 SunRamp.update 管）
-    h.idle(2);
-    const before = h.fired(), hitsB = b.hits.length;
-    h.ws.arsenal.sun.heat = 1;
-    h.keys.add('fire'); h.pressed.add('fire');
-    h.frame();
-    h.ws.arsenal.sun.heat = 1;
-    assert.equal(h.ws.chargeProgress, 1, '热度满 = 计量满（准星环转金）');
-    assert.equal(h.ws.gaugeLabel, '热度');
-    assert.deepEqual([h.vm.state.heat, h.vm.state.overdrive], [1, true]);
-    for (let i = 0; i < 59; i++) { h.ws.arsenal.sun.heat = 1; h.frame(); }
-    h.keys.delete('fire');
-    const hot = h.fired() - before;
-    assert.ok(hot >= 12 && hot <= 14, `过载一秒 13 发左右（7 × 1.9），实际 ${hot}`);
-    assert.ok(b.hits.length - hitsB >= hot, '过载每发多穿透一个：后排也中');
-    const od = a.hits.at(-1);
-    near(od.base, def('sunchaser').damage * 1.15, '过载伤害 ×1.15', 1e-6);
-    // 换一把别的枪：计量归零
-    h.equip('smg');
+    assert.ok(n >= 13 && n <= 14, `一秒 13 发（定义的射速），实际 ${n}`);
+    const shots = h.audio.filter(([id]) => id === def('smg').sfx);
+    assert.ok(shots.length === n && shots.every(([, o]) => o.pitch >= 0.94 && o.pitch <= 1.06), '枪声音高 0.94–1.06（sfxPitch 1，没有别的倍率）');
     assert.equal(h.ws.chargeProgress, 0);
-    assert.equal(h.ws.gaugeLabel, undefined);
   }
 });
 
@@ -805,12 +652,16 @@ test('调试开局武器：?debug&weapon=<id>[:品质][,<id2>[:品质]] 的解�
   assert.deepEqual(parseDebugWeapons(null), []);
   assert.deepEqual(parseDebugWeapons(''), []);
   assert.deepEqual(parseDebugWeapons('arcchain'), [{ defId: 'arcchain', rarity: 0 }]);
-  assert.deepEqual(parseDebugWeapons('glaive:4,sunchaser:2'), [{ defId: 'glaive', rarity: 4 }, { defId: 'sunchaser', rarity: 2 }]);
-  assert.deepEqual(parseDebugWeapons(' firecracker : 3 '.replace(/ : /, ':')), [{ defId: 'firecracker', rarity: 3 }]);
-  assert.deepEqual(parseDebugWeapons('arcchain:9,glaive:x,sunchaser:-1'), [{ defId: 'arcchain', rarity: 0 }, { defId: 'glaive', rarity: 0 }], '品质不合法按 0；最多两把');
+  assert.deepEqual(parseDebugWeapons('glaive:4,flamer:2'), [{ defId: 'glaive', rarity: 4 }, { defId: 'flamer', rarity: 2 }]);
+  assert.deepEqual(parseDebugWeapons(' trinity : 3 '.replace(/ : /, ':')), [{ defId: 'trinity', rarity: 3 }]);
+  assert.deepEqual(parseDebugWeapons('arcchain:9,glaive:x,flamer:-1'), [{ defId: 'arcchain', rarity: 0 }, { defId: 'glaive', rarity: 0 }], '品质不合法按 0；最多两把');
   const unknown = [];
   assert.deepEqual(parseDebugWeapons('nope,,smg:1,also_nope', unknown), [{ defId: 'smg', rarity: 1 }]);
   assert.deepEqual(unknown, ['nope', 'also_nope']);
+  // 2026-12-01 删掉的两把已经认不得了
+  const gone = [];
+  assert.deepEqual(parseDebugWeapons('firecracker:3,sunchaser', gone), []);
+  assert.deepEqual(gone, ['firecracker', 'sunchaser']);
   // 只在 ?debug 下读这个参数
   const game = src('core/Game.ts');
   const debug = game.slice(game.indexOf('private installDebug('));
@@ -820,9 +671,9 @@ test('调试开局武器：?debug&weapon=<id>[:品质][,<id2>[:品质]] 的解�
   // 装进武器槽
   const h = await weaponRig();
   h.equip('smg');
-  h.ws.debugLoadout([{ defId: 'sunchaser', rarity: 3 }, { defId: 'glaive', rarity: 0 }]);
-  assert.deepEqual(h.ws.slots.map(w => [w.defId, w.rarity]), [['sunchaser', 3], ['glaive', 0]]);
-  assert.equal(h.ws.active.defId, 'sunchaser');
+  h.ws.debugLoadout([{ defId: 'flamer', rarity: 3 }, { defId: 'glaive', rarity: 0 }]);
+  assert.deepEqual(h.ws.slots.map(w => [w.defId, w.rarity]), [['flamer', 3], ['glaive', 0]]);
+  assert.equal(h.ws.active.defId, 'flamer');
   assert.equal(h.ws.slots[0].mag, h.ws.magCapacity(h.ws.slots[0]), '弹匣装满');
   assert.ok(h.events.some(([k, p]) => k === 'weapon:switched' && p.weapon === h.ws.slots[0] && p.slot === 0));
   h.ws.debugLoadout([{ defId: 'arcchain', rarity: 2 }]);
@@ -832,7 +683,7 @@ test('调试开局武器：?debug&weapon=<id>[:品质][,<id2>[:品质]] 的解�
   assert.equal(h.ws.slots[0], before, '一把都认不得：不动');
 });
 
-test('ProjectileSystem 的新接口：穿透全部、黏附回调（敌人 / 墙）、回旋字段进弹体', async () => {
+test('ProjectileSystem 的新接口：穿透全部、回旋字段进弹体；黏附回调（原来给爆竹钉铳的 onStick）已删', async () => {
   // 穿透全部：一排三个都中，各一次，不消耗 pierce，弹体接着飞
   {
     const r = await projectileRig();
@@ -849,55 +700,34 @@ test('ProjectileSystem 的新接口：穿透全部、黏附回调（敌人 / 墙
     assert.equal(one.hits.length, 1);
     assert.equal(one.proj.count, 0);
   }
-  // 黏附：碰到敌人——直击伤害先结算，再回调（point / dir 是副本），弹体销毁，不穿透
+  // 黏附回调已删：带着 onStick 的弹体就是一发普通直击弹——打中第一个敌人结算一次就没了，回调不会被调
   {
     const r = await projectileRig();
     const a = fakeEnemy(0, 0, -5), b = fakeEnemy(0, 0, -9);
     r.enemies.push(a, b);
     const stuck = [];
-    r.fire({ onStick: (point, enemy, dir, normal) => stuck.push({ point, enemy, dir, normal, hitsThen: r.hits.length }) });
+    r.fire({ onStick: () => stuck.push(1) });
     r.step(0.5);
-    assert.equal(stuck.length, 1);
-    assert.deepEqual([stuck[0].enemy, stuck[0].normal, stuck[0].hitsThen], [a, null, 1]);
-    near(stuck[0].point.z, -5, '钉在命中点', 1e-6);
-    near(stuck[0].dir.z, -1, '飞行方向');
-    assert.equal(r.hits.length, 1, '后面那个没被打到');
-    assert.equal(r.proj.count, 0);
-  }
-  // 黏附：钉在墙上——有法线，没有敌人；到期不回调
-  {
-    const r = await projectileRig({ wallZ: -6 });
-    const stuck = [];
-    r.fire({ onStick: (point, enemy, dir, normal) => stuck.push({ point, enemy, dir, normal }) });
-    r.step(0.5);
-    assert.equal(stuck.length, 1);
-    assert.equal(stuck[0].enemy, null);
-    assert.deepEqual(stuck[0].normal.toArray(), [0, 0, 1]);
-    near(stuck[0].point.z, -6, '钉在墙面上', 1e-6);
-    assert.equal(r.proj.count, 0);
-    const far = await projectileRig();
-    const none = [];
-    far.fire({ lifetime: 0.2, onStick: () => none.push(1) });
-    far.step(0.5);
-    assert.deepEqual([none.length, far.proj.count], [0, 0], '飞到寿命尽了：不回调');
+    assert.deepEqual([stuck.length, r.hits.map(h => h.enemy), r.proj.count], [0, [a], 0]);
   }
   // 敌方弹体不认这些
   {
     const r = await projectileRig();
-    const stuck = [];
+    const called = [];
     r.proj.spawn({ owner: 'enemy', position: new THREE.Vector3(0, 1.4, -20), velocity: new THREE.Vector3(0, 0, 30), radius: 0.1, lifetime: 2, enemyDamage: 5, color: 0xff0000,
-      pierceAll: true, returnAfter: 5, onStick: () => stuck.push(1), onCatch: () => stuck.push(2), onTurn: () => stuck.push(3) });
+      pierceAll: true, returnAfter: 5, onCatch: () => called.push(2), onTurn: () => called.push(3) });
     r.ctx.combat.damagePlayer = () => 5;
     r.step(1.5);
-    assert.equal(stuck.length, 0);
+    assert.equal(called.length, 0);
   }
-  // 回旋的字段和回调已经进了弹体（折返 / 飞回 / 接住的飞行逻辑在 Projectiles.step 里，回雪环刃那一路实现后在这里补用例）
+  // 回旋的字段和回调已经进了弹体（折返 / 飞回 / 接住的飞行逻辑在 Projectiles.step 里，用例在文件末尾回雪环刃那一节）
   const p = src('combat/Projectiles.ts');
-  for (const k of ['pierceAll', 'returnAfter', 'returnSpeedMult', 'catchRadius', 'returning', 'travelled', 'onTurn', 'onCatch', 'onStick']) {
+  for (const k of ['pierceAll', 'returnAfter', 'returnSpeedMult', 'catchRadius', 'returning', 'travelled', 'onTurn', 'onCatch']) {
     assert.match(p, new RegExp(`\\n  ${k}: `), `Projectile.${k}`);
     assert.match(p, new RegExp(`p\\.${k} = `), `spawn 里重置 p.${k}（对象池复用，漏了会带着上一发的状态）`);
   }
-  for (const k of ['onTurn', 'onCatch', 'onStick']) assert.match(p, new RegExp(`p\\.${k} = null;`), `kill 里清掉 ${k}`);
+  for (const k of ['onTurn', 'onCatch']) assert.match(p, new RegExp(`p\\.${k} = null;`), `kill 里清掉 ${k}`);
+  assert.doesNotMatch(p, /onStick|stickCallback/);
   // Firing 把定义里的参数透传给弹体，机制模块的回调经 extra 并进去
   const firing = src('weapons/Firing.ts');
   assert.match(firing, /pierceAll: p\.pierceAll \? true : undefined,\s*returnAfter: p\.returnAfter > 0 \? p\.returnAfter : undefined,/);
@@ -905,15 +735,13 @@ test('ProjectileSystem 的新接口：穿透全部、黏附回调（敌人 / 墙
   assert.match(firing, /const res = ctx\.combat\.damageEnemy\(enemy, req\);\s*this\.onEnemyHit\?\.\(enemy, req, res\);/);
 });
 
-test('特效入口：IFxExtras 的四组可选方法都由 FxSystem 转发到 src/fx/guns/，fxLab 各留一个动作', () => {
+test('特效入口：IFxExtras 的两组可选方法都由 FxSystem 转发到 src/fx/guns/，fxLab 各留一个动作', () => {
   const extras = src('fx/extras.ts');
   const fx = src('fx/Fx.ts');
   const lab = src('dev/fxLab.ts');
   const groups = {
     ArcChainFx: ['arcFx', ['chainMuzzle', 'chainHop', 'chainEnd'], 'arcchain', 'arcChainLab'],
     GlaiveFx: ['glaiveFx', ['glaiveWake', 'glaiveHit', 'glaiveTurn', 'glaiveCatch'], 'glaive', 'glaiveLab'],
-    FirecrackerFx: ['crackerFx', ['crackerShot', 'crackerStick', 'crackerNail', 'crackerFuse', 'crackerPop'], 'firecracker', 'firecrackerLab'],
-    SunchaserFx: ['sunFx', ['sunHeat', 'sunOverdrive', 'sunHit', 'sunVent'], 'sunchaser', 'sunchaserLab'],
   };
   for (const [file, [field, methods, play, demo]] of Object.entries(groups)) {
     const impl = src(`fx/guns/${file}.ts`);
@@ -931,19 +759,26 @@ test('特效入口：IFxExtras 的四组可选方法都由 FxSystem 转发到 sr
   }
   assert.match(fx, /for \(const g of this\.gunFx\) g\.update\(d\);/);
   assert.match(fx, /for \(const g of this\.gunFx\) g\.clear\(\);/);
+  // 删掉的两把枪的特效入口（cracker* / sun*）一个都不留；fxLab 的 0 / − 两个键也收了
+  for (const text of [extras, fx]) assert.doesNotMatch(text, /\b(cracker[A-Z]\w*|sun(Heat|Overdrive|Hit|Vent|Fx))\b/);
+  assert.doesNotMatch(lab, /Digit0|Minus|firecracker|sunchaser/);
+  // 池化的弧光 / 电环是加法 + 不写深度的双面材质：一遍画完（three 默认背面、正面各画一遍）
+  for (const file of ['fx/guns/GlaiveFx.ts', 'fx/guns/ArcChainFx.ts']) assert.match(src(file), /side: THREE\.DoubleSide, forceSinglePass: true/, `${file} 的池化弧光 / 电环一遍画完`);
+  // 特效的换关预编译每关都做（藏着等用的池化网格——连珠雷铳的收尾电环等——靠它；只按雾类型判断会漏掉灯数变了的关）
+  assert.doesNotMatch(fx, /compiledFog/);
   // IFx（全游戏契约，几十个测试手写桩）没有加新的必选方法
   const ifx = src('core/types.ts').match(/export interface IFx extends System \{([\s\S]*?)\n\}/)[1];
   assert.deepEqual([...ifx.matchAll(/^  (\w+)\(/gm)].map(m => m[1]),
     ['impact', 'enemyHit', 'tracer', 'explosion', 'damageNumber', 'burst', 'ring', 'groundWarning', 'beam', 'lightning', 'shake', 'spawnEffect', 'deathEffect']);
-  // 没有新增 SfxId 之外的事：这四把枪不许引用提取资产
-  for (const f of ['weapons/arsenal/Arsenal.ts', 'weapons/arsenal/ArcChain.ts', 'weapons/arsenal/GlaiveReturn.ts', 'weapons/arsenal/Firecracker.ts', 'weapons/arsenal/SunRamp.ts',
-    'fx/guns/ArcChainFx.ts', 'fx/guns/GlaiveFx.ts', 'fx/guns/FirecrackerFx.ts', 'fx/guns/SunchaserFx.ts']) {
+  // 没有新增 SfxId 之外的事：这两把枪不许引用提取资产
+  for (const f of ['weapons/arsenal/Arsenal.ts', 'weapons/arsenal/ArcChain.ts', 'weapons/arsenal/GlaiveReturn.ts',
+    'fx/guns/ArcChainFx.ts', 'fx/guns/GlaiveFx.ts']) {
     assert.doesNotMatch(src(f), /gunfire-original|OriginalWeaponLibrary|SK_Weapon_Gunfire/, f);
   }
 });
 
 // ───────────── 各把枪的机制用例 ─────────────
-// 做完自己那把枪后，把用例加在自己那一节的「起」「止」两行之间；别动别的小节和这些标记行（四路并行改这个文件，靠它们分开）。
+// 做完自己那把枪后，把用例加在自己那一节的「起」「止」两行之间；别动别的小节和这些标记行（几路并行改这个文件时靠它们分开）。
 
 // ══ 连珠雷铳（arcchain）· 起 ══
 
@@ -1932,7 +1767,7 @@ test('回雪环刃·在外面的环刃：每掷一枚记一条、接住销一条
   assert.deepEqual([g.airborne(a.uid), arsenal.awaiting(a, def('glaive'))], [0, false]);
   arsenal.emit(shotOf(a));
   const first = host.calls.at(-1).extra;
-  arsenal.update(0.3, null);
+  arsenal.update(0.3);
   arsenal.emit(shotOf(a));
   arsenal.emit(shotOf(b));
   assert.deepEqual([g.airborne(a.uid), g.airborne(b.uid), g.airborne(plain.uid)], [2, 1, 0]);
@@ -1942,10 +1777,10 @@ test('回雪环刃·在外面的环刃：每掷一枚记一条、接住销一条
   first.onCatch(new THREE.Vector3());
   assert.deepEqual([g.airborne(a.uid), g.airborne(b.uid)], [1, 1]);
   // 暂停不走；到时作废（没接住的——回程超时、玩家倒下被回收——不会一直挡着自动换弹）
-  arsenal.update(0, null);
-  arsenal.update(G.glaiveOutLife(p) - 0.01, null);
+  arsenal.update(0);
+  arsenal.update(G.glaiveOutLife(p) - 0.01);
   assert.deepEqual([g.airborne(a.uid), g.airborne(b.uid)], [1, 1]);
-  arsenal.update(0.02, null);
+  arsenal.update(0.02);
   assert.deepEqual([g.airborne(a.uid), g.airborne(b.uid)], [0, 0]);
   assert.equal(arsenal.awaiting(a, def('glaive')), false);
   // 作废之后才接住（不该发生，兜底）：不出错、照退
@@ -2009,1351 +1844,3 @@ test('回雪环刃·换弹不锁人：环刃全在外面时弹匣空了先等它
 });
 
 // ══ 回雪环刃（glaive）· 止 ══
-
-// ══ 爆竹钉铳（firecracker）· 起 ══
-
-/**
- * 爆竹钉铳用的最小 ctx：记账的 audio / fx（向量参数存副本：玩法侧传的是复用的临时量）、准星朝 −Z 的玩家（眼睛在 (0, 1.6, 0)）、
- * 只记账的 combat.explode（o.onExplode 可以在结算途中插一脚：换关、杀敌、再钉一枚…）。
- * o.bareFx = true：特效系统是不认识 IFxExtras 的桩（fxExtras(ctx) 返回 null）
- */
-function crackerCtx(o = {}) {
-  const explosions = [], audio = [], fxCalls = [], shakes = [];
-  const copy = a => (a?.isVector3 ? a.clone() : a);
-  const rec = name => (...args) => { fxCalls.push([name, args.map(copy)]); };
-  const fx = o.bareFx
-    ? { shake: (k, t) => shakes.push([k, t]) }
-    : {
-      seal() {}, flameBurst() {}, shake: (k, t) => shakes.push([k, t]),
-      crackerShot: rec('crackerShot'), crackerStick: rec('crackerStick'), crackerNail: rec('crackerNail'), crackerFuse: rec('crackerFuse'), crackerPop: rec('crackerPop'),
-    };
-  const ctx = {
-    fx, audio: { play: (id, opts) => audio.push([id, opts ? { ...opts, position: copy(opts.position) } : {}]) },
-    player: { eye: new THREE.Vector3(0, 1.6, 0), getAimDirection: out => out.set(0, 0, -1) },
-    combat: {
-      explode: (center, radius, req, opts) => {
-        const e = { center: center.clone(), radius, req, opts };
-        explosions.push(e);
-        return o.onExplode?.(e) ?? 0;
-      },
-    },
-  };
-  return { ctx, explosions, audio, fxCalls, shakes, fxOf: name => fxCalls.filter(call => call[0] === name).map(call => call[1]) };
-}
-
-/**
- * 真的 Firecracker + crackerCtx + 记账的宿主。nail(enemy, { point, dir, normal, shot }) 打一发并让它钉住
- * （enemy = null 钉在墙上：缺省钉在 z = −6 的墙面、法线朝 +Z；钉在敌人身上缺省在胸口朝着玩家的那一面）；run(秒) 按 1/60 秒推进
- */
-async function crackerRig(o = {}) {
-  const F = await load('weapons/arsenal/Firecracker.ts');
-  const stub = crackerCtx(o);
-  const host = fakeHost();
-  const cracker = new F.Firecracker(stub.ctx, host);
-  const inst = gun('firecracker', o.inst);
-  const nail = (enemy, s = {}) => {
-    cracker.emit(shotOf(inst, s.shot));
-    const { onStick } = host.calls.at(-1).extra;
-    const point = s.point ?? (enemy ? enemy.position.clone().add(new THREE.Vector3(0, 1, 0.5)) : new THREE.Vector3(0, 1, -6));
-    onStick(point.clone(), enemy, (s.dir ?? new THREE.Vector3(0, 0, -1)).clone().normalize(), enemy ? null : (s.normal ?? new THREE.Vector3(0, 0, 1)).clone());
-  };
-  const run = (seconds, dt = 1 / 60) => { for (let i = 0, n = Math.round(seconds / dt); i < n; i++) cracker.update(dt); };
-  return { F, cracker, host, inst, nail, run, ...stub };
-}
-
-test('爆竹钉铳·纯函数：引线火星间隔、连环错开、上限、脆响音高、屏震、颜色、朝向角、爆心收进胶囊（含边界）', async () => {
-  const F = await load('weapons/arsenal/Firecracker.ts');
-  const cr = def('firecracker').cracker;
-  const K = F.FIRECRACKER;
-  // 引线火星：越急越密；越界 / 非法值按最急算
-  near(F.fuseTickGap(0), K.FuseTick);
-  near(F.fuseTickGap(1), K.FuseTickMin);
-  assert.ok(F.fuseTickGap(0.5) < F.fuseTickGap(0.2) && F.fuseTickGap(0.5) > F.fuseTickGap(0.9));
-  assert.deepEqual([F.fuseTickGap(-3), F.fuseTickGap(7), F.fuseTickGap(NaN)], [K.FuseTick, K.FuseTickMin, K.FuseTickMin]);
-  // 引线急迫程度的边界：引线长度不合法时当成「马上炸」
-  assert.deepEqual([F.fuseUrgency(0.5, 0), F.fuseUrgency(0.5, NaN), F.fuseUrgency(5, 0.9), F.fuseUrgency(-1, 0.9)], [1, 1, 0, 1]);
-  // 连环：第一枚立刻，之后每枚错开 60 ms；叠层数不合法时一枚就算叠满
-  assert.deepEqual([0, 1, 4].map(i => F.chainFuse(cr, i)), [0, 0.06, 0.24]);
-  assert.deepEqual([F.chainFuse(cr, -2), F.chainFuse({ ...cr, stagger: -1 }, 3)], [0, 0]);
-  assert.deepEqual([F.reachesStack({ ...cr, stack: 0 }, 0), F.reachesStack({ ...cr, stack: 1 }, 0), F.reachesStack(cr, 0)], [true, true, false]);
-  // 场上的上限：照定义，钳在 1..硬上限
-  assert.deepEqual([F.crackerCap(cr), F.crackerCap({ ...cr, cap: 0 }), F.crackerCap({ ...cr, cap: 1e9 }), F.crackerCap({ ...cr, cap: NaN }), F.crackerCap({ ...cr, cap: 7.9 })],
-    [48, 1, K.HardCap, K.HardCap, 7]);
-  // 脆响：零散的固定音高；连环一枚比一枚高，再多也不超过音频的音高上限 3
-  assert.equal(F.popPitch(false, 3), K.PopPitch);
-  assert.equal(F.popPitch(true, 0), K.PopPitch);
-  const pitches = [0, 1, 2, 3, 4].map(i => F.popPitch(true, i));
-  for (let i = 1; i < pitches.length; i++) assert.ok(pitches[i] > pitches[i - 1]);
-  assert.ok(F.popPitch(true, 999) < 3 && F.popPitch(true, 999) === F.popPitch(true, 8));
-  assert.equal(F.popPitch(true, NaN), K.PopPitch);
-  // 屏震：贴脸最强、连环更强、按距离衰减到 0；全都很轻（一秒六枚也不糊屏）
-  near(F.popShake(0, false), K.Shake);
-  near(F.popShake(0, true), K.ShakeChain);
-  assert.ok(F.popShake(8, false) < F.popShake(2, false) && F.popShake(8, false) > 0);
-  assert.deepEqual([F.popShake(K.ShakeRange, true), F.popShake(99, true), F.popShake(NaN, true)], [0, 0, 0]);
-  assert.ok(K.ShakeChain <= 0.1, '连环爆贴脸的屏震也只比开一枪重一点');
-  // 颜色：火属性用元素色，物理用定义里的弹体色
-  assert.deepEqual([F.crackerColor('fire', 0x123456), F.crackerColor('none', 0x123456), F.crackerColor('none', undefined)], [T.ELEMENT_COLORS.fire, 0x123456, K.Paper]);
-  // 朝向角：绕 Y 转多少就是多少（过了 90° 也对——欧拉角的 y 分量在这儿会折回来）；turnY 和 three 的绕 Y 旋转同向
-  const Y = new THREE.Vector3(0, 1, 0);
-  for (const a of [0, 0.4, 1.5, 2.9, -2.2]) near(F.yawOf(new THREE.Quaternion().setFromAxisAngle(Y, a)), a, `yaw ${a}`, 1e-9);
-  const turned = F.turnY(new THREE.Vector3(), new THREE.Vector3(0.3, 1, 0.5), 1.1);
-  const want = new THREE.Vector3(0.3, 1, 0.5).applyAxisAngle(Y, 1.1);
-  assert.ok(turned.distanceTo(want) < 1e-9);
-  const self = new THREE.Vector3(0, 2, 1);
-  assert.equal(F.turnY(self, self, Math.PI / 2), self, '可以原地转');
-  assert.ok(self.distanceTo(new THREE.Vector3(1, 2, 0)) < 1e-9);
-  // 爆心：在胶囊里面的不动；在外面的（头顶、身侧远处）拉回到表面，离轴线正好一个半径
-  const foot = new THREE.Vector3(2, 0, -8);
-  const inside = F.blastCenter(new THREE.Vector3(), new THREE.Vector3(2.3, 1, -8), foot, 0.5, 1.8);
-  assert.deepEqual(inside.toArray(), [2.3, 1, -8]);
-  const side = F.blastCenter(new THREE.Vector3(), new THREE.Vector3(3.5, 1, -8), foot, 0.5, 1.8);
-  assert.ok(side.distanceTo(new THREE.Vector3(2.5, 1, -8)) < 1e-9);
-  const top = F.blastCenter(new THREE.Vector3(), new THREE.Vector3(2, 2.4, -8), foot, 0.5, 1.8);
-  assert.ok(top.distanceTo(new THREE.Vector3(2, 1.8, -8)) < 1e-9, '头顶上方：拉到胶囊顶');
-  const flat = F.blastCenter(new THREE.Vector3(), new THREE.Vector3(2, 0.2, -7), foot, 0.6, 0.4);
-  assert.ok(Number.isFinite(flat.x + flat.y + flat.z) && Math.hypot(flat.x - 2, flat.y - 0.2, flat.z + 8) <= 0.6 + 1e-9, '又矮又胖的（身高小于两个半径）也不出怪数');
-  const zero = F.blastCenter(new THREE.Vector3(), new THREE.Vector3(5, 1, 5), foot, NaN, NaN);
-  assert.ok(Number.isFinite(zero.x + zero.y + zero.z), '半径 / 身高不合法：收到脚底，不出 NaN');
-});
-
-test('爆竹钉铳·钉在敌人身上：跟着走，引线 0.9 秒后炸一次，爆炸是带 weaponUid 的衍生武器伤害', async (t) => {
-  // 引线火星的间隔带一点随机抖动（纯视觉，Math.random）：这里钉死成中间值，数火星的次数才稳
-  const random = Math.random;
-  Math.random = () => 0.5;
-  t.after(() => { Math.random = random; });
-  const r = await crackerRig();
-  const foe = fakeEnemy(0, 0, -8);
-  r.nail(foe);
-  assert.deepEqual([r.cracker.stuck, r.cracker.countOn(foe), r.explosions.length], [1, 1, 0], '钉住的那一刻只入队，不结算');
-  assert.deepEqual([r.fxOf('crackerShot').length, r.fxOf('crackerStick').length, r.fxOf('crackerNail').length], [1, 1, 1]);
-  assert.deepEqual(r.fxOf('crackerNail')[0].slice(2), [T.ELEMENT_COLORS.fire, 0, 0], '网格当场出现：火属性色、急迫程度 0、槽号 0');
-  assert.ok(r.audio.some(([id, o]) => id === 'burn_tick' && !o.position), '出膛叠一声引线的「嘶」');
-  // 跟着敌人走：钉入点 = 敌人位置 + 当初的偏移；钉尾朝着来的方向
-  foe.position.set(2, 0, -8);
-  r.run(0.3);
-  const shown = r.fxOf('crackerNail').at(-1);
-  assert.ok(shown[0].distanceTo(new THREE.Vector3(2, 1, -7.5)) < 1e-9);
-  assert.ok(shown[1].distanceTo(new THREE.Vector3(0, 0, 1)) < 1e-12);
-  near(shown[3], 0.3 / 0.9, '急迫程度随引线走', 0.02);
-  // 引线火星：从钉尾冒，越接近爆炸越密
-  const early = r.fxOf('crackerFuse').length;
-  assert.ok(early >= 2 && early <= 5, `前 0.3 秒 2–5 次火星，实际 ${early}`);
-  assert.ok(r.fxOf('crackerFuse')[0][0].distanceTo(new THREE.Vector3(2, 1, -7.5 + r.F.FIRECRACKER.TailLen)) < 1e-9, '火星在钉尾（跟着敌人走）');
-  r.run(0.55);
-  assert.equal(r.explosions.length, 0, '0.85 秒：还没到');
-  const late = r.fxOf('crackerFuse').length - early;
-  assert.ok(late / 0.55 > early / 0.3 * 1.3, `后半段火星更密：${early} / 0.3 秒 → ${late} / 0.55 秒`);
-  assert.ok(r.audio.filter(([id, o]) => id === 'burn_tick' && o.position).length >= 5, '挂着的引线嘶嘶响（带位置）');
-  const hiss = r.audio.filter(([id, o]) => id === 'burn_tick' && o.position).map(([, o]) => o.pitch);
-  assert.ok(hiss.at(-1) > hiss[0], '越接近爆炸音高越高');
-  r.run(0.1);
-  assert.deepEqual([r.explosions.length, r.cracker.stuck, r.cracker.popped, r.cracker.countOn(foe)], [1, 0, 1, 0]);
-  const e = r.explosions[0];
-  const c = def('firecracker');
-  assert.ok(e.center.distanceTo(new THREE.Vector3(2, 1, -7.5)) < 1e-9, '爆心在钉入点（就在胶囊表面上，挂着它的那一个吃满）');
-  near(e.radius, 2.2);
-  assert.deepEqual(e.req, { base: 8, element: 'fire', source: 'weapon', elementChance: c.elementChance, critMult: c.critMult, weaponUid: r.inst.uid, knockback: r.F.FIRECRACKER.Knockback, procDepth: 1, tags: ['fuse'] });
-  assert.deepEqual(e.opts, { color: T.ELEMENT_COLORS.fire, noFx: true }, '通用爆炸的火球 / 焦痕 / 震屏不要：样子由 crackerPop 出');
-  // 炸开的特效在纸筒中段（朝玩家那一边），带着槽号好把网格收掉；一声带位置的脆响
-  const pop = r.fxOf('crackerPop');
-  assert.equal(pop.length, 1);
-  assert.ok(pop[0][0].distanceTo(new THREE.Vector3(2, 1, -7.5 + r.F.FIRECRACKER.CenterAlong)) < 1e-9);
-  assert.deepEqual(pop[0].slice(1), [T.ELEMENT_COLORS.fire, 2.2, false, 0]);
-  const bang = r.audio.filter(([id]) => id === 'explosion');
-  assert.equal(bang.length, 1);
-  assert.deepEqual([bang[0][1].volume, bang[0][1].pitch], [r.F.FIRECRACKER.PopVolume, r.F.FIRECRACKER.PopPitch]);
-  assert.ok(bang[0][1].position.distanceTo(pop[0][0]) < 1e-9);
-  // 7 米多外的一枚：屏震很轻
-  assert.ok(r.shakes.length <= 1 && (r.shakes[0]?.[0] ?? 0) < 0.03);
-  // 炸完再推进：不会再炸、不再刷新网格
-  const nails = r.fxOf('crackerNail').length;
-  r.run(1);
-  assert.deepEqual([r.explosions.length, r.fxOf('crackerNail').length], [1, nails]);
-});
-
-test('爆竹钉铳·连环：同一名敌人身上叠到 5 枚立刻依次引爆（错开 60 ms、每枚 ×1.5、按钉上的先后），之后重新数', async () => {
-  const r = await crackerRig();
-  const foe = fakeEnemy(0, 0, -8), other = fakeEnemy(3, 0, -8);
-  // 照射速一秒六发钉上去；中间夹一枚钉在别人身上的，不算数
-  for (let i = 0; i < 4; i++) { r.nail(foe); r.run(1 / 6); }
-  r.nail(other);
-  assert.deepEqual([r.cracker.chains, r.cracker.countOn(foe, false), r.cracker.countOn(other), r.explosions.length], [0, 4, 1, 0]);
-  r.nail(foe);
-  assert.deepEqual([r.cracker.chains, r.cracker.countOn(foe, true), r.cracker.countOn(foe, false), r.cracker.countOn(other, true)], [1, 5, 0, 0], '第 5 枚钉上的那一刻全排进连环');
-  assert.equal(r.explosions.length, 0, '钉住的回调里不结算');
-  // 逐帧走：五枚各在自己那一帧炸，间隔 3–4 帧（60 ms）
-  const frames = [];
-  for (let f = 1; f <= 20; f++) {
-    const before = r.explosions.length;
-    r.cracker.update(1 / 60);
-    for (let k = before; k < r.explosions.length; k++) frames.push(f);
-  }
-  assert.deepEqual(frames, [1, 4, 8, 11, 15], '第一枚下一帧就炸，之后每 60 ms 一枚');
-  const mine = r.explosions.filter(e => e.center.x < 1);
-  assert.equal(mine.length, 5);
-  for (const e of mine) {
-    near(e.req.base, 8 * 1.5, '连环每枚 ×1.5');
-    assert.deepEqual([e.req.procDepth, e.req.source, e.req.weaponUid], [1, 'weapon', r.inst.uid]);
-    near(e.req.knockback, r.F.FIRECRACKER.Knockback * r.F.FIRECRACKER.ChainKnockback);
-  }
-  const pops = r.fxOf('crackerPop');
-  assert.deepEqual(pops.map(p => [p[3], p[4]]), [[true, 0], [true, 1], [true, 2], [true, 3], [true, 5]], '按钉上的先后炸（槽 4 是别人身上那一枚）');
-  const bangs = r.audio.filter(([id]) => id === 'explosion').map(([, o]) => o);
-  for (let i = 1; i < bangs.length; i++) assert.ok(bangs[i].pitch > bangs[i - 1].pitch, '连环的脆响一枚比一枚高');
-  assert.equal(bangs[0].volume, r.F.FIRECRACKER.ChainVolume);
-  // 别人身上那一枚不受影响：照自己的引线、不带连环倍率
-  assert.deepEqual([r.cracker.stuck, r.cracker.countOn(other)], [1, 1]);
-  r.run(0.7);
-  const lone = r.explosions.at(-1);
-  assert.deepEqual([r.explosions.length, lone.req.base, r.fxOf('crackerPop').at(-1)[3]], [6, 8, false]);
-  // 之后从 1 重新数；槽被复用时连环标记 / 伤害都重置
-  r.nail(foe);
-  assert.deepEqual([r.cracker.countOn(foe, false), r.cracker.countOn(foe, true), r.cracker.chains], [1, 0, 1]);
-  r.run(1);
-  assert.deepEqual([r.explosions.length, r.explosions.at(-1).req.base, r.fxOf('crackerPop').at(-1)[3]], [7, 8, false]);
-  // 一口气钉 10 枚：两串
-  for (let i = 0; i < 10; i++) r.nail(foe);
-  assert.deepEqual([r.cracker.chains, r.cracker.countOn(foe, true)], [3, 10]);
-  r.run(0.5);
-  assert.deepEqual([r.explosions.length, r.cracker.stuck], [17, 0]);
-});
-
-test('爆竹钉铳·钉在墙 / 地上：到时也炸，爆心离得开墙面；一帧最多炸 6 枚；场上超过上限让最旧的提前炸', async () => {
-  const r = await crackerRig();
-  // 斜着打在墙上：钉尾朝来的方向再往法线掰一半
-  r.nail(null, { point: new THREE.Vector3(1, 1, -6), dir: new THREE.Vector3(0, -0.6, -0.8) });
-  // 几乎贴着墙面擦过去
-  r.nail(null, { point: new THREE.Vector3(-3, 1, -6), dir: new THREE.Vector3(1, 0, -0.02) });
-  // 打在地上
-  r.nail(null, { point: new THREE.Vector3(0, 0, -4), dir: new THREE.Vector3(0, -0.5, -0.87), normal: new THREE.Vector3(0, 1, 0) });
-  assert.equal(r.cracker.stuck, 3);
-  for (const [, out] of r.fxOf('crackerNail')) near(out.length(), 1, '钉尾朝向是单位向量', 1e-9);
-  r.run(0.85);
-  assert.equal(r.explosions.length, 0);
-  r.run(0.1);
-  assert.equal(r.explosions.length, 3);
-  const [a, b, c] = r.explosions;
-  assert.ok(a.center.z >= -6 + 0.08 && b.center.z >= -6 + 0.08, `爆心离墙面至少 8 厘米（${a.center.z + 6} / ${b.center.z + 6}）`);
-  assert.ok(c.center.y >= 0.08, '钉在地上的爆心在地面以上');
-  for (const e of r.explosions) assert.deepEqual([e.req.base, e.radius, e.opts.noFx], [8, 2.2, true]);
-
-  // 一帧里到时的太多：最多炸 6 枚，剩下的顺延
-  const many = await crackerRig();
-  for (let i = 0; i < 8; i++) many.nail(null, { point: new THREE.Vector3(i, 1, -6) });
-  many.run(0.85);
-  many.cracker.update(0.2);
-  assert.deepEqual([many.explosions.length, many.cracker.stuck], [many.F.FIRECRACKER.MaxPopsPerFrame, 2]);
-  many.cracker.update(1 / 60);
-  assert.deepEqual([many.explosions.length, many.cracker.stuck], [8, 0]);
-
-  // 上限 48：第 49 枚钉上时最旧的那一枚提前炸（照常结算，不是作废）
-  const cap = await crackerRig();
-  const limit = def('firecracker').cracker.cap;
-  for (let i = 0; i < limit; i++) cap.nail(null, { point: new THREE.Vector3(i * 0.1, 1, -6) });
-  cap.cracker.update(1 / 60);
-  assert.deepEqual([cap.cracker.stuck, cap.explosions.length], [limit, 0]);
-  cap.nail(null, { point: new THREE.Vector3(9, 1, -6) });
-  assert.equal(cap.cracker.stuck, limit + 1);
-  cap.cracker.update(1 / 60);
-  assert.deepEqual([cap.cracker.stuck, cap.explosions.length], [limit, 1]);
-  assert.equal(cap.fxOf('crackerPop')[0][4], 0, '炸的是最早钉上的那一枚');
-  near(cap.explosions[0].center.x, 0);
-});
-
-test('爆竹钉铳·敌人先倒下：身上的钉子就地依次炸；直击打死的那一枚下一帧炸；连环途中倒下照炸不误', async () => {
-  // 三枚挂着、还没叠满：敌人倒下后留在原地，依次错开 60 ms 炸（不带连环倍率）
-  {
-    const r = await crackerRig();
-    const foe = fakeEnemy(0, 0, -8);
-    for (let i = 0; i < 3; i++) r.nail(foe, { point: new THREE.Vector3(0.1 * i, 1, -7.5) });
-    r.run(0.2);
-    foe.position.set(4, 0, -8);
-    r.cracker.update(1 / 60);
-    foe.alive = false;
-    foe.position.set(40, 0, 40); // 尸体之后被挪走也不管
-    const frames = [];
-    for (let f = 1; f <= 12; f++) {
-      const before = r.explosions.length;
-      r.cracker.update(1 / 60);
-      for (let k = before; k < r.explosions.length; k++) frames.push(f);
-    }
-    assert.deepEqual(frames, [1, 4, 8], '倒下的那一帧起依次炸');
-    assert.deepEqual(r.explosions.map(e => e.req.base), [8, 8, 8]);
-    for (const [i, e] of r.explosions.entries()) assert.ok(e.center.distanceTo(new THREE.Vector3(4 + 0.1 * i, 1, -7.5 + r.F.FIRECRACKER.CenterAlong)) < 1e-9, '留在倒下前最后跟到的位置');
-    assert.deepEqual([r.cracker.stuck, r.cracker.countOn(foe)], [0, 0]);
-  }
-  // 直击已经把敌人打死：这一枚留在命中点，下一帧就炸；不会往死人身上叠层
-  {
-    const r = await crackerRig();
-    const dead = fakeEnemy(0, 0, -8, { alive: false });
-    for (let i = 0; i < 5; i++) r.nail(dead);
-    assert.deepEqual([r.cracker.stuck, r.cracker.countOn(dead), r.cracker.chains], [5, 0, 0]);
-    r.cracker.update(1 / 60);
-    assert.deepEqual([r.explosions.length, r.cracker.stuck], [5, 0]);
-    assert.deepEqual(r.explosions.map(e => e.req.base), [8, 8, 8, 8, 8]);
-  }
-  // 连环的第二枚把敌人炸死：剩下三枚留在原地照原来的时间炸，连环倍率保留
-  {
-    let foe = null;
-    const r = await crackerRig({ onExplode: () => { if (r.explosions.length === 2) foe.alive = false; return 1; } });
-    foe = fakeEnemy(0, 0, -8);
-    for (let i = 0; i < 5; i++) r.nail(foe);
-    r.run(0.4);
-    assert.deepEqual([r.explosions.length, r.cracker.stuck], [5, 0]);
-    for (const e of r.explosions) near(e.req.base, 12);
-  }
-});
-
-test('爆竹钉铳·边界：暂停不走、换关作废、结算途中换关 / 再钉 / 重入都不重复不崩、敌人转身钉子跟着转', async () => {
-  // 暂停（dt = 0 / 负数 / NaN）：引线不走、不刷特效
-  {
-    const r = await crackerRig();
-    r.nail(null);
-    const calls = r.fxCalls.length;
-    for (const dt of [0, -1, NaN]) for (let i = 0; i < 200; i++) r.cracker.update(dt);
-    assert.deepEqual([r.cracker.stuck, r.explosions.length, r.fxCalls.length], [1, 0, calls]);
-    // 换关：作废，不炸；之后还能照常用
-    r.cracker.clear();
-    r.run(2);
-    assert.deepEqual([r.cracker.stuck, r.explosions.length], [0, 0]);
-    r.nail(null);
-    r.run(1);
-    assert.equal(r.explosions.length, 1);
-  }
-  // 结算途中换关（伤害事件里 clear）：这一帧到此为止，剩下的不炸
-  {
-    const r = await crackerRig({ onExplode: () => r.cracker.clear() });
-    for (let i = 0; i < 4; i++) r.nail(null, { point: new THREE.Vector3(i, 1, -6) });
-    assert.doesNotThrow(() => r.run(1.2));
-    assert.deepEqual([r.explosions.length, r.cracker.stuck], [1, 0]);
-  }
-  // 结算途中同步又钉上一枚、又重入 update：新钉的照自己的引线走，重入的 update 不结算
-  {
-    let again = 0;
-    const r = await crackerRig({
-      onExplode: () => {
-        if (again++ === 0) {
-          r.nail(null, { point: new THREE.Vector3(5, 1, -6) });
-          r.cracker.update(5);
-        }
-      },
-    });
-    r.nail(null);
-    r.nail(null, { point: new THREE.Vector3(2, 1, -6) });
-    r.run(0.95);
-    assert.deepEqual([r.explosions.length, r.cracker.stuck], [2, 1], '原来的两枚各炸一次；途中钉上的那一枚还挂着');
-    r.run(0.95);
-    assert.deepEqual([r.explosions.length, r.cracker.stuck], [3, 0]);
-    near(r.explosions[2].center.x, 5);
-  }
-  // 敌人转身：钉入点和钉尾绕着它转过去
-  {
-    const r = await crackerRig();
-    const foe = fakeEnemy(1, 0, -8, { root: { quaternion: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.3) } });
-    r.nail(foe);
-    foe.root.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.3 + Math.PI / 2);
-    foe.position.set(1, 0.5, -9);
-    r.cracker.update(1 / 60);
-    const [pos, out] = r.fxOf('crackerNail').at(-1);
-    assert.ok(pos.distanceTo(new THREE.Vector3(1.5, 1.5, -9)) < 1e-9, `转了 90°：原来在身前半米，现在在身侧（${pos.toArray()}）`);
-    assert.ok(out.distanceTo(new THREE.Vector3(1, 0, 0)) < 1e-9);
-  }
-  // 特效系统是不认识这些入口的桩：退回通用爆炸（combat.explode 自己出特效和声音），这里不另外出声
-  {
-    const r = await crackerRig({ bareFx: true });
-    r.nail(fakeEnemy(0, 0, -8));
-    assert.doesNotThrow(() => r.run(1));
-    assert.equal(r.explosions.length, 1);
-    assert.equal(r.explosions[0].opts.noFx, false);
-    assert.equal(r.audio.filter(([id]) => id === 'explosion').length, 0);
-  }
-});
-
-test('爆竹钉铳·倍率：品质 / 这一发的倍率 / 必暴 / 爆炸范围加成都进爆炸请求；钉在头顶的爆心收进胶囊', async () => {
-  const stats = new Stats();
-  stats.add('explosionRadiusPct', 0.5, 'test');
-  const r = await crackerRig({ inst: { rarity: 3 } });
-  const R = resolve(r.inst, stats);
-  assert.ok(R.damageMult > 1.3 && R.blastMult > 1.2, `史诗品质 ×${R.damageMult}、爆炸范围 ×${R.blastMult}`);
-  const foe = fakeEnemy(0, 0, -8);
-  r.nail(foe, { point: new THREE.Vector3(0, 2.3, -8), shot: { R, mult: 2, forceCrit: true } });
-  r.run(1);
-  const e = r.explosions[0];
-  near(e.req.base, 8 * R.damageMult * 2);
-  near(e.radius, 2.2 * R.blastMult);
-  assert.equal(e.req.forceCrit, true);
-  assert.ok(e.center.distanceTo(new THREE.Vector3(0, 1.8, -8)) < 1e-9, '钉在头顶上方：爆心拉回胶囊顶，挂着它的那一个吃满');
-  near(r.fxOf('crackerPop')[0][2], 2.2 * R.blastMult, '特效的大小跟着实际半径');
-  // 不带必暴的：请求里没有这个字段
-  r.nail(foe);
-  r.run(1);
-  assert.equal('forceCrit' in r.explosions[1].req, false);
-  // 混着钉：先钉上的四枚是普通品质，第五枚是史诗——连环时各按各的倍率 ×1.5
-  const mix = await crackerRig();
-  const epic = gun('firecracker', { rarity: 3 });
-  for (let i = 0; i < 4; i++) mix.nail(foe);
-  mix.nail(foe, { shot: { inst: epic, R: resolve(epic) } });
-  mix.run(0.4);
-  assert.deepEqual(mix.explosions.map(x => +x.req.base.toFixed(6)), [12, 12, 12, 12, +(8 * resolve(epic).damageMult * 1.5).toFixed(6)]);
-  assert.deepEqual(mix.explosions.map(x => x.req.weaponUid), [mix.inst.uid, mix.inst.uid, mix.inst.uid, mix.inst.uid, epic.uid]);
-});
-
-test('爆竹钉铳·接线：真的弹体钉住（敌人 / 墙）→ 引线 → 炸；拿在手上打、切了枪也照炸、换关作废', async () => {
-  // 真的 ProjectileSystem：直击伤害先结算，再交给黏附队列
-  {
-    const p = await projectileRig();
-    const foe = fakeEnemy(0, 0, -6);
-    p.enemies.push(foe);
-    const r = await crackerRig();
-    r.cracker.emit(shotOf(r.inst));
-    const d = def('firecracker').projectile;
-    p.fire({ speed: d.speed, radius: d.radius, visual: d.visual, scale: d.scale, ...r.host.calls.at(-1).extra });
-    p.step(0.3);
-    assert.deepEqual([p.hits.length, p.proj.count, r.cracker.stuck, r.cracker.countOn(foe), r.explosions.length], [1, 0, 1, 1, 0]);
-    r.run(1);
-    assert.equal(r.explosions.length, 1);
-    assert.ok(Math.abs(r.explosions[0].center.z + 6) <= 0.5 + 1e-6 && Math.abs(r.explosions[0].center.y - 1.3) < 0.2, '爆心在它身上');
-  }
-  {
-    const p = await projectileRig({ wallZ: -6 });
-    const r = await crackerRig();
-    r.cracker.emit(shotOf(r.inst));
-    p.fire({ speed: 70, radius: 0.07, visual: 'cracker', ...r.host.calls.at(-1).extra });
-    p.step(0.3);
-    assert.deepEqual([p.proj.count, r.cracker.stuck], [0, 1]);
-    r.run(1);
-    assert.ok(r.explosions[0].center.z >= -6 + 0.08);
-  }
-  // 真的 WeaponSystem：按住打一秒，前五枚钉在同一个敌人身上 → 连环；爆炸走 ctx.combat.explode
-  {
-    const h = await weaponRig();
-    const w = h.equip('firecracker');
-    h.hold(1);
-    assert.ok(h.spawned.length >= 6);
-    assert.ok(h.audio.some(([id]) => id === 'burn_tick'), '出膛叠的「嘶」');
-    assert.ok(h.fxCalls.some(c => c[0] === 'crackerShot'), '枪口火星');
-    const foe = fakeEnemy(0, 0, -8);
-    const stickOn = (i, enemy) => h.spawned[i].onStick(new THREE.Vector3(0, 1, -7.5), enemy, new THREE.Vector3(0, 0, -1), enemy ? null : new THREE.Vector3(0, 0, 1));
-    for (let i = 0; i < 5; i++) stickOn(i, foe);
-    assert.equal(h.ws.arsenal.cracker.stuck, 5);
-    assert.equal(h.explosions.length, 0);
-    h.idle(0.4);
-    assert.equal(h.explosions.length, 5);
-    for (const e of h.explosions) {
-      near(e.req.base, 12);
-      assert.deepEqual([e.req.source, e.req.weaponUid, e.req.procDepth, e.req.element, e.opts.noFx], ['weapon', w.uid, 1, 'fire', true]);
-      near(e.radius, 2.2);
-    }
-    assert.equal(h.fxCalls.filter(c => c[0] === 'crackerPop').length, 5);
-    // 钉出去以后切到别的枪：照炸，还是算在那把爆竹钉铳头上
-    stickOn(5, null);
-    h.equip('smg');
-    h.idle(0.5);
-    assert.equal(h.explosions.length, 6);
-    assert.deepEqual([h.explosions[5].req.weaponUid, h.explosions[5].req.base], [w.uid, 8]);
-    // 换关（WeaponSystem.clear）：挂着的作废
-    h.equip('firecracker');
-    h.hold(0.3);
-    h.spawned.at(-1).onStick(new THREE.Vector3(0, 1, -7.5), null, new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, 1));
-    assert.equal(h.ws.arsenal.cracker.stuck, 1);
-    h.ws.clear();
-    assert.equal(h.ws.arsenal.cracker.stuck, 0);
-    h.idle(1.2);
-    assert.equal(h.explosions.length, 6);
-  }
-});
-
-test('爆竹钉铳·特效：挂着的爆竹钉是池化的实例网格（不刷新就收掉、炸开当场收），炸开出红纸屑和金火星，逐帧限流', async () => {
-  const X = await load('fx/guns/FirecrackerFx.ts');
-  // 引线火头：越急闪得越快
-  near(X.fuseBlinkHz(0), 3);
-  near(X.fuseBlinkHz(1), 16);
-  assert.ok(X.fuseBlinkHz(0.5) > X.fuseBlinkHz(0.2));
-  assert.deepEqual([X.fuseBlinkHz(-1), X.fuseBlinkHz(9), X.fuseBlinkHz(NaN)], [3, 16, 16]);
-  const made = { glow: 0, smoke: 0, sparks: 0, sphere: 0, ring: 0, hole: 0, light: 0 };
-  let now = 0;
-  const root = new THREE.Group();
-  const kit = {
-    glow: { spawn() { made.glow++; } }, smoke: { spawn() { made.smoke++; } }, sparks: { spawn() { made.sparks++; } },
-    trails: {}, ground: { ring() { made.ring++; }, hole() { made.hole++; } }, flashes: { sphere() { made.sphere++; } }, root,
-    count: n => n, now: () => now, light() { made.light++; }, groundBelow: () => 0,
-  };
-  const fx = new X.FirecrackerFx(kit);
-  const tick = (dt = 1 / 60) => { now += dt; fx.update(dt); };
-  // 构造时一次建好：两个实例网格挂在 fx 根节点下，平时不画
-  assert.equal(root.children.length, 2);
-  const [body, ember] = root.children;
-  assert.ok(body.isInstancedMesh && ember.isInstancedMesh && body.count === ember.count && body.count >= def('firecracker').cracker.cap, '实例数盖得住场上的上限');
-  assert.ok(ember.instanceColor, '实例色在第一次编译之前就有');
-  assert.deepEqual([body.visible, ember.visible, fx.nails], [false, false, 0]);
-  const scaleOf = (mesh, i) => { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); return new THREE.Vector3().setFromMatrixScale(m).x; };
-  const posOf = (mesh, i) => { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); return new THREE.Vector3().setFromMatrixPosition(m); };
-  // 每帧刷新：留在场上，跟着给的位置走
-  const pos = new THREE.Vector3(1, 1, -5), out = new THREE.Vector3(0, 0, 2);
-  for (let i = 0; i < 10; i++) { pos.x += 0.1; fx.crackerNail(pos, out, 0xff6a1f, i / 10, 3); tick(); }
-  assert.deepEqual([fx.nails, body.visible, ember.visible], [1, true, true]);
-  assert.ok(posOf(body, 3).distanceTo(pos) < 1e-6 && scaleOf(body, 3) > 0.9);
-  const tip = posOf(ember, 3);
-  assert.ok(tip.z > pos.z + 0.2 && Math.abs(tip.x - pos.x) < 1e-6, '火头在钉尾外面（沿钉尾朝向）');
-  assert.equal(scaleOf(body, 2), 0, '别的实例缩成零');
-  // 火头沿引线往筒尾烧：越急离筒尾越近
-  fx.crackerNail(pos, out, 0xff6a1f, 0, 4);
-  fx.crackerNail(pos, out, 0xff6a1f, 1, 5);
-  for (let i = 0; i < 6; i++) { fx.crackerNail(pos, out, 0xff6a1f, 0, 4); fx.crackerNail(pos, out, 0xff6a1f, 1, 5); tick(); }
-  assert.ok(posOf(ember, 4).z > posOf(ember, 5).z + 0.04);
-  // 暂停（dt = 0）不收；没人刷新超过 0.12 秒就收掉
-  fx.crackerNail(pos, out, 0xff6a1f, 0.5, 3);
-  for (let i = 0; i < 100; i++) fx.update(0);
-  assert.equal(fx.nails, 3);
-  for (let i = 0; i < 12; i++) tick();
-  assert.deepEqual([fx.nails, body.visible, scaleOf(body, 3)], [0, false, 0]);
-  // 非法输入 / 池外的槽号：不画、不崩
-  for (const bad of [-1, 64, 1e9, NaN]) fx.crackerNail(pos, out, 0xff6a1f, 0.5, bad);
-  fx.crackerNail(pos, new THREE.Vector3(), 0xff6a1f, 0.5, 1);
-  fx.crackerNail(pos, new THREE.Vector3(NaN, 0, 0), 0xff6a1f, 0.5, 1);
-  assert.equal(fx.nails, 0);
-  // 炸开：带槽号的当场收掉网格；红纸屑走普通混合的池、金火星走拉丝火花；贴地的有地环和焦痕
-  fx.crackerNail(pos, out, 0xff6a1f, 1, 7);
-  tick();
-  Object.keys(made).forEach(k => { made[k] = 0; });
-  fx.crackerPop(new THREE.Vector3(1, 0.5, -5), 0xff6a1f, 2.2, false, 7);
-  assert.deepEqual([fx.nails, scaleOf(body, 7), body.visible], [0, 0, false]);
-  assert.ok(made.smoke >= 8 && made.sparks >= 8 && made.sphere === 1 && made.ring === 1 && made.hole === 1 && made.light === 1, JSON.stringify(made));
-  const single = { ...made };
-  // 高处炸的不贴地
-  fx.crackerPop(new THREE.Vector3(1, 3, -5), 0xff6a1f, 2.2, true);
-  assert.deepEqual([made.ring, made.hole], [1, 1]);
-  assert.ok(made.sparks - single.sparks > single.sparks, '连环爆的一枚金火星更多');
-  // 同一帧第 7 枚起只留一闪
-  for (let i = 0; i < 4; i++) fx.crackerPop(new THREE.Vector3(i, 3, -5), 0xff6a1f, 2.2, true);
-  const full = made.smoke;
-  fx.crackerPop(new THREE.Vector3(9, 3, -5), 0xff6a1f, 2.2, true);
-  assert.equal(made.smoke, full);
-  assert.equal(made.sphere, 7);
-  tick();
-  fx.crackerPop(new THREE.Vector3(9, 3, -5), 0xff6a1f, NaN, false);
-  assert.ok(made.smoke > full, '下一帧又放得出来；半径不合法按缺省');
-  // 引线火星 / 出膛 / 钉住：各有逐帧上限
-  Object.keys(made).forEach(k => { made[k] = 0; });
-  tick();
-  for (let i = 0; i < 30; i++) fx.crackerFuse(pos, 0xff6a1f, 1);
-  assert.ok(made.sparks <= 8 * 3 && made.sparks >= 8, `引线火星一帧最多 8 处，实际 ${made.sparks} 颗`);
-  made.sparks = 0;
-  for (let i = 0; i < 9; i++) { fx.crackerShot(pos, new THREE.Vector3(0, 0, -1), 0xff6a1f); fx.crackerStick(pos, new THREE.Vector3(0, 0, 1), 0xff6a1f); }
-  assert.equal(made.sparks, 2 * 3 + 4 * 4);
-  // 换关：全部收掉
-  fx.crackerNail(pos, out, 0xff6a1f, 0.2, 0);
-  fx.crackerNail(pos, out, 0xff6a1f, 0.2, 63);
-  tick();
-  assert.equal(fx.nails, 2);
-  fx.clear();
-  assert.deepEqual([fx.nails, body.visible, scaleOf(body, 63)], [0, false, 0]);
-});
-
-test('爆竹钉铳·枪模与弹体：鞭炮链随余弹变短、每发窜一下、送弹口迸火星；准星顶在视线上、没有东西挡着；常量两边对得上', async () => {
-  const m = await gunModel('firecracker');
-  const d = def('firecracker');
-  for (const name of ['belt', 'chain', 'flare', 'tassel']) assert.ok(m.parts[name]?.isObject3D, `parts.${name}`);
-  assert.equal(m.mag, m.parts.belt, '换弹时整挂摘下');
-  const rounds = m.parts.chain.children.filter(c => c.isGroup);
-  assert.equal(rounds.length, 10);
-  const shown = () => rounds.filter(g => g.visible).length;
-  const state = o => ({ sinceShot: 99, reloading: false, reloadP: 0, ammoFrac: 1, ...o });
-  // 静止样子（掉落 / 图鉴）：整挂都在，火星藏着
-  assert.deepEqual([shown(), m.parts.flare.visible], [10, false]);
-  // 余弹：从下往上少下去（最上面那枚最后没）
-  for (const [frac, want] of [[1, 10], [0.5, 5], [1 / 30, 1], [0, 0], [7, 10], [-1, 0]]) {
-    m.anim(state({ ammoFrac: frac }), 1 / 60, 1);
-    assert.equal(shown(), want, `余弹 ${frac}`);
-    assert.deepEqual(rounds.map(g => g.visible), rounds.map((_, i) => i < want));
-  }
-  // 换弹：前半程是旧的那挂（空的），后半程新的一挂是满的
-  m.anim(state({ ammoFrac: 0, reloading: true, reloadP: 0.3 }), 1 / 60, 1);
-  assert.equal(shown(), 0);
-  m.anim(state({ ammoFrac: 0, reloading: true, reloadP: 0.7 }), 1 / 60, 1);
-  assert.equal(shown(), 10);
-  // 开火：整串往上窜一下、甩起来，送弹口迸火星；60 ms 后火星灭，甩动慢慢停
-  m.anim(state({ sinceShot: 99 }), 1 / 60, 2);
-  m.anim(state({ sinceShot: 0.005 }), 1 / 60, 2);
-  assert.equal(m.parts.flare.visible, true);
-  assert.ok(m.parts.chain.position.y > 0, '往上窜');
-  const swing = Math.abs(m.parts.chain.rotation.x);
-  m.anim(state({ sinceShot: 0.02 }), 1 / 60, 2);
-  assert.ok(Math.abs(m.parts.chain.rotation.x) > swing, '甩起来');
-  for (let i = 0; i < 240; i++) m.anim(state({ sinceShot: 0.1 + i / 60 }), 1 / 60, 2);
-  assert.equal(m.parts.flare.visible, false);
-  assert.ok(Math.abs(m.parts.chain.rotation.x) < 0.06 && m.parts.chain.position.y === 0, '停下来了');
-  // 打空了：没有火星
-  m.anim(state({ sinceShot: 99, ammoFrac: 0 }), 1 / 60, 2);
-  m.anim(state({ sinceShot: 0.005, ammoFrac: 0 }), 1 / 60, 2);
-  assert.equal(m.parts.flare.visible, false);
-  // 掉帧 / 暂停的 dt：不出怪数
-  for (const dt of [0, 5, NaN]) m.anim(state({ sinceShot: 0.005 }), dt, 2);
-  m.anim(state(), 1 / 60, 2);
-  assert.ok(Number.isFinite(m.parts.chain.rotation.x + m.parts.tassel.rotation.x));
-  // 瞄具：准星顶 = −aimOffset.y；开镜视线（x = 0、这个高度）以上没有任何部件挡着
-  const fresh = await gunModel('firecracker');
-  fresh.root.updateMatrixWorld(true);
-  const sightY = -d.aimOffset[1];
-  let frontTop = 0, blocker = null;
-  fresh.root.traverse(o => {
-    if (!o.isMesh) return;
-    const box = new THREE.Box3().setFromObject(o);
-    if (box.min.x > 0.002 || box.max.x < -0.002) return;
-    if (box.max.y > sightY + 1e-4) blocker = o;
-    if (box.max.z < -0.3) frontTop = Math.max(frontTop, box.max.y);
-  });
-  assert.equal(blocker, null, '视线上方没有东西');
-  near(frontTop, sightY, '准星顶正好在视线上', 1e-4);
-  // 弹体外观：放大到和钉在目标上的那枚一样大；钉尾长度两边照抄的常量对得上
-  assert.deepEqual([d.projectile.visual, d.projectile.scale, d.projectile.explosionRadius], ['cracker', 1.3, 0]);
-  const F = await load('weapons/arsenal/Firecracker.ts');
-  const fxSrc = src('fx/guns/FirecrackerFx.ts');
-  assert.equal(Number(fxSrc.match(/const NAIL_TAIL = ([\d.]+);/)[1]), F.FIRECRACKER.TailLen, 'FirecrackerFx 的 NAIL_TAIL 要等于 FIRECRACKER.TailLen');
-  assert.ok(F.FIRECRACKER.CenterAlong < F.FIRECRACKER.TailLen && F.FIRECRACKER.CenterAlong * 0.5 >= 0.08, '钉尾至少一半朝外：爆心离墙面 ≥ 8 厘米');
-  const PV = await load('combat/ProjectileVisuals.ts');
-  const view = new PV.ProjectileView('cracker');
-  view.setup(T.ELEMENT_COLORS.fire, false, PV.viewSize('cracker', d.projectile.radius, d.projectile.scale));
-  const dir = new THREE.Vector3(0, 0, -1);
-  for (let i = 0; i < 5; i++) view.animate(dir, i / 60, d.projectile.lifetime, 1 / 60, 1);
-  view.root.updateMatrixWorld(true);
-  const size = new THREE.Box3();
-  view.root.traverse(o => { if (o.isMesh && !o.material.transparent) size.expandByObject(o); });
-  const len = size.max.z - size.min.z;
-  assert.ok(len > 0.2 && len < 0.36, `实心部分（纸筒 + 钉尖 + 引线）长 ${len.toFixed(3)} 米`);
-  assert.ok(size.min.z < -0.1, '钉尖朝飞行方向（−Z）');
-  // 元素色只染火星 / 火尾：纸筒一直是红的（共享的受光材质）
-  const paper = [];
-  view.root.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) paper.push(o.material.color.getHex()); });
-  assert.ok(paper.includes(0xd4261c));
-});
-
-test('爆竹钉铳·击杀类词条认引线爆炸：请求带 tags [fuse]，击杀回填与「涅槃」照认；命中类效果（回盾 / 副元素）仍按深度 1 挡住', async () => {
-  const F = await load('weapons/arsenal/Firecracker.ts');
-  const { AffixEffects } = await load('weapons/AffixEffects.ts');
-  const { EventBus } = await load('core/EventBus.ts');
-  assert.equal(F.FIRECRACKER.FuseTag, 'fuse');
-  assert.match(src('weapons/AffixEffects.ts'), /const FUSE_TAG = 'fuse';/, '两边的标签是同一个字（各写一份）');
-  const env = { refills: [], shields: [], triggers: [], applied: [] };
-  const stats = new Stats();
-  const events = new EventBus();
-  const weapons = [], runtimes = new Map();
-  const ctx = {
-    events, time: { now: 0 }, rng: { next: () => 0 },
-    player: { alive: true, stats, addShield: n => { env.shields.push(n); return n; } },
-    enemies: { nearest: () => null },
-    fx: new Proxy({}, { get: () => () => {} }),
-    combat: {
-      addOutgoingModifier: () => () => {}, explode() {}, damageEnemy() {}, detonate() {},
-      applyStatus: (_e, status) => env.applied.push(status),
-      triggerReaction: (_e, id, base, opts) => { env.triggers.push({ id, base, opts: { ...opts } }); return true; },
-    },
-  };
-  const fx = new AffixEffects(ctx, {
-    find: id => weapons.find(w => w.uid === id) ?? null,
-    resolve: inst => resolve(inst, stats),
-    runtime: inst => { if (!runtimes.has(inst)) runtimes.set(inst, { shots: 0, frenzy: 0, frenzyTime: -99, lastHeadBlast: -99, readyAt: 0, cycleIndex: 0, rxnHasteUntil: -99 }); return runtimes.get(inst); },
-    refill: (inst, rounds) => env.refills.push({ inst, rounds }),
-  });
-  fx.init();
-  // 掷骰恒中（rng 0）：命中类效果要是没被挡住，一定会触发
-  const w = gun('firecracker', { rarity: 4, affixes: [{ id: 'killRefill', value: 0.2 }, { id: 'hitShield', value: 0.05 }, { id: 'subShock', value: 0.75 }, { id: 'lg_nirvana', value: 0.25 }] });
-  weapons.push(w);
-  const foe = (o = {}) => ({ alive: true, maxHp: 400, hp: 400, isBoss: false, isElite: false, statuses: new Map(), position: new THREE.Vector3(),
-    getBodyCenter(out) { return out.copy(this.position).setY(1); }, getHeadCenter(out) { return out.copy(this.position).setY(1.8); }, ...o });
-  /** Combat.explode 给每个挨炸的敌人的请求：原请求 + 'explosion' 标签 */
-  const blast = tags => ({ base: 8, element: 'fire', source: 'weapon', weaponUid: w.uid, procDepth: 1, tags, headshot: false, point: new THREE.Vector3(0, 1, 0) });
-  const fuse = () => blast([F.FIRECRACKER.FuseTag, 'explosion']);
-  const damaged = (e, request, killed) => events.emit('enemy:damaged', { enemy: e, result: { request, dealt: 8, isCrit: false, killed, statusApplied: null } });
-  const killed = (e, request) => events.emit('enemy:killed', { enemy: e, result: { request, dealt: 8, isCrit: false, killed: true, statusApplied: null } });
-
-  // 击杀回填：引线爆炸打死的照回（原来只有 4 点直击打死的那三成才回）；别的衍生击杀（没有标签）照旧不回
-  killed(foe(), fuse());
-  assert.deepEqual(env.refills.map(r => [r.inst, r.rounds]), [[w, Math.round(def('firecracker').mag * 0.2)]]);
-  killed(foe(), blast(['explosion']));
-  killed(foe(), blast(undefined));
-  assert.equal(env.refills.length, 1, '没有引线标签的衍生击杀不回填');
-  killed(foe(), { ...fuse(), procDepth: 0 });
-  assert.equal(env.refills.length, 2, '直击击杀照旧');
-
-  // 涅槃：引线爆炸打死身负两种状态的敌人，照样在尸身引发反应；没打死 / 只有一种状态 / 没有标签都不引发
-  const corpse = foe();
-  corpse.statuses.set('burn', {});
-  corpse.statuses.set('shock', {});
-  damaged(corpse, fuse(), false);
-  damaged(foe({ statuses: new Map([['burn', {}]]) }), fuse(), true);
-  damaged(corpse, blast(['explosion']), true);
-  fx.flush();
-  assert.equal(env.triggers.length, 0);
-  damaged(corpse, fuse(), true);
-  fx.flush();
-  assert.equal(env.triggers.length, 1);
-  near(env.triggers[0].base, 400 * 0.25);
-  assert.equal(env.triggers[0].opts.weaponUid, w.uid);
-
-  // 命中类效果仍然不认衍生伤害（不然和直击重复触发）：回盾、副元素都没动
-  assert.deepEqual([env.shields.length, env.applied.length], [0, 0]);
-  // 对照：同一把枪的直击（深度 0）会触发
-  damaged(foe(), { ...fuse(), procDepth: 0, tags: undefined }, false);
-  fx.flush();
-  assert.deepEqual([env.shields.length, env.applied], [1, ['shock']]);
-});
-
-// ══ 爆竹钉铳（firecracker）· 止 ══
-
-// ══ 逐日机铳（sunchaser）· 起 ══
-
-/**
- * 逐日机铳机制用的假 ctx：fx 认得出是「带 extras 的」（有 seal / flameBurst），记下 sunHeat / sunOverdrive / sunHit / sunVent 与屏震；
- * audio 记下每一声。Vector3 参数存副本（玩法侧传的是复用的临时量）
- */
-function sunCtx(o = {}) {
-  const fxCalls = [], audio = [], shakes = [];
-  const copy = a => (a && a.isVector3 ? a.clone() : a);
-  const rec = name => (...args) => { fxCalls.push([name, args.map(copy)]); };
-  const fx = { seal() {}, flameBurst() {}, shake: (i, t) => shakes.push([i, t]), sunHeat: rec('sunHeat'), sunOverdrive: rec('sunOverdrive'), sunHit: rec('sunHit'), sunVent: rec('sunVent') };
-  const ctx = {
-    fx, audio: { play: (id, opts) => audio.push([id, { ...opts }]) },
-    player: { getAimDirection: out => out.set(0, 0, -1) }, time: { now: 0 }, run: { flags: {} },
-    ...o,
-  };
-  return { ctx, fxCalls, audio, shakes, count: name => fxCalls.filter(c => c[0] === name).length, sounds: id => audio.filter(a => a[0] === id) };
-}
-
-/**
- * 真的 SunRamp + 桩宿主。step(dt, { firing, reloading, away, sinceShot }) 推进一帧（firing = 这一帧在开火，距上一发归零；
- * away = 手上不是这把枪，传 null）；run(秒, 状态) 按 60 帧 / 秒推进
- */
-async function sunRig(o = {}) {
-  const S = await load('weapons/arsenal/SunRamp.ts');
-  const stub = sunCtx(o.ctx);
-  const host = fakeHost();
-  const sun = new S.SunRamp(stub.ctx, host);
-  const inst = gun('sunchaser', o.inst);
-  const R = resolve(inst);
-  let sinceShot = 99;
-  const step = (dt, f = {}) => {
-    if (f.firing) sinceShot = 0;
-    else if (dt > 0) sinceShot += dt;
-    sun.update(dt, f.away ? null : { inst, R, firing: !!f.firing, reloading: !!f.reloading, sinceShot: f.sinceShot ?? sinceShot });
-  };
-  const run = (seconds, f) => { for (let i = 0, n = Math.round(seconds * 60); i < n; i++) step(1 / 60, f); };
-  return { S, sun, host, inst, R, ...stub, step, run, ramp: def('sunchaser').ramp, d: def('sunchaser') };
-}
-
-test('逐日机铳·纯函数：烧满要打多少发、日芒颜色、喷汽强度、升温一步的先后与边界、火星间隔', async () => {
-  const S = await load('weapons/arsenal/SunRamp.ts');
-  const X = await load('fx/guns/SunchaserFx.ts');
-  const { isDustColor } = await load('fx/shared.ts');
-  const d = def('sunchaser'), ramp = d.ramp;
-  // 从冷枪按住到过载：平均射速 × 升温时间；和逐发模拟差不到一发。七十发的弹匣大半打在过载里
-  near(S.rampShotsToFull(ramp, d.fireRate), 7 * 2.2 * 1.45, '解析式', 1e-9);
-  let heat = 0, cd = 0, shots = 0;
-  for (let t = 0; heat < 1; t += 1 / 6000) {
-    heat = Math.min(1, heat + (1 / 6000) / ramp.time);
-    cd -= 1 / 6000;
-    if (cd <= 0) { cd += 1 / (d.fireRate * S.rampRateMult(ramp, heat)); shots++; }
-  }
-  assert.ok(Math.abs(shots - S.rampShotsToFull(ramp, d.fireRate)) <= 1, `逐发模拟 ${shots} 发`);
-  assert.ok(S.rampShotsToFull(ramp, d.fireRate) < d.mag / 2, '一匣有一半以上打在过载里');
-  assert.deepEqual([S.rampShotsToFull(ramp, 0), S.rampShotsToFull(ramp, NaN), S.rampShotsToFull({ ...ramp, time: 0 }, 7)], [0, 0, 0]);
-  // 日芒 / 金星的颜色：物理亮金（不是会被判成尘土的暗暖色），带元素用元素色
-  assert.equal(S.sunColor('none'), S.SUN_RAMP.Gold);
-  assert.equal(S.sunColor('fire'), T.ELEMENT_COLORS.fire);
-  assert.equal(S.sunColor('shock'), T.ELEMENT_COLORS.shock);
-  assert.equal(isDustColor(S.SUN_RAMP.Gold), false);
-  // 喷汽强度：不够热不喷；刚够格一小口，过载掉下来喷满；越热越大
-  assert.deepEqual([S.ventPower(0), S.ventPower(S.SUN_RAMP.VentHeat - 0.01), S.ventPower(NaN)], [0, 0, 0]);
-  near(S.ventPower(S.SUN_RAMP.VentHeat), 0.4);
-  near(S.ventPower(1), 1);
-  near(S.ventPower(7), 1, '钳在 1');
-  assert.ok(S.ventPower(0.9) > S.ventPower(0.6));
-  // 升温一步的先后：开火 > 换弹 > 停火延迟；非法的 dt 不动；升温时间太短有下限（不会一帧烧满到溢出）
-  near(S.rampStep(ramp, 0.5, 0.1, true, 9, true), 0.5 + 0.1 / ramp.time, '开火压过换弹');
-  near(S.rampStep(ramp, 0.5, 0.1, false, 9, true), 0.5 - 0.1 * ramp.reloadCoolRate, '换弹中不走快速回落（哪怕早过了停火延迟）');
-  near(S.rampStep(ramp, 0.5, 0.1, false, ramp.coolDelay, false), 0.5 - 0.1 * ramp.coolRate, '正好到延迟：开始回落');
-  assert.equal(S.rampStep(ramp, 0.5, 0.1, false, ramp.coolDelay - 1e-6, false), 0.5);
-  for (const bad of [NaN, -1, 0]) assert.equal(S.rampStep(ramp, 0.5, bad, true, 0, false), 0.5, `dt = ${bad}`);
-  assert.deepEqual([S.rampStep(ramp, 9, 0, false, 0, false), S.rampStep(ramp, -3, 0, false, 0, false)], [1, 0], '越界的热度钳回 0..1');
-  near(S.rampStep({ ...ramp, time: 0 }, 0, 0.01, true, 0, false), 0.2, '升温时间下限 0.05 秒');
-  // 散热片的火星：不到 0.3 不冒，越热越密，过载最密
-  assert.deepEqual([X.heatEmberGap(0), X.heatEmberGap(0.29), X.heatEmberGap(NaN), X.heatEmberGap(-1)], [Infinity, Infinity, Infinity, Infinity]);
-  near(X.heatEmberGap(0.3), 0.2);
-  near(X.heatEmberGap(1), 0.04);
-  near(X.heatEmberGap(5), 0.04);
-  assert.ok(X.heatEmberGap(0.5) > X.heatEmberGap(0.8) && X.heatEmberGap(0.999) > X.heatEmberGap(1));
-  assert.equal(Number(src('fx/guns/SunchaserFx.ts').match(/const EMBER_HEAT = ([\d.]+);/)[1]), S.SUN_RAMP.EmberHeat, 'SunchaserFx 的 EMBER_HEAT 要等于 SUN_RAMP.EmberHeat');
-});
-
-test('逐日机铳·升温：按住 2.2 秒烧满，进过载的那一下只响一次（咔 + 一口火 + 枪模轻震 + 大日芒），射速 / 音高 / 火星跟着热度走', async () => {
-  const r = await sunRig();
-  const { S, sun, d, ramp } = r;
-  assert.deepEqual([sun.heat, sun.overdrive, sun.blazing, sun.firing], [0, false, false, false]);
-  // 微温：还不冒火星
-  r.run(0.5, { firing: true });
-  near(sun.heat, 0.5 / ramp.time, '半秒', 1e-9);
-  assert.equal(r.count('sunHeat'), 0, `热度 ${sun.heat.toFixed(2)} < ${S.SUN_RAMP.EmberHeat}`);
-  near(sun.rateMult(d), 1 + 0.9 * sun.heat);
-  near(sun.pitchMult(d), 1 + (S.SUN_RAMP.HotPitch - 1) * sun.heat);
-  // 差一帧烧满：还没过载
-  r.run(2.2 - 0.5 - 1 / 60, { firing: true });
-  assert.ok(sun.heat < 1 && sun.heat > 0.98);
-  assert.deepEqual([sun.overdrive, sun.ignitions, r.sounds('skill_fire').length, r.shakes.length, r.host.calls.length], [false, 0, 0, 0, 0]);
-  const embers = r.count('sunHeat');
-  assert.ok(embers > 60, '热度过了 0.3：每帧都报给特效（限流在特效那边）');
-  near(r.fxCalls.findLast(c => c[0] === 'sunHeat')[1][2], sun.heat, '报的是当前热度');
-  // 烧满的这一帧
-  r.step(1 / 60, { firing: true });
-  r.step(1 / 60, { firing: true });
-  assert.deepEqual([sun.heat, sun.overdrive, sun.blazing, sun.ignitions], [1, true, true, 1]);
-  assert.deepEqual(r.sounds('skill_fire').map(a => a[1].pitch), [S.SUN_RAMP.IgnitePitch]);
-  assert.deepEqual(r.sounds('reload_end').map(a => a[1].pitch), [S.SUN_RAMP.SnapPitch]);
-  assert.deepEqual(r.shakes, [[S.SUN_RAMP.IgniteShake, S.SUN_RAMP.IgniteShakeTime]]);
-  assert.deepEqual(r.host.calls.filter(c => c.kind === 'kick').map(c => [c.back, c.rot]), [[S.SUN_RAMP.IgniteKickBack, S.SUN_RAMP.IgniteKickRot]]);
-  const flare = r.fxCalls.filter(c => c[0] === 'sunOverdrive');
-  assert.equal(flare.length, 1);
-  assert.deepEqual([flare[0][1][2], flare[0][1][3]], [S.SUN_RAMP.Gold, true], '物理：亮金的大日芒（ignite）');
-  assert.ok(flare[0][1][0].distanceTo(new THREE.Vector3(0.2, 1.5, -0.6)) < 1e-9 && flare[0][1][1].z === -1, '从枪口、沿射向');
-  // 接着按住：一直是过载，不再重复点火；射速 / 音高到顶
-  r.run(1.5, { firing: true });
-  assert.deepEqual([sun.heat, sun.ignitions, r.sounds('skill_fire').length, r.count('sunVent')], [1, 1, 1, 0]);
-  near(sun.rateMult(d), ramp.maxRate);
-  near(sun.pitchMult(d), S.SUN_RAMP.HotPitch);
-  // 带元素的那把：日芒用元素色
-  const fire = await sunRig({ inst: { element: 'fire' } });
-  fire.run(2.3, { firing: true });
-  assert.equal(fire.fxCalls.find(c => c[0] === 'sunOverdrive')[1][2], T.ELEMENT_COLORS.fire);
-});
-
-test('逐日机铳·回落：停火 0.5 秒内不掉，之后每秒 2.5；开始回落的那一下喷一口汽（只一口、越热越大、半热着点射不连喷）', async () => {
-  const r = await sunRig();
-  const { S, sun, ramp } = r;
-  r.run(2.5, { firing: true });
-  assert.equal(sun.heat, 1);
-  // 松手：不到 0.5 秒热度不动（过载还在、只是没在开火），散热片的火星照冒
-  const before = r.count('sunHeat');
-  r.run(0.45, {});
-  assert.deepEqual([sun.heat, sun.overdrive, sun.blazing, sun.vents, r.count('sunVent')], [1, true, false, 0, 0]);
-  assert.equal(r.count('sunHeat') - before, 27, '停火的这段也每帧报热度');
-  // 过了 0.5 秒：开始掉的那一帧喷汽——嘶 + 咔嗒，强度按回落前的热度（过载 = 满）
-  r.run(0.1, {});
-  assert.ok(sun.heat < 1 && sun.heat > 0.8);
-  assert.deepEqual([sun.vents, r.count('sunVent'), sun.overdrive], [1, 1, false]);
-  const vent = r.fxCalls.find(c => c[0] === 'sunVent');
-  assert.equal(vent[1][2], 1, '报的是回落前的热度');
-  near(r.sounds('dash')[0][1].volume, S.SUN_RAMP.HissVolume);
-  assert.deepEqual([r.sounds('dash')[0][1].pitch, r.sounds('dry_fire')[0][1].pitch], [S.SUN_RAMP.HissPitch, S.SUN_RAMP.ClackPitch]);
-  // 一路掉到 0：每秒 2.5，只喷那一口；凉下来就不冒火星了
-  const at = sun.heat;
-  r.run(0.1, {});
-  near(sun.heat, at - 0.1 * ramp.coolRate, '回落速度', 1e-9);
-  r.run(1, {});
-  assert.deepEqual([sun.heat, sun.vents], [0, 1]);
-  const quiet = r.count('sunHeat');
-  r.run(0.5, {});
-  assert.equal(r.count('sunHeat'), quiet);
-  // 只烧到微温（不到 0.45）就松手：不喷
-  r.run(0.8, { firing: true });
-  assert.ok(sun.heat < S.SUN_RAMP.VentHeat && sun.heat > 0.3);
-  r.run(1.5, {});
-  assert.deepEqual([sun.heat, sun.vents], [0, 1]);
-  // 烧到六成松手：喷一小口（嘶声比过载那口轻）
-  r.run(0.6 * ramp.time, { firing: true });
-  r.run(0.6, {});
-  assert.equal(sun.vents, 2);
-  assert.ok(r.sounds('dash')[1][1].volume < r.sounds('dash')[0][1].volume * 0.8);
-  near(r.fxCalls.findLast(c => c[0] === 'sunVent')[1][2], 0.6, '回落前的热度', 0.02);
-  // 刚喷过又点了一下：0.8 秒内不再喷第二口（只是合上）
-  r.step(1 / 60, { firing: true });
-  r.run(0.55, {});
-  assert.equal(sun.vents, 2, '刚喷过');
-  r.run(2, {});
-  // 隔够了再来：照喷
-  r.run(1.5, { firing: true });
-  r.run(0.6, {});
-  assert.equal(sun.vents, 3);
-});
-
-test('逐日机铳·换弹 / 暂停 / 不在手上 / 切枪：换弹只慢慢掉、换完接着烧；暂停原样留着；不在手上照掉但不出声；stop 清零', async () => {
-  const r = await sunRig();
-  const { S, sun, ramp, d } = r;
-  r.run(2.5, { firing: true });
-  // 换弹（2.6 秒）：一开始就算回落（喷一口汽、过载结束），但只按每秒 0.25 掉
-  r.step(1 / 60, { reloading: true });
-  assert.deepEqual([sun.overdrive, sun.vents, sun.firing], [false, 1, false]);
-  r.run(d.reloadTime - 1 / 60, { reloading: true });
-  near(sun.heat, 1 - d.reloadTime * ramp.reloadCoolRate, '换完弹还剩的底火', 1e-9);
-  assert.ok(sun.heat > 0.3, '底火还够散热片冒火星');
-  assert.equal(sun.vents, 1);
-  // 换完接着打：从底火烧回过载比冷枪快得多，再点一次火
-  const left = (1 - sun.heat) * ramp.time;
-  r.run(left - 2 / 60, { firing: true });
-  assert.equal(sun.ignitions, 1);
-  r.run(4 / 60, { firing: true });
-  assert.deepEqual([sun.heat, sun.ignitions], [1, 2]);
-  assert.ok(left < ramp.time * 0.7);
-  // 暂停 / 弹窗：update 不跑；万一跑了 dt = 0 / 非法值也不动、不出声
-  const fx0 = r.fxCalls.length, au0 = r.audio.length;
-  for (const bad of [0, -1, NaN]) { r.step(bad, {}); r.step(bad, { firing: true }); r.step(bad, { away: true }); }
-  assert.deepEqual([sun.heat, r.fxCalls.length, r.audio.length], [1, fx0, au0]);
-  // 手上不是它（碎刃 / 空手 / 别的枪，frame = null）：照掉、不喷汽、不出声、不算在开火
-  r.step(0.1, { away: true });
-  near(sun.heat, 1 - 0.1 * S.SUN_RAMP.AwayCoolRate);
-  assert.deepEqual([sun.firing, sun.blazing, sun.vents, r.fxCalls.length, r.audio.length], [false, false, 1, fx0, au0]);
-  r.run(1, { away: true });
-  assert.equal(sun.heat, 0);
-  // 再拿回来接着烧：不在手上的那段把「该喷汽」也作废了，不会一回来就喷
-  r.run(1.5, { firing: true });
-  r.step(0.05, { away: true });
-  r.run(1, {});
-  assert.equal(sun.vents, 1);
-  // 切枪 / 死亡 / 换关：清零，不出声
-  r.run(2.5, { firing: true });
-  const fx1 = r.fxCalls.length, au1 = r.audio.length;
-  sun.stop();
-  assert.deepEqual([sun.heat, sun.overdrive, sun.firing, sun.blazing, r.fxCalls.length, r.audio.length], [0, false, false, false, fx1, au1]);
-  r.run(1, {});
-  assert.deepEqual([sun.heat, sun.vents], [0, 1], '清零之后不补喷');
-  // 别的枪的帧（Arsenal 只把自己的帧传进来；万一传错了：定义里没有 ramp 就当不在手上）
-  sun.heat = 0.5;
-  sun.update(0.1, { inst: gun('smg'), R: resolve(gun('smg')), firing: true, reloading: false, sinceShot: 0 });
-  near(sun.heat, 0.5 - 0.1 * S.SUN_RAMP.AwayCoolRate);
-});
-
-test('逐日机铳·过载的一发：穿透 +1 / 伤害 ×1.15 / 粗曳光，枪口日芒、叠一声脆响、打中迸金星；冷枪什么都不加；结算里重入不乱', async () => {
-  const r = await sunRig();
-  const { S, sun, d } = r;
-  const w = r.inst;
-  // 冷枪 / 没到过载：原样交给弹道，不出特效、不叠声
-  sun.emit(shotOf(w, { mult: 2 }));
-  sun.heat = 0.99;
-  sun.emit(shotOf(w, { mult: 2 }));
-  assert.deepEqual(r.host.calls.map(c => [c.kind, c.mods, c.onHit, c.tracerScale, c.shot.mult]), [['hitscan', null, null, 1, 2], ['hitscan', null, null, 1, 2]]);
-  assert.deepEqual([r.fxCalls.length, r.audio.length], [0, 0]);
-  // 过载
-  sun.heat = 1;
-  sun.emit(shotOf(w, { mult: 2, forceCrit: true, spread: 0.01 }));
-  const call = r.host.calls.at(-1);
-  assert.deepEqual([call.mods.pierceBonus, call.mods.full, call.mods.strength, call.tracerScale, call.shot.forceCrit, call.shot.spread], [d.ramp.overdrive.pierce, false, 1, d.ramp.overdrive.tracerMult, true, 0.01]);
-  near(call.shot.mult, 2 * d.ramp.overdrive.damageMult);
-  assert.equal(call.shot.inst, w);
-  const burst = r.fxCalls.at(-1);
-  assert.deepEqual([burst[0], burst[1][2], burst[1][3]], ['sunOverdrive', S.SUN_RAMP.Gold, false]);
-  assert.deepEqual(r.sounds('shot_smg').map(a => [a[1].volume, a[1].pitch > 1.4]), [[S.SUN_RAMP.CrackVolume, true]]);
-  // 命中回调：只出金星，不结算；没结算（null）/ 打在免疫上 / 缺落点的不出
-  const point = new THREE.Vector3(0, 1, -8), dir = new THREE.Vector3(0, 0, -1);
-  const foe = fakeEnemy(0, 0, -8);
-  call.onHit(foe, { base: 7, point, direction: dir }, { dealt: 7, killed: true });
-  call.onHit(foe, { base: 7, point, direction: dir }, null);
-  call.onHit(foe, { base: 7, point, direction: dir }, { dealt: 0, immune: true });
-  call.onHit(foe, { base: 7 }, { dealt: 7 });
-  const hits = r.fxCalls.filter(c => c[0] === 'sunHit');
-  assert.equal(hits.length, 1, '打死的那一下也迸（敌人倒不倒下都不影响）');
-  assert.ok(hits[0][1][0].equals(point) && hits[0][1][1].equals(dir) && hits[0][1][2] === S.SUN_RAMP.Gold);
-  assert.equal(foe.hits.length, 0, '机制模块自己不结算伤害');
-  // 带元素的一发：日芒 / 金星用元素色
-  sun.emit(shotOf(w, { element: 'corrode' }));
-  r.host.calls.at(-1).onHit(foe, { base: 7, point, direction: dir }, { dealt: 7 });
-  assert.equal(r.fxCalls.findLast(c => c[0] === 'sunOverdrive')[1][2], T.ELEMENT_COLORS.corrode);
-  assert.equal(r.fxCalls.findLast(c => c[0] === 'sunHit')[1][2], T.ELEMENT_COLORS.corrode);
-
-  // 重入：结算里同步又开了一枪——里层换一份新的修饰，外层那份不被踩；结算抛错也要把重入标记放回去
-  const stub = sunCtx();
-  const seen = [];
-  let nest = 1, boom = false;
-  const host = {
-    ...fakeHost(),
-    hitscan(shot, mods) {
-      seen.push({ shot, mods, mult: shot.mult, pierce: mods.pierceBonus });
-      if (boom) throw new Error('结算炸了');
-      if (nest-- > 0) {
-        own.emit(shotOf(w, { mult: 5 }));
-        seen.push({ after: true, mult: shot.mult, pierce: mods.pierceBonus });
-      }
-    },
-  };
-  const own = new S.SunRamp(stub.ctx, host);
-  own.heat = 1;
-  own.emit(shotOf(w, { mult: 2 }));
-  assert.equal(seen.length, 3);
-  assert.notEqual(seen[0].shot, seen[1].shot);
-  assert.notEqual(seen[0].mods, seen[1].mods);
-  near(seen[0].mult, 2 * 1.15);
-  near(seen[1].mult, 5 * 1.15);
-  near(seen[2].mult, 2 * 1.15, '里层那一发没有改到外层的');
-  assert.equal(seen[2].pierce, 1);
-  boom = true;
-  assert.throws(() => own.emit(shotOf(w)), /结算炸了/);
-  boom = false;
-  own.emit(shotOf(w));
-  assert.equal(seen.at(-1).shot, seen[0].shot, '抛错之后不算在重入里：又用回复用的那份');
-});
-
-test('逐日机铳·实装：真的 WeaponSystem 里按住越打越快、2.2 秒进过载多穿一个；松手回落、换弹留底火、打空 / 切枪 / 无限弹药 / 换关各有各的对法', async () => {
-  const S = await load('weapons/arsenal/SunRamp.ts');
-  const h = await weaponRig();
-  const d = def('sunchaser');
-  const a = fakeEnemy(0, 0, -8), b = fakeEnemy(0, 0, -12);
-  h.enemies.push(a, b);
-  const w = h.equip('sunchaser');
-  const sun = h.ws.arsenal.sun;
-  const names = n => h.fxCalls.filter(c => c[0] === n);
-  // 按住：第一秒比冷枪射速多不了几发，烧满时一共约 22 发
-  h.keys.add('fire'); h.pressed.add('fire');
-  h.idle(1);
-  const first = h.fired();
-  assert.ok(first >= 8 && first <= 9, `第一秒 ${first} 发（冷枪 7 发 / 秒，边打边热）`);
-  assert.equal(b.hits.length, 0, '没过载：不穿透');
-  near(h.ws.chargeProgress, 1 / d.ramp.time, '热度给 HUD', 0.02);
-  assert.deepEqual([h.vm.state.overdrive, !!h.vm.state.firing], [false, false]);
-  h.idle(d.ramp.time - 1 + 2 / 60);
-  assert.deepEqual([sun.heat, h.ws.chargeProgress, h.ws.gaugeLabel, sun.ignitions], [1, 1, '热度', 1]);
-  const toFull = h.fired();
-  assert.ok(Math.abs(toFull - S.rampShotsToFull(d.ramp, d.fireRate)) <= 2, `烧满时打了 ${toFull} 发`);
-  assert.equal(names('sunOverdrive').filter(c => c[1][3] === true).length, 1, '进过载的大日芒只一次');
-  assert.equal(h.audio.filter(x => x[0] === 'skill_fire').length, 1);
-  assert.equal(h.vm.kicks.length, 1, '进过载的枪模轻震');
-  // 过载的一秒：13 发左右，每发穿到后排、×1.15，枪声更高、叠脆响，枪口日芒、命中金星
-  const burstsBefore = names('sunOverdrive').length, hitsB = b.hits.length, sparks = names('sunHit').length;
-  h.idle(1);
-  const hot = h.fired() - toFull;
-  assert.ok(hot >= 12 && hot <= 14, `过载一秒 ${hot} 发`);
-  assert.equal(b.hits.length - hitsB, hot, '每发都穿到后排');
-  near(a.hits.at(-1).base, d.damage * d.ramp.overdrive.damageMult, '前排吃 ×1.15', 1e-9);
-  near(b.hits.at(-1).base, d.damage * d.ramp.overdrive.damageMult * 0.85, '后排再吃穿透衰减', 1e-9);
-  assert.deepEqual([a.hits.at(-1).source, a.hits.at(-1).weaponUid, a.hits.at(-1).procDepth], ['weapon', w.uid, 0]);
-  assert.equal(names('sunOverdrive').length - burstsBefore, hot);
-  assert.equal(names('sunHit').length - sparks, hot * 2);
-  assert.equal(h.audio.filter(x => x[0] === 'shot_smg').length, names('sunOverdrive').filter(c => c[1][3] === false).length);
-  const shots = h.audio.filter(x => x[0] === d.sfx);
-  assert.ok(shots[0][1].pitch < d.sfxPitch * 1.07 && shots.at(-1)[1].pitch > d.sfxPitch * S.SUN_RAMP.HotPitch * 0.93, '枪声随热度升调');
-  assert.deepEqual([h.vm.state.heat, h.vm.state.overdrive, h.vm.state.firing], [1, true, true], '过载连射：第一人称算持续开火');
-  assert.equal(w.mag, d.mag - h.fired());
-  // 松手：0.4 秒还是满的，再过一会儿开始掉、喷一口汽；一秒后凉透
-  h.keys.delete('fire');
-  h.idle(0.4);
-  assert.deepEqual([h.ws.chargeProgress, h.vm.state.firing, names('sunVent').length], [1, false, 0]);
-  h.idle(0.3);
-  assert.ok(sun.heat < 1 && sun.heat > 0.2);
-  assert.equal(names('sunVent').length, 1);
-  h.idle(0.6);
-  assert.deepEqual([sun.heat, h.ws.chargeProgress, names('sunVent').length], [0, 0, 1]);
-  // 换弹：不清热度，只慢慢掉（2.6 秒掉 0.65）；换完接着打用不了多久又过载
-  h.keys.add('fire'); h.pressed.add('fire');
-  h.idle(d.ramp.time + 0.1);
-  h.keys.delete('fire');
-  assert.equal(sun.heat, 1);
-  h.pressed.add('reload');
-  h.frame();
-  assert.equal(h.ws.isReloading, true);
-  h.idle(1);
-  near(sun.heat, 1 - (1 + 1 / 60) * d.ramp.reloadCoolRate, '换弹一秒', 0.01);
-  h.idle(d.reloadTime - 1 + 0.05);
-  assert.deepEqual([h.ws.isReloading, w.mag], [false, d.mag]);
-  near(sun.heat, 1 - d.reloadTime * d.ramp.reloadCoolRate, '换完弹的底火', 0.01);
-  // 刚换完不会立刻掉：停火延迟从换弹结束重新算（给 0.5 秒接着打），过了才快速回落
-  h.idle(0.35);
-  near(sun.heat, 1 - d.reloadTime * d.ramp.reloadCoolRate, '换完 0.4 秒内底火还在', 0.01);
-  h.idle(0.3);
-  assert.ok(sun.heat < 0.2, '一直不打：照样回落');
-  // 打空又没有备弹：扳机还按着也不算开火，0.5 秒后照样回落
-  sun.heat = 1;
-  w.mag = 3;
-  w.reserve = 0;
-  const firedBefore = h.fired();
-  h.keys.add('fire'); h.pressed.add('fire');
-  h.idle(1.5);
-  assert.equal(h.fired() - firedBefore, 3);
-  assert.deepEqual([w.mag, h.ws.isReloading], [0, false]);
-  assert.ok(sun.heat < 0.2, '打空了扳机按着也会凉');
-  h.keys.delete('fire');
-  // 无限弹药（猎隼的技能之类）：不耗弹、不换弹，过载能一直撑着
-  w.mag = 5;
-  w.reserve = d.reserve;
-  h.ctx.run.flags.infiniteAmmo = 1;
-  h.keys.add('fire'); h.pressed.add('fire');
-  h.idle(d.ramp.time + 1.5);
-  assert.deepEqual([w.mag, sun.heat, h.ws.isReloading], [5, 1, false]);
-  h.ctx.run.flags.infiniteAmmo = 0;
-  h.keys.delete('fire');
-  h.frame();
-  // 暂停 / 弹窗（离开 playing）：热度照留
-  h.ws.arsenal.pause();
-  assert.equal(sun.heat, 1);
-  // 切枪：清零，计量跟着没了；切回来是冷枪
-  const fxBefore = h.fxCalls.length;
-  h.ws.slots = [w, gun('smg')];
-  h.pressed.add('weapon2');
-  h.frame();
-  assert.deepEqual([h.ws.active.defId, sun.heat, h.ws.chargeProgress, h.ws.gaugeLabel], ['smg', 0, 0, undefined]);
-  h.idle(1);
-  assert.equal(h.fxCalls.slice(fxBefore).filter(c => String(c[0]).startsWith('sun')).length, 0, '切走不喷汽、不冒火星');
-  h.pressed.add('weapon1');
-  h.frame();
-  h.idle(0.6);
-  assert.deepEqual([h.ws.active.defId, h.ws.chargeProgress, h.vm.state.heat], ['sunchaser', 0, 0]);
-  // 换关：清零
-  sun.heat = 0.8;
-  h.ws.clear();
-  assert.deepEqual([sun.heat, sun.firing], [0, false]);
-});
-
-test('逐日机铳·特效：火星按热度限流（越热越密、低画质更稀）、日芒是垂直于射向的一圈、进过载更大、命中 / 喷汽逐帧有上限，没有池化网格', async () => {
-  const X = await load('fx/guns/SunchaserFx.ts');
-  const made = { glow: 0, smoke: 0, sparks: 0, sphere: 0, light: 0 };
-  const sparkVel = [];
-  let now = 0, quality = 1, bad = 0;
-  const finite = args => { if (!args.every(v => typeof v !== 'number' || Number.isFinite(v))) bad++; };
-  const root = new THREE.Group();
-  const kit = {
-    glow: { spawn(style, ...a) { finite(a); made.glow++; } }, smoke: { spawn(style, ...a) { finite(a); made.smoke++; } },
-    sparks: { spawn(...a) { finite(a); made.sparks++; sparkVel.push(new THREE.Vector3(a[3], a[4], a[5])); } },
-    trails: {}, ground: {}, flashes: { sphere() { made.sphere++; } }, root,
-    count: n => Math.max(1, Math.round(n * quality)), now: () => now, light() { made.light++; }, groundBelow: () => 0,
-  };
-  const fx = new X.SunchaserFx(kit);
-  const reset = () => { Object.keys(made).forEach(k => { made[k] = 0; }); sparkVel.length = 0; };
-  const tick = (dt = 1 / 60) => { now += dt; fx.update(dt); };
-  const pos = new THREE.Vector3(0.2, 1.5, -0.6), aim = new THREE.Vector3(0, 0, -1);
-  assert.equal(root.children.length, 0, '只用现成的粒子 / 火花 / 闪光球池，不挂自己的网格');
-  /** 照游戏里那样每帧报一次热度，报一秒，数冒了几颗火星 */
-  const emberRate = heat => { reset(); for (let i = 0; i < 60; i++) { fx.sunHeat(pos, aim, heat); tick(); } return made.glow; };
-  assert.equal(emberRate(0.2), 0, '不到 0.3 不冒');
-  const warm = emberRate(0.5), hotter = emberRate(0.9);
-  assert.ok(warm >= 5 && warm <= 8 && hotter > warm, `半热每秒 ${warm} 颗、九成 ${hotter} 颗`);
-  assert.equal(made.sparks, 0, '没过载：只有飘的火星，没有往外窜的细丝');
-  const od = emberRate(1);
-  assert.ok(od >= 18 && od <= 26 && od > hotter, `过载每秒 ${od} 颗`);
-  assert.equal(made.sparks, od, '过载：每颗带一道细丝');
-  assert.ok(made.smoke >= od / 2 - 1 && made.smoke <= od / 2 + 1, '隔一颗带一缕热气');
-  // 同一时刻连着报：只冒一颗；每帧最多两处
-  tick(1);
-  reset();
-  for (let i = 0; i < 9; i++) fx.sunHeat(pos, aim, 1);
-  assert.equal(made.glow, 1);
-  // 低画质：更稀
-  quality = 0.45;
-  const low = emberRate(1);
-  assert.ok(low < od * 0.7 && low > 0, `低画质过载每秒 ${low} 颗`);
-  quality = 1;
-  // 日芒：一圈垂直于射向的光丝（径向速度远大于沿射向的），外加一颗星芒；一帧最多两圈
-  tick();
-  reset();
-  fx.sunOverdrive(pos, aim, 0xffc23a, false);
-  assert.deepEqual([made.sparks, made.glow, made.sphere, made.light], [7, 1, 0, 0]);
-  for (const v of sparkVel) assert.ok(Math.hypot(v.x, v.y) > Math.abs(v.z) * 3, '光丝在垂直于射向的平面里甩出去');
-  const sum = sparkVel.reduce((s, v) => s.add(v), new THREE.Vector3());
-  assert.ok(Math.hypot(sum.x, sum.y) < sparkVel.reduce((s, v) => s + v.length(), 0) * 0.45, '四面都有（不偏向一边）');
-  const reach = Math.max(...sparkVel.map(v => v.length())) * 0.065;
-  assert.ok(reach < 0.35, `平时的日芒飞不出 ${reach.toFixed(2)} 米（镜头前，不糊屏）`);
-  fx.sunOverdrive(pos, aim, 0xffc23a, false);
-  fx.sunOverdrive(pos, aim, 0xffc23a, false);
-  assert.equal(made.sparks, 14, '第三圈被限流');
-  // 进过载的那一下：不占名额，更大的一圈 + 小闪光球 + 星芒 + 借灯
-  fx.sunOverdrive(pos, aim, 0xffc23a, true);
-  assert.deepEqual([made.sparks, made.sphere, made.light], [14 + 16, 1, 1]);
-  assert.ok(made.glow >= 2 + 1 + 4);
-  // 命中金星：往射手这一侧迸；一帧最多四处
-  tick();
-  reset();
-  for (let i = 0; i < 7; i++) fx.sunHit(new THREE.Vector3(0, 1, -8), aim, 0xffc23a);
-  assert.deepEqual([made.sparks, made.glow], [4 * 3, 4]);
-  for (const v of sparkVel) assert.ok(v.z > 0, '朝弹道的反方向（回头迸）');
-  // 喷汽：两侧各一口，越热越多；一帧一口
-  tick();
-  reset();
-  fx.sunVent(pos, aim, 1);
-  assert.deepEqual([made.smoke, made.sparks, made.glow], [10, 4, 4]);
-  assert.ok(sparkVel.some(v => v.x > 3) && sparkVel.some(v => v.x < -3), '白丝往两边喷');
-  fx.sunVent(pos, aim, 1);
-  assert.equal(made.smoke, 10);
-  tick();
-  reset();
-  fx.sunVent(pos, aim, 0.45);
-  assert.deepEqual([made.smoke, made.glow], [6, 2], '半热：小一口');
-  // 朝天 / 朝地打也算得出方向；非法的方向 / 热度：不出、不崩、不出怪数
-  tick();
-  reset();
-  for (const d of [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0)]) { fx.sunOverdrive(pos, d, 0xffc23a, true); fx.sunHeat(pos, d, 1); tick(); fx.sunVent(pos, d, 1); tick(); }
-  assert.ok(made.sparks > 30 && made.smoke >= 20);
-  reset();
-  for (const d of [new THREE.Vector3(), new THREE.Vector3(NaN, 0, 0), null]) {
-    fx.sunHeat(pos, d, 1); fx.sunOverdrive(pos, d, 0xffc23a, false); fx.sunOverdrive(pos, d, 0xffc23a, true); fx.sunVent(pos, d, 1);
-  }
-  fx.sunHeat(pos, aim, NaN);
-  assert.deepEqual(made, { glow: 0, smoke: 0, sparks: 0, sphere: 0, light: 0 });
-  fx.sunHit(pos, new THREE.Vector3(), 0xffc23a);
-  fx.sunVent(pos, aim, NaN);
-  assert.ok(made.sparks > 0 && made.smoke > 0, '命中方向不合法就往上迸；喷汽的热度不合法按最小的一口');
-  assert.equal(bad, 0, '没有 NaN / Infinity 进粒子池');
-  // 换关：限流计时复位（特效时间回拨也不会卡住不冒）
-  fx.clear();
-  now = 0;
-  reset();
-  fx.sunHeat(pos, aim, 1);
-  assert.equal(made.glow, 1);
-});
-
-test('逐日机铳·枪模：热套从暗红烧到亮金、日轮瞄具按热度一道道点亮、散热片过载弹开 / 回落合上、三管轮流后坐、过载才有枪口日芒；瞄具在准线上', async () => {
-  const M = await modelGraph.load('weapons/WeaponModels.ts');
-  const m = await gunModel('sunchaser');
-  const d = def('sunchaser');
-  for (const name of ['finL', 'finR', 'glow', 'sight', 'burst', 'key']) assert.ok(m.parts[name]?.isObject3D, `parts.${name}`);
-  assert.equal(m.parts.sight.name, 'sight', '美术接管枪身后仍保留程序化（PROCEDURAL_PARTS）');
-  // 独享材质：热套 / 格栅 / 日芒，各模型各一份（随第一人称模型释放）
-  const other = await gunModel('sunchaser');
-  assert.equal(m.ownedMats.length, 3);
-  for (let i = 0; i < 3; i++) assert.ok(m.ownedMats[i].isMeshBasicMaterial && m.ownedMats[i] !== other.ownedMats[i]);
-  const [heatMat, ventMat, rayMat] = m.ownedMats;
-  const tubes = m.parts.glow.children;
-  assert.equal(tubes.length, 3, '三根枪管各一个子组');
-  for (const t of tubes) assert.ok(t.children.some(c => c.material === heatMat), '每根都套着热套');
-  const lum = c => c.r + c.g + c.b;
-  // 热度 → 颜色：越热越亮，满热是亮金；越界 / 非法值钳住
-  const col = h => M.sunHeatColor(h, new THREE.Color());
-  let prev = -1;
-  for (let i = 0; i <= 20; i++) { const l = lum(col(i / 20)); assert.ok(l > prev, `热度 ${i / 20}`); prev = l; }
-  assert.equal(col(1).getHex(), 0xffc23a);
-  assert.equal(col(0.35).getHex(), 0x9a1f0c);
-  assert.deepEqual([col(9).getHex(), col(-1).getHex(), col(NaN).getHex()], [0xffc23a, col(0).getHex(), col(0).getHex()]);
-  const state = o => ({ sinceShot: 99, reloading: false, heat: 0, overdrive: false, aimT: 0, ammoFrac: 1, ...o });
-  const run = (o, frames = 60) => { for (let i = 0; i < frames; i++) m.anim(state(o), 1 / 60, 1 + i / 60); };
-  const rays = m.parts.sight.children.filter(c => c.isMesh && c.material.color?.getHex() === 0xffd76a);
-  assert.equal(rays.length, 8, '日轮一圈八道日芒');
-  const litN = () => rays.filter(x => x.visible).length;
-  const fin = () => m.parts.finR.rotation.z;
-  // 静止样子（掉落 / 图鉴，没人调 anim）：冷枪——散热片合着、日芒都藏着
-  assert.deepEqual([fin(), m.parts.finL.rotation.z, litN(), m.parts.burst.visible], [0, 0, 0, false]);
-  assert.ok(m.parts.burst.scale.x < 0.01, '枪口日芒平时缩成一点（不撑大包围盒）');
-  // 冷枪
-  run({});
-  const cold = lum(heatMat.color);
-  assert.deepEqual([litN(), fin()], [0, 0]);
-  // 半热：点亮四道，散热片只是微张，热套暗红偏橙
-  run({ heat: 0.5 });
-  assert.equal(litN(), 4);
-  assert.deepEqual(rays.map(x => x.visible), rays.map((_, i) => i < 4), '按顺序一道道亮');
-  assert.ok(fin() > 0.08 && fin() < 0.25, `半热微张 ${fin().toFixed(3)}`);
-  assert.ok(lum(heatMat.color) > cold * 3 && lum(ventMat.color) < lum(heatMat.color));
-  run({ heat: 0.99 });
-  assert.equal(litN(), 7);
-  const warm = fin(), hot = lum(heatMat.color);
-  // 过载：全亮；散热片弹开（欠阻尼：先冲过头再回来），左右对称；热套更亮
-  let peak = 0;
-  for (let i = 0; i < 90; i++) { m.anim(state({ heat: 1, overdrive: true }), 1 / 60, 3 + i / 60); peak = Math.max(peak, fin()); }
-  assert.equal(litN(), 8);
-  assert.ok(Math.abs(fin() - 1.85) < 0.03 && peak > 1.9 && fin() > warm + 1.4, `全开 ${fin().toFixed(3)}，过冲到 ${peak.toFixed(3)}`);
-  assert.equal(m.parts.finL.rotation.z, -fin());
-  assert.ok(lum(heatMat.color) > hot);
-  // 回落：合上（不会合过头穿进机匣）
-  let low = 9;
-  for (let i = 0; i < 120; i++) { m.anim(state({ heat: 0 }), 1 / 60, 5 + i / 60); low = Math.min(low, fin()); }
-  assert.ok(fin() < 0.01 && low >= 0, `合上 ${fin().toFixed(4)}，最低 ${low}`);
-  assert.equal(litN(), 0);
-  // 开火：三根枪管轮流后坐（左 → 中 → 右 → 左），弹鼓的转盘每发转一格
-  const kick = () => tubes.map(t => t.position.z > 0.004);
-  /** 开一枪：距上一发的秒数掉回接近 0 的那一帧 */
-  const shoot = o => m.anim(state({ sinceShot: 0.002, ...o }), 1 / 60, 8);
-  /** 之后的 n 帧（距上一发越来越久，不算开火） */
-  const settle = (o, n = 20) => { for (let k = 0; k < n; k++) m.anim(state({ sinceShot: 0.01 + k / 60, ...o }), 1 / 60, 8); };
-  assert.deepEqual(kick(), [false, false, false]);
-  const key0 = m.parts.key.rotation.x;
-  const order = [];
-  for (let i = 0; i < 4; i++) {
-    shoot({});
-    order.push(kick().indexOf(true));
-    assert.equal(kick().filter(Boolean).length, 1, '一发只缩一根');
-    settle({});
-  }
-  assert.deepEqual(order, [0, 1, 2, 0]);
-  assert.deepEqual(kick(), [false, false, false], '缩回去了');
-  assert.ok(m.parts.key.rotation.x > key0 + 2, '转盘转了四格');
-  // 枪口日芒：没过载不亮；过载的那一发亮 55 ms、每发转一个角度；开镜时缩小
-  shoot({ heat: 0.9 });
-  assert.equal(m.parts.burst.visible, false);
-  settle({ heat: 0.9 }, 6);
-  shoot({ heat: 1, overdrive: true });
-  assert.equal(m.parts.burst.visible, true);
-  const size = m.parts.burst.scale.x, roll = m.parts.burst.rotation.z;
-  assert.ok(size > 0.5 && rayMat.opacity > 0.9);
-  settle({ heat: 1, overdrive: true }, 6);
-  assert.equal(m.parts.burst.visible, false, '55 ms 就灭');
-  shoot({ heat: 1, overdrive: true, aimT: 1 });
-  assert.ok(Math.abs(m.parts.burst.scale.x - size * 0.5) < 1e-6, '开镜缩一半');
-  assert.notEqual(m.parts.burst.rotation.z, roll);
-  m.anim(state({ sinceShot: 0.04, heat: 1, overdrive: true }), 1 / 60, 8);
-  assert.ok(m.parts.burst.visible && rayMat.opacity < 0.6 && m.parts.burst.scale.x > size, '一边变大一边淡掉');
-  m.anim(state({ sinceShot: 0.07, heat: 1, overdrive: true }), 1 / 60, 8);
-  assert.deepEqual([m.parts.burst.visible, m.parts.burst.scale.x < 0.01], [false, true]);
-  // 掉帧 / 暂停 / 缺字段的状态：不出怪数
-  for (const dt of [0, 5, NaN, -1]) m.anim(state({ heat: 1, overdrive: true, sinceShot: 0.01 }), dt, 9);
-  m.anim({ sinceShot: NaN, reloading: false }, 1 / 60, 9);
-  m.anim(state({ heat: NaN }), 1 / 60, 9);
-  assert.ok(Number.isFinite(fin() + tubes[0].position.z + m.parts.key.rotation.x + lum(heatMat.color) + m.parts.burst.scale.x));
-  // 瞄具：觇环 / 准星环的环心 = −aimOffset.y；视线（x = 0、这个高度，从照门到枪口）上除了这两个环没有任何部件——散热片全开时也一样
-  const sightY = -d.aimOffset[1];
-  const rings = [];
-  const blockers = g => {
-    g.root.updateMatrixWorld(true);
-    const out = [];
-    g.root.traverse(o => {
-      if (!o.isMesh) return;
-      if (o.geometry.type === 'TorusGeometry') { if (g === fresh) rings.push(o); return; }
-      const box = new THREE.Box3().setFromObject(o);
-      if (box.min.x < 0.004 && box.max.x > -0.004 && box.min.y < sightY + 0.004 && box.max.y > sightY - 0.004) out.push(o);
-    });
-    return out;
-  };
-  const fresh = await gunModel('sunchaser');
-  assert.equal(blockers(fresh).length, 0, '冷枪：视线上没有东西');
-  assert.equal(rings.length, 2);
-  for (const ring of rings) { near(ring.position.y, sightY, '环心高度'); assert.equal(ring.position.x, 0); }
-  assert.ok(Math.min(...rings.map(x => x.position.z)) < -0.4 && Math.max(...rings.map(x => x.position.z)) > 0, '一前一后');
-  for (let i = 0; i < 90; i++) fresh.anim(state({ heat: 1, overdrive: true }), 1 / 60, i / 60);
-  assert.equal(blockers(fresh).length, 0, '散热片全开：还是没有东西挡着');
-  const wing = new THREE.Box3().setFromObject(fresh.parts.finR);
-  assert.ok(wing.max.y < sightY && wing.min.x > 0.03, '掀开的散热片在视线下方、偏在一侧');
-  // 弹鼓在握把前、护木后，换弹握点（WeaponHandling 的 load）就在鼓身上
-  const H = await load('weapons/WeaponHandling.ts');
-  const drum = new THREE.Box3().setFromObject(fresh.mag);
-  const loadAt = new THREE.Vector3(...H.WEAPON_HANDLING.sunchaser.load);
-  assert.ok(drum.clone().expandByScalar(0.02).containsPoint(loadAt), '换弹时左手抓的是弹鼓');
-});
-
-test('逐日机铳·枪口日芒的着色器预热：刚拿上手以全透明画出来、真的画过一帧才藏；常驻材质各模型共用、不随模型释放；双面加法材质一遍画完', async () => {
-  const m = await gunModel('sunchaser'), other = await gunModel('sunchaser');
-  const rayMat = m.ownedMats[2];
-  const burst = m.parts.burst;
-  const keeper = burst.children.find(c => c.isMesh && c.material !== rayMat);
-  const keeper2 = other.parts.burst.children.find(c => c.isMesh && c.material !== other.ownedMats[2]);
-  assert.ok(keeper && keeper2 && keeper.material === keeper2.material, '常驻材质是模块级的一份');
-  assert.ok(!m.ownedMats.includes(keeper.material), '不放进 ownedMats：模型释放了它还在，着色器程序一直有人引用');
-  assert.deepEqual([keeper.frustumCulled, keeper.material.opacity], [false, 0], '不参与视锥剔除（枪口在画面外也画得到）、永远全透明');
-  // 和日芒同一档着色器变体：参数一样；加法 + 不写深度的双面材质一遍画完（three 默认背面、正面各画一遍）
-  for (const k of ['transparent', 'blending', 'depthWrite', 'toneMapped', 'side', 'forceSinglePass', 'fog', 'vertexColors']) assert.equal(keeper.material[k], rayMat[k], k);
-  assert.deepEqual([rayMat.forceSinglePass, rayMat.side, rayMat.transparent, rayMat.depthWrite, rayMat.blending], [true, THREE.DoubleSide, true, false, THREE.AdditiveBlending]);
-  for (const file of ['fx/guns/GlaiveFx.ts', 'fx/guns/ArcChainFx.ts']) assert.match(src(file), /side: THREE\.DoubleSide, forceSinglePass: true/, `${file} 的池化弧光 / 电环同样一遍画完`);
-  // 静止样子（掉落 / 图鉴，没人调 anim）：藏着
-  assert.equal(burst.visible, false);
-  const rest = { sinceShot: 99, reloading: false, heat: 0, overdrive: false, aimT: 0, ammoFrac: 1 };
-  // 拿上手的头几帧：日芒以全透明、缩成一点的样子留在画面里，等渲染器真的画到它（着色器在拿枪的这一下编好，不等到第一次过载）
-  m.anim(rest, 1 / 60, 0);
-  assert.deepEqual([burst.visible, rayMat.opacity, burst.scale.x < 0.01], [true, 0, true]);
-  m.anim(rest, 1 / 60, 0.02);
-  assert.equal(burst.visible, true, '还没画到：接着等');
-  keeper.onBeforeRender();
-  m.anim(rest, 1 / 60, 0.04);
-  assert.equal(burst.visible, false, '画过一帧就藏回去');
-  // 没有渲染器来画（测试 / 图鉴里转着看）：到数就不再等
-  for (let i = 0; i < 40; i++) other.anim(rest, 1 / 60, i / 60);
-  assert.equal(other.parts.burst.visible, false);
-  // 预热期间过载开火：日芒照常亮
-  const hot = await gunModel('sunchaser');
-  hot.anim({ ...rest, sinceShot: 0.002, heat: 1, overdrive: true }, 1 / 60, 0);
-  assert.ok(hot.parts.burst.visible && hot.ownedMats[2].opacity > 0.9 && hot.parts.burst.scale.x > 0.5);
-  // 特效的换关预编译每关都做（藏着等用的池化网格——爆竹钉的纸筒等——靠它；只按雾类型判断会漏掉灯数变了的关）
-  assert.doesNotMatch(src('fx/Fx.ts'), /compiledFog/);
-});
-
-// ══ 逐日机铳（sunchaser）· 止 ══

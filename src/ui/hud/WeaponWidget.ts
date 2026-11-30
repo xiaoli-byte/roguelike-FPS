@@ -153,12 +153,11 @@ export class WeaponWidget extends HudWidget {
     // 计量条：蓄力（网页没有预热武器的转速读数）
     const charge = ws.chargeProgress ?? 0;
     const charging = charge > 0.001;
-    // 计量的名字由武器系统给（逐日机铳的这一条是「热度」）；名字变了也算换了一种计量
-    const gm = charging ? ws.gaugeLabel ?? '蓄力' : '';
+    const gm = charging ? 'charge' : '';
     if (gm !== this.gaugeMode) {
       this.gaugeMode = gm;
       show(this.gaugeRow, gm.length > 0);
-      setText(this.gaugeLabel, gm);
+      setText(this.gaugeLabel, charging ? '蓄力' : '');
       this.gaugeQ = -2;
     }
     if (gm.length > 0) {

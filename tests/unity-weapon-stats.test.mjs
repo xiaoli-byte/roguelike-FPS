@@ -107,14 +107,13 @@ test('秒伤：perShot = 伤害 × 弹丸 × 弹体；dps = perShot × 射速 ×
     let dps = d.mode === 'charge'
       ? r.perShot / (1 / Math.max(0.01, r.fireRate) + d.chargeTime / Math.max(0.01, r.fireRateMult))
       : r.perShot * r.fireRate * d.burstCount;
-    // 网页原创枪（Unity 没有）的机制修正，照 WeaponDefs.mechanismDps 的口径再算一遍：回旋 ×2、引线爆炸按连环爆另加、升温按满热过载。
-    // Unity 的 18 把不许带这些字段——带了就不再是 Unity 的公式
+    // 网页原创枪（Unity 没有）的机制修正，照 WeaponDefs.mechanismDps 的口径再算一遍：回旋 ×2（连跳只算主目标，不加）。
+    // Unity 的 18 把不许带这些字段——带了就不再是 Unity 的公式。2026-12-01 删掉的两把枪的机制字段（ramp / cracker）谁都不该再带
     const returning = (d.projectile?.returnAfter ?? 0) > 0;
-    const mechanism = returning || !!d.cracker || !!d.ramp || !!d.chain;
+    const mechanism = returning || !!d.chain;
     assert.equal(mechanism, WEB_ONLY_IDS.has(d.id), `${d.id}：只有登记过的网页原创枪带机制字段`);
+    assert.deepEqual(['ramp' in d, 'cracker' in d], [false, false], `${d.id}：ramp / cracker 字段已删`);
     if (returning) dps *= 2;
-    if (d.cracker) dps += d.cracker.damage * r.damageMult * d.cracker.stackMult * r.fireRate * d.burstCount;
-    if (d.ramp) dps *= d.ramp.maxRate * d.ramp.overdrive.damageMult;
     same(r.dps, dps, `${d.id} dps`);
     if (d.blade && d.blade.combo.length) {
       const cycle = d.blade.combo.reduce((t, c) => t + c.duration, 0), sum = d.blade.combo.reduce((t, c) => t + c.damage, 0);

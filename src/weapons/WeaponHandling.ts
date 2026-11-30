@@ -140,12 +140,6 @@ export const WEAPON_HANDLING: Readonly<Record<string, HandlingProfile>> = {
   // 回雪环刃：环刃匣（照门前、托盘后，枪模里在 z = −0.045）从轨上方压入（boltClip），左手托弩臂下的前托
   glaive: makeHandling({ right: [0, -0.004, 0.008], rightPitch: 0.02, leftRoll: -0.1, load: [-0.015, 0.088, -0.05], finish: [0, 0.09, -0.04] },
     'boltClip', 'mag', { weight: 1.1 }),
-  // 爆竹钉铳：侧挂的鞭炮弹链整串换（ammoBox），左手握竹节枪管下的前握
-  firecracker: makeHandling({ right: [0, 0, 0], rightPitch: 0, leftRoll: 0.06, load: [-0.06, -0.06, -0.09], finish: [-0.04, 0.05, -0.06] },
-    'ammoBox', 'box', { weight: 0.9, swayScale: 1.08 }),
-  // 逐日机铳：下方弹匣（magazine），左手握三管下的护木
-  sunchaser: makeHandling({ right: [0, -0.002, 0.012], rightPitch: -0.04, leftRoll: 0.12, load: [-0.015, -0.07, -0.1], finish: [-0.04, 0.058, -0.02] },
-    'magazine', 'mag', { weight: 1.2, swayScale: 0.92 }),
 };
 
 /**

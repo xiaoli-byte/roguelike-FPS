@@ -739,8 +739,8 @@ async function weaponSystem() {
     './FlameCone': data('export class FlameCone { emit() {} } export function flameConeHandles() { return false; }'),
     './RailgunBeam': data('export class RailgunBeams { update() {} clear() {} spawn() {} }'),
     // 网页原创枪的机制总入口：这里测的是换弹，桩成「什么枪都不归它管」
-    './arsenal/Arsenal': data(`export class Arsenal { handles() { return false; } emit() { return false; } rateMult() { return 1; } pitchMult() { return 1; }
-      gauge() { return 0; } gaugeLabel() { return undefined; } awaiting() { return false; } update() {} writeView() {} stop() {} pause() {} clear() {} }`),
+    './arsenal/Arsenal': data(`export class Arsenal { handles() { return false; } emit() { return false; }
+      awaiting() { return false; } update() {} writeView() {} stop() {} pause() {} clear() {} }`),
     './Viewmodel': data(`export function createViewmodelState() { return { blade: null }; }
       export class Viewmodel { constructor() { this.onCommitLoad = null; globalThis.__vm = this; this.shells = 0; this.racks = 0; }
         init() {} setWeapon() {} prune() {} update() {} clearTransient() {} resetModels() {} setVisible() {} bladeView() { return null; }

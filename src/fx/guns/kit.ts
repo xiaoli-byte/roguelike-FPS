@@ -1,5 +1,5 @@
 /**
- * 网页原创枪（连珠雷铳 / 回雪环刃 / 爆竹钉铳 / 逐日机铳）的专属特效共用的约定。
+ * 网页原创枪（连珠雷铳 / 回雪环刃）的专属特效共用的约定。
  *
  * 分工：
  *   · 入口声明在 src/fx/extras.ts 的 IFxExtras（每把枪一组可选方法），玩法侧一律写 fxExtras(ctx)?.xxx?.(...)（测试桩里没有就自动跳过）；
@@ -17,7 +17,7 @@
  *   颜色：粒子 / 火花要线性空间的 THREE.Color——用 ../shared 的 hexToColor(hex, 模块级临时 Color)；trails / ground / flashes 直接收十六进制数。
  *
  * 不许做的事（玩法中出现会卡顿或让全场材质重编译）：new PointLight、new ShaderMaterial / 任何新材质、new 几何体、往场景里增删物体。
- * 真要一个池化的网格（例如钉在敌人身上的爆竹）：几何体和模板材质放模块级缓存，实例在构造函数里一次建好挂到 kit.root 下（visible = false 当空闲），
+ * 真要一个池化的网格（例如连珠雷铳的收尾电环）：几何体和模板材质放模块级缓存，实例在构造函数里一次建好挂到 kit.root 下（visible = false 当空闲），
  * 换关时 FxSystem 的 warmUp 会连它一起预编译；clear() 里全部藏起来。
  *
  * 其他约定：
@@ -27,7 +27,7 @@
  *   · update(dt)：暂停 / 弹窗时 dt = 0（特效冻结），要按时间推进的队列只在 dt > 0 时走；
  *   · 元素余韵靠颜色精确相等判断（Fx.ts 的 EL_FIRE / EL_SHOCK / EL_CORRODE）：传给 ctx.fx.impact 的颜色想要余韵就别改亮度。
  *
- * 检视：src/dev/fxLab.ts 里四把枪各有一个动作名（arcchain / glaive / firecracker / sunchaser），内容是各自文件导出的 xxxLab(lab)，
+ * 检视：src/dev/fxLab.ts 里两把枪各有一个动作名（arcchain / glaive），内容是各自文件导出的 xxxLab(lab)，
  * 改演示只改自己那一个函数（fx-lab.html?play=arcchain&ground=dark）。
  */
 import type * as THREE from 'three';

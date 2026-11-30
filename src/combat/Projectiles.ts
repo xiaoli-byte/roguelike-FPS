@@ -191,8 +191,6 @@ interface Projectile {
   turnAge: number;
   onTurn: ((point: THREE.Vector3, wall: boolean) => void) | null;
   onCatch: ((point: THREE.Vector3) => void) | null;
-  /** 黏附（爆竹钉铳）：碰到敌人 / 墙时回调并销毁 */
-  onStick: ((point: THREE.Vector3, enemy: IEnemy | null, dir: THREE.Vector3, normal: THREE.Vector3 | null) => void) | null;
 }
 
 function createProjectile(): Projectile {
@@ -209,7 +207,7 @@ function createProjectile(): Projectile {
     view: null, trail: null,
     pierceAll: false, returnAfter: 0, returnSpeedMult: 1, catchRadius: CATCH_RADIUS, returning: false, travelled: 0,
     cruise: 0, turnAge: 0,
-    onTurn: null, onCatch: null, onStick: null,
+    onTurn: null, onCatch: null,
   };
 }
 
@@ -426,7 +424,6 @@ export class ProjectileSystem implements IProjectileSystem {
     p.turnAge = 0;
     p.onTurn = mine ? spec.onTurn ?? null : null;
     p.onCatch = mine ? spec.onCatch ?? null : null;
-    p.onStick = mine ? spec.onStick ?? null : null;
 
     const view = this.acquireView(p.visual);
     view.setup(p.color, p.owner === 'enemy', p.size);
@@ -1057,12 +1054,6 @@ export class ProjectileSystem implements IProjectileSystem {
     }
     this.impactCallback(p, _pt, enemy);
     if (!p.active) return;
-    // 黏附（爆竹钉铳）：直击伤害已经结算，交给回调把钉子挂到敌人身上，弹体到此为止
-    if (p.onStick) {
-      this.stickCallback(p, _pt, enemy, null);
-      this.kill(p, hit.point);
-      return;
-    }
     // 穿透所有敌人（回雪环刃）：不消耗 pierce，这一段飞行里同一个敌人只中一次
     if (p.pierceAll) {
       p.hitSet.add(enemy);
@@ -1100,8 +1091,6 @@ export class ProjectileSystem implements IProjectileSystem {
       this.ctx.fx.impact(point, normal, p.color, s * clamp(p.radius / 0.12, 0.6, 2));
     }
     this.impactCallback(p, _pt, null);
-    // 黏附（爆竹钉铳）：钉在墙 / 地面上（point 取表面上的点，不是离开表面的 _pt）
-    if (p.active && p.onStick) this.stickCallback(p, point, null, normal);
     this.kill(p, _pt);
   }
 
@@ -1153,19 +1142,6 @@ export class ProjectileSystem implements IProjectileSystem {
     }
   }
 
-  /** 黏附回调（爆竹钉铳）：point / 飞行方向 / 法线都传副本；方向取弹体当前朝向（本帧的 _dir 可能已被回调里的结算改写） */
-  private stickCallback(p: Projectile, point: THREE.Vector3, enemy: IEnemy | null, normal: THREE.Vector3 | null): void {
-    const cb = p.onStick;
-    if (!cb) return;
-    const speed = p.vel.length();
-    const dir = speed > 1e-4 ? p.vel.clone().multiplyScalar(1 / speed) : p.heading.clone();
-    try {
-      cb(point.clone(), enemy, dir, normal ? normal.clone() : null);
-    } catch (err) {
-      console.error('[Projectiles] onStick threw', err);
-    }
-  }
-
   // ───────────── 回收 ─────────────
 
   private kill(p: Projectile, _at = p.pos): void {
@@ -1188,7 +1164,6 @@ export class ProjectileSystem implements IProjectileSystem {
     p.onBlocked = null;
     p.onTurn = null;
     p.onCatch = null;
-    p.onStick = null;
     p.homingTarget = null;
     p.hitSet.clear();
   }

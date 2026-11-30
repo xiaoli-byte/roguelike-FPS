@@ -70,7 +70,7 @@ const canReact = (d: WeaponDef, e: Element, picked: readonly string[]): boolean 
 /** 副元素归一化基数：每秒附着约 raw × 3.5 次 */
 const PER_HIT_BASE = 3.5;
 
-/** 每秒命中数（蓄力武器按「射击冷却 + 满蓄时间」算一发；网页原创枪的回旋 / 升温按 WeaponDefs.mechanismHitRate 修正） */
+/** 每秒命中数（蓄力武器按「射击冷却 + 满蓄时间」算一发；网页原创枪的回旋按 WeaponDefs.mechanismHitRate 修正） */
 function hps(d: WeaponDef): number {
   const sps = d.mode === 'charge' ? 1 / (1 / d.fireRate + d.chargeTime) : shotsPerSecond(d);
   return mechanismHitRate(d, sps * hitsPerShot(d));
@@ -143,7 +143,7 @@ export const AFFIXES: readonly AffixDef[] = [
   },
 ];
 
-/** 「万象」每次命中的附着概率：约每秒 1.6 次（对每种元素），钳制在 [5%, 75%]；回旋 / 升温按 WeaponDefs.mechanismHitRate 修正 */
+/** 「万象」每次命中的附着概率：约每秒 1.6 次（对每种元素），钳制在 [5%, 75%]；回旋按 WeaponDefs.mechanismHitRate 修正 */
 function prismChance(d: WeaponDef): number {
   const hitsPerSec = mechanismHitRate(d, shotsPerSecond(d) * hitsPerShot(d));
   return Math.min(0.75, Math.max(0.05, 1.6 / Math.max(0.1, hitsPerSec)));

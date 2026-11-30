@@ -65,9 +65,10 @@ test('double-barrel animation partitions existing art without losing triangles o
 });
 
 test('all weapons have handling profiles and finite, continuous loading paths', () => {
-  // 持握表与武器表一一对应：新枪漏登记持握、删了枪没删持握都红。2026-11-30 起是用户留下的 11 把
+  // 持握表与武器表一一对应：新枪漏登记持握、删了枪没删持握都红。2026-11-30 起是用户留下的 11 把；
+  // 2026-12-01 又删掉爆竹钉铳、逐日机铳两把网页原创枪，现为 9 把
   assert.deepEqual(Object.keys(WEAPON_HANDLING).sort(), WEAPON_DEFS.map(d => d.id).sort());
-  assert.deepEqual(WEAPON_DEFS.map(d => d.id), ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade', 'arcchain', 'glaive', 'firecracker', 'sunchaser']);
+  assert.deepEqual(WEAPON_DEFS.map(d => d.id), ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade', 'arcchain', 'glaive']);
   for (const def of WEAPON_DEFS) {
     const profile = WEAPON_HANDLING[def.id];
     assert.ok(profile, def.id);
@@ -87,7 +88,7 @@ test('all weapons have handling profiles and finite, continuous loading paths', 
 });
 
 test('detached magazines, cells and drums carry the hand with the actual moving part', () => {
-  for (const id of ['smg', 'beam', 'swarm', 'flamer', 'arcchain', 'glaive', 'firecracker', 'sunchaser']) {
+  for (const id of ['smg', 'beam', 'swarm', 'flamer', 'arcchain', 'glaive']) {
     const contact = [-0.08, -0.15, -0.06];
     const out = {};
     sampleLoadingHand(WEAPON_HANDLING[id], 0.5, [0, 0, -0.25], contact, out);
@@ -97,7 +98,7 @@ test('detached magazines, cells and drums carry the hand with the actual moving 
 
 test('each kept weapon loads its own way (no two-handed gun shares a generic magazine swap by accident)', () => {
   const action = id => WEAPON_HANDLING[id].action;
-  assert.deepEqual(['flamer', 'arcchain', 'glaive', 'firecracker', 'sunchaser'].map(action), ['cellBottom', 'cellTop', 'boltClip', 'ammoBox', 'magazine']);
+  assert.deepEqual(['flamer', 'arcchain', 'glaive'].map(action), ['cellBottom', 'cellTop', 'boltClip']);
   // 逐发装填的两种（泵动喂弹 / 折开喂弹）现在没有武器在用，手型仍然是两套
   assert.deepEqual([SHELL_PROFILES.pump.action, SHELL_PROFILES.breech.action], ['shell', 'breech']);
   assert.notDeepEqual(SHELL_PROFILES.pump.load, SHELL_PROFILES.breech.load);
