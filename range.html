@@ -3,18 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>朱雀吐息靶场</title>
+    <title>靶场</title>
     <style>
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #07080b; }
       #app { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
       #game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
       #world-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
       #ui-root { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-      #range-panel {
-        position: fixed; left: 16px; top: 96px; z-index: 50; pointer-events: none; min-width: 230px;
-        padding: 10px 12px; border-radius: 6px; background: rgba(12, 10, 14, 0.72); color: #efe6d6;
+      #range-side {
+        position: fixed; left: 16px; top: 96px; z-index: 50; pointer-events: none; width: 250px;
+        max-height: calc(100vh - 200px); display: flex; flex-direction: column; gap: 8px; color: #efe6d6;
         font: 13px/1.6 "Microsoft YaHei", "PingFang SC", sans-serif; text-shadow: 0 1px 2px #000;
       }
+      #range-side[hidden] { display: none; }
+      #range-panel, #range-weapons { padding: 10px 12px; border-radius: 6px; background: rgba(12, 10, 14, 0.72); }
+      #range-panel { flex: none; }
+      /* 选枪列表：鼠标没被游戏锁住时（Esc 暂停后）可以点 */
+      #range-weapons { pointer-events: auto; overflow-y: auto; min-height: 60px; }
+      #range-weapons h2 { margin: 0 0 6px; font-size: 13px; color: #ffcf7a; font-weight: 600; }
+      #range-weapons h2 small { color: #b9ae9c; font-weight: 400; font-size: 12px; }
+      #range-weapons .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+      #range-weapons button {
+        all: unset; box-sizing: border-box; cursor: pointer; padding: 2px 8px; border-radius: 4px; font-size: 12px; line-height: 1.7;
+        border: 1px solid rgba(255, 207, 122, 0.25); background: rgba(255, 255, 255, 0.04); color: #efe6d6;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #range-weapons button:hover { border-color: #ffcf7a; background: rgba(255, 207, 122, 0.14); }
+      #range-weapons button.cur { background: #ffcf7a; border-color: #ffcf7a; color: #2a1d0c; font-weight: 600; text-shadow: none; }
       #range-panel h1 { margin: 0 0 4px; font-size: 15px; color: #ffcf7a; font-weight: 600; }
       #range-panel .row { display: flex; justify-content: space-between; gap: 16px; }
       #range-panel .row b { color: #fff; font-weight: 600; }
@@ -31,7 +46,10 @@
       <div id="ui-root"></div>
     </div>
     <div id="range-loading">正在布置靶场…</div>
-    <div id="range-panel" hidden></div>
+    <div id="range-side" hidden>
+      <div id="range-panel"></div>
+      <div id="range-weapons"></div>
+    </div>
     <script type="module" src="/src/dev/rangeLab.ts"></script>
   </body>
 </html>

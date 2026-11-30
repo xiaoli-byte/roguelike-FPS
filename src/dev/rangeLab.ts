@@ -7,18 +7,23 @@
  *   /range.html?weapon=smg&hero=fox   换枪 / 换英雄（武器 id 见 WeaponDefs，英雄 bear / fox / falcon）
  *   /range.html?target=brute          换靶子种类（敌人 id）
  *
- * 快捷键（避开游戏占用的键）：T 重置靶子，H 耐打靶子（血量 ×10，看燃烧伤害），N 靶子左右走动，B 免换弹。
+ * 选枪（2026-11-30）：左侧「选枪」列表列出全部武器，鼠标没被游戏锁住时（Esc 暂停后）点一把就换上并回到游戏；
+ * 玩的时候按 [ / ] 换上一把 / 下一把。换枪会替掉手上两个武器槽、清空伤害统计，网址里的 weapon 跟着改（刷新还是这把）。
+ *
+ * 快捷键（避开游戏占用的键）：T 重置靶子，H 耐打靶子（血量 ×10，看燃烧伤害），N 靶子左右走动，B 免换弹，[ ] 换枪。
  * 刷怪导演照常跑，只是刷怪入口加了闸：除了靶场自己刷的靶子一律不放行。
  */
 import '../ui/styles.css';
 import * as THREE from 'three';
 import { Game } from '../core/Game';
 import type { IEnemy } from '../core/types';
-import { getWeaponDef } from '../weapons/WeaponDefs';
+import { getWeaponDef, hasWeaponDef, WEAPON_DEFS } from '../weapons/WeaponDefs';
 
 const params = new URLSearchParams(location.search);
 const HERO = params.get('hero') ?? 'bear';
-const WEAPON = params.get('weapon') ?? 'flamer';
+const WEAPON_PARAM = params.get('weapon') ?? 'flamer';
+/** 手上这把的武器 id（网址给的认不得就用朱雀吐息） */
+let weaponId = hasWeaponDef(WEAPON_PARAM) ? WEAPON_PARAM : 'flamer';
 const TARGET = params.get('target') ?? 'grunt';
 
 /**
@@ -47,7 +52,9 @@ interface Slot { pos: THREE.Vector3; enemy: Dummy | null; deadAt: number; phase:
 const game = new Game();
 game.start();
 const ctx = game.ctx;
+const side = document.getElementById('range-side') as HTMLDivElement;
 const panel = document.getElementById('range-panel') as HTMLDivElement;
+const picker = document.getElementById('range-weapons') as HTMLDivElement;
 const loading = document.getElementById('range-loading') as HTMLDivElement;
 
 const until = (cond: () => boolean): Promise<void> => new Promise((res) => {
@@ -70,7 +77,7 @@ enemies.spawn = (id, o) => (allowSpawn ? rawSpawn(id, o) : null);
 enemies.killAll();
 
 ctx.player.invulnerableTime = 1e9;
-ctx.weapons.give(ctx.weapons.roll({ defId: WEAPON, rarity: 0 }));
+ctx.weapons.give(ctx.weapons.roll({ defId: weaponId, rarity: 0 }));
 
 // 靶位按开局时的视线方向摆
 const start = ctx.player.position.clone();
@@ -139,8 +146,12 @@ function resetTargets(): void {
     s.enemy = null;
   }
   enemies.killAll();
-  stats.total = 0; stats.hits = 0; stats.kills = 0; stats.recent.length = 0; stats.maxHit = 0;
+  resetStats();
   for (const s of slots) spawnAt(s);
+}
+
+function resetStats(): void {
+  stats.total = 0; stats.hits = 0; stats.kills = 0; stats.recent.length = 0; stats.maxHit = 0;
 }
 
 // ───────────── 伤害统计（按靶子血量差算，含爆炸、燃烧） ─────────────
@@ -190,7 +201,7 @@ function frame(): void {
   const recent = stats.recent.reduce((a, r) => a + r.v, 0);
   const burning = slots.filter((s) => s.enemy && s.enemy.alive && (burningUntil.get(s.enemy) ?? 0) > now).length;
   const alive = slots.filter((s) => s.enemy && s.enemy.alive).length;
-  const name = w0Name;
+  const name = weaponName;
   const tag = (on: boolean): string => (on ? '<span class="on">开</span>' : '关');
   panel.innerHTML = `<h1>${name} · 靶场</h1>
     <div class="row"><span>近 ${DPS_WINDOW} 秒秒伤</span><b>${Math.round(recent / DPS_WINDOW)}</b></div>
@@ -200,14 +211,65 @@ function frame(): void {
     <div class="row"><span>靶子</span><b>${alive} / ${slots.length}</b></div>
     <div class="keys">点画面锁定鼠标 · 左键开火 · 右键开镜 · R 换弹 · Esc 暂停<br>
       <span>T</span> 重置靶子 · <span>H</span> 耐打靶子 ${tag(tough)}<br>
-      <span>N</span> 靶子走动 ${tag(moving)} · <span>B</span> 免换弹 ${tag(noReload)}</div>`;
+      <span>N</span> 靶子走动 ${tag(moving)} · <span>B</span> 免换弹 ${tag(noReload)}<br>
+      <span>[</span> <span>]</span> 换枪 · Esc 后可以点下面的列表选枪</div>`;
   requestAnimationFrame(frame);
 }
 
-const held = ctx.weapons.active;
-const fullMag = held?.mag ?? 0;
-const w0Name = getWeaponDef(WEAPON)?.name ?? WEAPON;
-document.title = `${w0Name} · 靶场`;
+let fullMag = ctx.weapons.active?.mag ?? 0;
+let weaponName = getWeaponDef(weaponId).name;
+document.title = `${weaponName} · 靶场`;
+
+// ───────────── 选枪 ─────────────
+
+const weaponButtons = new Map<string, HTMLButtonElement>();
+function markWeapon(): void {
+  for (const [id, b] of weaponButtons) b.classList.toggle('cur', id === weaponId);
+}
+
+/** 换上这把枪（普通品质，替掉手上两个武器槽），清空伤害统计；靶子留着 */
+function equip(id: string): void {
+  if (!hasWeaponDef(id) || (game.state !== 'playing' && game.state !== 'paused')) return;
+  (ctx.weapons as unknown as { debugLoadout: (specs: readonly { defId: string; rarity: number }[]) => void }).debugLoadout([{ defId: id, rarity: 0 }]);
+  weaponId = id;
+  weaponName = getWeaponDef(id).name;
+  fullMag = ctx.weapons.active?.mag ?? 0;
+  resetStats();
+  document.title = `${weaponName} · 靶场`;
+  markWeapon();
+  const url = new URL(location.href);
+  url.searchParams.set('weapon', id);
+  history.replaceState(null, '', url);
+}
+
+/** 换到列表里往后 / 往前数的那把（到头绕回去） */
+function cycleWeapon(step: number): void {
+  const ids = WEAPON_DEFS.map((d) => d.id);
+  equip(ids[(ids.indexOf(weaponId) + step + ids.length) % ids.length]);
+}
+
+{
+  const title = document.createElement('h2');
+  title.innerHTML = '选枪 <small>Esc 后点选，或按 [ ]</small>';
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  for (const d of WEAPON_DEFS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = d.name;
+    b.title = `${d.category} · ${d.id}`;
+    b.addEventListener('click', () => {
+      equip(d.id);
+      // 点完直接回到游戏：暂停着就继续（会重新锁鼠标），没暂停就只锁鼠标
+      if (game.state === 'paused') game.resume();
+      else if (game.state === 'playing') ctx.input.requestLock();
+    });
+    weaponButtons.set(d.id, b);
+    grid.appendChild(b);
+  }
+  picker.append(title, grid);
+  markWeapon();
+}
 
 window.addEventListener('keydown', (ev) => {
   if (game.state !== 'playing') return;
@@ -216,11 +278,13 @@ window.addEventListener('keydown', (ev) => {
     case 'KeyH': tough = !tough; resetTargets(); break;
     case 'KeyN': moving = !moving; break;
     case 'KeyB': noReload = !noReload; break;
+    case 'BracketLeft': cycleWeapon(-1); break;
+    case 'BracketRight': cycleWeapon(1); break;
   }
 });
 
 for (const s of slots) spawnAt(s);
 loading.remove();
-panel.hidden = false;
+side.hidden = false;
 requestAnimationFrame(frame);
 (window as unknown as { __range: unknown }).__range = { game, ctx, slots, stats, resetTargets };
