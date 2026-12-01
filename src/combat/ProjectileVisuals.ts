@@ -1,5 +1,6 @@
 /**
- * 投射物的程序化外观：8 种造型（orb / bolt / rocket / arrow / grenade / shard / flame，网页原创枪的 glaive）+ 带状拖尾；火鸟（firebird）用交进来的模型。
+ * 投射物的程序化外观：8 种造型（orb / bolt / rocket / arrow / grenade / shard / flame，网页原创枪的 glaive）+ 带状拖尾；
+ * 火鸟（firebird）和回雪环刃的月轮（glaive）用交进来的模型，交过来之前各有程序化的兜底。
  * 本文件被测试当成只替换了 '../core/math' 的单个模块加载（tests/frost-pack）：不能新增其他运行时 import。
  *
  * - 几何体、共享的受光材质、发光贴图全部模块级缓存，永不释放。
@@ -25,6 +26,12 @@ let fireBird: { geometry: THREE.BufferGeometry; map: THREE.Texture | null } | nu
 /** 交火鸟模型（朱雀吐息的弹体）；已经在飞的火鸟下一帧换上 */
 export function setFireBirdModel(geometry: THREE.BufferGeometry, map: THREE.Texture | null): void {
   fireBird = { geometry, map };
+}
+/** 月轮模型（回雪环刃的弹体 = 月轮法器架上那一枚，weapons/styled 读完枪模后交过来）：环面在 XZ 平面、外沿半径 1；几何体与贴图共享、常驻 */
+let glaiveModel: { geometry: THREE.BufferGeometry; map: THREE.Texture | null; glow: THREE.Texture | null } | null = null;
+/** 交月轮模型（glow = 发光遮罩，没有传 null）；已经在飞的环刃下一帧换上 */
+export function setGlaiveModel(geometry: THREE.BufferGeometry, map: THREE.Texture | null, glow: THREE.Texture | null): void {
+  glaiveModel = { geometry, map, glow };
 }
 const _col = new THREE.Color();
 
@@ -473,6 +480,10 @@ export class ProjectileView {
 
   /** 回雪环刃的转轮（月牙们挂在它下面，绕环轴自转）；其他造型为 null */
   private wheel: THREE.Group | null = null;
+  /** 兜底的两枚程序化月牙；月轮模型交过来后藏起来，换上模型（moon）和它的发光带（moonGlow） */
+  private readonly crescents: THREE.Mesh[] = [];
+  private moon: THREE.Mesh | null = null;
+  private moonGlow: THREE.Mesh | null = null;
 
   /**
    * 旋转的月牙环：一大一小两枚月牙（偏心的环——一边厚、一边收成两个尖，缺口错开半圈，转起来一明一暗）+ 外沿一圈加法的刃光，
@@ -486,14 +497,37 @@ export class ProjectileView {
     const wheel = new THREE.Group();
     this.spin.add(wheel);
     this.wheel = wheel;
-    this.mesh(glaiveCrescent(), this.coreMat, wheel);
+    this.crescents.push(this.mesh(glaiveCrescent(), this.coreMat, wheel));
     const inner = this.mesh(glaiveCrescent(), this.coreMat, wheel);
     inner.scale.setScalar(0.5);
     inner.rotation.y = Math.PI;
+    this.crescents.push(inner);
     this.glow = this.mesh(glaiveEdge(), this.glowMat, wheel);
     this.glowOpacity = 0.7;
     this.accent = this.mesh(glaiveSweep(), this.accentMat);
     this.haloScale = 2.6;
+    this.attachMoon();
+  }
+
+  /**
+   * 月轮模型（2026-12-02：掷出去的就是月轮法器架上那一枚）：共用模型的几何体与贴图，每个外观一份材质。
+   * 本体平涂贴图色（不受光、不做色调映射，亮天空底下也看得清），发光带用遮罩贴图再加法叠一层（颜色跟着弹体主色）。
+   * 模型比程序化月牙厚（有上下两个面），竖着压到 MOON_FLAT 倍、转起来才像刃；刃光那圈细月牙和整环残影照旧
+   */
+  private attachMoon(): void {
+    if (this.moon || !glaiveModel || !this.wheel) return;
+    const mat = new THREE.MeshBasicMaterial({ map: glaiveModel.map, color: 0xffffff, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    this.moon = new THREE.Mesh(glaiveModel.geometry, mat);
+    this.moon.scale.set(1, GLAIVE_MOON_FLAT, 1);
+    this.wheel.add(this.moon);
+    if (glaiveModel.glow) {
+      const glow = additive(1);
+      glow.map = glaiveModel.glow;
+      this.moonGlow = new THREE.Mesh(glaiveModel.geometry, glow);
+      this.moonGlow.scale.set(1.012, GLAIVE_MOON_FLAT * 1.04, 1.012);
+      this.wheel.add(this.moonGlow);
+    }
+    for (const c of this.crescents) c.visible = false;
   }
 
   /**
@@ -502,6 +536,13 @@ export class ProjectileView {
    */
   private animateGlaive(age: number, dt: number, hs: number, pulseAmp: number): void {
     const wheel = this.wheel!;
+    if (!this.moon) this.attachMoon();
+    if (this.moon) {
+      // 贴图色往弹体主色（setup 写进了 glowMat）混一点再提亮；发光带用主色
+      _col.copy(this.glowMat.color);
+      (this.moon.material as THREE.MeshBasicMaterial).color.setRGB(1, 1, 1).lerp(_col, 0.22).multiplyScalar(1.08);
+      if (this.moonGlow) (this.moonGlow.material as THREE.MeshBasicMaterial).color.copy(_col).lerp(WHITE, 0.35).multiplyScalar(1.6);
+    }
     // 和刃风残影同一个转向（fx/guns/GlaiveFx：粗头朝前 = 绕 −Y）
     wheel.rotation.y -= dt * GLAIVE_SPIN;
     this.spin.rotation.set(GLAIVE_BANK_X + 0.07 * Math.sin(age * 9 + this.phase), 0, GLAIVE_BANK_Z + 0.09 * Math.sin(age * 6.3 + this.phase * 1.7));
@@ -523,6 +564,8 @@ const GLAIVE_BANK_Z = 0.3;
 const GLAIVE_SPIN = 26;
 /** 出手后用这么久（秒）从三成大小长到全尺寸 */
 const GLAIVE_GROW_TIME = 0.09;
+/** 月轮模型沿环轴压扁到多少（模型的厚度是半径的 16%，飞起来要更像一片刃） */
+const GLAIVE_MOON_FLAT = 0.7;
 
 /**
  * 月牙（XZ 平面）：外沿是以原点为圆心、半径 outer 的圆，内沿是圆心偏到 (shift, 0)、半径 inner 的圆——

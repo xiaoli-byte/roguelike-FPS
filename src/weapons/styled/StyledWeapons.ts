@@ -16,13 +16,16 @@ import type { Element, Rarity, SfxId } from '../../core/types';
 import type { GunModel } from '../WeaponModels';
 import type { ViewmodelState } from '../Viewmodel';
 import { FlameJet } from './FlameJet';
-import { setFireBirdModel } from '../../combat/ProjectileVisuals';
+import { TESLA_ARC, TESLA_LAYOUT, TeslaArc } from './TeslaArc';
+import { setFireBirdModel, setGlaiveModel } from '../../combat/ProjectileVisuals';
 
 interface StyledSpec {
   url: string;
   build: (scene: THREE.Group, rarity: Rarity, element: Element) => GunModel;
   /** 和枪模一起开始读的附属资源（例如朱雀吐息的火鸟弹体） */
   preload?: () => void;
+  /** 枪模读完后调一次（例如把月轮法器架上的月轮交给投射物外观当弹体） */
+  onLoaded?: (scene: THREE.Group) => void;
 }
 
 const loaded = new Map<string, THREE.Group>();
@@ -83,18 +86,34 @@ function glowDimOf(m: THREE.Material): { value: THREE.Color } {
   return (m.userData.glowDim ??= { value: new THREE.Color(1, 1, 1) }) as { value: THREE.Color };
 }
 
+/**
+ * 发光遮罩盖住的地方，底色再乘上这个颜色（材质 userData.maskDim，白 = 原样）。给遮罩把发光件整片盖住的枪用
+ * （特斯拉的仪表盘 / 光带、月轮法器的符纹：底色贴图里它们本身就是亮青、亮蓝，只调暗自发光的话「没电」时还是亮的）。
+ * 朱雀的遮罩只盖住火纹最亮的芯，所以它走上面按色相选的那一路
+ */
+function maskDimOf(m: THREE.Material): { value: THREE.Color } {
+  return (m.userData.maskDim ??= { value: new THREE.Color(1, 1, 1) }) as { value: THREE.Color };
+}
+
 function addVolume(m: THREE.MeshToonMaterial, rimColor: readonly [number, number, number] = STYLED_VOLUME.rimColor): void {
   const V = STYLED_VOLUME;
   const glowDim = glowDimOf(m);
+  const maskDim = maskDimOf(m);
+  m.userData.styRim = rimColor;
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uStyGlowDim = glowDim;
+    shader.uniforms.uStyMaskDim = maskDim;
     shader.uniforms.uStyAmbient = { value: V.ambient };
     shader.uniforms.uStyUnder = { value: V.under };
     shader.uniforms.uStyRim = { value: new THREE.Color(rimColor[0], rimColor[1], rimColor[2]).multiplyScalar(V.rim) };
     shader.uniforms.uStyKey = { value: V.key };
     shader.uniforms.uStyKeyDir = { value: new THREE.Vector3(V.keyDir[0], V.keyDir[1], V.keyDir[2]).normalize() };
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uStyAmbient;\nuniform float uStyUnder;\nuniform vec3 uStyRim;\nuniform float uStyKey;\nuniform vec3 uStyKeyDir;\nuniform vec3 uStyGlowDim;\nvoid main() {')
+      .replace('void main() {', 'uniform float uStyAmbient;\nuniform float uStyUnder;\nuniform vec3 uStyRim;\nuniform float uStyKey;\nuniform vec3 uStyKeyDir;\nuniform vec3 uStyGlowDim;\nuniform vec3 uStyMaskDim;\nvoid main() {')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        #ifdef USE_EMISSIVEMAP
+          diffuseColor.rgb *= mix(vec3(1.0), uStyMaskDim, clamp(max(emissiveColor.r, max(emissiveColor.g, emissiveColor.b)), 0.0, 1.0));
+        #endif`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
           float styHue = (diffuseColor.g - diffuseColor.b) / max(diffuseColor.r - diffuseColor.b, 0.001);
@@ -467,23 +486,71 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
  * 网址 ?tfview=scale,x,y,z,yaw,pitch,roll、?tfaim=x,y,z,yaw,pitch,roll 可以临时覆盖。
  */
 export const TESLA_VIEW = { scale: 0.95, shift: [-0.085, 0.09, 0.0] as [number, number, number], yaw: 0.45, pitch: 0.03, roll: -0.05 };
-/** 开镜：收到准星下方、偏航归零，退远一点别挡住半个屏幕（shift 叠在腰射摆位上，转角过渡到这里的值） */
-export const TESLA_AIM = { shift: [-0.03, -0.03, -0.12] as [number, number, number], yaw: 0, pitch: 0.06, roll: -0.05 };
+/**
+ * 开镜（shift 叠在腰射摆位上，转角过渡到这里的值）。武器定义里的开镜位置（aimOffset）是给细长的程序化枪模定的——
+ * 把瞄具抬到屏幕正中；这把枪 30 厘米宽、后端是一整面仪表鼓，照搬过去整只鼓正好糊在准星上（2026-12-02 实机核对时才发现）。
+ * 所以开镜不往中间抬：shift 先把定义里的那段位移抵掉，枪仍收在右下、比腰射低一点近一点，枪口再朝准星收一点，
+ * 准星落在叉尖正上方；放大靠视野收窄（aimFov）
+ */
+export const TESLA_AIM = { shift: [0.214, -0.176, -0.141] as [number, number, number], yaw: 0.38, pitch: 0.03, roll: -0.05 };
 /**
  * 活动件（节点名见 art/pipeline/tripo_studio/build_thunderfork.py）：
- *   coil    铜线圈绕枪轴转：平时慢转，开火后猛转再落回（弧度 / 秒；rate = 趋近率）
+ *   coil    铜线圈绕枪轴转：平时慢转，开火后猛转再落回（弧度 / 秒；rate = 趋近率）；没电时（换弹中、空仓、还没上电）慢慢停下
  *   needle  后端面仪表的指针：跟弹匣余量摆（满 = 往右打到 full，空 = 往左倒到 empty，相对建模时的角度），开火时抖一下
  *   cell_*  三只电容：从前往后各管三分之一弹匣，打空的那只暗下去（dark = 暗到原来的多少）；正在放电的那只随开火闪
- * 换弹（进度 0–1，没有枪栓）：三只电容从后往前依次弹起（lift 米）、熄灭，再依次落回、带一下回弹、亮起；全部落座后线圈猛转一下
+ * 枪身上的电弧（导轨间的天梯、开火的放电、上电、落座的火花）在 ./TeslaArc.ts
  */
 export const TESLA_PARTS = {
   coilIdle: 1.4, coilFire: 30, coilRate: 6,
   needleFull: -0.75, needleEmpty: 1.25, needleKick: 0.22, needleRate: 9,
-  cellDark: 0.2, cellFlash: 0.6,
-  lift: 0.07, up: [0.08, 0.24] as [number, number], stagger: 0.07, down: [0.5, 0.64] as [number, number], spinAt: 0.8,
+  // dark 压得很低：电容的自发光开得高，0.2 倍截图里看着还是一只亮着的青罐，分不出打空没有
+  cellDark: 0.07, cellFlash: 0.6,
+} as const;
+/**
+ * 换弹分镜（2026-12-02 细抠；第一版是左手伸上去压在电容上不动、电容自己弹起落回，手和电容没有因果）。
+ * 这把枪的「弹匣」是顶上三只电容，没有枪栓，所以换弹 = 泄压 → 捶回去 → 上电，每一下都是手和零件碰出来的：
+ *   0.05–0.17  泄压：三只电容从最前面那只（最先打空的）起依次「砰」地弹起（lift）、熄灭，指针倒向空、线圈慢慢停转；
+ *              左手同时离开前下方的支架往枪背上伸（Viewmodel 的 0–0.14）
+ *   0.20–0.58  捶回去：左手握拳，从最靠后那只起一拳一只往前捶（slam 是拳头把电容捶到底的时刻）：抬手蓄势（windup）→ 砸下（strike，
+ *              前 contact 的行程是拳头落到弹起的电容顶上，之后带着它一起下去）→ 到底时电容多陷一点再弹回（sink）、座圈迸电火花、
+ *              枪口被捶得一沉（dip / drop）→ 拳头弹起来挪到下一只上方（rebound）
+ *   0.62–0.78  左手从枪左侧绕回支架（back；往左让出 swing 米，不从枪身里穿过去）
+ *   0.78       上电（powerAt，和加弹是同一下）：三只电容从后往前间隔 powerStep 冲亮（flash），线圈猛转、指针甩到满、
+ *              枪身上一阵电弧乱窜、枪口一扬（kickUp）
+ * 时间点是换弹进度（0–1，总长 WeaponDefs.reloadTime 1.9 秒）；距离是枪模坐标（米，缩放前）。
+ * 左手怎么跟：枪模里放一个空节点当「弹匣」（GunModel.mag），Viewmodel 换弹时把左手摆在它的位置上，这里每帧按分镜挪它。
+ * hover = 拳心悬在弹起的电容顶上多高，raise = 蓄势再抬多高，palm = 拳心到拳底的距离（拳底碰电容顶）
+ */
+export const TESLA_RELOAD = {
+  pop: [0.05, 0.085, 0.12] as [number, number, number], popTime: 0.05, lift: 0.06,
+  slam: [0.3, 0.44, 0.58] as [number, number, number], windup: 0.07, strike: 0.032, contact: 0.45, rebound: 0.04,
+  hover: 0.03, raise: 0.05, palm: 0.035, sink: 0.007,
+  dip: 0.05, drop: 0.012,
+  back: [0.62, 0.78] as [number, number], swing: 0.07,
+  powerAt: 0.78, powerStep: 0.022, flash: 1.5, kickUp: 0.07,
+} as const;
+/**
+ * 空仓（弹匣打空、还没上电）：三只电容全暗、线圈停转、指针倒在空的一头发抖（tremble 弧度、trembleHz），
+ * 枪身上的发光件压到 glow 倍并且一明一灭地闪（flicker 幅度、flickerHz）——不看弹数也知道没电了。rate = 暗下去的快慢
+ */
+export const TESLA_EMPTY = { glow: 0.16, flicker: 0.5, flickerHz: 2.2, tremble: 0.05, trembleHz: 11, rate: 7 } as const;
+/**
+ * 拔枪分镜（「上电自检」；开局、捡枪、切回这把枪时，枪从画面下面抬上来。切枪时长是全部武器通用的，这里只管抬起后身上怎么亮）。
+ * 从开始抬起那一刻自己计时（秒）：
+ *   0–0.10     没电：电容、仪表全黑，线圈不转，指针倒在空的一头
+ *   cells      三只电容从后往前依次亮起（只亮有电的），每只一声轻响
+ *   needle     指针从空甩过头再落到余量上
+ *   surgeAt    上电：线圈猛转、枪身上电弧一窜、枪口微微一扬（pop）
+ * 收枪（切到另一把，这把往下沉）是反着来的：跟着下沉整把暗下去。中途开火，cut 秒内让出去。弹匣空着时不亮也不窜（空仓的样子）
+ */
+export const TESLA_DRAW = {
+  length: 0.6, cells: [0.1, 0.17, 0.24] as [number, number, number], needle: [0.1, 0.34] as [number, number],
+  surgeAt: 0.3, pop: 0.05, cut: 0.1,
 } as const;
 /** 枪身上发光件（仪表盘、鼓上的光带、小灯）的亮度倍数：照朱雀的放大倍数整面仪表盘会亮成一片、看不见刻度和指针；电容用独享材质，不受它影响 */
 export const TESLA_BODY_GLOW = 0.4;
+/** 没电时仪表盘、光带这些发光件的底色压成的颜色（暗青灰；乘在底色贴图上） */
+const TESLA_OFF: readonly [number, number, number] = [0.2, 0.27, 0.3];
 /** 冷色的轮廓亮边（朱雀那圈暖边会把青色和灰染脏） */
 const COLD_RIM: readonly [number, number, number] = [0.7, 0.92, 1];
 
@@ -503,9 +570,9 @@ function ownMaterial(node: THREE.Object3D, owned: THREE.Material[]): THREE.MeshT
     if (!made) {
       const src = mesh.material as THREE.MeshToonMaterial;
       made = src.clone();
-      made.onBeforeCompile = src.onBeforeCompile;
-      made.customProgramCacheKey = src.customProgramCacheKey;
-      made.userData = { ...src.userData };
+      // 着色器里的调色量（glowDim / maskDim）要自己的一份：照原样拷回调的话，它闭包里拿的还是原材质的那几个
+      made.userData = {};
+      addVolume(made, src.userData.styRim as readonly [number, number, number] | undefined);
       owned.push(made);
     }
     mesh.material = made;
@@ -536,65 +603,205 @@ function buildTesla(src: THREE.Group, _rarity: Rarity, _element: Element): GunMo
   });
   // 电容已经各自换成独享材质；剩下共用的那份（枪身、线圈、指针）把发光压下来
   for (const mat of owned) if (!cells.some((c) => c.mat === mat)) (mat as THREE.MeshToonMaterial).emissiveIntensity = fullGlow * TESLA_BODY_GLOW;
+  const bodyMats = owned.filter((mat) => !cells.some((c) => c.mat === mat)) as THREE.MeshToonMaterial[];
+  const bodyDim = bodyMats.map((mat) => maskDimOf(mat));
   const needleRest = needle.rotation.z;
   const P = TESLA_PARTS;
   const m = blankStyled(root, node('muzzle'));
   // 左手托住前下方 D 形支架的下横杆（握点在横杆底面：左手的手掌在握点下面一点）
-  m.leftHand = node('left_grip').position.clone().multiplyScalar(view.scale).add(new THREE.Vector3(0, -0.012, 0));
-  m.loadStay = true; // 没有枪栓：左手换完电容直接回支架
-  let spin: number = P.coilIdle, needleA = 0, kick = 0, lastSince = 99, prevP = -1;
-  const anim: StyledAnim = (s, dt, _time, sfx) => {
-    const t = Math.min(1, Math.max(0, s.aimT)), k = t * t * (3 - 2 * t);
-    const aim = TESLA_AIM;
-    root.position.set(view.shift[0] + aim.shift[0] * k, view.shift[1] + aim.shift[1] * k, view.shift[2] + aim.shift[2] * k);
-    root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
+  const grip = node('left_grip').position.clone().add(new THREE.Vector3(0, -0.012 / view.scale, 0));
+  m.leftHand = grip.clone().multiplyScalar(view.scale);
+  m.loadStay = true; // 没有枪栓：左手捶完电容直接回支架
+  // 换弹时左手跟着走的空节点（TESLA_RELOAD）：Viewmodel 把它当弹匣，左手摆在它的位置上（抓握偏移为零）
+  const hand = new THREE.Object3D();
+  hand.name = 'reload_hand';
+  model.add(hand);
+  m.mag = hand;
+  m.loadGrab = new THREE.Vector3();
+  const cellTop = TESLA_LAYOUT.cellTop;
+  const cleanup: (() => void)[] = [];
+  const arc = new TeslaArc(model, m.muzzle, cells.map((c) => c.obj.position.z), owned, cleanup);
+  const pose = { lift: [0, 0, 0], jolt: 0 };
+  const handAt = new THREE.Vector3();
+  const c0x = cells[0].obj.position.x;
+  let spin: number = P.coilIdle, needleA = 0, kick = 0, lastSince = 99, prevP = -1, dead = 0;
+  // 拔枪 / 收枪（TESLA_DRAW）：记法同朱雀
+  let drawAt = -1e9, drawCut = -1, prevD = 99, lastAnim = -1e9, prevLower = 0, lowering = false;
+  const anim: StyledAnim = (s, dt, time, sfx) => {
+    const R = TESLA_RELOAD, D = TESLA_DRAW, E = TESLA_EMPTY;
     const fired = s.sinceShot < lastSince;
     lastSince = s.sinceShot;
     const p = s.reloading && !s.shellMode ? s.reloadP : -1;
     const rp = Math.max(0, p);
+    const live = p >= 0;
     const ammo = clamp01(s.ammoFrac ?? 1);
-    // 线圈：开火 / 换弹收尾时猛转，再落回慢转
-    if (fired || (p >= P.spinAt && prevP < P.spinAt)) spin = P.coilFire;
-    spin += (P.coilIdle - spin) * (1 - Math.exp(-dt * P.coilRate));
+    // 拔枪计时：这把刚重新显示出来而且还沉在下面，或者沉到了底 → 从头上一遍电
+    if ((time - lastAnim > 0.1 && s.lowerT > 0.3) || s.lowerT >= 0.98) { drawAt = time; drawCut = -1; prevD = -1; }
+    lastAnim = time;
+    if (s.lowerT > prevLower + 1e-5) lowering = true;
+    else if (s.lowerT < prevLower - 1e-5 || s.lowerT <= 0) lowering = false;
+    prevLower = s.lowerT;
+    const dT = time - drawAt;
+    const drawing = dT < D.length;
+    if (fired && drawCut < 0 && drawing) drawCut = dT;
+    const drawK = !drawing ? 0 : drawCut < 0 ? 1 : 1 - ramp(0, D.cut, dT - drawCut);
+    const lowE = clamp01(s.lowerT), sunk = lowering ? lowE * lowE * (3 - 2 * lowE) : 0;
+    // 换弹里「没电」的那一段：第一只电容弹起到上电之间
+    const vented = live && rp >= R.pop[0] && rp < R.powerAt;
+    // 空仓：弹匣空着、新电还没上。暗下去是缓的，上电那一下立刻放开
+    const dry = ammo <= 0 && !(live && rp >= R.powerAt);
+    dead = dry ? dead + (1 - dead) * (1 - Math.exp(-dt * E.rate)) : 0;
+
+    // ── 枪身姿态：开镜补偿 + 换弹时被捶的那几下 + 上电 / 拔枪的一扬 ──
+    const t = Math.min(1, Math.max(0, s.aimT)), k = t * t * (3 - 2 * t);
+    const aim = TESLA_AIM;
+    teslaReloadPose(p, pose);
+    const power = live ? pulse(R.powerAt, R.powerAt + 0.04, R.powerAt + 0.16, rp) : 0;
+    const wake = drawK * pulse(D.surgeAt, D.surgeAt + 0.06, D.surgeAt + 0.22, dT);
+    const pitchR = -R.dip * pose.jolt + R.kickUp * power + D.pop * wake;
+    root.position.set(view.shift[0] + aim.shift[0] * k, view.shift[1] + aim.shift[1] * k - R.drop * pose.jolt, view.shift[2] + aim.shift[2] * k);
+    root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k + pitchR, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
+
+    // ── 左手跟着走的点 ──
+    teslaHandPath(p, cells, cellTop, grip, handAt);
+    hand.position.copy(handAt);
+
+    // ── 线圈：开火 / 上电时猛转，再落回慢转；没电时停下 ──
+    const surged = (live && rp >= R.powerAt && prevP < R.powerAt) || (drawK > 0.5 && dT >= D.surgeAt && prevD < D.surgeAt && ammo > 0);
+    if (fired || surged) spin = P.coilFire * (fired ? 1 : 0.8);
+    const asleep = drawK * (1 - ramp(D.surgeAt - 0.04, D.surgeAt, dT));
+    const unpowered = vented || dead > 0.5 || asleep > 0.5 || sunk > 0.5;
+    spin += ((unpowered ? 0 : P.coilIdle) - spin) * (1 - Math.exp(-dt * (unpowered ? 3 : P.coilRate)));
     coil.rotation.z += spin * dt;
-    // 指针：跟余弹走，开火时往空的一边抖一下
+
+    // ── 指针：跟余弹走，开火时往空的一边抖一下；换弹泄压后倒向空，上电 / 拔枪时甩过头再落回；空仓时发抖 ──
     if (fired) kick = P.needleKick;
+    if (surged) kick = -1.6 * P.needleKick;
     kick *= Math.exp(-dt * 14);
-    const target = P.needleEmpty + (P.needleFull - P.needleEmpty) * ammo + kick;
+    const shownAmmo = vented ? 0 : ammo * (1 - drawK * (1 - ramp(D.needle[0], D.needle[1], dT))) * (1 - sunk);
+    const tremble = dead * E.tremble * Math.sin(time * Math.PI * 2 * E.trembleHz) * (0.6 + 0.4 * Math.sin(time * 5.3));
+    const target = P.needleEmpty + (P.needleFull - P.needleEmpty) * shownAmmo + kick;
     needleA += (target - needleA) * (1 - Math.exp(-dt * P.needleRate));
-    needle.rotation.z = needleRest + needleA;
-    // 电容：c、b、a 依次打空；换弹时弹起熄灭、落回亮起
+    needle.rotation.z = needleRest + needleA + tremble;
+
+    // ── 电容：最前面那只先打空；开火时正在放电的那只闪；换弹时弹起熄灭、捶回座上亮一下、上电才充满 ──
     const flash = Math.max(0, 1 - s.sinceShot / 0.12);
+    // 正在放电的那只：弹匣三等分，这一发是从哪一等分里出的（打完这一发正好清空一只时，算刚清空的那只）
+    const active = Math.min(2, Math.max(0, Math.ceil(ammo * 3 + 1e-3) - 1));
     cells.forEach((c, i) => {
       const charge = clamp01(ammo * 3 - i);
-      const active = charge > 0 && charge < 1 ? 1 : 0;
-      let lit = P.cellDark + (1 - P.cellDark) * charge + P.cellFlash * flash * (active || (i === 0 && ammo > 0 && charge >= 1 && ammo * 3 <= 1 ? 1 : 0));
-      let lift = 0;
-      if (p >= 0) {
-        const up = ramp(P.up[0] + i * P.stagger, P.up[1] + i * P.stagger, rp);
-        const down = ramp(P.down[0] + i * P.stagger, P.down[1] + i * P.stagger, rp);
-        lift = P.lift * (up - down) - 0.012 * wobble(P.down[1] + i * P.stagger, rp, 7, 16);
-        // 弹起后是空罐，落座时才亮：亮度跟着「落下」的进度，落座那一下过亮
-        lit = P.cellDark + (1 - P.cellDark) * Math.max(charge * (1 - up), down) + 0.8 * pulse(P.down[1] + i * P.stagger - 0.03, P.down[1] + i * P.stagger, P.down[1] + i * P.stagger + 0.12, rp);
+      let lit = P.cellDark + (1 - P.cellDark) * charge + (i === active && (ammo > 0 || flash > 0.6) ? P.cellFlash * flash : 0);
+      if (live) {
+        const popAt = R.pop[2 - i], onAt = R.powerAt + i * R.powerStep;
+        if (rp >= onAt) lit += R.flash * pulse(onAt, onAt + 0.02, onAt + 0.14, rp);
+        else if (rp >= R.slam[i]) lit = 0.32 + 0.9 * Math.exp(-(rp - R.slam[i]) * 22); // 落座：迸一下火花，留一点待机的微光
+        else if (rp >= popAt) lit = P.cellDark * 0.5 + 0.9 * Math.exp(-(rp - popAt) * 40); // 泄压：闪一下就灭
       }
-      c.obj.position.y = c.y + lift / Math.max(1e-3, view.scale);
+      // 拔枪：到自己的时刻才亮（亮的那一下过冲）；收枪 / 空仓：整只压暗
+      const on = drawK > 0 ? 1 - drawK * (1 - ramp(D.cells[i], D.cells[i] + 0.04, dT)) : 1;
+      lit = lit * on * (1 - 0.85 * sunk) + (drawK > 0 && charge > 0 ? 0.7 * drawK * pulse(D.cells[i], D.cells[i] + 0.03, D.cells[i] + 0.14, dT) : 0);
+      c.obj.position.y = c.y + pose.lift[i];
       if (c.mat) {
         c.mat.emissiveIntensity = c.base * lit;
         c.mat.color.setScalar(Math.min(1, 0.12 + 0.88 * lit)); // 底色贴图本身是亮青色：只压自发光的话空罐还是亮的
       }
     });
-    // 换弹的声音节点：三只电容弹起各一声、落座各一声（收尾那声由加弹事件放）
-    if (p >= 0) {
+
+    // ── 枪身上的发光件（仪表盘、鼓上的光带、小灯）：泄压后暗一半，上电冲亮；空仓压暗、一明一灭；没上电 / 收枪时几乎全黑 ──
+    const flick = 1 + E.flicker * Math.sin(time * Math.PI * 2 * E.flickerHz) * (Math.sin(time * 13.7) > -0.3 ? 1 : 0.2);
+    let glow = vented ? 0.45 : 1;
+    glow += (E.glow * flick - glow) * dead;
+    glow *= (1 - 0.9 * asleep) * (1 - 0.85 * sunk);
+    glow += 0.9 * power + 0.6 * wake;
+    for (const mat of bodyMats) mat.emissiveIntensity = fullGlow * TESLA_BODY_GLOW * glow;
+    // 底色贴图里仪表盘和光带本身是亮青色：没电时连底色一起压成暗青灰（按平方走：半亮时底色已经明显暗下来）
+    const lit = clamp01(glow) ** 2;
+    for (const d of bodyDim) d.value.setRGB(TESLA_OFF[0] + (1 - TESLA_OFF[0]) * lit, TESLA_OFF[1] + (1 - TESLA_OFF[1]) * lit, TESLA_OFF[2] + (1 - TESLA_OFF[2]) * lit);
+
+    // ── 电弧 ──
+    if (fired) arc.fire(active);
+    if (surged) arc.surge();
+    if (live) for (let i = 0; i < 3; i++) if (rp >= R.slam[i] && prevP < R.slam[i]) arc.spark(c0x, cells[i].y, cells[i].obj.position.z);
+    const hasPower = !live && ammo > 0 && asleep < 0.5 && sunk < 0.3;
+    arc.update(dt, hasPower, Math.max(0, 1 - (s.sinceShot - TESLA_ARC.fireTime) / 0.3));
+
+    // ── 声音节点（换弹开始、加弹那两声由武器系统放）──
+    if (live) {
       for (let i = 0; i < 3; i++) {
-        const a = P.up[0] + i * P.stagger, b = P.down[1] + i * P.stagger;
-        if (rp >= a && prevP < a) sfx?.('weapon_switch', 0.22, 1.5 + i * 0.12);
-        if (rp >= b && prevP < b) sfx?.('shock_zap', 0.2, 1.1 + i * 0.15);
+        // 泄压：最前面那只先弹，一声比一声低；捶回去：一声闷的咔 + 一小声电响，一声比一声高
+        if (rp >= R.pop[i] && prevP < R.pop[i]) sfx?.('weapon_switch', 0.24, 1.7 - i * 0.12);
+        if (rp >= R.slam[i] && prevP < R.slam[i]) { sfx?.('reload_end', 0.42, 0.8 + i * 0.07); sfx?.('shock_zap', 0.16, 1.2 + i * 0.15); }
       }
+      if (rp >= R.powerAt && prevP < R.powerAt) sfx?.('skill_shock', 0.3, 1.25);
     }
+    if (drawK > 0.5 && ammo > 0) {
+      for (let i = 0; i < 3; i++) if (clamp01(ammo * 3 - i) > 0 && dT >= D.cells[i] && prevD < D.cells[i]) sfx?.('shock_zap', 0.1, 1.5 + i * 0.2);
+      if (dT >= D.surgeAt && prevD < D.surgeAt) sfx?.('shock_zap', 0.26, 0.9);
+    }
+    prevD = dT;
     prevP = p;
   };
-  extras.set(root, { anim, mats: owned, cleanup: [] });
+  extras.set(root, { anim, mats: owned, cleanup });
   return m;
+}
+
+/** 换弹进度 p 时三只电容各弹起多高（枪模坐标）和枪身被捶的程度 jolt（0–1，每捶一下冲到 1 再衰减）；p < 0 = 没在换弹 */
+export function teslaReloadPose(p: number, out: { lift: number[]; jolt: number }): void {
+  const R = TESLA_RELOAD;
+  out.jolt = 0;
+  for (let i = 0; i < 3; i++) {
+    const popAt = R.pop[2 - i], hitAt = R.slam[i], from = hitAt - R.strike * (1 - R.contact);
+    if (p < popAt) out.lift[i] = 0;
+    else if (p < from) out.lift[i] = R.lift * backOut((p - popAt) / R.popTime);
+    else if (p < hitAt) out.lift[i] = R.lift * (1 - rampIn(from, hitAt, p));
+    else {
+      // 捶到底多陷一点再弹回；枪身跟着一沉
+      out.lift[i] = -R.sink * Math.exp(-(p - hitAt) * 45) * Math.cos((p - hitAt) * 110);
+      out.jolt += Math.exp(-(p - hitAt) * 28);
+    }
+  }
+  out.jolt = Math.min(1, out.jolt);
+}
+
+/**
+ * 换弹进度 p 时左手（拳心）在哪（枪模坐标，写进 out）：悬在最靠后那只电容上 → 一拳一只往前捶 → 从枪左侧绕回支架。
+ * 伸上去（0–0.14）和最后落回握点由 Viewmodel 的通用时间线接，这里只给「手该跟着的那个点」
+ */
+export function teslaHandPath(p: number, cells: readonly { obj: THREE.Object3D; y: number }[], cellTop: number, grip: THREE.Vector3, out: THREE.Vector3): void {
+  const R = TESLA_RELOAD;
+  const x = (i: number): number => cells[i].obj.position.x, z = (i: number): number => cells[i].obj.position.z;
+  /** 拳心悬在弹起的电容上方 / 捶到底时的高度 */
+  const hoverY = cellTop + R.lift + R.palm + R.hover, downY = cellTop + R.palm;
+  out.set(x(0), hoverY, z(0));
+  if (p < 0) return;
+  for (let i = 0; i < 3; i++) {
+    const hitAt = R.slam[i], strikeAt = hitAt - R.strike, windAt = strikeAt - R.windup;
+    if (p < windAt) return;
+    if (p < strikeAt) {
+      // 抬手蓄势
+      out.set(x(i), hoverY + R.raise * ramp(windAt, strikeAt, p), z(i));
+      return;
+    }
+    if (p < hitAt) {
+      // 砸下：前一段落到弹起的电容顶上，后一段带着它一起到底
+      const u = (p - strikeAt) / R.strike;
+      const y = u < R.contact
+        ? hoverY + R.raise + (cellTop + R.lift + R.palm - hoverY - R.raise) * (u / R.contact) ** 2
+        : downY + R.lift * (1 - rampIn(R.contact, 1, u));
+      out.set(x(i), y, z(i));
+      return;
+    }
+    const next = i < 2 ? R.slam[i + 1] - R.strike - R.windup : R.back[0];
+    if (p < next || i === 2) {
+      // 弹起来，挪到下一只上方（最后一只：原地弹起，等着回支架）
+      const u = ramp(hitAt, Math.min(next, hitAt + R.rebound), p), j = Math.min(2, i + 1);
+      out.set(x(i) + (x(j) - x(i)) * u, downY + (hoverY - downY) * u, z(i) + (z(j) - z(i)) * u);
+      if (i < 2 || p < R.back[0]) return;
+    }
+  }
+  // 回支架：从枪左侧绕下去
+  const u = ramp(R.back[0], R.back[1], p);
+  out.set(out.x + (grip.x - out.x) * u - R.swing * Math.sin(Math.PI * u), out.y + (grip.y - out.y) * u, out.z + (grip.z - out.z) * u);
 }
 
 // ───────────────────────────── 月轮法器（回雪环刃 glaive） ─────────────────────────────
@@ -605,22 +812,63 @@ function buildTesla(src: THREE.Group, _rarity: Rarity, _element: Element): GunMo
  * 网址 ?mrview=scale,x,y,z,yaw,pitch,roll、?mraim=x,y,z,yaw,pitch,roll 可以临时覆盖。
  */
 export const MOON_VIEW = { scale: 1.15, shift: [-0.09, 0.09, 0.03] as [number, number, number], yaw: 0.22, pitch: 0.12, roll: -0.1 };
-export const MOON_AIM = { shift: [-0.04, 0.0, -0.06] as [number, number, number], yaw: 0, pitch: 0.04, roll: -0.04 };
+/**
+ * 开镜：伸直手臂把法器举到准星正下方，月牙架和悬着的冰晶像准星一样托在瞄点下面（同样先抵掉武器定义里往屏幕正中抬的那段位移：
+ * 原来白玉握把整块挡在准星上）
+ */
+export const MOON_AIM = { shift: [0.144, -0.15, -0.246] as [number, number, number], yaw: 0.08, pitch: 0.1, roll: -0.06 };
 /**
  * 活动件（节点名见 art/pipeline/tripo_studio/build_moonrack.py）：
  *   ring     月轮绕竖轴转：平时慢转，掷出 / 接住后猛转再落回（弧度 / 秒）；环刃掷出去时架上是空的（ViewmodelState.bladeOut），
- *            接住飞回的那枚时从 catchScale 倍弹回原大小（catchTime 秒内）
+ *            下一枚从冰晶里凝出来（formTime 秒内从 0 弹到过冲再回落）；接住飞回的那枚时再从 catchScale 倍弹回原大小（catchTime 秒内）
  *   crystal  冰晶在环心上下浮（bob 米、bobHz 次 / 秒），自己慢慢反着转；月轮不在时它暗下去
- * 换弹（进度 0–1，单手）：手往下一沉，法器在手里转一圈枪花（twirl 段，绕握把顶端的横轴整圈，手臂不跟着翻），冰晶在 formAt 凝出新月轮（从 0 弹到过冲再回落）
  */
 export const MOON_PARTS = {
   spinIdle: 2.4, spinFire: 34, spinRate: 4,
   tilt: 0.42,   // 月轮朝玩家倾的角度（弧度）：水平悬着时玩家正好看到环的侧棱，倾过来才看得见环面和环孔
   tint: 0.86,   // 本体底色乘的系数：白玉和银在卡通光照 + 亮边下容易过曝
-  catchScale: 1.35, catchTime: 0.22,
+  catchScale: 1.35, catchTime: 0.22, formTime: 0.14,
   bob: 0.006, bobHz: 0.9, crystalSpin: -0.9, crystalDim: 0.35,
-  dip: 0.05, twirl: [0.12, 0.62] as [number, number], formAt: 0.68, formTime: 0.14,
 } as const;
+/**
+ * 掷出的那一下（2026-12-02）：单手往前一甩腕——枪口往下点（flick 弧度）、整把往前送（push 米），snap 秒到顶、recover 秒带一点回弹收回，
+ * 冰晶同时亮一下（flash 倍）。武器定义里的后坐（WeaponDefs.kick，往后顶）给这把压得很小：掷东西是往前送，不是被顶回来
+ */
+export const MOON_THROW = { flick: 0.2, push: 0.035, snap: 0.045, recover: 0.3, flash: 1.4 } as const;
+/**
+ * 换弹分镜「凝月」（2026-12-02；第一版是法器绕握把在手里翻一整圈，握把会从攥着的拳头里穿过去、中途还把底面和流苏怼到镜头前，不合逻辑）。
+ * 这把法器的「弹药」是冰晶凝出来的月轮，单手，没有可换的弹匣，所以换弹 = 举起法器让冰晶重新凝月：
+ *   0–0.14     举起：法器抬到面前、枪口上扬（月牙架和悬着的冰晶转向玩家：raise 里的位移和转角叠在通用的换弹姿态上）
+ *   0.14–0.74  聚雪：冰晶升高、转快、变亮；雪屑（motes 颗）从月牙架四周绕着卷进冰晶（「回雪」）
+ *   pulses     弹匣四发 = 四枚月轮：一圈光环一枚一枚收拢进冰晶（pulseTime 一枚），每枚一声更高的「叮」
+ *   formAt     新月轮凝成（加弹在 0.78）：从 0 弹到过冲再回落、猛转，冰晶冲亮（flash），雪屑炸开
+ *   lower      落回持枪位
+ * 时间点是换弹进度（0–1，总长 WeaponDefs.reloadTime 1.8 秒）；位移是相机空间（x 右、y 上、z 朝后，米），角度是弧度
+ */
+export const MOON_RELOAD = {
+  raise: [0, 0.14] as [number, number], lower: [0.82, 0.97] as [number, number],
+  shift: [-0.02, 0.035, 0.03] as [number, number, number], pitch: 0.4, yaw: -0.1, roll: -0.12,
+  gather: [0.14, 0.74] as [number, number], turns: 3.2,
+  pulses: [0.24, 0.36, 0.48, 0.6] as [number, number, number, number], pulseTime: 0.1,
+  formAt: 0.76, flash: 2.6,
+  crystalRise: 0.012, crystalSpin: 10, glow: 1.9,
+  motes: 8, moteR: 0.085, moteSize: 0.008,
+} as const;
+/**
+ * 空仓（月轮全在外面 / 打空了还没凝出新的）：架上本来就是空的，冰晶沉下去一点（sink 米）、暗下去，
+ * 身上的符纹压到 glow 倍、慢慢呼吸（breathe 幅度、breatheHz）。rate = 暗下去的快慢；接住一枚或凝月那一下立刻亮回来
+ */
+export const MOON_EMPTY = { glow: 0.22, breathe: 0.3, breatheHz: 0.7, sink: 0.006, rate: 6 } as const;
+/**
+ * 拔枪分镜（开局、捡枪、切回这把）：从开始抬起那一刻自己计时（秒）。
+ *   0–wake[0]  睡着：符纹和冰晶都是暗的，架上没有月轮
+ *   wake       符纹、冰晶亮起来
+ *   formAt     冰晶凝出月轮（弹匣里有才凝），法器微微一扬（pop）
+ * 收枪是反着来的：跟着下沉暗下去。中途掷出，cut 秒内让出去
+ */
+export const MOON_DRAW = { length: 0.5, wake: [0.06, 0.2] as [number, number], formAt: 0.18, pop: 0.07, cut: 0.1 } as const;
+/** 符纹暗下去时底色压成的颜色（灰蓝；乘在底色贴图上） */
+const MOON_OFF: readonly [number, number, number] = [0.4, 0.46, 0.58];
 /** 月光色的轮廓亮边 */
 const MOON_RIM: readonly [number, number, number] = [0.72, 0.86, 1];
 
@@ -644,55 +892,213 @@ function buildMoon(src: THREE.Group, _rarity: Rarity, _element: Element): GunMod
   const owned: THREE.Material[] = [];
   toonize(model, owned, MOON_RIM);
   const node = (n: string): THREE.Object3D => model.getObjectByName(n) ?? new THREE.Object3D();
-  const ring = node('ring'), crystal = node('crystal');
-  node('ring_pivot').rotation.x = MOON_PARTS.tilt;
+  const ring = node('ring') as THREE.Mesh, crystal = node('crystal'), pivot = node('ring_pivot');
+  pivot.rotation.x = MOON_PARTS.tilt;
   for (const mat of owned) (mat as THREE.MeshToonMaterial).color.multiplyScalar(MOON_PARTS.tint);
+  // 月轮、冰晶各用一份独享材质（各自明暗）；剩下的是本体（符纹的发光跟着空仓 / 拔枪走）
+  const bodyMats = owned.map((mat) => ({ mat: mat as THREE.MeshToonMaterial, base: (mat as THREE.MeshToonMaterial).emissiveIntensity, dim: maskDimOf(mat) }));
+  const ringMat = ownMaterial(ring, owned);
+  const ringBase = ringMat?.emissiveIntensity ?? 1;
   const crystalMat = ownMaterial(crystal, owned);
   const crystalBase = crystalMat?.emissiveIntensity ?? 1;
   const crystalY = crystal.position.y;
   const P = MOON_PARTS;
   const m = blankStyled(root, node('muzzle'));
   m.loadStay = true; // 单手、没有枪栓：没有左手的收尾动作
-  let spin: number = P.spinIdle, lastSince = 99, prevP = -1, shown = 1;
+  // 凝月的雪屑和收拢的光环（MOON_RELOAD）：挂在月轮的支点下，跟着它一起倾
+  const cleanup: (() => void)[] = [];
+  const snow = new MoonSnow(pivot, ring.isMesh ? ring.geometry : null, owned);
+  let spin: number = P.spinIdle, lastSince = 99, prevP = -1, formT = 9, present = true, dead = 0;
+  // 拔枪 / 收枪（MOON_DRAW）：记法同朱雀
+  let drawAt = -1e9, drawCut = -1, prevD = 99, lastAnim = -1e9, prevLower = 0, lowering = false;
   const anim: StyledAnim = (s, dt, time, sfx) => {
+    const R = MOON_RELOAD, D = MOON_DRAW, E = MOON_EMPTY, T = MOON_THROW;
     const t = Math.min(1, Math.max(0, s.aimT)), k = t * t * (3 - 2 * t);
     const aim = MOON_AIM;
     const p = s.reloading && !s.shellMode ? s.reloadP : -1;
     const rp = Math.max(0, p);
-    const live = p >= 0 ? 1 : 0;
-    // 换弹：一沉，枪口朝上甩一整圈，落回
-    const tw = ramp(P.twirl[0], P.twirl[1], rp);
-    const twirl = live * tw * Math.PI * 2;
-    const dip = live * P.dip * pulse(0, P.twirl[0] + 0.06, P.twirl[1] + 0.1, rp);
-    root.position.set(view.shift[0] + aim.shift[0] * k, view.shift[1] + aim.shift[1] * k - dip, view.shift[2] + aim.shift[2] * k);
-    root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
-    // 只转法器（绕握把顶端 = 手心），手臂挂在 root 上不跟着翻：像在手里转了一圈枪花
-    model.rotation.x = twirl;
+    const live = p >= 0;
     const fired = s.sinceShot < lastSince;
     lastSince = s.sinceShot;
     const caught = (s.sinceCatch ?? 99) < P.catchTime;
-    if (fired || caught) spin = P.spinFire;
+    // 拔枪计时
+    if ((time - lastAnim > 0.1 && s.lowerT > 0.3) || s.lowerT >= 0.98) { drawAt = time; drawCut = -1; prevD = -1; }
+    lastAnim = time;
+    if (s.lowerT > prevLower + 1e-5) lowering = true;
+    else if (s.lowerT < prevLower - 1e-5 || s.lowerT <= 0) lowering = false;
+    prevLower = s.lowerT;
+    const dT = time - drawAt;
+    const drawing = dT < D.length;
+    if (fired && drawCut < 0 && drawing) drawCut = dT;
+    const drawK = !drawing ? 0 : drawCut < 0 ? 1 : 1 - ramp(0, D.cut, dT - drawCut);
+    const lowE = clamp01(s.lowerT), sunk = lowering ? lowE * lowE * (3 - 2 * lowE) : 0;
+    const asleep = Math.max(drawK * (1 - ramp(D.wake[0], D.wake[1], dT)), sunk);
+
+    // ── 姿态：开镜补偿 + 掷出的甩腕 + 换弹举起 + 拔枪 / 凝成时的一扬 ──
+    const up = live ? ramp(R.raise[0], R.raise[1], rp) * (1 - ramp(R.lower[0], R.lower[1], rp)) : 0;
+    const since = s.sinceShot;
+    const flick = since < T.snap + T.recover
+      ? (since < T.snap ? rampIn(0, T.snap, since) : 1 - backOut((since - T.snap) / T.recover))
+      : 0;
+    const formPop = (live ? pulse(R.formAt, R.formAt + 0.03, R.formAt + 0.14, rp) : 0)
+      + drawK * pulse(D.formAt, D.formAt + 0.06, D.formAt + 0.24, dT);
+    root.position.set(
+      view.shift[0] + aim.shift[0] * k + R.shift[0] * up,
+      view.shift[1] + aim.shift[1] * k + R.shift[1] * up - 0.012 * flick,
+      view.shift[2] + aim.shift[2] * k + R.shift[2] * up - T.push * flick,
+    );
+    root.rotation.set(
+      view.pitch + (aim.pitch - view.pitch) * k + R.pitch * up - T.flick * flick + D.pop * formPop,
+      view.yaw + (aim.yaw - view.yaw) * k + R.yaw * up,
+      view.roll + (aim.roll - view.roll) * k + R.roll * up,
+    );
+
+    // ── 月轮在不在架上：掷出去了 / 弹匣空了就不在；换弹时在 formAt 凝出新的；拔枪时到 formAt 才凝 ──
+    const want = live ? rp >= R.formAt : !s.bladeOut && !(drawK > 0.5 && dT < D.formAt) && sunk < 0.6;
+    if (want && !present) formT = 0;
+    present = want;
+    formT += dt;
+    const pop = caught ? 1 + (P.catchScale - 1) * (1 - (s.sinceCatch ?? 0) / P.catchTime) : 1;
+    const shown = present ? backOut(formT / P.formTime) : 0;
+    ring.visible = shown > 0.02;
+    ring.scale.setScalar(Math.max(1e-3, shown * pop));
+    // 刚掷出 / 接住 / 凝成：猛转再落回
+    if (fired || caught || (present && formT <= dt)) spin = P.spinFire;
     spin += (P.spinIdle - spin) * (1 - Math.exp(-dt * P.spinRate));
     ring.rotation.y += spin * dt;
-    // 月轮在不在架上：掷出去了 / 弹匣空了就不在；换弹时在 formAt 凝出新的
-    const formed = live ? rp >= P.formAt : true;
-    const present = live ? formed : !s.bladeOut;
-    shown += ((present ? 1 : 0) - shown) * (1 - Math.exp(-dt * 22));
-    const form = live && formed ? backOut((rp - P.formAt) / P.formTime) : 1;
-    const pop = caught ? 1 + (P.catchScale - 1) * (1 - (s.sinceCatch ?? 0) / P.catchTime) : 1;
-    ring.visible = shown > 0.02;
-    ring.scale.setScalar(Math.max(1e-3, shown * form * pop));
-    // 冰晶：上下浮、慢慢反转；月轮不在时暗下去
-    crystal.position.y = crystalY + Math.sin(time * Math.PI * 2 * P.bobHz) * P.bob / Math.max(1e-3, view.scale);
-    crystal.rotation.y += P.crystalSpin * dt;
-    if (crystalMat) crystalMat.emissiveIntensity = crystalBase * (P.crystalDim + (1 - P.crystalDim) * shown + (caught ? 0.8 : 0));
-    // 换弹的声音节点：甩起来的破风、凝出月轮的一声
-    if (p >= P.twirl[0] && prevP < P.twirl[0]) sfx?.('blade_swing', 0.25, 1.2);
-    if (p >= P.formAt && prevP < P.formAt) sfx?.('blade_recall', 0.3, 1.5);
+
+    // ── 空仓：弹匣空着、新月轮还没凝出来 ──
+    const dry = (s.ammoFrac ?? 1) <= 0 && !(live && rp >= R.formAt);
+    dead = dry ? dead + (1 - dead) * (1 - Math.exp(-dt * E.rate)) : 0;
+
+    // ── 冰晶：上下浮、慢慢反转；聚雪时升高、转快、变亮；月轮不在时暗下去，空仓再沉一点 ──
+    const gather = live ? ramp(R.gather[0], R.gather[0] + 0.08, rp) * (1 - ramp(R.formAt, R.formAt + 0.1, rp)) : 0;
+    const formFlash = (live ? pulse(R.formAt - 0.01, R.formAt + 0.02, R.formAt + 0.16, rp) : 0)
+      + drawK * ((s.ammoFrac ?? 1) > 0 ? pulse(D.formAt - 0.02, D.formAt + 0.03, D.formAt + 0.2, dT) : 0);
+    let beat = 0;
+    if (live) for (const at of R.pulses) beat = Math.max(beat, pulse(at + R.pulseTime * 0.6, at + R.pulseTime, at + R.pulseTime + 0.06, rp));
+    crystal.position.y = crystalY
+      + (Math.sin(time * Math.PI * 2 * P.bobHz) * P.bob * (1 - gather) + R.crystalRise * gather - E.sink * dead) / Math.max(1e-3, view.scale);
+    crystal.rotation.y += (P.crystalSpin + (R.crystalSpin - P.crystalSpin) * gather) * dt;
+    const throwFlash = since < 0.18 ? T.flash * (1 - since / 0.18) : 0;
+    if (crystalMat) {
+      const lit = P.crystalDim + (1 - P.crystalDim) * Math.min(1, shown) + (R.glow - 1) * gather + 0.9 * beat + R.flash * formFlash + (caught ? 0.8 : 0) + throwFlash;
+      crystalMat.emissiveIntensity = crystalBase * lit * (1 - 0.8 * asleep);
+    }
+    if (ringMat) ringMat.emissiveIntensity = ringBase * (1 + 1.6 * formFlash + (caught ? 1.2 * (1 - (s.sinceCatch ?? 0) / P.catchTime) : 0));
+    // 本体的符纹：空仓压暗、慢慢呼吸；睡着（拔枪前段 / 收枪）几乎全暗；凝成那一下跟着亮一下
+    const breathe = 1 + E.breathe * Math.sin(time * Math.PI * 2 * E.breatheHz);
+    const glow = (1 + (E.glow * breathe - 1) * dead) * (1 - 0.85 * asleep) + 0.5 * formFlash;
+    const lit = clamp01(glow) ** 2;
+    for (const g of bodyMats) {
+      g.mat.emissiveIntensity = g.base * glow;
+      // 符纹的底色本身是亮蓝：暗下去时连底色一起压成灰蓝
+      g.dim.value.setRGB(MOON_OFF[0] + (1 - MOON_OFF[0]) * lit, MOON_OFF[1] + (1 - MOON_OFF[1]) * lit, MOON_OFF[2] + (1 - MOON_OFF[2]) * lit);
+    }
+
+    // ── 雪屑和收拢的光环 ──
+    snow.update(live ? rp : -1, time);
+
+    // ── 声音节点 ──
+    if (live) {
+      if (rp >= R.gather[0] && prevP < R.gather[0]) sfx?.('blade_swing', 0.2, 0.85);
+      // 四枚月轮：一声比一声高的「叮」（和接住飞回的环刃是同一种声音）
+      R.pulses.forEach((at, i) => { if (rp >= at + R.pulseTime && prevP < at + R.pulseTime) sfx?.('reload_end', 0.2, 1.7 * 1.07 ** i); });
+      if (rp >= R.formAt && prevP < R.formAt) sfx?.('blade_recall', 0.32, 1.5);
+    }
+    if (drawK > 0.5 && (s.ammoFrac ?? 1) > 0 && dT >= D.formAt && prevD < D.formAt) sfx?.('blade_recall', 0.18, 1.75);
+    prevD = dT;
     prevP = p;
   };
-  extras.set(root, { anim, mats: owned, cleanup: [] });
+  extras.set(root, { anim, mats: owned, cleanup });
   return m;
+}
+
+const moonMoteGeo = (() => {
+  let g: THREE.BufferGeometry | null = null;
+  return (): THREE.BufferGeometry => (g ??= new THREE.OctahedronGeometry(1, 0));
+})();
+
+/**
+ * 月轮法器换弹「凝月」的雪屑和光环（MOON_RELOAD）：
+ * 雪屑 = 几颗小菱晶，绕着月轮的轴一边转一边往冰晶上收（一颗收到头就从外圈重新起，接力成一股往里卷的雪）；
+ * 光环 = 借月轮的几何体画的一圈半透明冰蓝薄带，每枚月轮一次，从外面收拢进冰晶；月轮凝成的那一下雪屑反过来往外炸开。
+ * 都挂在月轮的支点下（坐标 = 支点的，y 是月轮的轴）。平时全藏着，不占绘制
+ */
+class MoonSnow {
+  private readonly motes: THREE.Mesh[] = [];
+  private readonly halo: THREE.Mesh | null = null;
+  private readonly moteMat: THREE.MeshBasicMaterial;
+  private readonly haloMat: THREE.MeshBasicMaterial | null = null;
+
+  constructor(pivot: THREE.Object3D, ringGeo: THREE.BufferGeometry | null, owned: THREE.Material[]) {
+    const R = MOON_RELOAD;
+    // 雪屑是不透明的亮蓝白（不走色调映射，吃泛光）：亮沙地前也看得清，不用加法
+    this.moteMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd8f0ff).multiplyScalar(1.7), toneMapped: false, fog: false });
+    owned.push(this.moteMat);
+    for (let i = 0; i < R.motes; i++) {
+      const mote = new THREE.Mesh(moonMoteGeo(), this.moteMat);
+      mote.name = 'fx:moonMote';
+      mote.visible = false;
+      mote.renderOrder = 11;
+      pivot.add(mote);
+      this.motes.push(mote);
+    }
+    if (ringGeo) {
+      // 普通混合的半透明冰蓝（不用加法、不提亮）：整圈月轮那么大一片，加法 + 泛光会在镜头前糊成一团白
+      this.haloMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0xa9dcff), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      });
+      owned.push(this.haloMat);
+      this.halo = new THREE.Mesh(ringGeo, this.haloMat);
+      this.halo.name = 'fx:moonHalo';
+      this.halo.visible = false;
+      this.halo.renderOrder = 10;
+      pivot.add(this.halo);
+    }
+  }
+
+  /** p = 换弹进度（没在换弹传负数） */
+  update(p: number, time: number): void {
+    const R = MOON_RELOAD;
+    const on = p >= R.gather[0] && p < R.formAt + 0.14;
+    for (let i = 0; i < this.motes.length; i++) {
+      const mote = this.motes[i];
+      mote.visible = on;
+      if (!on) continue;
+      let r: number, y: number, size: number;
+      const a = i * 2.399 + time * 2.2;
+      if (p < R.formAt) {
+        // 往里卷：q = 这一颗从外圈（0）收到冰晶（1）的进度；整段两头渐入渐出
+        const g = (p - R.gather[0]) / (R.formAt - R.gather[0]);
+        const q = (g * R.turns + i / this.motes.length) % 1;
+        const env = Math.min(1, g * 6) * Math.min(1, (1 - g) * 10 + 0.35);
+        r = 0.012 + R.moteR * (1 - q) ** 0.8;
+        y = -0.02 + 0.03 * q + 0.012 * Math.sin(i * 1.7 + q * 6);
+        size = R.moteSize * Math.sin(Math.PI * Math.min(1, q * 1.15)) ** 0.6 * env * (0.7 + 0.3 * Math.sin(i * 3.1));
+        mote.position.set(Math.cos(a + q * 5.5) * r, y, Math.sin(a + q * 5.5) * r);
+      } else {
+        // 凝成：往外炸开，边飞边缩没
+        const b = (p - R.formAt) / 0.14, e = 1 - (1 - b) ** 2;
+        r = 0.02 + R.moteR * 1.5 * e;
+        y = 0.004 + 0.03 * e * Math.sin(i * 2.3);
+        size = R.moteSize * 1.2 * (1 - b);
+        mote.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      }
+      mote.scale.set(size, size * 1.7, size);
+      mote.rotation.set(a * 1.3, a * 2.1, 0);
+    }
+    if (!this.halo || !this.haloMat) return;
+    // 光环：每枚月轮一次，从 1.9 倍收到 0.35 倍，中段最亮
+    let u = -1;
+    if (p >= 0) for (const at of R.pulses) if (p >= at && p < at + R.pulseTime) u = (p - at) / R.pulseTime;
+    this.halo.visible = u >= 0;
+    if (u < 0) return;
+    const s = 1.9 - 1.55 * u * u;
+    this.halo.scale.set(s, 0.45, s); // 压成一圈薄带
+    this.halo.rotation.y = time * 9;
+    this.haloMat.opacity = 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** 0.7;
+  }
 }
 
 // ───────────────────────────── 朱雀火鸟（朱雀吐息的弹体） ─────────────────────────────
@@ -719,10 +1125,29 @@ function loadFireBird(): void {
   });
 }
 
+/**
+ * 月轮法器的枪模读完后，把架上那枚月轮交给投射物外观当弹体（掷出去的就是架上那一枚，不再是程序化的月牙环）：
+ * 几何体挪到圆心、缩成外沿半径 1（投射物外观按「半径 = 1」建模），贴图和发光遮罩共用枪模的
+ */
+function shareMoonRing(scene: THREE.Group): void {
+  const ring = scene.getObjectByName('ring') as THREE.Mesh | undefined;
+  if (!ring?.isMesh) return;
+  const geo = ring.geometry.clone();
+  geo.computeBoundingBox();
+  const box = geo.boundingBox!;
+  const c = box.getCenter(new THREE.Vector3());
+  const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
+  if (!(r > 1e-6)) return;
+  geo.translate(-c.x, -c.y, -c.z).scale(1 / r, 1 / r, 1 / r);
+  geo.computeBoundingSphere();
+  const mat = ring.material as THREE.MeshStandardMaterial;
+  setGlaiveModel(geo, mat.map ?? null, mat.emissiveMap ?? null);
+}
+
 const SPECS: Record<string, StyledSpec> = {
   flamer: { url: 'assets/weapons/SM_Weapon_ZhuqueRifle.glb', build: buildZhuque, preload: loadFireBird },
   arcchain: { url: 'assets/weapons/SM_Weapon_ThunderFork.glb', build: buildTesla },
-  glaive: { url: 'assets/weapons/SM_Weapon_MoonRack.glb', build: buildMoon },
+  glaive: { url: 'assets/weapons/SM_Weapon_MoonRack.glb', build: buildMoon, onLoaded: shareMoonRing },
 };
 
 /** 这把枪有新画风模型（不管读没读完） */
@@ -738,6 +1163,7 @@ function startLoad(defId: string): Promise<void> | null {
   if (!p) {
     p = new GLTFLoader().loadAsync(spec.url).then((gltf) => {
       loaded.set(defId, gltf.scene);
+      spec.onLoaded?.(gltf.scene);
     }).catch((err: unknown) => {
       console.warn(`[styled] ${defId} 模型读取失败，继续用程序化枪模`, err);
     }).finally(() => loading.delete(defId));

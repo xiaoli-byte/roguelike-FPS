@@ -484,11 +484,12 @@ export const WEAPON_DEFS: readonly WeaponDef[] = [
     // 枪声：左轮的脆响升 1.3 倍音高（金属余振听着像音叉的一声「叮」），电响（shock_zap）由 arsenal/ArcChain 叠——开火一声、每跳一声往上走。
     // 不用 shot_beam：玩家的 shot_beam 不带位置时走 AudioSystem 的持续嗡鸣（0.24 秒保持），半自动枪连点会连成一片、没有出膛的那一下
     aimFov: -12, sfx: 'shot_pistol', sfxVolume: 0.6, sfxPitch: 1.3, knockback: 0.6,
-    // flash 只留一点芯光：枪口的分叉电火由枪模的叉火（WeaponModels.buildArcchain 的 parts.spark）和 fx 的 chainMuzzle 出
+    // flash 只留一点芯光：开火的放电和叉火画在枪模上（weapons/styled/TeslaArc；程序化兜底枪模是 WeaponModels.buildArcchain 的 parts.spark），
+    // 世界里的分叉电火由 fx 的 chainMuzzle 出
     tracerWidth: 0.022, impactSize: 0.8, kick: { back: 0.03, rot: 0.08 }, shake: 0.06, flash: 0.07,
     // aimOffset.y = −觇环 / 照门缺口的高度（枪模里是 0.13）；z 比同类长枪再往前一点：顶上卧着电容匣，贴太近会占掉准星下面一大块
     viewOffset: [0.22, -0.22, -0.5], aimOffset: [0, -0.13, -0.42], worldScale: 1.2, dropWeight: 0.8,
-    description: '音叉似的双轨雷铳，一发出膛，雷光便在敌群里连珠般跳过去。',
+    description: '三只电容喂着上下两道导轨，一发出膛，雷光便在敌群里连珠般跳过去。',
     notes: ['命中后电弧依次跳向 12 米内最近的敌人，最多 4 跳，每跳伤害 ×0.7', '主弹与每一跳都有 25% 几率附着雷殛；跳弹不再触发词条效果', '电弧不跳被墙挡住的敌人；主弹穿透时从最后一个命中的敌人身上起跳'],
   }),
   def({
@@ -502,11 +503,12 @@ export const WEAPON_DEFS: readonly WeaponDef[] = [
     projectile: { speed: 38, radius: 0.34, lifetime: 4, visual: 'glaive', color: 0xe8f4ff, pierceAll: true, returnAfter: 24, returnSpeedMult: 1.25 },
     elementChance: 0.3, aimFov: -10, sfx: 'shot_bow', sfxVolume: 0.85, sfxPitch: 0.8, knockback: 1.5,
     // 枪声：弓弦一响（shot_bow 降到 0.8 倍音高，更沉）；破风、切过敌人、折返、接住的声音由 arsenal/GlaiveReturn 叠（blade_swing / blade_hit / reload_end 变调）。
-    // flash 0：没有枪口焰，出手的刃风在 fx 的 glaiveThrow，弩臂弹开 / 弦抖在枪模动画里（WeaponModels.buildGlaive）
-    tracerWidth: 0, impactSize: 0.7, kick: { back: 0.04, rot: 0.09 }, shake: 0.07, flash: 0,
+    // flash 0：没有枪口焰，出手的刃风在 fx 的 glaiveThrow。后坐给得很小：掷东西是往前送，不是被顶回来——
+    // 往前甩腕的那一下在枪模动画里（weapons/styled 的 MOON_THROW）
+    tracerWidth: 0, impactSize: 0.7, kick: { back: 0.012, rot: 0.02 }, shake: 0.07, flash: 0,
     // aimOffset.y = −觇环 / 照门缺口的高度（枪模里是 0.12）：架上的环刃和弩臂都在视线下方
     viewOffset: [0.22, -0.21, -0.48], aimOffset: [0, -0.12, -0.36], worldScale: 1.3, dropWeight: 0.8,
-    description: '臂弩架上转着一枚月牙环刃，掷出去贯穿敌阵，再像回风卷雪一样飞回手里。',
+    description: '银月牙之间悬着一枚月轮，掷出去贯穿敌阵，再像回风卷雪一样飞回手里。',
     notes: ['环刃穿透所有敌人，飞出约 24 米或撞墙后折返', '回程能再次命中（去程打过的也算）', '接住飞回的环刃返还 1 发弹药'],
   }),
 ];
