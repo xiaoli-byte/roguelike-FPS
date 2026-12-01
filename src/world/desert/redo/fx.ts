@@ -2,7 +2,7 @@ import { AirLife, type LeafCrown, type MoteBox } from '../../AirLife';
 import { Banners, type Banner } from '../banners';
 import { StormWall, type StormWallOptions } from '../stormWall';
 import { GroundScatter, type GroundScatterOptions, type ScatterRoad } from '../groundScatter';
-import type { WbTerrain } from '../whitebox/terrain';
+import { pointInPolygon, type WbTerrain } from '../whitebox/terrain';
 import {
   beaconSmoke, dustDevils, groundDrift, ridgeSand, sandFalls,
   type DriftPatch, type DustDevil, type GroundDriftOptions, type RidgeLine, type RidgeSandOptions, type SandFall, type SandFallOptions,
@@ -153,12 +153,15 @@ export function redoFx(b: DesertBuild, spec: WhiteboxSpec, fx: RedoFx | undefine
   if (fx.ground && terrain) {
     const az = spec.sun.azimuth * Math.PI / 180;
     const { shade, ...ground } = fx.ground;
+    const vault = spec.rooms?.crack ? spec.rooms.rooms[spec.rooms.crack.room] : null, indoor = vault?.outline ?? null;
     const scatter = new GroundScatter(scatterSurface(b, terrain), {
       ...GROUND_DEFAULTS,
       ...ground,
       // 物件占地：露出地面半米以上的实心体块（悬空的顶、埋到只剩一线的不算）
       skirts: terrain.blocks
         .filter(k => !k.canopy && k.y1 - terrain.groundAt(k.at[0], k.at[1]) > 0.5)
+        // 房间链的地窟是盖了顶的石室：柱脚、碑脚不长草
+        .filter(k => !indoor || !pointInPolygon(k.at[0], k.at[1], indoor))
         .map(k => k.kind === 'cyl'
           ? { x: k.at[0], z: k.at[1], hx: k.size[0], hz: k.size[0], rot: 0, round: true }
           : { x: k.at[0], z: k.at[1], hx: k.size[0] / 2, hz: k.size[1] / 2, rot: k.rot ?? 0 }),

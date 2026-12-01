@@ -336,11 +336,19 @@ export class WhiteboxProbe {
       if (slope > maxSlope) { maxSlope = slope; steepAt = pts[(k + j) >> 1]; }
     }
     // 最窄处：去掉两头各 4 m（点位贴着墙 / 掩体是正常的）
+    // 沿拉直时验过的那些格量（和 lineOk 同一种取格法）：按 1 m 采样点另取格会落到旁边半格上，贴着掩体拐弯的地方平白少量 0.1 m
     let minC = Infinity, narrowAt: V2 | null = null;
-    for (let k = 0; k < n; k++) {
-      if (s[k] < 4 || length - s[k] < 4) continue;
-      const c = this.clearance[this.index(pts[k])];
-      if (c < minC) { minC = c; narrowAt = pts[k]; }
+    const nx = this.nx, segs = keep.slice(0, -1).map((a, k) => Math.hypot(keep[k + 1] % nx - a % nx, Math.floor(keep[k + 1] / nx) - Math.floor(a / nx)));
+    const total = segs.reduce((x, y) => x + y, 0) * this.cell;
+    for (let k = 0, run = 0; k < segs.length; run += segs[k] * this.cell, k++) {
+      const a = keep[k], b = keep[k + 1], ax = a % nx, az = Math.floor(a / nx), bx = b % nx, bz = Math.floor(b / nx);
+      const steps = Math.max(1, Math.ceil(segs[k] * 2));
+      for (let q = 0; q <= steps; q++) {
+        const t = q / steps, at = run + segs[k] * this.cell * t;
+        if (at < 4 || total - at < 4) continue;
+        const i = Math.round(az + (bz - az) * t) * nx + Math.round(ax + (bx - ax) * t), c = this.clearance[i];
+        if (c < minC) { minC = c; narrowAt = this.point(i); }
+      }
     }
     if (!Number.isFinite(minC)) minC = this.clearance[this.index(pts[n >> 1])];
     return { ok: true, pts, length, maxSlope: deg(maxSlope), steepAt, minWidth: minC * 2, narrowAt, climb, squeezed };

@@ -82,13 +82,13 @@ export interface RedoLook {
  * 中景台地（outer 用）：沙裙（风积沙漫到崖脚）+ 一级低台 + 盖岩平顶，三个图章。r = 平顶的半轴 [沿 rot, 垂直]，h = 顶高（远景地面以上）。
  * 4 m 一格的网格上陡壁至少要占两格：flat 0.8 时崖带宽 = r × 0.2，r 的短轴别小于 26 m
  */
-const mesa = (at: V2, r: V2, h: number, rot = 0, bench = 0.5): TerrainOp[] => [
+export const mesa = (at: V2, r: V2, h: number, rot = 0, bench = 0.5): TerrainOp[] => [
   { op: 'mound', at, r: [r[0] * 1.5, r[1] * 1.7], h: h * 0.28, rot, mat: 'dune' },
   { op: 'mound', at, r: [r[0] * 1.14, r[1] * 1.2], h: h * bench, rot, shape: 'mesa', flat: 0.86, mat: 'rock' },
   { op: 'mound', at, r, h, rot, shape: 'mesa', flat: 0.8, mat: 'rock' },
 ];
 /** 中景沙山（outer 用）：一道大沙丘脊，落沙面在折线前进方向的 side 侧 */
-const sandRidge = (pts: V2[], h: number[], stoss: number, side: 1 | -1 = 1): TerrainOp => ({ op: 'ridge', pts, h, stoss, side, mat: 'dune' });
+export const sandRidge = (pts: V2[], h: number[], stoss: number, side: 1 | -1 = 1): TerrainOp => ({ op: 'ridge', pts, h, stoss, side, mat: 'dune' });
 
 export const REDO_MAPS: Record<string, RedoMapConfig> = {
   '1-1': {

@@ -257,7 +257,7 @@ export class StageDirector implements IStageDirector {
     // 每局路线洗牌后槽位「1-1」可能用别的图（stage.map）
     const mapId = stage.map ?? `${stage.chapter + 1}-${stage.index + 1}`;
     // 第一章重做版：场景文档由白盒编出来（不读 Unity 导出的场景文件）
-    const redo = desertDocument(mapId);
+    const redo = desertDocument(mapId, this.ctx.run?.seed);
     if (redo) return redo.then(document => this.loadResolved(stage, document));
     // 第四章网页原生高原场景（网址 plateau=1）：场景文档由高原场景编出来，玩法数据读 public/assets/plateau/
     const plateau = plateauDocument(mapId);

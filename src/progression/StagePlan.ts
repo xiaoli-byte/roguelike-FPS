@@ -209,7 +209,7 @@ export function sceneExported(s: StageSpec): boolean {
   // 关卡排程的测试把本文件当内联模块加载，不能再引别的文件）
   if (REDO_CODES.includes(s.map.code) && typeof location !== 'undefined') {
     const p = new URLSearchParams(location.search);
-    if (p.get('desert') !== '0' && p.get('redo') === '1') return true;
+    if (p.get('desert') !== '0' && p.get('redo') !== '0') return true;
   }
   // 第四章网页原生高原场景（网址 plateau=1，同 src/world/plateau/stage/active.ts；同上理由内联）：4-4 没有 Unity 导出，由高原场景编出来
   if (PLATEAU_CODES.includes(s.map.code) && typeof location !== 'undefined' && new URLSearchParams(location.search).get('plateau') === '1') return true;

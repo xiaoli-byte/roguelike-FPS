@@ -16,6 +16,9 @@ import type { BuiltPiece, PieceBox, PieceContext } from '../pieces/types';
 import type { DesertMapArt, DesertPart } from '../spec';
 import { MARGIN, boundaryUrl, compileWhitebox, redoLight, type CompiledMap, type PieceRequest } from './compile';
 import { REDO_MAPS } from './maps';
+import { roomsFx } from '../rooms/config';
+import { roomsParts } from '../rooms/runtime';
+import { onRoomsSeed } from '../rooms/active';
 import type { VolumeOverrides } from '../../../render/UrpVolume';
 import { patchDesertDocument } from '../document';
 
@@ -90,6 +93,8 @@ const LAYERS = [
 ];
 
 const compiled = new Map<string, CompiledMap>();
+// 房间链换种子（每局、每张图）：白盒重拼了，编好的文档跟着作废
+onRoomsSeed(() => { for (const [id, c] of [...compiled]) if (c.spec.rooms) compiled.delete(id); });
 /** prepare 里建好、build 里挂上的新件（每次进关重建：卸载时会 dispose） */
 const pending = new Map<string, { pieces: BuiltPiece[]; missing: string[] }>();
 
@@ -171,6 +176,8 @@ export async function prepareRedo(id: string, low = false): Promise<void> {
   const spec = WHITEBOXES[id];
   if (!spec) return;
   let c = compiled.get(id);
+  // 登记表里的图换了（房间链重拼）：重编
+  if (c && c.spec !== spec) c = undefined;
   if (!c) {
     const t0 = performance.now();
     c = compileWhitebox(spec);
@@ -236,7 +243,7 @@ export function redoArt(id: string): DesertMapArt | null {
       const far = REDO_MAPS[id]?.look?.far;
       if (far) {
         const layer = createFarLayer({
-          center: [spec.size[0] / 2, spec.size[1] / 2], baseY: c.field.baseY, wind: spec.wind,
+          center: [c.spec.size[0] / 2, c.spec.size[1] / 2], baseY: c.field.baseY, wind: spec.wind,
           rows: far.rows, veils: far.veils, look: far.look,
         });
         b.group.add(layer.group);
@@ -249,8 +256,15 @@ export function redoArt(id: string): DesertMapArt | null {
         parts.push({ update: p.update?.bind(p), dispose: () => { p.object.removeFromParent(); p.dispose(); } });
       }
       // 特效（fx.ts）：沙脊吹沙、狼烟、尘卷风、落沙、贴地流沙、旗幡、落叶
-      parts.push(...redoFx(b, spec, mapFx(REDO_FX[id], compactMapper(id)), c.field.baseY, c.terrain));
+      const live = c.spec;
+      parts.push(...redoFx(b, live, live.rooms ? roomsFx(REDO_FX[id], live.rooms) : mapFx(REDO_FX[id], compactMapper(id)), c.field.baseY, c.terrain));
       const rock = toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[3].url, true), ...layerTone(id)[3], layerTint(id)[3]);
+      // 房间链：结界、清场、补给站的商人、金色裂缝和地窟（rooms/runtime.ts）。封石、洞顶用崖壁那一层的贴图（古城是夯土层，其余是岩层）
+      if (live.rooms) {
+        const k = live.rooms.theme === 'city' ? 2 : 3;
+        const wall = k === 3 ? rock : toneTexture(await UnityLevelLibrary.loadTexture(LAYERS[k].url, true), ...layerTone(id)[k], layerTint(id)[k]);
+        parts.push(...roomsParts(b, live, live.rooms, c.terrain, { texture: wall, tile: LAYERS[k].tile }));
+      }
       parts.push(propAo(b.group, { texture: rock, tile: LAYERS[3].tile }));
       return parts;
     },

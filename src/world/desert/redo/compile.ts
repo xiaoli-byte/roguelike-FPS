@@ -9,6 +9,8 @@ import { mapConfig } from './compactConfig';
 import { WHITEBOXES, compactMapper } from '../whitebox';
 import { PLAY, type MapPlay, type PlayEncounter } from './play';
 import { applyDesertLight } from '../document';
+import { roomPlay } from '../rooms/play';
+import { roomsConfig } from '../rooms/config';
 import type { DesertLight } from '../spec';
 
 /**
@@ -528,9 +530,11 @@ function anchorsFor(site: WbSite, radius: number, roles: number[], lanes: number
 
 // ───────────── 编译 ─────────────
 
-export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = PLAY[spec.id] ?? null): CompiledMap {
-  // 每图配置是按手写白盒的原坐标写的：登记表里取出来的图（压缩过）要换算；直接拿手写白盒来编的不换
-  const config = mapConfig(REDO_MAPS[spec.id] ?? { margin: { rise: 5, dunes: 6 } }, spec === WHITEBOXES[spec.id] ? compactMapper(spec.id) : compactMapper(''));
+export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = spec.rooms ? roomPlay(spec.id, spec.rooms, PLAY[spec.id] ?? null) : PLAY[spec.id] ?? null): CompiledMap {
+  // 每图配置是按手写白盒的原坐标写的：登记表里取出来的图（压缩过）要换算；直接拿手写白盒来编的不换。
+  // 房间链拼的图（spec.rooms）：遭遇按房间模块（rooms/play.ts），配置只留光影雾和调色、中景地形环另生成（rooms/config.ts）
+  const rawConfig = REDO_MAPS[spec.id] ?? { margin: { rise: 5, dunes: 6 } };
+  const config = spec.rooms ? roomsConfig(rawConfig, spec, spec.rooms) : mapConfig(rawConfig, spec === WHITEBOXES[spec.id] ? compactMapper(spec.id) : compactMapper(''));
   const notes: string[] = [];
   const terrain = buildTerrain(spec);
   const probe = new WhiteboxProbe(terrain);

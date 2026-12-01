@@ -151,6 +151,8 @@ export interface WbView {
 }
 
 export interface WhiteboxSpec {
+  /** 房间链生成器拼出来的图带这张房间表（rooms/generate.ts）：结界、裂缝、补给站的运行时读它；手写的大图没有 */
+  rooms?: import('../rooms/generate').RoomsLayout;
   id: string;
   name: string;
   motif: string;

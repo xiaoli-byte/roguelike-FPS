@@ -1,0 +1,161 @@
+import type { UnityWave, UnityWaveEntry } from '../../UnityLevelLibrary';
+import type { MapPlay, PlayEncounter } from '../redo/play';
+import type { RoomsLayout } from './generate';
+import { rngOf, type Rng } from './types';
+
+/**
+ * 房间链的遭遇编制。手写大图的波次是照那张图的地形写的（「贴着长城残墙推进」「上河心洲」），房间是模块拼的、地形不一样，
+ * 所以每个模块有自己的一套波次：一间房问一个问题——问题出在这间房的掩体 / 高低差和这一波怪的机制上，提示写的也是这间房里看得见的东西。
+ * 据点的名字、奖励沿用手写图那一处的（奖励是按全章的经济排的）；波次强度按这是第几间（depth）、第几张图（stage）往上加。
+ *
+ * 怪：跳鼠刀客 jerboa_blade（近战、会跳）、蝎卫 scorpion_archer（弩手）、火浣鼠 fire_rat（滚过来自爆）、蜃楼蟾 mirage_toad（吊射 + 分身）、
+ * 沙魇 sand_wraith（潜沙伏击）、镇墓兽 tomb_beast（正面格挡的重甲）、飞天 apsara（给同伴加护的辅助）。
+ */
+type Entry = Partial<Omit<UnityWaveEntry, 'enemy' | 'count'>>;
+const e = (enemy: string, count: number, o: Entry = {}): UnityWaveEntry => ({
+  enemy, count, elite: false, affix: '', role: 0, arrivalDelay: -1, lane: -1, holdBack: true, via: 0, ...o,
+});
+const wave = (label: string, hint: string, entries: UnityWaveEntry[], triggerRemaining = 1, delay = 1.6): UnityWave => ({
+  label, hint, triggerRemaining, delay, entries: entries.filter(x => x.count > 0),
+});
+
+interface Tune {
+  /** 这是这张图的第几场仗（0 起） */
+  depth: number;
+  /** 第几张图（1-1 = 0，1-2 / 1-A = 1，1-3 = 2） */
+  stage: number;
+  r: Rng;
+}
+/** 数量随进度加：每深一间 / 每后一张图多半只 */
+const n = (t: Tune, base: number, gain = 0.5): number => Math.round(base + (t.depth + t.stage) * gain);
+
+type WaveMaker = (t: Tune) => UnityWave[];
+
+/** 各模块的波次。每条注释写的是这间房问的问题 */
+const WAVES: Record<string, WaveMaker> = {
+  // 戈壁残营：营火圈（两顶帐篷、货摊）是场地中间的一坨大掩体——蝎卫隔着它对射，跳鼠绕过来。问：先收拾绕后的，还是顶着弩箭冲过去
+  'gravel-camp': t => [
+    wave('营地哨兵', '蝎卫隔着营帐压制——贴着矮墙换掩体，先收拾绕过来的跳鼠', [e('jerboa_blade', n(t, 4)), e('scorpion_archer', 2, { arrivalDelay: 1.2, role: 3 })]),
+    wave('沙下回马枪', '沙魇从营火旁的沙里钻出来——脚下亮圈就跑开', [e('sand_wraith', 1 + (t.stage > 0 ? 1 : 0)), e('jerboa_blade', n(t, 2)), e('fire_rat', t.depth + t.stage > 0 ? 2 : 0)], 2),
+  ],
+  // 雅丹石阵：三四座残墩把视线切成几条巷子——蜃楼蟾躲在墩后吊射，直线打不着。问：绕哪条巷子去找真身
+  'yardang-field': t => [
+    wave('石阵蜃影', '蜃楼蟾躲在残墩后面吊射——绕着墩子找真身，分身打不坏', [e('mirage_toad', 2, { role: 5 }), e('jerboa_blade', n(t, 3))]),
+    wave('绕墩伏击', '跳鼠贴着墩脚包过来，沙魇在巷子的沙里——别在窄处停', [e('jerboa_blade', n(t, 3)), e('sand_wraith', 1), e('scorpion_archer', t.stage > 0 ? 2 : 1, { role: 3 })], 2, 1.2),
+  ],
+  // 烽燧台：一侧 3.6 m 的夯土台，弩卫在台上俯射，两头各一条坡道。问：抢哪条坡道上台，还是贴着台根走死角
+  'beacon-fort': t => [
+    wave('台上弩阵', '蝎卫在烽燧台上俯射——从两头的坡道抢上台，或者贴着台根走它的死角', [e('scorpion_archer', n(t, 2, 0.34), { role: 4 }), e('jerboa_blade', n(t, 3))]),
+    wave('冲坡', '镇墓兽顺着坡道冲下来——侧闪，打它背后的裂缝', [e('tomb_beast', 1), e('jerboa_blade', n(t, 2)), e('apsara', t.depth + t.stage > 1 ? 1 : 0, { arrivalDelay: 1.5 })], 1, 1.8),
+  ],
+  // 屋脊之海：只露屋顶的民居，屋脊上能站。火浣鼠只在沙面上滚。问：上不上屋顶
+  'buried-roofs': t => [
+    wave('沙下的街', '火浣鼠贴着沙面滚过来会炸——跳上屋脊让它滚过去', [e('fire_rat', n(t, 3)), e('sand_wraith', 1 + (t.stage > 1 ? 1 : 0)), e('jerboa_blade', 2)]),
+    wave('飞天降临', '飞天在给同伴加护——先打她的琵琶，再清屋脊间的弩卫', [e('apsara', 1), e('scorpion_archer', 2, { role: 3 }), e('fire_rat', n(t, 2))], 1, 2),
+  ],
+  // 残街：一条长街，两排店铺夹着，店铺之间有巷口。问：镇墓兽顺街冲过来时躲进哪个巷口
+  'ruin-street': t => [
+    wave('长街伏兵', '弩卫守着街那头——借货摊和矮墙一段一段往前推', [e('jerboa_blade', n(t, 3)), e('scorpion_archer', 2, { role: 4 })]),
+    wave('顺街冲锋', '镇墓兽顺街冲过来——闪进店铺之间的巷口，等它冲过头再打背后', [e('tomb_beast', 1), e('apsara', 1, { arrivalDelay: 1.2 }), e('jerboa_blade', n(t, 2)), e('fire_rat', t.stage > 1 ? 2 : 0)], 1, 1.8),
+  ],
+  // 井台集市：正中一圈下沉的井台是个坑，台沿一圈石柱。问：站坑里（柱子挡弩箭、火浣鼠会滚下来）还是站台沿
+  'well-plaza': t => [
+    wave('井台蜃影', '蜃楼蟾蹲在井台沿上吊射——借石柱挡，绕过去打真身', [e('mirage_toad', 2, { role: 5 }), e('jerboa_blade', n(t, 3))]),
+    wave('集市乱战', '火浣鼠往井台里滚——别待在坑底，上台沿', [e('fire_rat', n(t, 3)), e('scorpion_archer', 2, { role: 3 }), e('jerboa_blade', 2)]),
+  ],
+  // ── 精英场（比普通房大一圈，三波，最后一波是精英） ──
+  // 驼队大营：下沉的沙洼，营帐和残车绕着洼底。精英镇墓兽带护盾站洼底，四周坡上是弩卫。问：先清坡上的火力还是先破盾
+  'caravan-basin': t => [
+    wave('沙暴前锋', '火浣鼠顺着洼坡滚下来——别待在洼底', [e('fire_rat', n(t, 3)), e('jerboa_blade', n(t, 3), { arrivalDelay: 1 }), e('scorpion_archer', 2, { role: 3 })]),
+    wave('风沙压境', '蜃楼蟾在营帐后面吊射，跳鼠借着残车逼近', [e('mirage_toad', 1 + (t.stage > 0 ? 1 : 0), { role: 5 }), e('jerboa_blade', n(t, 3)), e('sand_wraith', 1)], 2, 1.5),
+    wave('押队的', '精英镇墓兽带着护盾——绕到背后打裂缝，护盾破了再集火', [e('tomb_beast', 1, { elite: true, affix: 'shielded' }), e('scorpion_archer', 2, { role: 4 }), e('apsara', t.stage > 0 ? 1 : 0, { arrivalDelay: 2 })], 1, 2.2),
+  ],
+  // 塔尖广场：正中一座覆钵塔立在矮环台上，把场地变成一圈环形跑道。问：绕着塔跟精英兜圈子，谁先绕到谁背后
+  'stupa-plaza': t => [
+    wave('镇墓', '镇墓兽正面格挡——绕着塔兜到它背后打裂缝', [e('tomb_beast', 1), e('jerboa_blade', n(t, 3)), e('scorpion_archer', 2, { role: 3 })]),
+    wave('塔前混编', '蜃楼蟾隔着塔吊射——塔身挡得住，别站在落点上', [e('mirage_toad', 2, { role: 5 }), e('fire_rat', n(t, 3)), e('apsara', 1, { arrivalDelay: 1.5 })], 2, 1.6),
+    wave('守塔的', '精英弩卫快得很——借残墩卡它的视线，先清掉给它加护的飞天', [e('scorpion_archer', 1, { elite: true, affix: 'swift', role: 4 }), e('tomb_beast', 1, { elite: t.stage > 1 }), e('jerboa_blade', n(t, 2))], 1, 2.2),
+  ],
+  // 寺院前庭：坐像压在正面，两侧回廊，庭中碑、香炉、矮墙。问：回廊的柱列是掩体也是它们的——抢哪一侧
+  'temple-court': t => [
+    wave('前庭守卫', '镇墓兽正面格挡——借庭中的碑绕到它背后', [e('tomb_beast', 1), e('jerboa_blade', n(t, 3)), e('scorpion_archer', 2, { role: 4 })]),
+    wave('飞天赐福', '先打飞天的琵琶，再清滚进来的火浣鼠', [e('apsara', 1), e('fire_rat', n(t, 3)), e('mirage_toad', 1, { role: 5 })], 2, 1.6),
+    wave('护法', '精英护法一对——回廊的柱子挡得住弩箭，把镇墓兽引到柱列里打', [e('tomb_beast', 1, { elite: true }), e('scorpion_archer', 1, { elite: true, role: 4 }), e('jerboa_blade', n(t, 2))], 1, 2.2),
+  ],
+};
+
+/** 站位角色序列（0 自动 / 1 正面 / 2 侧袭 / 3 远程 / 4 狙击 / 5 炮手 / 6 辅助）：编译时按这间房的地形摆锚点，远程 / 狙击优先高处 */
+const ROLES = [1, 1, 2, 2, 3, 3, 4, 5, 6, 1], LANES = [0, 1, 2, 0, 1, 2, 0, 1, 2, 1];
+
+const STAGE_ORDER: Record<string, number> = { '1-1': 0, '1-2': 1, '1-A': 1, '1-3': 2 };
+
+/**
+ * 房间链那张图的玩法数据：光 / 雾 / 天气 / 调色照这张图手写版的（base），遭遇换成一间房一场——
+ * 名字和奖励取手写图同名据点的，波次按模块，前一间清了才开后一间。藏宝、首领没有（地窟的挑战由房间运行时管）
+ */
+export function roomPlay(id: string, layout: RoomsLayout, base: MapPlay | null): MapPlay | null {
+  if (!base) return null;
+  const r = rngOf((layout.seed ^ 0x51f15e) >>> 0);
+  const stage = STAGE_ORDER[id] ?? 0;
+  const encounters: PlayEncounter[] = [];
+  const fights = layout.rooms.filter(x => x.title);
+  fights.forEach((room, depth) => {
+    const src = base.encounters.find(x => !x.optional && x.title === room.title);
+    const make = WAVES[room.module] ?? WAVES['gravel-camp'];
+    const elite = room.kind === 'elite';
+    encounters.push({
+      title: room.title!, optional: false,
+      requires: depth > 0 ? [fights[depth - 1].title!] : [],
+      reward: src?.reward ?? (elite ? 'weapon:min=1' : 'scroll'), chestOffset: [0, 0, 0], difficulty: src?.difficulty ?? 0,
+      // 房间是关着的：走进去十来米（场地半径以内 2 m）、看得见场地中心就开打
+      triggerRadius: 18, arenaRadius: 16, entryDepth: 2, requireSight: true, autoTrigger: true, roadside: false,
+      roles: ROLES, lanes: LANES,
+      waves: make({ depth, stage, r }),
+    });
+  });
+  return { ...base, encounters, caches: [], bosses: [] };
+}
+
+// ───────────── 地窟的挑战 ─────────────
+
+export type VaultKind = 'guardian' | 'urns' | 'lamps';
+export interface VaultPlan {
+  kind: VaultKind;
+  title: string;
+  /** 进去时的一句话（规则） */
+  brief: string;
+  /** 几波小怪（每波：怪 id → 只数），打完一波出下一波 */
+  waves: { enemy: string; count: number; elite?: boolean; affix?: string }[][];
+  /** 限时（秒）；0 = 不限时 */
+  seconds: number;
+}
+
+/**
+ * 地窟这一局考什么（按种子三选一，同一张图每局不一样）：
+ *  - guardian 守陵：两波小怪，最后棺台上起一只精英
+ *  - urns 破瓮：限时打碎满窟的鎏金瓮，小怪不停地骚扰——不用杀光，瓮碎完就算成；超时瓮里的东西化成精英
+ *  - lamps 点灯：四盏长明灯按亮起的顺序打，打错一盏就涌一波伏兵——全对一只怪都不用打
+ */
+export function vaultPlan(id: string, seed: number): VaultPlan {
+  const r = rngOf((seed ^ 0x7a11f) >>> 0), stage = STAGE_ORDER[id] ?? 0;
+  const kind: VaultKind = (['guardian', 'urns', 'lamps'] as const)[Math.floor(r() * 3)];
+  if (kind === 'urns') return {
+    kind, title: '破瓮', brief: '限时打碎窟里所有的鎏金瓮——不用理小怪，瓮碎完就算成',
+    waves: [[{ enemy: 'jerboa_blade', count: 3 }], [{ enemy: 'jerboa_blade', count: 2 }, { enemy: 'fire_rat', count: 2 }]],
+    seconds: 40 - stage * 3,
+  };
+  if (kind === 'lamps') return {
+    kind, title: '点灯', brief: '四盏长明灯会依次亮一遍——照着顺序打；打错一盏，墓里的东西就醒一批',
+    waves: [[{ enemy: 'jerboa_blade', count: 3 }, { enemy: 'sand_wraith', count: 1 }], [{ enemy: 'scorpion_archer', count: 2 }, { enemy: 'fire_rat', count: 2 }], [{ enemy: 'tomb_beast', count: 1 }, { enemy: 'jerboa_blade', count: 2 }]],
+    seconds: 0,
+  };
+  return {
+    kind, title: '守陵', brief: '打退守陵的两拨，棺台上的东西才会起来',
+    waves: [
+      [{ enemy: 'jerboa_blade', count: 4 }, { enemy: 'scorpion_archer', count: 1 }],
+      [{ enemy: 'sand_wraith', count: 2 }, { enemy: 'fire_rat', count: 2 + stage }],
+      [{ enemy: 'tomb_beast', count: 1, elite: true, affix: stage > 0 ? 'shielded' : '' }, { enemy: 'jerboa_blade', count: 2 }],
+    ],
+    seconds: 0,
+  };
+}
