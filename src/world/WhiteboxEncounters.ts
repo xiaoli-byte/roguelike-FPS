@@ -69,6 +69,8 @@ export interface WhiteboxFight {
    */
   entryDepth: number;
   requires: string[];
+  /** 开打不看视线（触发区是一间封闭房间的多边形，UnityEncounter.area）：站进去就开打 */
+  sightless?: boolean;
   /** 场地级编排（Unity 场景文档的据点才有；白盒手写的场地没有，全按旧规则） */
   site?: FightSite;
 }

@@ -117,6 +117,21 @@ function xfOp(t: Xf, o: TerrainOp): TerrainOp {
 }
 const xfBlock = (t: Xf, b: WbBlock): WbBlock => ({ ...b, at: xfPoint(t, b.at), ...(b.kind === 'box' || b.rot !== undefined ? { rot: xfRot(t, b.rot) } : {}) });
 
+/** 开打线离入口结界多远（m）：结界在夹道里离房间口 1.5 m，所以是进房间 6.5 m */
+const TRIGGER_DEPTH = 8;
+
+/** 多边形只留「从 at 沿 dir 往前 depth 米以外」的那一半（Sutherland–Hodgman，对半平面裁一刀） */
+function clipBeyond(poly: readonly V2[], at: V2, dir: V2, depth: number): V2[] {
+  const side = (p: V2): number => (p[0] - at[0]) * dir[0] + (p[1] - at[1]) * dir[1] - depth;
+  const out: V2[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], sa = side(a), sb = side(b);
+    if (sa >= 0) out.push(a);
+    if ((sa >= 0) !== (sb >= 0)) { const t = sa / (sa - sb); out.push([r2(a[0] + (b[0] - a[0]) * t), r2(a[1] + (b[1] - a[1]) * t)]); }
+  }
+  return out;
+}
+
 export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms: RoomsLayout } {
   const recipe = RECIPES[id];
   if (!recipe) throw new Error(`[rooms] ${id} 没有配方`);
@@ -248,6 +263,8 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
       room.site = sid;
       room.title = slot.site;
       room.chest = at;
+      const seal = gates.find(g => g.room === i && g.side === 'in');
+      room.trigger = seal ? clipBeyond(q.outline, seal.at, seal.dir, TRIGGER_DEPTH) : q.outline;
       q.f.entries.forEach((e, k) => entries.push({ id: `N${i}-${k + 1}`, name: e.name, at: world(e.at), mode: e.mode, ...(e.from ? { from: world(e.from) } : {}) }));
     }
     if (q.f.spawn) spawn = world(q.f.spawn);

@@ -486,6 +486,12 @@ function matchEncounter(play: MapPlay | null, name: string, optional: boolean): 
   return play?.encounters.find(e => e.optional === optional && fuzzy(e.title, name));
 }
 
+/** 房间链的房：站位圈的圆心 = 房间中心往深处（背着入口）挪 5 m——开打线在进门 6.5 m，正面的站位别贴着人的脸 */
+function roomDeep(spec: WhiteboxSpec, room: { index: number; center: V2 }): V2 {
+  const g = spec.rooms?.gates.find(x => x.room === room.index && x.side === 'in');
+  return g ? [room.center[0] + g.dir[0] * 5, room.center[1] + g.dir[1] * 5] : room.center;
+}
+
 /** 机关的公共字段（位置、朝向、矩阵） */
 function mechBase(scenePath: string, position: Vec3, yaw = 0): MechanismBase {
   const q = qyaw(yaw), c = Math.cos(yaw * DEG), s = Math.sin(yaw * DEG);
@@ -493,7 +499,7 @@ function mechBase(scenePath: string, position: Vec3, yaw = 0): MechanismBase {
 }
 
 /** 场地里的站位锚点：按旧场景的角色序列，正面朝来路、侧袭在两侧、远程 / 狙击 / 炮手往后并优先高处 */
-function anchorsFor(site: WbSite, radius: number, roles: number[], lanes: number[], approach: V2, terrain: WbTerrain, probe: WhiteboxProbe): UnityEncounter['anchors'] {
+function anchorsFor(site: WbSite, radius: number, roles: number[], lanes: number[], approach: V2, terrain: WbTerrain, probe: WhiteboxProbe, around: V2 = site.at): UnityEncounter['anchors'] {
   const base = terrain.walkAt(site.at[0], site.at[1]);
   const len = Math.hypot(approach[0], approach[1]) || 1, ax = approach[0] / len, az = approach[1] / len;
   const used: V2[] = [];
@@ -503,7 +509,7 @@ function anchorsFor(site: WbSite, radius: number, roles: number[], lanes: number
       const a = angle + (k % 8 - 3.5) * 0.12, r = dist * (0.75 + Math.floor(k / 8) * 0.12);
       // 朝向：approach 是从场地指向来路的方向；angle 0 = 来路那边
       const c = Math.cos(a), s = Math.sin(a), dx = ax * c - az * s, dz = ax * s + az * c;
-      const p: V2 = [site.at[0] + dx * r * radius, site.at[1] + dz * r * radius];
+      const p: V2 = [around[0] + dx * r * radius, around[1] + dz * r * radius];
       const i = probe.snap(p, 1.1, 3);
       if (i < 0 || !probe.reach[i]) continue;
       const q = probe.point(i), y = terrain.walk[i];
@@ -679,10 +685,15 @@ export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = spec.
     const radius = site.r ?? (optional ? 14 : 26);
     const k = radius / Math.max(1, src.arenaRadius);
     const { roles, lanes, ...rest } = structuredClone(src);
+    // 房间链的房：场地点在净路上（清场宝箱出在那儿），常偏在房间一侧——站位改绕房间中心摆、半径取到离墙 3 m，怪散在整间房里；
+    // 触发区是房间的多边形（rooms/generate.ts：轮廓切掉入口那一侧），不按圆 + 视线
+    const room = spec.rooms?.rooms.find(x => x.site === site.id);
+    const spread = room ? Math.max(radius, Math.min(...room.outline.map(p => Math.hypot(p[0] - room.center[0], p[1] - room.center[1]))) - 3) : radius;
     encounters.push({
       ...rest,
       position: v3(site.at), triggerRadius: r3(src.triggerRadius * k), arenaRadius: radius,
-      anchors: anchorsFor(site, radius, roles, lanes, approachOf(site), terrain, probe),
+      anchors: anchorsFor(site, spread, roles, lanes, approachOf(site), terrain, probe, room ? roomDeep(spec, room) : undefined),
+      ...(room?.trigger ? { area: room.trigger } : {}),
       scenePath: `Redo/Sites/${site.id}`,
     });
   };

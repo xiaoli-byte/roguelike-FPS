@@ -76,6 +76,16 @@ for (const id of Object.keys(RECIPES)) {
         if (r.kind === 'elite') assert.ok(area > 2600, `精英房只有 ${Math.round(area)} m²`);
         else assert.ok(area > 1100 && area < 2700, `${r.name} ${Math.round(area)} m²`);
       }
+      // 触发区（平面图审查后改的）：房间轮廓切掉入口那一侧 8 m——横贯整间房（绕不过去），又不贴着门（进门六七步才开打）
+      for (const r of L.rooms.filter(x => x.title)) {
+        const seal = L.gates.find(g => g.room === r.index && g.side === 'in');
+        assert.ok(r.trigger?.length >= 3, `${r.name} 没有触发区`);
+        for (const p of r.trigger) assert.ok((p[0] - seal.at[0]) * seal.dir[0] + (p[1] - seal.at[1]) * seal.dir[1] >= 7.9, `${r.name} 的触发区贴着入口`);
+        // 怪的入场点：至少三个，都离入口结界 12 m 以上（不贴着人的脸冒出来）
+        const ins = gen.entries.filter(e => e.id.startsWith(`N${r.index}-`));
+        assert.ok(ins.length >= 3, `${r.name} 只有 ${ins.length} 个入场点`);
+        for (const e of ins) assert.ok(Math.hypot(e.at[0] - seal.at[0], e.at[1] - seal.at[1]) >= 12, `${r.name} 的入场点 ${e.id} 离入口太近`);
+      }
       // 掩体：每间战斗房里的体块够多（躲得开远程、拆得开怪）
       for (const r of L.rooms.filter(x => x.title)) {
         const inside = gen.blocks.filter(b => !b.canopy && pointIn(b.at, r.outline)).length;
@@ -116,6 +126,7 @@ for (const id of Object.keys(RECIPES)) {
     assert.ok(c.doc.navigation.indices.length / 3 > 500);
     assert.equal(c.report.failures, 0);
     for (const e of c.doc.encounters) assert.ok(e.anchors.length >= 8, `${e.title} 站位太少`);
+    for (const e of c.doc.encounters) assert.ok(e.area?.length >= 3, `${e.title} 没带触发多边形`);
     assert.ok(c.outer, '没有中景地形环');
   });
 }

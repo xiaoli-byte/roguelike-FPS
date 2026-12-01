@@ -279,6 +279,16 @@ export function resolveSquadAffixes(plans: WavePlan[], squadAffix: string, defOf
   }
 }
 
+/** 点在不在水平多边形里（射线法） */
+function insideArea(area: readonly [number, number][], x: number, z: number): boolean {
+  let inside = false;
+  for (let i = 0, j = area.length - 1; i < area.length; j = i++) {
+    const a = area[i], b = area[j];
+    if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+
 function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}): WhiteboxFight[] {
   const mirrored = mirroredDocument(document);
   const regular = document.encounters.map((site: UnityEncounter, index): WhiteboxFight => {
@@ -302,8 +312,12 @@ function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}
       final: false, optional: site.optional, position, facing,
       anchors: site.anchors.map(spawnAnchor),
       points: [ground], radius: site.arenaRadius,
-      contains: (point, halfWidth = 0) => Math.hypot(point.x - position.x, point.z - position.z) <= site.arenaRadius + halfWidth,
+      // 带触发多边形的（封闭房间）：站进多边形就算，不放宽 halfWidth、也不看视线
+      contains: site.area && site.area.length >= 3
+        ? point => insideArea(site.area!, point.x, point.z)
+        : (point, halfWidth = 0) => Math.hypot(point.x - position.x, point.z - position.z) <= site.arenaRadius + halfWidth,
       entryDepth: site.entryDepth, requires: site.requires,
+      ...(site.area && site.area.length >= 3 ? { sightless: true } : {}),
       plans, site: info,
     };
     if (factor < 1) rewardFactors.set(fight, factor);

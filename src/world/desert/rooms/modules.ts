@@ -167,6 +167,12 @@ const CLUSTERS: Record<RoomTheme, Part[][]> = {
   ],
 };
 
+/** 一道长墙：夯土墙件原长 4.5 m，拉长了贴图会糊——超过 5 m 的分成几段首尾相接（每段 ≤ 5 m） */
+function wallRun(k: Kit, at: V2, rot: number, len: number, h: number): WbBlock[] {
+  const parts = Math.max(1, Math.ceil(len / 5)), each = len / parts;
+  return Array.from({ length: parts }, (_, i) => k.adobeWall(off(at, rot, (i - (parts - 1) / 2) * each, 0), rot, r2(each + 0.06), h));
+}
+
 /**
  * 撒掩体。先成组（CLUSTERS，组心之间隔 10 m 左右），再用散件（半身为主）补空档——一间 46 × 40 m 的房要有二十来件，
  * 人从任何一处往旁边跑三四步都够得着下一处掩体，远程怪没有一眼望穿全场的视线。
@@ -178,9 +184,17 @@ function cover(s: Shell, ctx: ModuleContext, o: { gap?: number; full?: number; m
   const xs = frag.outline.map(p => p[0]), zs = frag.outline.map(p => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   const reachOf = (b: WbBlock): number => (b.kind === 'cyl' ? b.size[0] : Math.hypot(b.size[0], b.size[1]) / 2);
+  // 净路上每半米一个点：件的实际占地（转过的矩形）离这些点都要 ≥ 2.7 m——主线留 5.4 m 宽（探针要 4 m，半米格两边各吃掉半格）。
+  // 按占地量而不是按外接圆：横在拐弯处的长墙、顺着路摆的矮墙才摆得下
+  const laneDots: V2[] = [];
+  for (let i = 0; i < lane.length - 1; i++) {
+    const a = lane[i], b = lane[i + 1], steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
+    for (let q = 0; q <= steps; q++) laneDots.push([a[0] + (b[0] - a[0]) * q / steps, a[1] + (b[1] - a[1]) * q / steps]);
+  }
+  const laneGap = (b: WbBlock): number => laneDots.reduce((m, p) => Math.min(m, blockDist(p, b)), Infinity);
   const fits = (b: WbBlock, held: readonly { at: V2; r: number }[]): boolean => {
     const reach = reachOf(b), p = b.at;
-    if (!inPoly(p, frag.outline) || wallDist(p, frag.outline) < reach + 0.6 || lineDist(p, lane) < 3 + reach) return false;
+    if (!inPoly(p, frag.outline) || wallDist(p, frag.outline) < reach + 0.6 || laneGap(b) < 2.7) return false;
     if (Math.hypot(p[0] - frag.gateIn[0], p[1] - frag.gateIn[1]) < 7.5 + reach || Math.hypot(p[0] - frag.gateOut[0], p[1] - frag.gateOut[1]) < 6.5 + reach) return false;
     return !held.some(t => Math.hypot(p[0] - t.at[0], p[1] - t.at[1]) < t.r + reach + 1);
   };
@@ -198,32 +212,124 @@ function cover(s: Shell, ctx: ModuleContext, o: { gap?: number; full?: number; m
   /** 长边朝切线方向（挡住从场地中心看过来的视线），带一点偏 */
   const facing = (p: V2): number => Math.round(Math.atan2(-p[0], -p[1]) / DEG + rnd(r, -26, 26));
   let n = 0;
-  if (o.clusters !== false) for (const p of spots(9.2 * k, 3.4, 5, 1400)) {
-    if (n >= max) break;
-    const rot = facing(p), held = taken.slice();
+  let twice = 0;
+  for (let i = 0, j = frag.outline.length - 1; i < frag.outline.length; j = i++) twice += frag.outline[j][0] * frag.outline[i][1] - frag.outline[i][0] * frag.outline[j][1];
+  const roomArea = Math.abs(twice) / 2;
+  /** 摆一组（至少摆得下两件才成组）；返回摆了几件 */
+  const cluster = (p: V2, rot: number): number => {
+    const held = taken.slice();
     const parts = pick(r, CLUSTERS[theme]).flatMap(([make, dx, dz, dr]) => {
       const m = make(s.kit, off(p, rot, dx, dz), rot + dr, r), list = Array.isArray(m) ? m : [m];
       // 一件带顶的（货摊：柜台 + 悬空的篷）按实心那块查，整件一起留 / 一起丢
       return fits(list.find(b => !b.canopy) ?? list[0], held) ? [list] : [];
     });
-    if (parts.length < 2) continue;
+    if (parts.length < 2) return 0;
     for (const list of parts) {
       push(s, list);
       const solid = list.find(b => !b.canopy) ?? list[0];
       taken.push({ at: solid.at, r: Math.max(1.2, reachOf(solid)) });
-      n++;
+    }
+    return parts.length;
+  };
+  const unit = (a: V2, b: V2): V2 => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  /** 长边横在 u 这个走向上（体块本地 X = (cos rot, −sin rot) ⟂ u） */
+  const across = (u: V2): number => Math.round(Math.atan2(-u[0], -u[1]) / DEG);
+  if (o.clusters !== false) {
+    // 门内掩体：进门 8–11 m、净路两侧各一组——开打线在进门 6.5 m，开打那一刻往旁边跨三四步就有全身掩体
+    const u0 = unit(lane[0], lane[1]);
+    for (const side of [1, -1]) for (const along of [11, 13, 9.5]) {
+      if (n >= max) break;
+      const got = cluster([r2(lane[0][0] + u0[0] * along - u0[1] * side * 6.4), r2(lane[0][1] + u0[1] * along + u0[0] * side * 6.4)], across(u0) + Math.round(rnd(r, -14, 14)));
+      n += got;
+      if (got) break;
+      // 成组摆不下（门口这一侧贴着墙 / 有大件）：退一步，单摆一件全身件
+      if (along === 9.5) for (const [al, lat] of [[10, 5.2], [12, 5.2], [8.5, 5.6], [13.5, 6]]) {
+        const p: V2 = [r2(lane[0][0] + u0[0] * al - u0[1] * side * lat), r2(lane[0][1] + u0[1] * al + u0[0] * side * lat)];
+        const made = pick(r, FULL[theme])(s.kit, p, across(u0), r), list = Array.isArray(made) ? made : [made], solid = list.find(b => !b.canopy) ?? list[0];
+        if (!fits(solid, taken)) continue;
+        push(s, list);
+        taken.push({ at: p, r: Math.max(1.6, reachOf(solid)) });
+        n++;
+        break;
+      }
+    }
+    // 拐弯处的照壁：顺着来路越过拐点再走几米，横着立一堵全身高的墙 / 一排巨砾。净路是折线，每一段直线尽头的视线都被截住——
+    // 远程怪没有顺着路一眼望到门口的射界，人拐过弯就脱离上一段的火力
+    for (const i of [1, 2]) {
+      const u = unit(lane[i - 1], lane[i]);
+      for (const beyond of [6.5, 8, 9.5, 11]) {
+        if (n >= max) break;
+        const p: V2 = [r2(lane[i][0] + u[0] * beyond), r2(lane[i][1] + u[1] * beyond)], rot = across(u) + Math.round(rnd(r, -10, 10));
+        const wall: WbBlock[] = theme === 'gobi' || theme === 'city'
+          ? wallRun(s.kit, p, rot, r2(rnd(r, 5.6, 7.4)), 2.9)
+          : [s.kit.boulder(off(p, rot, -1.75, 0), rot + Math.round(rnd(r, -15, 15))), s.kit.boulder(off(p, rot, 1.75, 0.3), rot + Math.round(rnd(r, -15, 15)))];
+        if (!wall.every(b => fits(b, taken))) continue;
+        push(s, wall);
+        for (const b of wall) taken.push({ at: b.at, r: Math.max(1.2, reachOf(b)) });
+        n += wall.length;
+        break;
+      }
+    }
+    // 肋墙：垂直于房间长向（东西向）的全身高隔墙，从侧墙那边伸向净路、两侧交错——把净路两边的空地隔成一个个凹室。
+    // 平面图审查（2026-12-01）：只有零散掩体时，顺着房间长向五到七成的远距离点对互相看得见（残街是一条 45 m 的直筒），
+    // 远程怪一眼望穿全场；有了肋墙，凹室里的怪只看得见自己这一间和净路对面，人可以一间一间拆着打。
+    // 做法：每隔 11–13 m 取一条南北向的线，沿线找「离净路 ≥ 3 m、离墙 ≥ 2.8 m（留一条贴墙的绕行道）、不压大件」的最长一段，够 4.5 m 就立墙。
+    // 岩地题材是一道岩墩（地形），戈壁 / 古城是夯土墙
+    {
+      let flip = r() < 0.5 ? 1 : -1;
+      for (let x = x0 + rnd(r, 11, 13); x < x1 - 9; x += rnd(r, 10.5, 13)) {
+        if (n >= max) break;
+        const tilt = rnd(r, -12, 12) * DEG, dir: V2 = [Math.sin(tilt), Math.cos(tilt)];
+        // 沿线每半米一个点，标出能立墙的
+        const free: boolean[] = [], pts: V2[] = [];
+        for (let t = z0 - 2; t <= z1 + 2; t += 0.5) {
+          const p: V2 = [x + dir[0] * t, dir[1] * t];
+          pts.push(p);
+          free.push(inPoly(p, frag.outline) && wallDist(p, frag.outline) >= 2.8 && laneDots.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= 3.1)
+            && !taken.some(c => Math.hypot(p[0] - c.at[0], p[1] - c.at[1]) < c.r + 1.3)
+            && Math.hypot(p[0] - frag.gateIn[0], p[1] - frag.gateIn[1]) > 11 && Math.hypot(p[0] - frag.gateOut[0], p[1] - frag.gateOut[1]) > 9);
+        }
+        // 最长的两段里挑一段（两侧交错：先看这一轮该在哪一侧）
+        const runs: [number, number][] = [];
+        for (let i = 0; i < free.length; i++) {
+          if (!free[i]) continue;
+          let j = i;
+          while (j + 1 < free.length && free[j + 1]) j++;
+          if ((j - i) * 0.5 >= 4.5) runs.push([i, j]);
+          i = j;
+        }
+        if (!runs.length) continue;
+        const mid = (run: [number, number]): V2 => pts[(run[0] + run[1]) >> 1];
+        const laneZ = laneDots.reduce((b, q) => (Math.abs(q[0] - x) < Math.abs(b[0] - x) ? q : b), laneDots[0])[1];
+        runs.sort((a, b) => (Math.sign(mid(b)[1] - laneZ) === flip ? 1 : 0) - (Math.sign(mid(a)[1] - laneZ) === flip ? 1 : 0) || (b[1] - b[0]) - (a[1] - a[0]));
+        let [i, j] = runs[0];
+        // 最长 10 m：从靠净路的那一头量起
+        const cap = Math.round(10 / 0.5);
+        if (j - i > cap) { if (Math.abs(pts[i][1] - laneZ) < Math.abs(pts[j][1] - laneZ)) j = i + cap; else i = j - cap; }
+        const a = pts[i], b = pts[j], len = r2(Math.hypot(b[0] - a[0], b[1] - a[1])), at: V2 = [r2((a[0] + b[0]) / 2), r2((a[1] + b[1]) / 2)];
+        const rot = Math.round(Math.atan2(-(b[1] - a[1]), b[0] - a[0]) / DEG);
+        const rocky = theme === 'yardang' || theme === 'cliff' || (theme === 'gobi' && r() < 0.4);
+        if (rocky) frag.terrain.push({ op: 'mound', at, r: [r2(len / 2), r2(rnd(r, 1.7, 2.2))], h: r2(rnd(r, 3.6, 4.4)), rot, shape: 'yardang', flat: 0.82, mat: 'rock', mode: 'add' });
+        else { push(s, wallRun(s.kit, at, rot, len, r2(rnd(r, 2.9, 3.3)))); n++; }
+        for (let q = i; q <= j; q += 4) taken.push({ at: pts[q], r: rocky ? 2.4 : 1.4 });
+        taken.push({ at: b, r: rocky ? 2.4 : 1.4 });
+        flip = -flip;
+      }
+    }
+    for (const p of spots(9.2 * k, 3.4, 5, 1400)) {
+      if (n >= max) break;
+      n += cluster(p, facing(p));
     }
   }
   // 散件补空档。一遍补不到数（房间被净路斜着切成几小块、中间又有大件时位置难找）就把间距放小再补：
   // 每 105 m² 至少一件——46 × 40 m 的房十五六件，精英场二十五件以上
-  let area = 0;
-  for (let i = 0, j = frag.outline.length - 1; i < frag.outline.length; j = i++) area += frag.outline[j][0] * frag.outline[i][1] - frag.outline[i][0] * frag.outline[j][1];
-  const target = Math.min(max, Math.round(Math.abs(area) / 2 / 105));
+  const target = Math.min(max, Math.round(roomArea / 105));
   for (const [gap, wall, clear] of [[4.8 * k, 2.4, 4.2], [4, 2, 3.8], [3.4, 1.8, 3.6]]) {
     if (gap < 4.8 * k && n >= target) break;
     for (const p of spots(gap, wall, clear, 1800)) {
       if (n >= max || (gap < 4.8 * k && n >= target)) break;
-      const full = r() < (o.full ?? 0.5) * 0.5;
+      // 全身件占一半：半身件只有一米高，挡得住滚地的火浣鼠和近战的路，挡不住弩箭
+      const full = r() < (o.full ?? 0.5);
       const made = pick(r, full ? FULL[theme] : HALF[theme])(s.kit, p, facing(p), r), list = Array.isArray(made) ? made : [made];
       const solid = list.find(b => !b.canopy) ?? list[0];
       if (!fits(solid, taken)) continue;
@@ -247,8 +353,9 @@ function blockDist(p: V2, b: WbBlock): number {
 function entries(s: Shell, ctx: ModuleContext, n: number): void {
   const { r } = ctx, { frag } = s, c: V2 = [0, 0];
   const start = rnd(r, 0, TAU);
-  for (let k = 0, found = 0; k < n * 4 && found < n; k++) {
-    const a = start + k / n * TAU + rnd(r, -0.25, 0.25), dir: V2 = [Math.cos(a), Math.sin(a)];
+  // 黄金角一圈圈扫（离入口 20 m 以内的方向都要跳过，等分的方向数不够凑）
+  for (let k = 0, found = 0; k < n * 12 && found < n; k++) {
+    const a = start + k * 2.39996, dir: V2 = [Math.cos(a), Math.sin(a)];
     // 从中心往外走到离墙 4 m
     let p: V2 = c;
     for (let d = 4; d < 60; d += 1.5) {
@@ -256,7 +363,8 @@ function entries(s: Shell, ctx: ModuleContext, n: number): void {
       if (wallDist(q, frag.outline) < 4) break;
       p = q;
     }
-    if (Math.hypot(p[0] - frag.gateIn[0], p[1] - frag.gateIn[1]) < 13 || frag.entries.some(e => Math.hypot(e.at[0] - p[0], e.at[1] - p[1]) < 9)) continue;
+    // 离入口 20 m 以上：开打线在进门 6.5 m 处，怪不能贴着人的脸冒出来
+    if (Math.hypot(p[0] - frag.gateIn[0], p[1] - frag.gateIn[1]) < 20 || frag.entries.some(e => Math.hypot(e.at[0] - p[0], e.at[1] - p[1]) < (k < n * 6 ? 9 : 6.5))) continue;
     if (s.taken.some(t => Math.hypot(p[0] - t.at[0], p[1] - t.at[1]) < t.r + 1.4)) continue;
     // 按已经摆下的件的实际占地再查一遍（营帐、货摊是长方的，占位圆盖不全）：四周 3 m 没东西，体宽 2.1 m 的怪才走得出来
     if (frag.blocks.some(b => !b.canopy && blockDist(p, b) < 3)) continue;
@@ -420,17 +528,24 @@ const ruinStreet: RoomModule = {
     const { kit: k, frag } = s;
     arena(s, w, d + 12);
     // 南北两排店铺贴墙（门脸朝街心），中间留空档当巷口
+    // 每排在离入口 22 m 以外至少留一个巷口：巷口就是怪的入场点（从巷子里涌出来）
     for (const side of [-1, 1] as const) {
-      let x = -w / 2 + 8;
-      while (x < w / 2 - 8) {
-        if (r() < 0.24) { x += 5; continue; }
+      const slots: number[] = [];
+      for (let x = -w / 2 + 8; x < w / 2 - 8; x += 6.6) slots.push(x);
+      const far = slots.map((x, i) => (x > -w / 2 + 22 ? i : -1)).filter(i => i >= 0);
+      const gaps = new Set<number>(far.length ? [far[Math.floor(r() * far.length)]] : []);
+      slots.forEach((_, i) => { if (r() < 0.16) gaps.add(i); });
+      slots.forEach((x, i) => {
         const at: V2 = [r2(x + 2.9), side * (d / 2 - 3.2)];
-        place(s, k.shop(at, side < 0 ? 0 : 180, 0.85), at, 3.6);
-        x += 6.6;
-      }
+        if (!gaps.has(i)) { place(s, k.shop(at, side < 0 ? 0 : 180, 0.85), at, 3.6); return; }
+        if (x <= -w / 2 + 22) return;
+        const p: V2 = [at[0], r2(side * (d / 2 - 4.8))];
+        frag.entries.push({ at: p, mode: 'walk', name: `${frag.name} · 巷口 ${frag.entries.length + 1}` });
+        s.taken.push({ at: p, r: 2.6 });
+      });
     }
     frag.banners = [[-w * 0.2, -d / 2 + 6.2], [w * 0.24, d / 2 - 6.2]];
-    entries(s, ctx, 5);
+    entries(s, ctx, Math.max(2, 5 - frag.entries.length));
     cover(s, ctx, { gap: 6.2 });
     return frag;
   },
@@ -445,14 +560,22 @@ const wellPlaza: RoomModule = {
     const { kit: k, frag } = s;
     arena(s, w, d);
     frag.terrain.push({ op: 'disc', at: [0, 0], r: 8.5, h: -1.4, edge: 4.2, mode: 'min', mat: 'stone' });
-    place(s, k.well([0, 0]), [0, 0], 12.4);
+    // 只留坑底（半径 8.5 m）不撒件；坑沿的斜坡和台沿照常摆掩体、立肋墙——原来整圈 12.4 m 都留空，一间房中间空出二十五米
+    place(s, k.well([0, 0]), [0, 0], 9.2);
+    // 坑里绕着井亭三段矮墙：下到坑里也有东西挡（火浣鼠滚下来时翻过矮墙躲）
+    const b0 = rnd(r, 0, TAU);
+    for (let i = 0; i < 3; i++) {
+      const a = b0 + i / 3 * TAU, p: V2 = [r2(Math.cos(a) * 5.8), r2(Math.sin(a) * 5.8)];
+      push(s, k.lowWall(p, Math.round(-a / DEG + 90)));
+    }
     // 台沿一圈石柱（全身掩体，站在台里往外打有柱子挡）
-    const n = 6, a0 = rnd(r, 0, TAU);
+    // 台沿一圈八处：照壁（全身高的矮墙，顺着台沿）和石柱 / 碑相间——站在台里往外打有墙挡，墙与墙之间是射击口
+    const n = 8, a0 = rnd(r, 0, TAU);
     for (let i = 0; i < n; i++) {
       const a = a0 + i / n * TAU, p: V2 = [r2(Math.cos(a) * 13.6), r2(Math.sin(a) * 13.6)];
-      if (lineDist(p, s.lane) < 4.5) continue;
-      push(s, i % 2 ? k.column(p) : k.stele(p, Math.round(-a / DEG + 90)));
-      s.taken.push({ at: p, r: 1.6 });
+      if (lineDist(p, s.lane) < (i % 2 ? 4.5 : 6.2)) continue;
+      push(s, i % 2 ? (i % 4 === 1 ? k.column(p) : k.stele(p, Math.round(-a / DEG + 90))) : k.coverWall(p, Math.round(-a / DEG + 90), true));
+      s.taken.push({ at: p, r: i % 2 ? 1.6 : 2.9 });
     }
     frag.banners = [[-w * 0.3, -d * 0.3], [w * 0.3, d * 0.3]];
     entries(s, ctx, 5);
@@ -496,7 +619,8 @@ const stupaPlaza: RoomModule = {
     const { kit: k, frag } = s;
     arena(s, w, d);
     frag.terrain.push({ op: 'disc', at: [0, 0], r: 9.5, h: 1.6, edge: 4.4, mode: 'max', mat: 'stone' });
-    place(s, k.stupa([0, 0], 0.85, '佛塔'), [0, 0], 14);
+    // 留空到环台的台沿（9.5 m + 坡），台外照常摆掩体、立肋墙
+    place(s, k.stupa([0, 0], 0.85, '佛塔'), [0, 0], 11.5);
     const n = 4, a0 = rnd(r, 0, TAU);
     for (let i = 0; i < n; i++) {
       const a = a0 + i / n * TAU, p: V2 = [r2(Math.cos(a) * 20), r2(Math.sin(a) * 17)];

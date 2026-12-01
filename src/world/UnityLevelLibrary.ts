@@ -113,6 +113,11 @@ export interface UnityEncounter extends UnityEncounterSpecFields {
   requireSight: boolean;
   autoTrigger: boolean;
   arenaRadius: number;
+  /**
+   * 触发区（水平多边形，世界 XZ；可选）：给了就按「人站进这个多边形」开打，不按「场地半径 + entryDepth 的圆、还要看得见场地中心」。
+   * 封闭的房间用它（第一章房间链，2026-12-01 平面图审查）：房间不是圆的，按圆触发会留下绕得过去的死角，贴着门口也可能一进门就开打
+   */
+  area?: [number, number][];
   requires: string[];
   anchors: UnitySpawnAnchor[];
   optional: boolean;
