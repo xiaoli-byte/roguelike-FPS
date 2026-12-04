@@ -25,6 +25,10 @@ export const TESLA_LAYOUT = {
   coil: { x: 0.006, y: 0.1015, z: -0.387, r: 0.125 },
   /** 电容：顶面高度、半径；机匣顶面（电容座）的高度 */
   cellTop: 0.305, cellR: 0.055, deck: 0.19,
+  /** 握把中段：左侧面的 x、前后中心的 z（右手照它摆） */
+  grip: { left: -0.0426, z: 0.018 },
+  /** 前下方 D 形支架的下横杆：底面的 y、前端的 z（左手托在它下面） */
+  bracket: { bottom: -0.136, front: -0.451 },
 } as const;
 
 export const TESLA_ARC = {

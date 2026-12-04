@@ -484,15 +484,30 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
  * 2026-12-01 用户在设计稿上标了两个握持处（前下方 D 形支架、后握把）：「视角要重点表现左手握持，枪的后部分握把靠在肩膀前的感觉」——
  * 所以整把枪拉近、靠右（后端的仪表鼓贴着镜头右侧），枪口偏向准星，再往左翻一点把左侧面和支架露出来。
  * 网址 ?tfview=scale,x,y,z,yaw,pitch,roll、?tfaim=x,y,z,yaw,pitch,roll 可以临时覆盖。
+ *
+ * 2026-12-04 用户试玩：「你这把枪都把准星挡住了！」——我定的那组（0.95 倍、偏航 0.45）枪口正好盖在准星上（把枪的顶点投到屏幕上量：
+ * 离准星 0.1% 屏高），当时只凭截图估「枪口在准星下面」。下面是用户自己在调参页（gun-tune.html）里定的值：枪缩到 0.61 倍、拉近、
+ * 偏航收到 0.253，离准星 16.7% 屏高。以后改这组数先量准星周围留没留空（腰射 ≥ 8% 屏高）。
  */
-export const TESLA_VIEW = { scale: 0.95, shift: [-0.085, 0.09, 0.0] as [number, number, number], yaw: 0.45, pitch: 0.03, roll: -0.05 };
+export const TESLA_VIEW = { scale: 0.61, shift: [-0.03, 0.115, 0.13] as [number, number, number], yaw: 0.253, pitch: 0.03, roll: -0.079 };
 /**
  * 开镜（shift 叠在腰射摆位上，转角过渡到这里的值）。武器定义里的开镜位置（aimOffset）是给细长的程序化枪模定的——
  * 把瞄具抬到屏幕正中；这把枪 30 厘米宽、后端是一整面仪表鼓，照搬过去整只鼓正好糊在准星上（2026-12-02 实机核对时才发现）。
- * 所以开镜不往中间抬：shift 先把定义里的那段位移抵掉，枪仍收在右下、比腰射低一点近一点，枪口再朝准星收一点，
- * 准星落在叉尖正上方；放大靠视野收窄（aimFov）
+ * 所以开镜不往中间抬：shift 先把定义里的那段位移抵掉，再摆到比腰射更靠近准星、离镜头更近的位置；放大靠视野收窄（aimFov）。
+ * 2026-12-04：12-02 定的那组也压着准星（离中心 0.2% 屏高），这组是配用户的新腰射重定的——枪口在准星右下，
+ * 比腰射近 5 厘米、往中间靠 9 厘米，离准星 7% 屏高（开镜至少留 6%）。位移是叠在腰射上的，腰射的 shift 改了这里要跟着重定
  */
-export const TESLA_AIM = { shift: [0.214, -0.176, -0.141] as [number, number, number], yaw: 0.38, pitch: 0.03, roll: -0.05 };
+export const TESLA_AIM = { shift: [0.15, -0.165, -0.13] as [number, number, number], yaw: 0.253, pitch: 0.03, roll: -0.06 };
+/**
+ * 两只手怎么对到枪上（2026-12-04 用户：「再把手正确的拿枪补上就好」）。手臂是攥拳 / 托掌的静态网格，尺寸不跟着枪缩放，
+ * 所以落点按「枪模上的位置 × 整枪缩放 + 手自己的尺寸」算（枪模上的位置在 TESLA_LAYOUT 的 grip / bracket），调参页改「大小」手也跟着对：
+ *   右手  握把比拳心粗（0.61 倍时中段还有 5.8 厘米宽，拳心只有 4 厘米上下），照握把中线摆手指全埋在握把里，
+ *         玩家看到的左侧只剩一根光握把。所以按握把的左侧面摆：手往左挪到指尖露出左侧面 fingers 米
+ *         （fingerTip = 攥着的手指在手臂节点坐标里伸到的 x），drop / palmZ = 手臂节点相对握把顶端再低、再靠后多少
+ *   左手  掌心向上的托手，托住前下方 D 形支架的下横杆：手臂节点比横杆底面高 rest 米（横杆落进掌心、指头搭在两边），
+ *         比横杆前端靠后 ahead 米（指头兜住支架的前下角）
+ */
+export const TESLA_HANDS = { fingers: 0.019, fingerTip: -0.01, drop: -0.012, palmZ: -0.007, rest: 0.025, ahead: 0.013 } as const;
 /**
  * 活动件（节点名见 art/pipeline/tripo_studio/build_thunderfork.py）：
  *   coil    铜线圈绕枪轴转：平时慢转，开火后猛转再落回（弧度 / 秒；rate = 趋近率）；没电时（换弹中、空仓、还没上电）慢慢停下
@@ -517,16 +532,17 @@ export const TESLA_PARTS = {
  *   0.62–0.78  左手从枪左侧绕回支架（back；往左让出 swing 米，不从枪身里穿过去）
  *   0.78       上电（powerAt，和加弹是同一下）：三只电容从后往前间隔 powerStep 冲亮（flash），线圈猛转、指针甩到满、
  *              枪身上一阵电弧乱窜、枪口一扬（kickUp）
- * 时间点是换弹进度（0–1，总长 WeaponDefs.reloadTime 1.9 秒）；距离是枪模坐标（米，缩放前）。
+ * 时间点是换弹进度（0–1，总长 WeaponDefs.reloadTime 1.9 秒）；电容的行程（lift / sink）是枪模坐标（米，缩放前，跟着枪缩放）。
  * 左手怎么跟：枪模里放一个空节点当「弹匣」（GunModel.mag），Viewmodel 换弹时把左手摆在它的位置上，这里每帧按分镜挪它。
- * hover = 拳心悬在弹起的电容顶上多高，raise = 蓄势再抬多高，palm = 拳心到拳底的距离（拳底碰电容顶）
+ * hover = 拳心悬在弹起的电容顶上多高，raise = 蓄势再抬多高，palm = 拳心到拳底的距离（拳底碰电容顶），swing = 回支架时往左让出多少——
+ * 这四个是手的尺寸和动作幅度，单位是真实的米，不跟着枪缩放（整枪缩到 0.61 倍后拳头还是那么大）
  */
 export const TESLA_RELOAD = {
   pop: [0.05, 0.085, 0.12] as [number, number, number], popTime: 0.05, lift: 0.06,
   slam: [0.3, 0.44, 0.58] as [number, number, number], windup: 0.07, strike: 0.032, contact: 0.45, rebound: 0.04,
-  hover: 0.03, raise: 0.05, palm: 0.035, sink: 0.007,
+  hover: 0.028, raise: 0.048, palm: 0.033, sink: 0.007,
   dip: 0.05, drop: 0.012,
-  back: [0.62, 0.78] as [number, number], swing: 0.07,
+  back: [0.62, 0.78] as [number, number], swing: 0.066,
   powerAt: 0.78, powerStep: 0.022, flash: 1.5, kickUp: 0.07,
 } as const;
 /**
@@ -608,9 +624,12 @@ function buildTesla(src: THREE.Group, _rarity: Rarity, _element: Element): GunMo
   const needleRest = needle.rotation.z;
   const P = TESLA_PARTS;
   const m = blankStyled(root, node('muzzle'));
-  // 左手托住前下方 D 形支架的下横杆（握点在横杆底面：左手的手掌在握点下面一点）
-  const grip = node('left_grip').position.clone().add(new THREE.Vector3(0, -0.012 / view.scale, 0));
-  m.leftHand = grip.clone().multiplyScalar(view.scale);
+  // 两只手（TESLA_HANDS）：右手握住握把、手指露在左侧面；左手托住前下方 D 形支架的下横杆
+  const HN = TESLA_HANDS, sc = view.scale;
+  m.rightHand = new THREE.Vector3(TESLA_LAYOUT.grip.left * sc - HN.fingers - HN.fingerTip, HN.drop, TESLA_LAYOUT.grip.z * sc + HN.palmZ);
+  m.leftHand = new THREE.Vector3(node('left_grip').position.x * sc, TESLA_LAYOUT.bracket.bottom * sc + HN.rest, TESLA_LAYOUT.bracket.front * sc + HN.ahead);
+  /** 左手的握点换到枪模坐标（换弹捶完电容回到这里） */
+  const grip = m.leftHand.clone().divideScalar(sc);
   m.loadStay = true; // 没有枪栓：左手捶完电容直接回支架
   // 换弹时左手跟着走的空节点（TESLA_RELOAD）：Viewmodel 把它当弹匣，左手摆在它的位置上（抓握偏移为零）
   const hand = new THREE.Object3D();
@@ -663,7 +682,7 @@ function buildTesla(src: THREE.Group, _rarity: Rarity, _element: Element): GunMo
     root.rotation.set(view.pitch + (aim.pitch - view.pitch) * k + pitchR, view.yaw + (aim.yaw - view.yaw) * k, view.roll + (aim.roll - view.roll) * k);
 
     // ── 左手跟着走的点 ──
-    teslaHandPath(p, cells, cellTop, grip, handAt);
+    teslaHandPath(p, cells, cellTop, grip, handAt, 1 / view.scale);
     hand.position.copy(handAt);
 
     // ── 线圈：开火 / 上电时猛转，再落回慢转；没电时停下 ──
@@ -765,13 +784,16 @@ export function teslaReloadPose(p: number, out: { lift: number[]; jolt: number }
 
 /**
  * 换弹进度 p 时左手（拳心）在哪（枪模坐标，写进 out）：悬在最靠后那只电容上 → 一拳一只往前捶 → 从枪左侧绕回支架。
- * 伸上去（0–0.14）和最后落回握点由 Viewmodel 的通用时间线接，这里只给「手该跟着的那个点」
+ * 伸上去（0–0.14）和最后落回握点由 Viewmodel 的通用时间线接，这里只给「手该跟着的那个点」。
+ * unit = 1 米在枪模坐标里是多少（= 1 ÷ 整枪缩放）：手的尺寸和动作幅度是真实的米，换到枪模坐标要乘它
  */
-export function teslaHandPath(p: number, cells: readonly { obj: THREE.Object3D; y: number }[], cellTop: number, grip: THREE.Vector3, out: THREE.Vector3): void {
+export function teslaHandPath(p: number, cells: readonly { obj: THREE.Object3D; y: number }[], cellTop: number, grip: THREE.Vector3, out: THREE.Vector3,
+  unit = 1): void {
   const R = TESLA_RELOAD;
+  const palm = R.palm * unit, raise = R.raise * unit;
   const x = (i: number): number => cells[i].obj.position.x, z = (i: number): number => cells[i].obj.position.z;
   /** 拳心悬在弹起的电容上方 / 捶到底时的高度 */
-  const hoverY = cellTop + R.lift + R.palm + R.hover, downY = cellTop + R.palm;
+  const hoverY = cellTop + R.lift + palm + R.hover * unit, downY = cellTop + palm;
   out.set(x(0), hoverY, z(0));
   if (p < 0) return;
   for (let i = 0; i < 3; i++) {
@@ -779,14 +801,14 @@ export function teslaHandPath(p: number, cells: readonly { obj: THREE.Object3D; 
     if (p < windAt) return;
     if (p < strikeAt) {
       // 抬手蓄势
-      out.set(x(i), hoverY + R.raise * ramp(windAt, strikeAt, p), z(i));
+      out.set(x(i), hoverY + raise * ramp(windAt, strikeAt, p), z(i));
       return;
     }
     if (p < hitAt) {
       // 砸下：前一段落到弹起的电容顶上，后一段带着它一起到底
       const u = (p - strikeAt) / R.strike;
       const y = u < R.contact
-        ? hoverY + R.raise + (cellTop + R.lift + R.palm - hoverY - R.raise) * (u / R.contact) ** 2
+        ? hoverY + raise + (cellTop + R.lift + palm - hoverY - raise) * (u / R.contact) ** 2
         : downY + R.lift * (1 - rampIn(R.contact, 1, u));
       out.set(x(i), y, z(i));
       return;
@@ -801,7 +823,7 @@ export function teslaHandPath(p: number, cells: readonly { obj: THREE.Object3D; 
   }
   // 回支架：从枪左侧绕下去
   const u = ramp(R.back[0], R.back[1], p);
-  out.set(out.x + (grip.x - out.x) * u - R.swing * Math.sin(Math.PI * u), out.y + (grip.y - out.y) * u, out.z + (grip.z - out.z) * u);
+  out.set(out.x + (grip.x - out.x) * u - R.swing * unit * Math.sin(Math.PI * u), out.y + (grip.y - out.y) * u, out.z + (grip.z - out.z) * u);
 }
 
 // ───────────────────────────── 月轮法器（回雪环刃 glaive） ─────────────────────────────
@@ -810,13 +832,17 @@ export function teslaHandPath(p: number, cells: readonly { obj: THREE.Object3D; 
  * 第一人称里的大小与摆位（含义同 ZHUQUE_VIEW）。单手武器：只有右手，法器比长枪举得高、靠中间一点，
  * 像举着一把决斗手枪；枪口偏向准星、微微上扬，往左翻一点让浪头上的雪花和悬着的月轮都看得见。
  * 网址 ?mrview=scale,x,y,z,yaw,pitch,roll、?mraim=x,y,z,yaw,pitch,roll 可以临时覆盖。
+ *
+ * 2026-12-04 用户试玩时在截图上框了位置：整把往右挪到画面右侧（第二个框：左缘在准星右边 0.37 屏高、右缘 0.84）。
+ * 原来月牙架的左角贴在准星右边（离准星 4.1% 屏高）；现在往右 21 厘米，量出来左缘 0.364 / 右缘 0.828 屏高，和框的位置对上。
  */
-export const MOON_VIEW = { scale: 1.15, shift: [-0.09, 0.09, 0.03] as [number, number, number], yaw: 0.22, pitch: 0.12, roll: -0.1 };
+export const MOON_VIEW = { scale: 1.15, shift: [0.12, 0.09, 0.03] as [number, number, number], yaw: 0.22, pitch: 0.12, roll: -0.1 };
 /**
- * 开镜：伸直手臂把法器举到准星正下方，月牙架和悬着的冰晶像准星一样托在瞄点下面（同样先抵掉武器定义里往屏幕正中抬的那段位移：
- * 原来白玉握把整块挡在准星上）
+ * 开镜：伸直手臂把法器举到准星下方，月牙架和悬着的冰晶托在瞄点下面（同样先抵掉武器定义里往屏幕正中抬的那段位移：
+ * 原来白玉握把整块挡在准星上）。2026-12-04：12-02 定的那组月牙架还压着准星（离中心 1.8% 屏高），往下让了 9 厘米，
+ * 现在离准星 6.9% 屏高。位移是叠在腰射上的：腰射往右挪了 21 厘米，这里的 x 跟着减回去
  */
-export const MOON_AIM = { shift: [0.144, -0.15, -0.246] as [number, number, number], yaw: 0.08, pitch: 0.1, roll: -0.06 };
+export const MOON_AIM = { shift: [-0.036, -0.24, -0.246] as [number, number, number], yaw: 0.14, pitch: 0.1, roll: -0.06 };
 /**
  * 活动件（节点名见 art/pipeline/tripo_studio/build_moonrack.py）：
  *   ring     月轮绕竖轴转：平时慢转，掷出 / 接住后猛转再落回（弧度 / 秒）；环刃掷出去时架上是空的（ViewmodelState.bladeOut），

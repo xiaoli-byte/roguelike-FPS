@@ -214,3 +214,30 @@ test('预读新画风枪模：读不到（node 里没有网页地址）也兑现
     console.warn = warn;
   }
 });
+
+test('特斯拉的两只手按整枪缩放对位：右手指尖露在握把左侧面外，左手托在支架下横杆底下；手的尺寸不跟着枪缩放', () => {
+  const H = SW.TESLA_HANDS, L = TA.TESLA_LAYOUT;
+  /** 和 buildTesla 里同一套算法（枪模要读 GLB，这里只验公式和现在的参数） */
+  const right = s => [L.grip.left * s - H.fingers - H.fingerTip, H.drop, L.grip.z * s + H.palmZ];
+  const left = s => [L.bracket.bottom * s + H.rest, L.bracket.front * s + H.ahead];
+  for (const s of [0.61, 0.8, 0.95]) {
+    // 右手：攥着的手指伸到的地方（手臂节点 x + fingerTip）正好在握把左侧面外 fingers 米
+    near(right(s)[0] + H.fingerTip, L.grip.left * s - H.fingers, `缩放 ${s}：指尖露出握把左侧面`);
+    assert.ok(right(s)[0] < 0, '手往枪的左侧挪（玩家看到的那一侧）');
+    // 左手：手臂节点在横杆底面上方 rest（横杆落进掌心），在横杆前端后面 ahead
+    near(left(s)[0] - L.bracket.bottom * s, H.rest, `缩放 ${s}：横杆落进掌心`);
+    near(left(s)[1] - L.bracket.front * s, H.ahead);
+  }
+  // 现在的缩放（用户 2026-12-04 调的）下的落点：调参页里对着枪模看过的那一组
+  const s = SW.TESLA_VIEW.scale;
+  const r = right(s), l = left(s);
+  near(r[0], -0.035, '右手 x', 1e-3); near(r[1], -0.012, '右手 y', 1e-3); near(r[2], 0.004, '右手 z', 1e-3);
+  near(l[0], -0.058, '左手 y', 1e-3); near(l[1], -0.262, '左手 z', 1e-3);
+  // 换弹时拳头的尺寸是真实的米：换到枪模坐标要除以缩放，枪缩小了拳头不跟着缩
+  const cells = [-0.055, -0.168, -0.283].map(z => { const obj = new THREE.Object3D(); obj.position.set(0, 0.178, z); return { obj, y: 0.178 }; });
+  const R = SW.TESLA_RELOAD, a = new THREE.Vector3(), b = new THREE.Vector3(), grip = new THREE.Vector3(0, -0.1, -0.4);
+  SW.teslaHandPath(R.slam[0], cells, L.cellTop, grip, a, 1);
+  SW.teslaHandPath(R.slam[0], cells, L.cellTop, grip, b, 1 / 0.5);
+  near(a.y - L.cellTop, R.palm, '捶到底：拳心在电容顶上方一个拳底的距离');
+  near(b.y - L.cellTop, R.palm / 0.5, '枪缩到一半：同样的拳头在枪模坐标里大一倍');
+});

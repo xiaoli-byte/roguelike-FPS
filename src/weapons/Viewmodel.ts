@@ -323,6 +323,8 @@ function addArms(gun: GunModel, heroColor: number, heroId: string | undefined, r
     right.position.fromArray(handling.right);
     right.rotation.x = handling.rightPitch;
   }
+  // 枪模自己给了右手的位置（新画风的独立枪模：握把粗细、整枪缩放各不相同）：用它的
+  if (gun.rightHand) right.position.copy(gun.rightHand);
   r.add(right);
   if (gun.leftHand || handling?.support) {
     const left = buildArm('l', heroColor);

@@ -53,7 +53,7 @@ const VIEW = spec.view, AIM = spec.aim;
 
 const W = 1280, H = 720;
 /** 本浏览器存参数的键：模型或默认值换过一版就换版本号（旧存档叠在新默认值上会错） */
-const STORE = `gunTune.${gunId}.v1`;
+const STORE = `gunTune.${gunId}.v2`; // v2：2026-12-04 腰射 / 开镜的默认值都换了（开镜位移是叠在腰射上的，旧存档的开镜配不上新腰射）
 const BACKDROP = encodeURI('/docs/art/concepts/weapon-structures/ingame/第一人称调参背景-1-1.jpg');
 const DEG = Math.PI / 180;
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
