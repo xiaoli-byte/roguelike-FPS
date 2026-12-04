@@ -139,7 +139,15 @@ interface VmEntry {
   /** 三才转轮：灵纹正在显示的元素与亮闪 */
   shownNext: Element | null;
   cycleFlash: number;
+  /**
+   * 新画风的独立模型（weapons/styled）还在读，这一条是程序化的旧枪模（和新枪长得完全不一样）：
+   * 不让它露面——整把压在画面下面，读完重建后再从下面抬起来（见 update 里的 reveal）
+   */
+  awaitStyled?: boolean;
 }
+
+/** 等到新画风枪模后从画面下面抬起来用多久（秒；同切枪后半段的抬起） */
+const STYLED_REVEAL_TIME = 0.21;
 
 const _v = new THREE.Vector3();
 const _c = new THREE.Color();
@@ -400,6 +408,8 @@ export class Viewmodel {
   private jitterX = 0;
   private jitterY = 0;
   private reloadT = 0;
+  /** 等新画风枪模时把枪压在画面下面的程度（1 = 压到底；模型到了之后按 STYLED_REVEAL_TIME 落回 0，枪从下面抬起来） */
+  private reveal = 0;
   private shellT = 0;
   private shellBump = 0;
   private prevReloadP = 0;
@@ -524,11 +534,25 @@ export class Viewmodel {
     });
   }
 
-  /** 新画风的独立模型（weapons/styled）还在读：先用程序化枪模，读完后原地重建 */
+  /**
+   * 新画风的独立模型（weapons/styled）还在读：先建程序化枪模顶着（开火要用它的枪口位置），但不让它露面（awaitStyled），
+   * 读完后原地重建、从画面下面抬起来。读取失败时 Promise 照样兑现，重建出来的就是程序化枪模，照常抬起
+   */
   private upgradeWhenStyled(entry: VmEntry, inst: WeaponInstance): void {
-    void styledPending(inst.defId)?.then(() => {
+    const pending = styledPending(inst.defId);
+    entry.awaitStyled = !!pending;
+    entry.gun.root.visible = !pending;
+    void pending?.then(() => {
       if (this.entries.get(inst.uid) === entry) this.rebuild(entry, inst);
     });
+  }
+
+  /**
+   * 这几把武器的枪模都读到了再兑现（开局过场黑屏时等：进场第一眼就是对的枪，不用压着等）。
+   * 现在只有新画风的独立模型要等；读取失败也兑现
+   */
+  modelsReady(insts: readonly (WeaponInstance | null)[]): Promise<void> {
+    return Promise.all(insts.map((w) => (w ? styledPending(w.defId) : null))).then(() => undefined);
   }
 
   private rebuild(entry: VmEntry, inst: WeaponInstance): void {
@@ -538,6 +562,8 @@ export class Viewmodel {
     this.entries.set(inst.uid, upgraded);
     // 原生枪模那条先重建时美术枪模可能还没读到：新条目也要等美术（开局的霰弹枪就是这样一直停在程序化枪模上）
     this.upgradeWhenArt(upgraded, inst);
+    // 同理：别的原因先重建时新画风模型可能还没读完，新条目接着等
+    this.upgradeWhenStyled(upgraded, inst);
     if (current) {
       this.cur = upgraded;
       this.pivot.add(upgraded.gun.root);
@@ -808,6 +834,11 @@ export class Viewmodel {
     const time = ctx.time.now;
     const F = VM_FEEL;
     const isBlade = !!e.blade;
+    // 新画风枪模还没读完（手上是程序化的旧枪模）：压在画面下面不露面；读完重建后从下面抬起来。
+    // 下沉量和切枪的 lowerT 取大的那个，只在这里用，不改调用方的状态
+    if (e.awaitStyled) this.reveal = 1;
+    else if (this.reveal > 0) this.reveal = Math.max(0, this.reveal - dt / STYLED_REVEAL_TIME);
+    const lowerT = Math.max(s.lowerT, this.reveal);
     // 碎刃的 Sway 不读开镜（Unity BladeView：Sway.aim 一直是 0）
     const a = isBlade ? 0 : smooth(s.aimT);
     const aimK = 1 - 0.85 * a, swayK = 1 - 0.6 * a;
@@ -879,7 +910,7 @@ export class Viewmodel {
 
     // ── 组合（相机空间：x 右、y 上、z 朝后；rx + 枪口上抬、ry + 枪口左摆、rz + 右侧上翻）──
     e.recoil?.update(dt);
-    const lowE = smooth(s.lowerT);
+    const lowE = smooth(lowerT);
     let x = bobX + this.swayX.x * 0.5 * swayK + this.dashT * 0.015 + this.jitterX + (e.recoil?.position.x ?? 0);
     let y = bobY + breath + this.swayY.x * 0.5 * swayK + this.vy.x - this.land.x - lowE * 0.3 + this.shownZ.x * 0.15 - this.dashT * 0.02 + this.airT * 0.008
       + this.jitterY + (e.recoil?.position.y ?? 0);
@@ -937,7 +968,11 @@ export class Viewmodel {
 
     e.original?.update(dt, s);
     this.animateParts(dt, e, s, time);
+    // 枪模自己的拔枪分镜按下沉量计时：等模型压着的那一段也算进去（临时改一下再还原，不动调用方的状态）
+    const callerLower = s.lowerT;
+    s.lowerT = lowerT;
     styledAnimate(e.gun, s, dt, time, this.styledSfx);
+    s.lowerT = callerLower;
     this.animateHands(dt, e, s);
     this.updateFlash(dt, e, s);
     this.updateLights(dt, s);

@@ -38,6 +38,8 @@ import { Arsenal } from './arsenal/Arsenal';
 
 /** 切枪总时长（收枪 + 掏枪），期间不能开火 */
 const SWITCH_TIME = WEAPON_TIMING.SwitchTime;
+/** 开局过场里最多等手上的枪模多少秒（preloadModels）：正常几百毫秒就到，这是网络卡住时的兜底 */
+const MODEL_WAIT_MAX = 6;
 /** 打空后自动换弹的延迟 */
 const AUTO_RELOAD_DELAY = WEAPON_TIMING.AutoReloadDelay;
 /**
@@ -316,6 +318,18 @@ export class WeaponSystem implements IWeaponSystem {
     this.applyHeldMods();
     this.vm.setWeapon(inst);
     this.ctx.events.emit('weapon:switched', { weapon: inst, slot: 0 });
+  }
+
+  /**
+   * 武器槽里这几把的枪模都读到了再兑现（Game 在开局 / 续玩的过场黑屏时等）：进场第一眼就是对的枪。
+   * 新画风的独立枪模读完前第一人称用的是程序化旧枪模，不等的话开局会先压着枪、读完才抬起来
+   */
+  preloadModels(): Promise<void> {
+    // 可选调用：测试里的第一人称桩没有这个方法
+    const ready = this.vm.modelsReady?.(this.slots);
+    if (!ready) return Promise.resolve();
+    // 最多等 MODEL_WAIT_MAX 秒：网络卡住时不让开局一直黑屏，先进场——没到的枪第一人称会压在画面下面，到了再抬起来
+    return Promise.race([ready, new Promise<void>((resolve) => { setTimeout(resolve, MODEL_WAIT_MAX * 1000); })]);
   }
 
   give(inst: WeaponInstance): WeaponInstance | null {

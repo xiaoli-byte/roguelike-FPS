@@ -399,6 +399,8 @@ export class Game implements IGame {
       // 美术资源要在第一关刷怪前到齐：开局就站在场上的驻守怪、调试局直进的首领场，刷出来时模型没到会一直是程序化占位体
       // （同 Unity：进图时资源已就绪）。这里等的是英雄 / 武器 / 灵宠（模块加载时已在后台开始读）；敌人 / 首领由 loadStage 按本关读
       await AssetLibrary.preload();
+      // 手上这几把的枪模（新画风的独立模型按需读）：趁黑屏等到，进场第一眼就是对的枪
+      await ctx.weapons.preloadModels?.();
       if (!await this.loadStage(ctx.runPlan.firstStage(ctx.run))) { this.toMenu(false); return; }
       ctx.ui.showHUD(true);
       ctx.weapons.setViewmodelVisible(true);
@@ -578,6 +580,7 @@ export class Game implements IGame {
         for (const [id, stacks] of Object.entries(saved.scrolls)) for (let i = 0; i < stacks; i++) ctx.scrolls.add(id);
       });
       await AssetLibrary.preload();
+      await ctx.weapons.preloadModels?.(); // 续玩档里手上的枪模（同开局）
       // 生命 / 护盾（< 0 = 满）：秘卷和天赋装好之后再夹到上限；要在进关快照、stage:loaded 之前装好（Unity RestoreAll 在 entry 之前）
       const restoreVitals = (): void => {
         const player = ctx.player;

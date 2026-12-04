@@ -858,3 +858,85 @@ test('switching after the mag seats keeps the ammo and counts as a reload (Unity
   assert.equal(h.vm.racks, 0, '整匣换弹没有上膛动作');
 });
 
+
+// ───────────── 新画风枪模读完之前（网页自己的，Unity 没有） ─────────────
+// 新画风的独立枪模（weapons/styled）按需读，读完前第一人称手上是程序化的旧枪模——和新枪长得完全不一样，不能露面再跳成新枪。
+// 2026-12-04：没读完时整把压在画面下面，读完重建后从下面抬起来；读取失败（Promise 照样兑现）时把程序化枪模放出来，不卡住。
+
+test('a styled gun model that is still loading keeps the placeholder off screen, then raises the real model (web only)', async () => {
+  const VMS = await import(await ts('../src/weapons/Viewmodel.ts', {
+    ...vmImports,
+    './styled/StyledWeapons': data(`export function styledPending(id) { return globalThis.__styledPending?.(id) ?? null; }
+      export function styledGunModel() { return null; } export function disposeStyled() {}
+      export function styledAnimate(gun, s) { (globalThis.__styledLower ??= []).push(s.lowerT); }`),
+  }));
+  let release, loaded = false;
+  const gate = new Promise((resolve) => { release = resolve; });
+  globalThis.__styledPending = () => (loaded ? null : gate);
+  globalThis.__styledLower = [];
+  try {
+    const { vm, ctx } = vmHarness(VMS);
+    /** 第一人称根节点 → 枪模挂的那一层（摆位都写在它上面）→ 手上这把枪 */
+    const pivot = () => ctx.viewCamera.children[0].children.find(c => c.children.some(g => g.isGroup));
+    const gun = () => pivot().children.find(g => g.isGroup);
+    const s = VMS.createViewmodelState();
+    const run = (frames) => { for (let i = 0; i < frames; i++) vm.update(1 / 60, s); };
+    // 对照：一把不用等的枪停稳后的高度
+    loaded = true;
+    vm.setWeapon(inst('smg'));
+    run(60);
+    const restY = pivot().position.y;
+    assert.equal(gun().visible, true);
+    // 要等的枪：建出来的是程序化枪模，藏着、压在下面；调用方的状态不被改
+    loaded = false;
+    const w = inst('smg');
+    vm.setWeapon(w);
+    run(30);
+    const held = gun();
+    assert.equal(held.visible, false, '读完之前不露面');
+    assert.ok(pivot().position.y < restY - 0.25, `压在画面下面（${pivot().position.y} vs ${restY}）`);
+    assert.equal(s.lowerT, 0, '不改调用方的状态');
+    assert.equal(globalThis.__styledLower.at(-1), 1, '枪模自己的拔枪分镜看到的是压到底');
+    // 切走再切回来（缓存的那一条）：还是压着
+    vm.setWeapon(null);
+    vm.setWeapon(w);
+    run(5);
+    assert.equal(gun().visible, false);
+    // 读完：重建成新的一条，露面，从下面抬起来，约 0.21 秒到位
+    loaded = true;
+    release();
+    await gate;
+    await Promise.resolve();
+    assert.notEqual(gun(), held, '重建了');
+    assert.equal(gun().visible, true);
+    run(1);
+    assert.ok(pivot().position.y < restY - 0.2, '刚换上还在下面');
+    const seen = globalThis.__styledLower.at(-1);
+    assert.ok(seen > 0.85 && seen < 1, `抬起的第一帧下沉量 ${seen}：拔枪分镜从头演`);
+    run(14);
+    near(pivot().position.y, restY, '抬到位', 0.01);
+    assert.equal(globalThis.__styledLower.at(-1), 0);
+    assert.equal(s.lowerT, 0);
+    // 读取失败：Promise 照样兑现、之后不再有要等的（styledPending 回 null）——程序化枪模照常抬起来，不卡在下面
+    let fail;
+    const broken = new Promise((resolve) => { fail = resolve; });
+    let gaveUp = false;
+    globalThis.__styledPending = () => (gaveUp ? null : broken);
+    vm.setWeapon(inst('smg')); // 还是冲锋枪：停稳的高度才能和上面比
+    run(10);
+    assert.equal(gun().visible, false);
+    gaveUp = true;
+    fail();
+    await broken;
+    await Promise.resolve();
+    run(20);
+    assert.equal(gun().visible, true, '失败了也放出来');
+    near(pivot().position.y, restY, '失败后也抬到位', 0.02);
+    // 开局过场里等手上的枪：都读到了才兑现，空槽不算
+    globalThis.__styledPending = () => null;
+    await vm.modelsReady([inst('smg'), null]);
+  } finally {
+    delete globalThis.__styledPending;
+    delete globalThis.__styledLower;
+  }
+});

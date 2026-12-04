@@ -1155,16 +1155,23 @@ export function hasStyledModel(defId: string): boolean {
   return defId in SPECS;
 }
 
+/** 读取失败的（这次打开网页不再重试，一直用程序化枪模）：第一人称在等模型时把枪压在画面下面，失败了要放它出来，不能反复重读卡住 */
+const failed = new Set<string>();
+/** 调试：网址 ?styledslow=毫秒 让每把枪模晚这么久才开始读（模拟慢网，看「没读完时枪压在画面下面、读完再抬起」对不对） */
+const STYLED_SLOW_MS = Math.max(0, urlNumbers('styledslow', 1)?.[0] ?? 0);
+
 function startLoad(defId: string): Promise<void> | null {
   const spec = SPECS[defId];
   spec?.preload?.();
-  if (!spec || loaded.has(defId)) return null;
+  if (!spec || loaded.has(defId) || failed.has(defId)) return null;
   let p = loading.get(defId);
   if (!p) {
-    p = new GLTFLoader().loadAsync(spec.url).then((gltf) => {
+    const wait = STYLED_SLOW_MS > 0 ? new Promise<void>((resolve) => { setTimeout(resolve, STYLED_SLOW_MS); }) : Promise.resolve();
+    p = wait.then(() => new GLTFLoader().loadAsync(spec.url)).then((gltf) => {
       loaded.set(defId, gltf.scene);
       spec.onLoaded?.(gltf.scene);
     }).catch((err: unknown) => {
+      failed.add(defId);
       console.warn(`[styled] ${defId} 模型读取失败，继续用程序化枪模`, err);
     }).finally(() => loading.delete(defId));
     loading.set(defId, p);
@@ -1172,9 +1179,19 @@ function startLoad(defId: string): Promise<void> | null {
   return p;
 }
 
-/** 正在读（或刚开始读）的 Promise；已读完 / 没有新画风模型时为 null */
+/** 正在读（或刚开始读）的 Promise；已读完 / 读取失败 / 没有新画风模型时为 null */
 export function styledPending(defId: string): Promise<void> | null {
   return startLoad(defId);
+}
+
+/**
+ * 预读新画风枪模（2026-12-04）：不传 = 全部。读完（或失败）后兑现，不会拒绝。
+ * 为什么要预读：没读完时第一人称和掉落物先用程序化的旧枪模（音叉步枪、臂弩……和新枪长得完全不一样），读完再换，看得到跳一下。
+ * 三处一起把这个跳变堵掉——网页打开后后台读全部（本文件末尾）；开局过场黑屏时等手上这几把（Game → WeaponSystem.preloadModels）；
+ * 万一还是没读完，第一人称把枪压在画面下面、读完再抬起（Viewmodel 的 awaitStyled）。
+ */
+export function preloadStyledModels(ids: readonly string[] = Object.keys(SPECS)): Promise<void> {
+  return Promise.all(ids.map((id) => startLoad(id))).then(() => undefined);
 }
 
 /** 新画风模型（读完了才有；没读完时顺便开始读并返回 null，调用方先用程序化枪模） */
@@ -1185,4 +1202,11 @@ export function styledGunModel(defId: string, rarity: Rarity, element: Element):
     return null;
   }
   return SPECS[defId].build(scene, rarity, element);
+}
+
+/** 网页打开后隔这么久（毫秒）开始在后台预读全部新画风枪模：让开局要用的英雄 / 界面资源先走 */
+const STYLED_PRELOAD_DELAY = 1200;
+// 只在真的网页里读（node 里的测试、没有网址的环境不读）
+if (typeof window !== 'undefined' && typeof location !== 'undefined' && /^https?:$/.test(location.protocol ?? '')) {
+  setTimeout(() => void preloadStyledModels(), STYLED_PRELOAD_DELAY);
 }

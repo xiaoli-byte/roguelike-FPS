@@ -190,3 +190,27 @@ test('回雪环刃的弹体：月轮模型交过来之前是程序化月牙，�
   PV.setGlaiveModel(geo, map, null);
   assert.equal(meshes(new PV.ProjectileView('glaive')).filter(m => m.geometry === geo).length, 1);
 });
+
+// 放在最后：这一条会把这几把枪记成「读取失败」，同一份模块里之后就不再读了
+test('预读新画风枪模：读不到（node 里没有网页地址）也兑现，记成失败后不再反复重读，调用方照常用程序化枪模', async () => {
+  const warn = console.warn;
+  const warned = [];
+  console.warn = (...a) => { warned.push(String(a[0])); };
+  try {
+    assert.equal(SW.hasStyledModel('arcchain'), true);
+    assert.equal(SW.hasStyledModel('smg'), false);
+    assert.equal(SW.styledPending('smg'), null, '没有新画风模型的枪：不用等');
+    await SW.preloadStyledModels(['arcchain', 'smg']); // 读取失败、没有模型的 id 都不让它拒绝
+    assert.equal(warned.filter(w => w.includes('arcchain')).length, 1);
+    // 失败之后：不再有要等的、不再发请求——第一人称压着枪等的那条才不会卡住
+    assert.equal(SW.styledPending('arcchain'), null);
+    assert.equal(SW.styledGunModel('arcchain', 0, 'shock'), null, '没有模型：调用方退回程序化枪模');
+    await SW.preloadStyledModels(['arcchain']);
+    assert.equal(warned.filter(w => w.includes('arcchain')).length, 1, '没有重读');
+    // 不传 id = 全部
+    await SW.preloadStyledModels();
+    for (const id of ['flamer', 'arcchain', 'glaive']) assert.equal(SW.styledPending(id), null, id);
+  } finally {
+    console.warn = warn;
+  }
+});

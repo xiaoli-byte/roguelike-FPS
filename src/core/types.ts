@@ -573,6 +573,8 @@ export interface IWeaponSystem extends System {
   upgrade(inst: WeaponInstance): void;
   /** 显示/隐藏第一人称武器模型 */
   setViewmodelVisible(v: boolean): void;
+  /** 武器槽里这几把的枪模都读到了再兑现（开局 / 续玩的过场里等；读取失败也兑现） */
+  preloadModels?(): Promise<void>;
   /** 某把武器所有定义 id（调试/商店用） */
   allDefIds(): string[];
 }
