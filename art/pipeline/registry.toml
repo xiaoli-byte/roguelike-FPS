@@ -5441,3 +5441,32 @@ architecture_role = "cover"
 keep_glow = "none"
 material = { roughness = 0.95, metallic = 0.0 }
 brief = """An old flat-bottomed wooden river ferry left stranded on a dried-up riverbed: a long open punt-like hull built of thick weathered planks with clear plank seams, straight low sides about 0.9m high, a blunt squared bow that rises a little higher than the sides and a squared stern, a thick rounded gunwale rail along the top edge and three chunky plank thwart seats across the inside. One long steering oar lies along the inside of the boat with its broad blade sticking out over the stern, and one short stout mooring post stands at the bow with a coil of thick hemp rope around it. The boat sits upright and level. Dry sand has half filled the inside and a low drift of sand-yellow sand is piled along the whole foot of the hull, higher at the bow. A few planks near the stern are sprung and broken. One faded vermilion band is painted along the outside just under the gunwale. No sail, no mast, no cabin, no people, no water. FRONT view: the long side of the hull, bow on the image-left, about 4.4 times as wide as tall. BACK view: the other long side, bow on the image-right. LEFT side view: the bow end seen head-on, about 1.45 times as wide as tall. RIGHT side view: the stern end with the oar blade. Thick chunky simplified timbers, no thin ropes, no tiny nails."""
+
+[assets.SK_Elite_Fuyue]
+# 第一章精英 · 负岳（雅丹石傀，docs/ch1-elites-bosses.md）。四视图 art/pipeline/tripo_studio/ch1_elites.py（sheets_raw/SK_Elite_Fuyue_views_v1.png），
+# Tripo MCP 多视图智能网格（5 万面档，实得 46002）。防御长在身体上：胸口三块岩板，背上六角沙心是弱点。类别用 boss：面数和贴图预算比普通大怪高一档
+source_provider = "tripo"
+matid_hint = "The whole golem is desert sandstone: NON-METAL (blue). The amber seams, eyes and the hexagon on its back are glowing crystal, also NON-METAL. Nothing on it is metal."
+display = "负岳"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "fuyue" }
+material = { roughness = 0.88, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+"Fuyue", a yardang stone golem about 3.4 m tall, slow and silent like a walking desert mesa: ochre-red sandstone with level strata bands
+(rust red, tan, pale cream), enormously wide flat-topped shoulders capped with darker cap-rock and two tufts of dry grass, no neck, a small
+wedge-shaped head sunk between the shoulders with amber eye slits, three interlocking chest plates with thin amber seams, an exposed
+hexagonal amber crystal on the back (weak spot), forearms thicker than its thighs with three blunt fingers and a thumb, short pillar legs
+with three-toed flat feet.
+"""
+
+# 负岳的招式姿势（art/tools/review_creature_rom.py 用；数值照 src/enemies/types/Fuyue.ts 的 poseNative）
+[assets.SK_Elite_Fuyue.rom]
+# 前臂连拳头是一节，绕肘部转；躯干整块刚性，前倾靠 hips；腿三节
+hold = { hips = [-0.12, 0, 0], forearm_L = [-2.2, 0, 0.35], forearm_R = [-2.2, 0, -0.35] }
+grab = { hips = [0.5, 0, 0], forearm_L = [-0.75, 0, 0.2], forearm_R = [-0.75, 0, -0.2], thigh_L = [-0.5, 0, 0], thigh_R = [-0.5, 0, 0], shin_L = [0.6, 0, 0], shin_R = [0.6, 0, 0] }
+throw = { hips = [0.42, 0, 0], forearm_L = [-1.5, 0, 0], forearm_R = [-1.5, 0, 0] }
+slam = { hips = [0.5, 0, 0], forearm_L = [-0.6, 0, 0], forearm_R = [-0.6, 0, 0], thigh_L = [-0.45, 0, 0], thigh_R = [-0.45, 0, 0], shin_L = [0.5, 0, 0], shin_R = [0.5, 0, 0] }
+stomp = { hips = [-0.1, 0, 0], thigh_R = [-1.1, 0, 0], shin_R = [1.0, 0, 0], foot_R = [0.2, 0, 0] }
+walk = { thigh_L = [-0.45, 0, 0], shin_L = [0.5, 0, 0], thigh_R = [0.3, 0, 0], foot_R = [0.2, 0, 0], forearm_L = [0.16, 0, 0], forearm_R = [-0.16, 0, 0] }

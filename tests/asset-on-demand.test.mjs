@@ -133,6 +133,8 @@ const stubs = {
   '../enemies/plateau': "export const PLATEAU_ENEMY_IDS = ['marmot', 'aoyin', 'liangu'];",
   './AssetLibrary': 'export const AssetLibrary = {};',
   './stageRosters': 'export const STAGE_ROSTERS = { maps: {}, chapters: {} };',
+  // 第一章的精英对照表（没有依赖的纯数据）：读真文件
+  '../world/desert/rooms/elites': stripTypeScriptTypes(await readFile(new URL('../src/world/desert/rooms/elites.ts', import.meta.url), 'utf8'), { mode: 'transform' }),
 };
 const stageText = await readFile(new URL('../src/assets/StageArt.ts', import.meta.url), 'utf8');
 assert.ok(!/unity|UnityLevelLibrary/i.test(stageText.replace(/\/\*\*[\s\S]*?\*\//g, '')), 'StageArt 的代码里不能依赖 Unity（2026-11-26 用户要求）');
@@ -155,6 +157,12 @@ test('the Hanba stage has no waves but still reads what Hanba summons', () => {
   assert.deepEqual(rosters.maps['1-4'].enemies, [], '首领关没有波次');
   const ids = stageEnemyIds({ mapId: '1-4', chapter: 1, rosters, known, skip: plateau });
   for (const id of ['boss_hanba', 'apsara', 'scorpion_archer']) assert.ok(ids.includes(id), id);
+});
+
+test('第一章的图一并预载精英怪（只出现在房间链的遭遇编制里，关卡数据里没有）', () => {
+  const ids = stageEnemyIds({ mapId: '1-1', chapter: 1, rosters, known, skip: plateau });
+  assert.ok(ids.includes('fuyue'), '负岳');
+  assert.ok(!stageEnemyIds({ mapId: '2-1', chapter: 2, rosters, known, skip: plateau }).includes('fuyue'), '别的章不读');
 });
 
 test('chapter 4 reads the lords through AssetLibrary but leaves plateau foes to their own loader', () => {

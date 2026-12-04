@@ -1,0 +1,486 @@
+{
+ "doc": "负岳（第一章精英 · 雅丹石傀，docs/ch1-elites-bosses.md）：Tripo MCP 多视图智能网格 P2.0（Nexus v2），要 50000 面、实得 46002 三角面（一多半在肩上的两丛草上），自带 UV + 4K 去光贴图 + PBR。石头身体不靠拉伸皮肤转动：先用 art/pipeline/tripo_studio/bl_golem_segments.py 把网格在肘、髋、膝、踝八处切成一节一节的刚性石块（切法 art/pipeline/creature_rigs/segments/SK_Elite_Fuyue.json；切口封面的贴图取背上沙心的琥珀色，关节弯起来缝里透出来的就是它），再进管线。智能网格在硬边处顶点都是断的（几百个小碎片），热扩散权重算不出来，权重全走「孤岛整块跟一根骨头」。上臂和躯干在腋下长在一起、一刀分不开，所以短粗的上臂留在躯干上当肩窝，整条前臂连拳头是一节，绕肘部转（骨头叫 forearm）。躯干（连头、肩块、盖岩、草）整块蒙在 chest 上，不弯腰——前倾靠 hips 带着整个上身压过去（hips / spine 不蒙皮，腿挂在 hips 下面用 IK 钉在地上）。背上的六角沙心刚性蒙 heart（弱点判定、发光壳）；core 是胸口正面的空骨头（举岩时弱点判定挪到这儿）；hand 是拳心的空骨头（手里的岩跟着它）。模型空间 front = -Y，生物左侧 = +X，up = +Z；设计高 2.72 m，游戏里精英再放大 1.25 倍 = 3.4 m。 贴图：去光贴图进游戏太艳太亮（暖色强主光下像发光的橙色糖块，比崖壁亮一倍），彩度压到 0.74、缝隙和背光面压暗、不保亮度。",
+ "source": "art/source/_tripo_inbox/20261201T012325_SK_Elite_Fuyue_segments.glb",
+ "task": "tripo-mcp:multiview_to_model 01a22f30-bfb5-769f-a096-040350aa171b / model 01a22f32-33bf-7b26-9ba6-4b8e67264ae8",
+ "height_m": 2.72,
+ "bones": {
+  "root": {
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    0.2
+   ],
+   "parent": null,
+   "deform": false
+  },
+  "hips": {
+   "head": [
+    0,
+    0.02,
+    1.08
+   ],
+   "tail": [
+    0,
+    0.02,
+    1.4
+   ],
+   "parent": "root",
+   "deform": false
+  },
+  "spine": {
+   "head": [
+    0,
+    0.02,
+    1.4
+   ],
+   "tail": [
+    0,
+    0,
+    1.7
+   ],
+   "parent": "hips",
+   "deform": false
+  },
+  "chest": {
+   "head": [
+    0,
+    0,
+    1.7
+   ],
+   "tail": [
+    0,
+    0,
+    2.15
+   ],
+   "parent": "spine"
+  },
+  "heart": {
+   "head": [
+    0,
+    0.36,
+    2.04
+   ],
+   "tail": [
+    0,
+    0.6,
+    2.04
+   ],
+   "parent": "chest"
+  },
+  "core": {
+   "head": [
+    0,
+    -0.5,
+    1.72
+   ],
+   "tail": [
+    0,
+    -0.72,
+    1.72
+   ],
+   "parent": "chest",
+   "deform": false
+  },
+  "forearm_L": {
+   "head": [
+    0.88,
+    0,
+    1.6
+   ],
+   "tail": [
+    1.12,
+    -0.05,
+    1.05
+   ],
+   "parent": "chest"
+  },
+  "hand_L": {
+   "head": [
+    1.15,
+    -0.06,
+    0.95
+   ],
+   "tail": [
+    1.2,
+    -0.1,
+    0.66
+   ],
+   "parent": "forearm_L",
+   "deform": false
+  },
+  "thigh_L": {
+   "head": [
+    0.3,
+    0.02,
+    1.07
+   ],
+   "tail": [
+    0.34,
+    0,
+    0.7
+   ],
+   "parent": "hips"
+  },
+  "shin_L": {
+   "head": [
+    0.34,
+    0,
+    0.7
+   ],
+   "tail": [
+    0.42,
+    0.04,
+    0.3
+   ],
+   "parent": "thigh_L"
+  },
+  "foot_L": {
+   "head": [
+    0.42,
+    0.04,
+    0.3
+   ],
+   "tail": [
+    0.47,
+    -0.45,
+    0.06
+   ],
+   "parent": "shin_L"
+  },
+  "forearm_R": {
+   "head": [
+    -0.88,
+    0,
+    1.6
+   ],
+   "tail": [
+    -1.12,
+    -0.05,
+    1.05
+   ],
+   "parent": "chest"
+  },
+  "hand_R": {
+   "head": [
+    -1.15,
+    -0.06,
+    0.95
+   ],
+   "tail": [
+    -1.2,
+    -0.1,
+    0.66
+   ],
+   "parent": "forearm_R",
+   "deform": false
+  },
+  "thigh_R": {
+   "head": [
+    -0.3,
+    0.02,
+    1.07
+   ],
+   "tail": [
+    -0.34,
+    0,
+    0.7
+   ],
+   "parent": "hips"
+  },
+  "shin_R": {
+   "head": [
+    -0.34,
+    0,
+    0.7
+   ],
+   "tail": [
+    -0.42,
+    0.04,
+    0.3
+   ],
+   "parent": "thigh_R"
+  },
+  "foot_R": {
+   "head": [
+    -0.42,
+    0.04,
+    0.3
+   ],
+   "tail": [
+    -0.47,
+    -0.45,
+    0.06
+   ],
+   "parent": "shin_R"
+  }
+ },
+ "limits": [
+  {
+   "bones": [
+    "heart"
+   ],
+   "box": [
+    [
+     -0.22,
+     0.3,
+     1.86
+    ],
+    [
+     0.22,
+     0.75,
+     2.22
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "forearm_L"
+   ],
+   "box": [
+    [
+     0.62,
+     -0.8,
+     0.5
+    ],
+    [
+     1.5,
+     0.6,
+     1.44
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "thigh_L",
+    "shin_L",
+    "foot_L"
+   ],
+   "box": [
+    [
+     0.0,
+     -0.9,
+     -0.1
+    ],
+    [
+     0.95,
+     0.8,
+     1.02
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "forearm_R"
+   ],
+   "box": [
+    [
+     -1.5,
+     -0.8,
+     0.5
+    ],
+    [
+     -0.62,
+     0.6,
+     1.44
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "thigh_R",
+    "shin_R",
+    "foot_R"
+   ],
+   "box": [
+    [
+     -0.95,
+     -0.9,
+     -0.1
+    ],
+    [
+     -0.0,
+     0.8,
+     1.02
+    ]
+   ]
+  }
+ ],
+ "rigid": [
+  {
+   "bone": "heart",
+   "box": [
+    [
+     -0.2,
+     0.3,
+     1.88
+    ],
+    [
+     0.2,
+     0.75,
+     2.2
+    ]
+   ]
+  }
+ ],
+ "islands": [
+  {
+   "box": [
+    [
+     0.5,
+     -0.75,
+     0.55
+    ],
+    [
+     1.5,
+     0.5,
+     1.75
+    ]
+   ],
+   "bone": "forearm_L",
+   "max_verts": 30000
+  },
+  {
+   "box": [
+    [
+     0.0,
+     -0.4,
+     0.6
+    ],
+    [
+     0.65,
+     0.4,
+     1.15
+    ]
+   ],
+   "bone": "thigh_L",
+   "max_verts": 30000
+  },
+  {
+   "box": [
+    [
+     0.0,
+     -0.4,
+     0.25
+    ],
+    [
+     0.8,
+     0.5,
+     0.8
+    ]
+   ],
+   "bone": "shin_L",
+   "max_verts": 30000
+  },
+  {
+   "box": [
+    [
+     0.0,
+     -0.7,
+     -0.05
+    ],
+    [
+     0.95,
+     0.5,
+     0.36
+    ]
+   ],
+   "bone": "foot_L",
+   "max_verts": 30000
+  },
+  {
+   "box": [
+    [
+     -1.5,
+     -0.75,
+     0.55
+    ],
+    [
+     -0.5,
+     0.5,
+     1.75
+    ]
+   ],
+   "bone": "forearm_R",
+   "max_verts": 30000
+  },
+  {
+   "box": [
+    [
+     -0.65,
+     -0.4,
+     0.6
+    ],
+    [
+     -0.0,
+     0.4,
+     1.15
+    ]
+   ],
+   "bone": "thigh_R",
+   "max_verts": 30000
+  },
+  {
+   "box": [
+    [
+     -0.8,
+     -0.4,
+     0.25
+    ],
+    [
+     -0.0,
+     0.5,
+     0.8
+    ]
+   ],
+   "bone": "shin_R",
+   "max_verts": 30000
+  },
+  {
+   "box": [
+    [
+     -0.95,
+     -0.7,
+     -0.05
+    ],
+    [
+     -0.0,
+     0.5,
+     0.36
+    ]
+   ],
+   "bone": "foot_R",
+   "max_verts": 30000
+  }
+ ],
+ "ground": [
+  {
+   "bones": [
+    "foot_L",
+    "foot_R"
+   ],
+   "fade_z": [
+    0.03,
+    0.1
+   ]
+  }
+ ],
+ "weights": "segments",
+ "glow_shell": "heart",
+ "provider_pbr": true,
+ "bake_normal": false,
+ "repack_uv": false,
+ "transfer_size": 4096,
+ "paint_shading": {
+  "cavity_distance": 0.016,
+  "cavity": 0.44,
+  "ao": 0.24,
+  "saturation": 0.74,
+  "contrast": 1.1,
+  "keep_brightness": false
+ }
+}

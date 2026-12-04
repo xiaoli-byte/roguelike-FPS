@@ -199,6 +199,8 @@ export const ENEMY_ALIAS: Record<string, string> = { tantong_reborn: 'tantong' }
 export const ENEMY_ORDER: Readonly<Record<string, number>> = {
   // 第一章 100 起
   jerboa_blade: 100, scorpion_archer: 110, mirage_toad: 120, tomb_beast: 130, apsara: 140, fire_rat: 150, sand_wraith: 160,
+  // 第一章精英（网页原创，docs/ch1-elites-bosses.md）170 起
+  fuyue: 170,
   // 第二章 200 起
   jiaoren: 200, xingxing: 210, xuangui: 220, frost_crab: 230, qingniao: 240, ice_puffer: 250, haozhi: 260, fox_witch: 270, lantern_jelly: 280, fuzhu: 290, ice_whale: 295,
   // 第三章 300 起
@@ -304,6 +306,7 @@ export const LORE: Record<string, readonly [number, string]> = {
   apsara: [1, '怀抱琵琶的堕落飞天，悬在半空为同伴赐福。弱点：琵琶的琴轸——先打掉她。'],
   mirage_toad: [1, '躲在岩丘后吊射火球，还会吐出蜃景分身迷惑人。弱点：下颌的喉囊。'],
   sand_wraith: [1, '被旱魃的日火烧成沙的跳鼠兵，潜在沙下逼近，破沙旋斩之后会硬直片刻。'],
+  fuyue: [1, '雅丹被旱魃的日火烧活了：一座会走的石台，迟缓、沉默。隔着半个场子抛岩（看地上的圈跑开，矮墙挡不住），砸地起一道岩刺墙，贴身重踏。弱点：背上的六角沙心；它举岩时胸口也打得出暴击。'],
   boss_hanba: [1, '第一章首领。悬浮的干瘦女神，背负白金日轮，所到之处赤地千里。烈日、焦土、赤地三个阶段：日轮扫射、召来沙魇、吸干泉水。躲进阴影里能少受日晒。'],
   // ── 第二章 · 北冥昆仑 ──
   frost_crab: [2, '巨钳竖在脸前当墙、横着走的坦克，夹击甩人、横扫冲击环；血量低时巨钳碎裂。弱点：背后的鳃缝。'],

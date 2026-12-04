@@ -14834,7 +14834,52 @@
         "checkpoint": "P2.0"
       },
       "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)"
+    },
+    "SK_Elite_Fuyue": {
+      "url": "assets/characters/SK_Elite_Fuyue.glb",
+      "kind": "skeletal",
+      "class": "boss",
+      "bind": {
+        "source": "enemy",
+        "id": "fuyue"
+      },
+      "keepGlow": "all",
+      "lodDistance": [
+        0
+      ],
+      "skeleton": {
+        "mode": "native",
+        "convention": "creature",
+        "joints": 16
+      },
+      "bounds": {
+        "min": [
+          -1.3639980554580688,
+          0,
+          -0.6310240626335144
+        ],
+        "max": [
+          1.3639980554580688,
+          2.7200000286102295,
+          0.6310240626335144
+        ]
+      },
+      "version": {
+        "native_build": 4
+      },
+      "sha256": "286ed454640cf62e9f6888c0a64c2bed71639164af5a807726d8d27283fe1e3a",
+      "bytes": 1272660,
+      "published": "2026-12-01 09:47:07",
+      "generator": {
+        "tool": "Tripo Studio P2.0 multiview + Tripo auto-rig; semantic re-rig in Blender",
+        "mode": "tripo_native",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+      "source_task": "tripo-mcp:multiview_to_model 01a22f30-bfb5-769f-a096-040350aa171b / model 01a22f32-33bf-7b26-9ba6-4b8e67264ae8",
+      "hiUrl": "assets/characters/SK_Elite_Fuyue@hi.glb",
+      "hiBytes": 3177344
     }
   },
-  "updated": "2026-11-28 22:26:01"
+  "updated": "2026-12-01 09:47:07"
 }

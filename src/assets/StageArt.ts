@@ -15,6 +15,7 @@ import type { StageNode } from '../core/types';
 import { PLATEAU_ENEMY_IDS } from '../enemies/plateau';
 import { AssetLibrary } from './AssetLibrary';
 import { STAGE_ROSTERS } from './stageRosters';
+import { CH1_ELITE_IDS } from '../world/desert/rooms/elites';
 
 export interface StageRosters {
   maps: Record<string, { chapter: number; enemies: string[]; bosses: string[] }>;
@@ -38,6 +39,8 @@ export function stageEnemyIds(o: {
     ? map.bosses
     : Object.values(o.rosters.maps).filter(m => m.chapter === o.chapter).flatMap(m => m.bosses));
   const out = new Set<string>();
+  // 第一章的精英怪只出现在房间链的遭遇编制里（src/world/desert/rooms/play.ts），关卡数据里没有：进第一章的图时一并算上
+  if (o.chapter === 1) for (const id of CH1_ELITE_IDS) enemies.add(id);
   for (const id of enemies) if (!o.skip.has(id) && o.known.has(id)) out.add(id);
   for (const boss of bosses) {
     if (o.known.has(boss)) out.add(boss);

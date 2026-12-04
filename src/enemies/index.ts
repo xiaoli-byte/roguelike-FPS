@@ -4,6 +4,7 @@
  */
 import { registerEnemy } from './Registry';
 import { APSARA_DEF, Apsara } from './types/Apsara';
+import { FUYUE_DEF, Fuyue } from './types/Fuyue';
 import { ARCHER_DEF, Archer } from './types/Archer';
 import { BOMBER_DEF, Bomber } from './types/Bomber';
 import { BRUTE_DEF, Brute } from './types/Brute';
@@ -50,6 +51,8 @@ export function registerStandardEnemies(): void {
   registerEnemy(TOMB_BEAST_DEF, (ctx, opts) => new TombBeast(ctx, opts));
   // 辅助位：邪飞天（悬浮琵琶单独建模）
   registerEnemy(APSARA_DEF, (ctx, opts) => new Apsara(ctx, opts));
+  // 第一章精英（docs/ch1-elites-bosses.md）：负岳（雅丹石傀）
+  registerEnemy(FUYUE_DEF, (ctx, opts) => new Fuyue(ctx, opts));
   // 第二章新阵容：分组注册（src/enemies/frost/）
   registerFrostEnemies();
   // 第三章新阵容：分组注册（src/enemies/inferno/）
