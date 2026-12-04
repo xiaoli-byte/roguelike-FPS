@@ -25,6 +25,7 @@ import { attackDirector } from '../AttackTokens';
 import { blastPlayer } from '../Hazards';
 import { GroundDecal } from '../bosses/Visuals';
 import { Geo, flat, joint, part } from '../Models';
+import { rockGeometry, rockMat, spawnRubble, spikeGeometry } from '../fx/RockFx';
 
 export const FUYUE_DEF: ScaledEnemyDef = {
   id: 'fuyue',
@@ -108,39 +109,6 @@ interface WorldBoxes {
   remove?(box: unknown): void;
 }
 
-let rockGeo: THREE.BufferGeometry | null = null;
-/** 一块有棱角的岩（掷的岩、岩刺的碎块共用）：二十面体按噪声挤一挤 */
-function rockGeometry(): THREE.BufferGeometry {
-  if (rockGeo) return rockGeo;
-  const g = new THREE.IcosahedronGeometry(1, 1);
-  const p = g.getAttribute('position') as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const n = 0.82 + 0.3 * Math.abs(Math.sin(x * 5.1 + y * 3.7) * Math.cos(z * 4.3 + x * 2.2));
-    p.setXYZ(i, x * n, y * n * 0.86, z * n);
-  }
-  g.computeVertexNormals();
-  rockGeo = g;
-  return g;
-}
-let spikeGeo: THREE.BufferGeometry | null = null;
-/** 岩刺：歪一点的五棱锥，底埋在地里 */
-function spikeGeometry(): THREE.BufferGeometry {
-  if (spikeGeo) return spikeGeo;
-  const g = new THREE.ConeGeometry(0.78, 3, 5, 2);
-  g.translate(0, 1.5, 0);
-  const p = g.getAttribute('position') as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    p.setX(i, p.getX(i) * (1 + 0.16 * Math.sin(y * 3.1 + i)) + y * 0.08);
-  }
-  g.computeVertexNormals();
-  spikeGeo = g;
-  return g;
-}
-// 带一点自发光：逆光 / 背阴处普通材质的岩块会黑成一坨（场景里的岩是风格化材质，暗部有抬亮）
-const rockMat = (c = C.rock): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0, flatShading: true, emissive: c, emissiveIntensity: 0.28 });
-
 export class Fuyue extends StandardEnemy {
   private hurlCd: number;
   private riftCd: number;
@@ -181,7 +149,7 @@ export class Fuyue extends StandardEnemy {
     this.state = 'advance';
     this.hurlCd = ctx.rng.range(1.2, 2.2);
     this.riftCd = ctx.rng.range(5, 7);
-    this.held = new THREE.Mesh(rockGeometry(), rockMat());
+    this.held = new THREE.Mesh(rockGeometry(), rockMat(C.rock));
     this.held.castShadow = true;
     this.held.visible = false;
   }
@@ -460,7 +428,7 @@ export class Fuyue extends StandardEnemy {
       ctx.fx.ring(_q.copy(at).setY(at.y + 0.08), HURL_RADIUS * 1.25, C.dust, 0.5);
       if (source.alive) source.quake(0.7, 30, 0.35); else ctx.fx.shake(0.3, 0.3);
       blastPlayer(ctx, at.clone().setY(at.y + 0.6), HURL_RADIUS, dmg, 'none', source, 0.4, 0, 9);
-      spawnRubble(ctx, at, 7, 0.34);
+      spawnRubble(ctx, at, 7, 0.34, 0.4, C.rockDark);
       return true;
     });
   }
@@ -625,7 +593,7 @@ export class Fuyue extends StandardEnemy {
     ctx.fx.ring(_q.copy(this.position).setY(this.position.y + 0.1), 6 * k, C.dust, 0.8);
     ctx.audio.play('explosion', { position: center, volume: 0.9, pitch: 0.5 });
     this.quake(0.8, 34, 0.5);
-    spawnRubble(ctx, _q.copy(this.position), 14, 0.5 * k, 2.4 * k);
+    spawnRubble(ctx, _q.copy(this.position), 14, 0.5 * k, 2.4 * k, C.rockDark);
     // 石身当场垮掉：基类的死亡动画是整只怪发白淡出，石头不该那样——金光闪过就把模型收起来，只留一地岩块
     ctx.tasks.delay(0.1, () => { this.model.visible = false; });
   }
@@ -736,36 +704,4 @@ export class Fuyue extends StandardEnemy {
     this.quake(0.12, 22, 0.14);
     if (this.distToPlayerXZ() < 22) this.ctx.audio.play('footstep', { position: _p, volume: 0.7, pitch: 0.4 });
   }
-}
-
-/** 一地碎岩：几块小岩弹跳、滚落，一秒半后缩没（纯装饰） */
-function spawnRubble(ctx: GameContext, at: THREE.Vector3, count: number, size: number, height = 0.4): void {
-  const mat = rockMat(C.rockDark);
-  const bits: { m: THREE.Mesh; v: THREE.Vector3; life: number }[] = [];
-  for (let i = 0; i < count; i++) {
-    const m = new THREE.Mesh(rockGeometry(), mat);
-    m.scale.setScalar(size * (0.5 + Math.random() * 0.8));
-    m.position.set(at.x + (Math.random() - 0.5) * 1.6, at.y + height * Math.random() + 0.3, at.z + (Math.random() - 0.5) * 1.6);
-    m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-    ctx.stageGroup.add(m);
-    bits.push({ m, v: new THREE.Vector3((Math.random() - 0.5) * 9, 3 + Math.random() * 6, (Math.random() - 0.5) * 9), life: 1.3 + Math.random() * 0.8 });
-  }
-  ctx.tasks.add((dt) => {
-    let alive = 0;
-    for (const b of bits) {
-      if (b.life <= 0) continue;
-      b.life -= dt;
-      b.v.y -= 22 * dt;
-      b.m.position.addScaledVector(b.v, dt);
-      const g = ctx.world.groundHeight(b.m.position.x, b.m.position.z, b.m.position.y + 1);
-      const floor = (Number.isFinite(g) ? g : at.y) + b.m.scale.x * 0.5;
-      if (b.m.position.y < floor) { b.m.position.y = floor; b.v.y = Math.abs(b.v.y) * 0.32; b.v.x *= 0.6; b.v.z *= 0.6; }
-      b.m.rotation.x += b.v.z * dt;
-      b.m.rotation.z -= b.v.x * dt;
-      if (b.life < 0.4) b.m.scale.multiplyScalar(Math.max(0.01, 1 - dt * 5));
-      if (b.life <= 0) b.m.removeFromParent(); else alive++;
-    }
-    if (alive === 0) mat.dispose();
-    return alive === 0;
-  });
 }

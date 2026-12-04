@@ -1,5 +1,6 @@
 """第一章精英怪 / 新首领的四视图（2026-12-01，docs/ch1-elites-bosses.md）。
 
+    python art/pipeline/tripo_studio/ch1_elites.py concept <ID> [N]    # 设计稿用的概念图（给人看、定方向）→ sheets_raw/<ID>_concept_vN.png
     python art/pipeline/tripo_studio/ch1_elites.py sheet <ID> [N]      # 出四视图一行 → sheets_raw/<ID>_views_vN.png
     python art/pipeline/tripo_studio/ch1_elites.py split <ID> <N>      # 抠底、切成四张 → inputs/<ID>/{front,left,back,right}.png（1024² 透明底，同比例、同地面线）
     python art/pipeline/tripo_studio/ch1_elites.py check <ID>          # 四张拼一行存预览（上传 Tripo 前逐张核对朝向用）
@@ -62,6 +63,68 @@ def _env() -> None:
                 k, v = line.split("=", 1)
                 os.environ[k.strip()] = v.strip().strip('"').strip("'")
     os.environ["ART_CONCEPT_PROVIDER"] = "openai"
+
+
+# ───────────── 设计稿用的概念图（2026-12-05 重定的六只精英，docs/ch1-elites-bosses.md） ─────────────
+# 用户否掉了负岳（石头人）和楼兰尸将（铠甲干尸）：「没有任何的特色，需要更多的像飞天、年兽、蝎子、跳鼠这种能够一眼记住并且有特色的怪物」。
+# 新的六只每只都过得了一句话检验（「一只 ___ 的 ___」）。概念图只给人看、定方向；定了再照它出四视图（sheet 命令带参考图）。
+CONCEPT = """Enemy concept art for a colourful stylised roguelike first-person shooter set on the ancient Silk Road near Dunhuang, in a land struck by a supernatural drought.
+ONE creature, full body, three-quarter front view, centred, on a plain flat warm light-grey background with only a soft contact shadow. No text, no labels, no UI, no border.
+
+THE CREATURE — {subject}
+
+STYLE: stylised hand-painted game art — chunky readable forms, exaggerated proportions, a strong funny-but-dangerous silhouette that reads from 30 metres away, large clean colour planes with bevelled edges and painted edge highlights, a little cel-shading. Not photoreal, not gritty, not horror.
+PALETTE: ochre-red desert sandstone, faded Dunhuang mural pigments (malachite green, cinnabar red, lapis blue), old gold; anything magical glows golden-white like the noon sun.
+Everything is thick and solid enough to be built as a real-time 3D model: no thin ribbons, no chains, no fine filigree."""
+
+CONCEPTS: dict[str, str] = {
+    # 铁甲将军：《本草纲目》里蜣螂的别名（又叫推丸、推车客）。它把旱魃掉在戈壁上的一团日火当粪球滚成了「日丸」
+    "SK_Elite_Scarab": """"General Iron-Armour", a GIANT DUNG BEETLE as big as an ox, shown in the classic dung-beetle pose: walking BACKWARDS, head down near the sand, front legs planted, hind legs up on a huge ball that it pushes.
+- THE BALL is a "sun pellet", twice the beetle's height: a crusted sphere of baked ochre sand and rock with a web of glowing golden-white cracks, like a small captured sun.
+- THE BEETLE: glossy black-bronze carapace with a lapis-blue and malachite-green iridescent sheen and old-gold edge trim; a broad shovel-shaped head horn like the crest of a general's helmet; the front legs are wide toothed spades; the closed wing cases are engraved like rows of lamellar armour plates; one small round glowing golden-white mark in the middle of its back.
+- PERSONALITY: pompous, stubborn, treats the ball as its treasure.""",
+    # 载乐驼：唐三彩骆驼载乐俑。和镇墓兽同一座墓里的明器，背上的乐队按拍子放招
+    "SK_Elite_BandCamel": """the "Band Camel", a Tang-dynasty SANCAI (three-colour glazed pottery) BACTRIAN CAMEL tomb figurine come alive, about 3 m tall at the head: neck stretched up, head thrown back, mouth wide open braying.
+- GLAZE: amber, cream and green running glazes with fine crackle; a few hairline cracks glow golden-white from inside the hollow pottery body.
+- ON ITS BACK, across the two humps: an oval platform covered by a thick striped carpet with a border of pearl roundels and short thick tassels, carrying a BAND OF FOUR small pottery musicians in pointed hats sitting back to back — one beats a waist drum, one plays a pipa lute, one blows a short reed pipe, one claps wooden clappers.
+- PERSONALITY: haughty and unhurried; the little musicians play on, absorbed in their music.""",
+    # 九色鹿：敦煌 257 窟《鹿王本生》。跃起时在原地留下一个扁平的壁画影
+    "SK_Elite_NineDeer": """the NINE-COLOURED DEER KING stepped out of the Dunhuang cave mural: an elegant white stag with long slender legs and a long neck, its body marked with large flat patches in nine faded mural pigments (malachite green, cinnabar red, lapis blue, ochre yellow, umber, cream…), painted with the flat outlined look of an old mural.
+- Small proud head turned to look back over its shoulder (the famous pose of the mural); antlers like thick short coral branches glowing soft golden-white at the tips; a short tail; dark hooves.
+- BEHIND IT stands its "mural shadow": a completely FLAT painted cut-out copy of the same deer, like a piece of the wall painting standing upright, thin as a board.
+- PERSONALITY: graceful, aloof, it no longer trusts people.""",
+    # 肥遗：《山海经·北山经》「有蛇一首两身，名曰肥遗，见则其国大旱」。头藏在沙下，两条身子像两条蛇
+    "SK_Elite_Feiyi": """"Feiyi", the drought-omen serpent of the Classic of Mountains and Seas: ONE HEAD, TWO BODIES.
+- A broad flat viper head with heavy brow scales and one round glowing golden-white "sun scale" in the middle of its forehead; mouth slightly open showing two fangs.
+- Right behind the short neck the body FORKS into two thick serpent bodies, each as thick as a barrel: ochre-red back scales like roof tiles, old-gold ring bands, cream belly plates; each body ends in its own blunt tail.
+- The two bodies arch out of the desert sand in two separate big loops, as if they were two different snakes, with the single head rising between them.
+- PERSONALITY: sly and greedy, it likes to encircle its prey.""",
+    # 颙：《山海经·南山经》「其状如枭，人面四目而有耳，其名曰颙，其鸣自号也，见则天下大旱」。被它盯着就渴
+    "SK_Elite_Yong": """"Yong", the drought-omen owl of the Classic of Mountains and Seas: a huge round fluffy OWL about 2 m tall with a HUMAN FACE and FOUR EYES, perched on the broken top of a small sandstone stupa.
+- The face is flat and pale like a white opera mask: long thin eyebrows, a small closed human mouth, and two pairs of eyes stacked one above the other — the upper pair wide open and glowing golden-white, the lower pair half closed.
+- Feather tufts shaped like two human ears; sand-coloured plumage in big chunky feather clumps with malachite-green and cinnabar-red edging; short thick wings folded; huge dark talons gripping the stone.
+- Its head is tilted eerily far to one side.
+- PERSONALITY: silent, patient, it stares.""",
+    # 贡鸵：唐代西域进贡的鸵鸟（乾陵有鸵鸟石刻）。从贡队里跑丢了，一直在跑，吓急了把头埋进沙里
+    "SK_Elite_Ostrich": """the "Tribute Ostrich", a runaway royal tribute bird of the Silk Road: a big comical-but-fierce OSTRICH about 2.8 m tall, caught mid-stride at a full run.
+- Long bare pink-grey neck, small head with huge eyelashes and a furious stare, beak open; a big round body of black and white plumage in chunky feather clumps, small stubby wings held out for balance; very thick powerful scaly legs with big two-toed feet.
+- It still wears the remains of its tribute harness: a wide old-gold breast collar with thick cinnabar-red tassel knots, a small lacquered saddle with two sealed tribute jars and a rolled carpet strapped on, and a broken golden ring around the base of its neck.
+- PERSONALITY: panicky, proud and short-tempered.""",
+}
+
+
+def concept(asset: str, variant: int) -> None:
+    _env()
+    from lib import openai_image
+
+    prompt = CONCEPT.format(subject=CONCEPTS[asset])
+    raw = HERE / "sheets_raw"
+    raw.mkdir(exist_ok=True)
+    data, info = openai_image.generate(prompt, model="gpt-image-2.6-sunburst", size="1536x1024", quality="high", background="opaque")
+    dst = raw / f"{asset}_concept_v{variant}.png"
+    dst.write_bytes(data)
+    (raw / f"{asset}_concept_v{variant}.txt").write_text(prompt, encoding="utf-8")
+    print(dst, len(data), info.get("seconds"), "s")
 
 
 def sheet(asset: str, variant: int, refs: list[Path] | None = None) -> None:
@@ -129,5 +192,7 @@ if __name__ == "__main__":
         split(asset, int(sys.argv[3]))
     elif cmd == "check":
         check(asset)
+    elif cmd == "concept":
+        concept(asset, int(sys.argv[3]) if len(sys.argv) > 3 else 1)
     else:
         raise SystemExit(__doc__)
