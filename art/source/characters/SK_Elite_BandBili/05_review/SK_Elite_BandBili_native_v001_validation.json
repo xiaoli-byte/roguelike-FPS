@@ -1,0 +1,182 @@
+{
+  "asset": "SK_Elite_BandBili",
+  "version": 1,
+  "glb": "art/source/characters/SK_Elite_BandBili/04_export/SK_Elite_BandBili_native_v001.glb",
+  "metrics": {
+    "steps": {
+      "导入与单位": 0.3,
+      "自定义骨架：5 根骨骼（热扩散权重，13 个顶点未覆盖）": 0.2,
+      "贴图（BC + AO/ORM）": 3.0,
+      "LOD0 37770 面（不减面）与蒙皮上限": 0.2,
+      "导出 428 KB": 0.7
+    },
+    "source": {
+      "verts": 22278,
+      "tris": 37770,
+      "scale": 1.0
+    },
+    "regions": {
+      "heat_unweighted_verts": 13,
+      "weights": "segments",
+      "soft_limits_moved": [
+        1002.3
+      ],
+      "head_verts": 1191,
+      "fallback_verts": 0,
+      "per_bone": {
+        "body": 11578,
+        "chest": 3178,
+        "head": 5689
+      }
+    },
+    "bones": [
+      "body",
+      "chest",
+      "head",
+      "hips",
+      "root"
+    ],
+    "paint_shading": {
+      "cavity_mean": 0.84,
+      "shade_mean": 0.891
+    },
+    "textures": {
+      "size": 1024,
+      "ao_mean": 0.773,
+      "provider_pbr": [],
+      "roughness_mean": 0.55,
+      "metal_frac": 0.0
+    },
+    "skin": {
+      "per_lod": {
+        "SK_Elite_BandBili_LOD0": {
+          "max_influences": 3,
+          "unweighted_verts": 0
+        }
+      }
+    },
+    "lods": [
+      {
+        "name": "SK_Elite_BandBili_LOD0",
+        "tris": 37770,
+        "uv_min": [
+          0.0,
+          0.0
+        ],
+        "uv_max": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "glb_kb": 428,
+    "_seconds": 6.8
+  },
+  "checks": [
+    [
+      "pass",
+      "file size",
+      "428 KB / 1600 KB"
+    ],
+    [
+      "pass",
+      "extensions",
+      "required ['EXT_texture_webp', 'KHR_draco_mesh_compression']"
+    ],
+    [
+      "pass",
+      "LOD count",
+      "['SK_Elite_BandBili_LOD0']"
+    ],
+    [
+      "note",
+      "LOD0 tris",
+      "37770 (class reference 8000)"
+    ],
+    [
+      "pass",
+      "LOD0 skinned",
+      "node.skin"
+    ],
+    [
+      "pass",
+      "height",
+      "1.000 m (design 1 m)"
+    ],
+    [
+      "pass",
+      "feet on ground",
+      "min y=0.0000"
+    ],
+    [
+      "pass",
+      "material count",
+      "['M_Elite_BandBili']"
+    ],
+    [
+      "pass",
+      "base colour texture",
+      ""
+    ],
+    [
+      "pass",
+      "ORM texture",
+      "AO / roughness / metallic"
+    ],
+    [
+      "pass",
+      "texture T_Elite_BandBili_ORM",
+      "1024x1024 webp"
+    ],
+    [
+      "pass",
+      "texture T_Elite_BandBili_BC",
+      "1024x1024 webp"
+    ],
+    [
+      "pass",
+      "one skin",
+      "1 skins"
+    ],
+    [
+      "pass",
+      "semantic joints",
+      "5 joints, missing []"
+    ],
+    [
+      "pass",
+      "SK_Elite_BandBili_LOD0 influences",
+      "max 3"
+    ],
+    [
+      "pass",
+      "SK_Elite_BandBili_LOD0 unweighted",
+      "0"
+    ],
+    [
+      "pass",
+      "SK_Elite_BandBili_LOD0 UV range",
+      "[0.0, 0.0]..[1.0, 1.0]"
+    ],
+    [
+      "warn",
+      "region heat_unweighted",
+      "13 verts"
+    ],
+    [
+      "pass",
+      "region head",
+      "1191 verts"
+    ],
+    [
+      "pass",
+      "unweighted source verts",
+      "0 verts copied their nearest weighted neighbour"
+    ],
+    [
+      "note",
+      "normal map",
+      "not baked: the provider mesh carries its form in geometry"
+    ]
+  ]
+}

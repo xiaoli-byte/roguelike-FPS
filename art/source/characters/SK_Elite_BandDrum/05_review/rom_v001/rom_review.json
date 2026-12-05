@@ -1,0 +1,74 @@
+{
+ "asset": "SK_Elite_BandDrum",
+ "glb": "SK_Elite_BandDrum_native_v001.glb",
+ "height_m": 1.0,
+ "bones": 7,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 13381,
+  "chest": 3556,
+  "forearm_L": 958,
+  "forearm_R": 1118,
+  "head": 3728
+ },
+ "poses": {
+  "strike_l": {
+   "p99": 2.194,
+   "max": 37.24,
+   "p99_len": 1.984,
+   "flag_area": 0.02142,
+   "over_flag": 0.0131,
+   "moved_edges": 24499,
+   "images": [
+    "rom_strike_l_front.png",
+    "rom_strike_l_side.png",
+    "rom_strike_l_threeq.png"
+   ]
+  },
+  "strike_r": {
+   "p99": 2.16,
+   "max": 37.24,
+   "p99_len": 1.991,
+   "flag_area": 0.0222,
+   "over_flag": 0.01326,
+   "moved_edges": 24438,
+   "images": [
+    "rom_strike_r_front.png",
+    "rom_strike_r_side.png",
+    "rom_strike_r_threeq.png"
+   ]
+  },
+  "raise": {
+   "p99": 2.682,
+   "max": 30.46,
+   "p99_len": 2.66,
+   "flag_area": 0.03075,
+   "over_flag": 0.01954,
+   "moved_edges": 22415,
+   "images": [
+    "rom_raise_front.png",
+    "rom_raise_side.png",
+    "rom_raise_threeq.png"
+   ]
+  },
+  "turn": {
+   "p99": 4.178,
+   "max": 43.73,
+   "p99_len": 3.676,
+   "flag_area": 0.05999,
+   "over_flag": 0.03001,
+   "moved_edges": 31059,
+   "images": [
+    "rom_turn_front.png",
+    "rom_turn_side.png",
+    "rom_turn_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

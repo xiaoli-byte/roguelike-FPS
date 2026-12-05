@@ -1,0 +1,73 @@
+{
+ "asset": "SK_Elite_BandPipa",
+ "glb": "SK_Elite_BandPipa_native_v002.glb",
+ "height_m": 1.0,
+ "bones": 6,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 10893,
+  "chest": 8125,
+  "forearm_R": 1034,
+  "head": 4793
+ },
+ "poses": {
+  "strum": {
+   "p99": 2.912,
+   "max": 7.79,
+   "p99_len": 2.501,
+   "flag_area": 0.06199,
+   "over_flag": 0.03749,
+   "moved_edges": 2214,
+   "images": [
+    "rom_strum_front.png",
+    "rom_strum_side.png",
+    "rom_strum_threeq.png"
+   ]
+  },
+  "sway": {
+   "p99": 1.677,
+   "max": 11.96,
+   "p99_len": 1.551,
+   "flag_area": 0.00933,
+   "over_flag": 0.00776,
+   "moved_edges": 31850,
+   "images": [
+    "rom_sway_front.png",
+    "rom_sway_side.png",
+    "rom_sway_threeq.png"
+   ]
+  },
+  "lean": {
+   "p99": 1.614,
+   "max": 14.43,
+   "p99_len": 1.462,
+   "flag_area": 0.01001,
+   "over_flag": 0.00759,
+   "moved_edges": 32008,
+   "images": [
+    "rom_lean_front.png",
+    "rom_lean_side.png",
+    "rom_lean_threeq.png"
+   ]
+  },
+  "back": {
+   "p99": 1.635,
+   "max": 16.3,
+   "p99_len": 1.537,
+   "flag_area": 0.01192,
+   "over_flag": 0.00817,
+   "moved_edges": 31951,
+   "images": [
+    "rom_back_front.png",
+    "rom_back_side.png",
+    "rom_back_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

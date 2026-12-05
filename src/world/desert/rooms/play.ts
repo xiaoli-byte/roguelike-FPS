@@ -2,7 +2,7 @@ import type { UnityWave, UnityWaveEntry } from '../../UnityLevelLibrary';
 import type { MapPlay, PlayEncounter } from '../redo/play';
 import type { RoomsLayout } from './generate';
 import { rngOf, type CrackKind, type Rng } from './types';
-import { ROOM_ELITES } from './elites';
+import { pickRoomElite } from './elites';
 
 /**
  * 房间链的遭遇编制。手写大图的波次是照那张图的地形写的（「贴着长城残墙推进」「上河心洲」），房间是模块拼的、地形不一样，
@@ -11,7 +11,7 @@ import { ROOM_ELITES } from './elites';
  *
  * 怪：跳鼠刀客 jerboa_blade（近战、会跳）、蝎卫 scorpion_archer（弩手）、火浣鼠 fire_rat（滚过来自爆）、蜃楼蟾 mirage_toad（吊射 + 分身）、
  * 沙魇 sand_wraith（潜沙伏击）、镇墓兽 tomb_beast（正面格挡的重甲）、飞天 apsara（给同伴加护的辅助）。
- * 精英房最后一波出这一章新做的精英怪（elites.ts 的 ROOM_ELITES；还没做的房间先用现有怪加精英词缀顶着）。
+ * 精英房最后一波出这一章新做的精英怪（elites.ts 的 ROOM_ELITE_POOLS，每局按种子抽一只；还没做的房间先用现有怪加精英词缀顶着）。
  */
 type Entry = Partial<Omit<UnityWaveEntry, 'enemy' | 'count'>>;
 const e = (enemy: string, count: number, o: Entry = {}): UnityWaveEntry => ({
@@ -66,12 +66,15 @@ const WAVES: Record<string, WaveMaker> = {
     wave('集市乱战', '火浣鼠往井台里滚——别待在坑底，上台沿', [e('fire_rat', n(t, 3)), e('scorpion_archer', 2, { role: 3 }), e('jerboa_blade', 2)]),
   ],
   // ── 精英场（比普通房大一圈，三波，最后一波是精英） ──
-  // 驼队大营：下沉的沙洼，营帐和残车绕着洼底。精英镇墓兽带护盾站洼底，四周坡上是弩卫。问：先清坡上的火力还是先破盾
+  // 驼队大营：下沉的沙洼，营帐和残车绕着洼底，四周坡上是弩卫。最后一波的精英每局在池子里抽（elites.ts）
   'caravan-basin': t => [
     wave('沙暴前锋', '火浣鼠顺着洼坡滚下来——别待在洼底', [e('fire_rat', n(t, 3)), e('jerboa_blade', n(t, 3), { arrivalDelay: 1 }), e('scorpion_archer', 2, { role: 3 })]),
     wave('风沙压境', '蜃楼蟾在营帐后面吊射，跳鼠借着残车逼近', [e('mirage_toad', 1 + (t.stage > 0 ? 1 : 0), { role: 5 }), e('jerboa_blade', n(t, 3)), e('sand_wraith', 1)], 2, 1.5),
-    // 铁甲将军（天生精英，定义上 rank: 'elite'）：日丸挡在正面，蹬出去在营帐、残车之间反弹；洼底是丸滚得最快的地方
-    wave('铁甲将军', '日丸挡在它前面——等它把丸蹬出去、跑去捡的时候打背上的日斑；丸打爆了它会翻倒', [e(ROOM_ELITES['caravan-basin'], 1), e('scorpion_archer', 2, { role: 4 }), e('jerboa_blade', n(t, 2), { arrivalDelay: 2 })], 1, 2.2),
+    pickRoomElite('caravan-basin', t.r) === 'band_camel'
+      // 载乐驼（天生精英）：站在洼底，背上四个乐俑按鼓点轮番出招；洼沿高，站上坡才看得清驼背——问：先打掉哪个乐俑
+      ? wave('载乐驼', '听鼓点：鼓声一响地上起音波圈，跳过去；先把驼背上的乐俑一个个打下来——少一个少一招，但拍子越来越急', [e('band_camel', 1), e('scorpion_archer', 1, { role: 4 }), e('jerboa_blade', n(t, 2), { arrivalDelay: 2.5 })], 1, 2.2)
+      // 铁甲将军（天生精英）：日丸挡在正面，蹬出去在营帐、残车之间反弹；洼底是丸滚得最快的地方
+      : wave('铁甲将军', '日丸挡在它前面——等它把丸蹬出去、跑去捡的时候打背上的日斑；丸打爆了它会翻倒', [e('scarab_general', 1), e('scorpion_archer', 2, { role: 4 }), e('jerboa_blade', n(t, 2), { arrivalDelay: 2 })], 1, 2.2),
   ],
   // 塔尖广场：正中一座覆钵塔立在矮环台上，把场地变成一圈环形跑道。问：绕着塔跟精英兜圈子，谁先绕到谁背后
   'stupa-plaza': t => [

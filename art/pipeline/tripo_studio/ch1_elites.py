@@ -46,6 +46,13 @@ BUILDABILITY RULES — this will be built as a real-time 3D model, so draw only 
 
 BIPED_POSE = "POSE: neutral A-pose for rigging — standing upright, feet apart at shoulder width, both arms straight and held away from the body at about 40 degrees, hands open with every finger separated and clearly drawn, symmetric. Exactly the same pose in all four views."
 
+MUSICIAN = """a small Tang-dynasty SANCAI glazed pottery tomb figurine of a seated court musician come alive, about 1.0 m tall including its hat. Draw ONLY this one musician — NO camel, NO platform, NO seat cushion, NO other musicians.
+- BODY: chubby, toy-like proportions — a big round head (about a quarter of its height), plump cheeks with a flat rosy blush, a round belly; sitting cross-legged with fat folded legs and small boots showing at the front.
+- HAT: a tall pointed cloth cap like a soft cone, a little bent at the tip.
+- GLAZE: everything is glazed pottery — glossy running glazes with fine crackle lines; the robe has wide sleeves and flat cloud-scroll patterns; skin is pale cream glaze.
+- HANDS: small chubby hands with the fingers grouped and clearly drawn, gripping the instrument.
+{part}"""
+
 ELITES: dict[str, dict[str, str]] = {
     # 负岳（雅丹石傀）：一座会走的雅丹。胸口三块岩板合着，里面是琥珀色的沙心；背上一小块裸露的沙心是常驻弱点
     "SK_Elite_Fuyue": {
@@ -83,15 +90,36 @@ ELITES: dict[str, dict[str, str]] = {
 - BELLY: pale cream segmented belly plates (its soft underside), visible under the body between the legs.""",
     },
     # 载乐驼：只建骆驼和空乐台（四个坐垫），四个乐俑各自单独建、游戏里挂上去（一个一个打得掉）
+    # v1（2026-12-05）写成了「桶形身子、四条结实的腿、背上一块椭圆厚垫」，出来短腿圆身、没有驼峰、一圈流苏围着，俯视像乌龟（用户：「跟乌龟一样」）。
+    # v2 按西安出土的三彩骆驼载乐俑的比例写死：腿长、身子窄长收腹、两个驼峰把一块长方形平台顶起来，毯子只从两侧垂下
     "SK_Elite_BandCamel": {
         "layout": "grid",
-        "pose": "POSE: neutral standing pose for rigging — standing still on flat ground, the four legs straight down and planted apart (in the front and back views the left and right legs are clearly separated by a gap), the neck stretched up and the head thrown back with the mouth wide open, braying — the classic pose of Tang pottery camels. Exactly the same pose in all four views.",
-        "subject": """the "Band Camel", a Tang-dynasty SANCAI (three-colour glazed pottery) BACTRIAN CAMEL tomb figurine come alive, about 3 m tall at the head. It carries a band platform that is EMPTY — NO people, NO musicians, NO instruments anywhere in the picture.
+        "pose": "POSE: neutral standing pose for rigging — standing still on flat ground, the four legs straight down and planted apart (in the front and back views the left and right legs are clearly separated by a gap), the long neck curving up and the head thrown back with the mouth wide open, braying at the sky — the classic pose of Tang pottery camels. Exactly the same pose in all four views.",
+        "subject": """the "Band Camel", a Tang-dynasty SANCAI (three-colour glazed pottery) BACTRIAN CAMEL tomb figurine come alive, about 3.5 m tall at the head, modelled on the famous Tang "camel carrying a band" figurine. It carries a band platform that is EMPTY — NO people, NO musicians, NO instruments anywhere in the picture.
+- PROPORTIONS (most important — it must read as a CAMEL from every side and from above): a TALL, LEGGY, LEAN camel. The LEGS are LONG: from the ground to the bottom of the belly is about 40 % of the total height, longer than the body is deep. The body is LONG and NARROW (seen from the front it is no wider than the hips) with a deep chest and a tucked-up waist — NOT round, NOT a barrel. The long neck curves down from the chest and up again like a swan's neck, and sticks far out in front of the body; the rump sticks out behind.
+- TWO HUMPS: two big rounded humps on top of the back, one over the shoulders and one over the hips, each topped with a thick tuft of amber hair.
+- THE PLATFORM: a flat RECTANGULAR board laid across the tops of the two humps (longer than it is wide, about as long as the distance between the two hump tops), covered by a thick striped rug (cinnabar red, lapis blue, cream stripes with a pearl-roundel border) that hangs straight down ONLY over the LEFT and RIGHT flanks to about mid-body and ends in a row of short fat old-gold tassels. The rug does NOT wrap round the front or the back: the hump tufts, the chest, the neck and the rump stay uncovered. The TOP of the board is flat, and on it lie exactly FOUR low round flat seat cushions (two red, two blue) in a square, each clearly separated from the others. Nothing sits on them.
 - GLAZE: the whole camel is glazed pottery: amber, cream and green running glazes that drip into each other, fine crackle lines; three or four thick hairline cracks on the chest and flanks are flat golden-white.
-- HEAD AND NECK: a thick curved neck with a heavy amber mane clump along its front and on the crown; open mouth with a red tongue and blunt teeth; small ears; half-closed haughty eyes.
-- BODY AND LEGS: a barrel body, four sturdy legs with knobby knees and big round two-toed camel pads; a short thick curled tail.
-- THE PLATFORM: on its back, across where the two humps would be, a wide OVAL platform like a thick cushion: its sides are a striped carpet (cinnabar red, lapis blue, cream stripes) over a band of blue-green cloud scallops, with a border of big cream pearl roundels and a row of fat solid old-gold tassel bobs hanging below. The TOP of the platform is flat, and on it lie exactly FOUR low round flat seat cushions (two red, two blue) arranged in a square, each clearly separated from the others. Nothing sits on them.""",
+- HEAD AND NECK: a heavy amber mane clump hanging under the neck and on the crown; open mouth with a red tongue and blunt teeth; small ears; half-closed haughty eyes.
+- LEGS AND FEET: knobby knees, slim lower legs, big flat round two-toed camel pads; a short thick tail hanging down with a curled tuft.""",
     },
+    # 载乐驼背上的四个乐俑：各自单独建（打掉一个少一招），游戏里坐到乐台的四个坐垫上、各朝外一个方向。
+    # 坐姿就是绑骨姿势（盘腿坐、屁股平），乐器和手连成一体的地方切成刚性块；乐器一律画厚（不画琴弦、不画细管）
+    **{f"SK_Elite_Band{key}": {
+        "layout": "grid",
+        "asymmetric": "yes",
+        "pose": "POSE: sitting cross-legged on flat ground with a flat bottom, back upright, playing its instrument — frozen in exactly the same pose in all four views. The knees stick out to the sides; the hands, the instrument and the face are all clearly visible from the front.",
+        "subject": MUSICIAN.format(part=part),
+    } for key, part in {
+        # 腰鼓：鼓横在腿上，两手各一根鼓槌举在鼓面上方
+        "Drum": """THE DRUMMER: a round waist drum lies across its lap like a short fat barrel (cream drum heads with a thick red rim, the barrel painted with blue-green cloud scrolls, two old-gold bands); in each fist one short THICK drumstick with a big round knob end, both raised a little above the drum heads. Robe: amber-orange with cream cloud scrolls; hat: malachite green with one cream cloud. Round cheerful face, eyes closed.""",
+        # 琵琶：斜抱在胸前，左手按琴颈、右手在琴面上拨
+        "Pipa": """THE PIPA PLAYER: a PIPA lute held diagonally across its chest, the pear-shaped body resting on its right knee and the neck rising to its left shoulder: a THICK pear-shaped body of polished amber wood with a cream sound board painted with a small green flower, a short THICK neck, a bent-back peg box with four fat round pegs; NO strings drawn, only four flat painted lines. Its left hand wraps the neck, its right hand rests flat on the sound board. Robe: malachite green with cream cloud scrolls; hat: cinnabar red with an old-gold band. Long face with a curled black moustache and a small pointed beard, eyes closed in bliss.""",
+        # 筚篥：一根粗短的直管，两手托着送到嘴边，往前平伸
+        "Bili": """THE PIPE PLAYER: blowing a BILI reed pipe — a short straight FAT pipe (as thick as a wrist, about 45 cm long) of amber wood with three old-gold rings and a flared cream bell at the far end — held level and pointing straight FORWARD from its mouth with both hands around it; cheeks puffed out. Robe: lapis blue with cream cloud scrolls; hat: lapis blue with one cream cloud. Eyes closed.""",
+        # 拍板：三块厚木板一端扎在一起，两手捏着举在胸前，仰头唱
+        "Clapper": """THE CLAPPER PLAYER: holding up a set of PAIBAN clappers in front of its chest with both hands — THREE thick rectangular boards of dark amber wood (each as thick as a book), tied together at their lower end with a fat red cord knot and fanned slightly open at the top. Head tilted a little back as if singing, mouth a small round "o". Robe: cinnabar red with cream cloud scrolls; hat: amber with an old-gold band.""",
+    }.items()},
     # 九色鹿：头朝前的中性站姿（回眸是动作）；色斑是壁画那种平涂、带勾线
     "SK_Elite_NineDeer": {
         "layout": "grid",
@@ -212,6 +240,9 @@ def sheet(asset: str, variant: int, refs: list[Path] | None = None) -> None:
 
     spec = ELITES[asset]
     prompt = VIEWS.format(layout=GRID if spec.get("layout") == "grid" else ROW, pose=spec["pose"], subject=spec["subject"])
+    if spec.get("asymmetric"):
+        # 抱着乐器的人左右不对称（琵琶斜抱、筚篥伸在前面）：去掉「左右对称」那句
+        prompt = prompt.replace(" The creature is perfectly symmetric left / right.", "")
     raw = HERE / "sheets_raw"
     raw.mkdir(exist_ok=True)
     if refs:

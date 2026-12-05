@@ -4,6 +4,7 @@
  */
 import { registerEnemy } from './Registry';
 import { APSARA_DEF, Apsara } from './types/Apsara';
+import { BAND_CAMEL_DEF, BAND_MUSICIAN_DEFS, BandCamel, BandMusician, type BandPart } from './types/BandCamel';
 import { ARCHER_DEF, Archer } from './types/Archer';
 import { BOMBER_DEF, Bomber } from './types/Bomber';
 import { BRUTE_DEF, Brute } from './types/Brute';
@@ -55,6 +56,10 @@ export function registerStandardEnemies(): void {
   // 第一章精英（docs/ch1-elites-bosses.md）：铁甲将军（推着「日丸」倒着走的大蜣螂）和它的日丸（附属件：挡子弹、能打爆，图鉴不列）
   registerEnemy(SCARAB_GENERAL_DEF, (ctx, opts) => new ScarabGeneral(ctx, opts));
   registerEnemy(SUN_BALL_DEF, (ctx, opts) => new SunBall(ctx, opts));
+  // 第一章精英 · 载乐驼（背上驮着一支乐队的三彩骆驼）和它背上的四个乐俑（附属件：各有血、能单独打掉，图鉴不列）
+  registerEnemy(BAND_CAMEL_DEF, (ctx, opts) => new BandCamel(ctx, opts));
+  const BAND_PARTS: readonly BandPart[] = ['drum', 'pipa', 'bili', 'clapper'];
+  BAND_MUSICIAN_DEFS.forEach((def, i) => registerEnemy(def, (ctx, opts) => new BandMusician(ctx, opts, BAND_PARTS[i])));
   // 第一章支线裂缝「追贡」的宝怪：贡鸵（不打人，只管跑；限时杀掉才有重赏）
   registerEnemy(TRIBUTE_OSTRICH_DEF, (ctx, opts) => new TributeOstrich(ctx, opts));
   // 第二章新阵容：分组注册（src/enemies/frost/）

@@ -1,0 +1,206 @@
+{
+  "asset": "SK_Elite_BandDrum",
+  "version": 4,
+  "glb": "art/source/characters/SK_Elite_BandDrum/04_export/SK_Elite_BandDrum_native_v004.glb",
+  "metrics": {
+    "steps": {
+      "导入与单位": 0.3,
+      "自定义骨架：7 根骨骼（热扩散权重，22496 个顶点未覆盖）": 0.2,
+      "贴图（BC + AO/ORM）": 2.9,
+      "LOD0 37848 面（不减面）与蒙皮上限": 0.2,
+      "导出 416 KB": 0.6
+    },
+    "source": {
+      "verts": 22496,
+      "tris": 37848,
+      "scale": 1.0
+    },
+    "regions": {
+      "heat_unweighted_verts": 22496,
+      "weights": "segments",
+      "soft_limits_moved": [
+        874.2,
+        435.9,
+        420.0
+      ],
+      "head_verts": 295,
+      "body_verts": 3275,
+      "forearm_L_verts": 444,
+      "forearm_R_verts": 507,
+      "fallback_verts": 0,
+      "per_bone": {
+        "body": 13148,
+        "chest": 2441,
+        "head": 3774,
+        "forearm_L": 851,
+        "forearm_R": 949
+      }
+    },
+    "bones": [
+      "body",
+      "chest",
+      "forearm_L",
+      "forearm_R",
+      "head",
+      "hips",
+      "root"
+    ],
+    "paint_shading": {
+      "cavity_mean": 0.856,
+      "shade_mean": 0.893
+    },
+    "textures": {
+      "size": 1024,
+      "ao_mean": 0.757,
+      "provider_pbr": [],
+      "roughness_mean": 0.55,
+      "metal_frac": 0.0
+    },
+    "skin": {
+      "per_lod": {
+        "SK_Elite_BandDrum_LOD0": {
+          "max_influences": 3,
+          "unweighted_verts": 0
+        }
+      }
+    },
+    "lods": [
+      {
+        "name": "SK_Elite_BandDrum_LOD0",
+        "tris": 37848,
+        "uv_min": [
+          0.0,
+          0.0
+        ],
+        "uv_max": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "glb_kb": 416,
+    "_seconds": 6.4
+  },
+  "checks": [
+    [
+      "pass",
+      "file size",
+      "416 KB / 1600 KB"
+    ],
+    [
+      "pass",
+      "extensions",
+      "required ['EXT_texture_webp', 'KHR_draco_mesh_compression']"
+    ],
+    [
+      "pass",
+      "LOD count",
+      "['SK_Elite_BandDrum_LOD0']"
+    ],
+    [
+      "note",
+      "LOD0 tris",
+      "37848 (class reference 8000)"
+    ],
+    [
+      "pass",
+      "LOD0 skinned",
+      "node.skin"
+    ],
+    [
+      "pass",
+      "height",
+      "1.000 m (design 1 m)"
+    ],
+    [
+      "pass",
+      "feet on ground",
+      "min y=0.0000"
+    ],
+    [
+      "pass",
+      "material count",
+      "['M_Elite_BandDrum']"
+    ],
+    [
+      "pass",
+      "base colour texture",
+      ""
+    ],
+    [
+      "pass",
+      "ORM texture",
+      "AO / roughness / metallic"
+    ],
+    [
+      "pass",
+      "texture T_Elite_BandDrum_ORM",
+      "1024x1024 webp"
+    ],
+    [
+      "pass",
+      "texture T_Elite_BandDrum_BC",
+      "1024x1024 webp"
+    ],
+    [
+      "pass",
+      "one skin",
+      "1 skins"
+    ],
+    [
+      "pass",
+      "semantic joints",
+      "7 joints, missing []"
+    ],
+    [
+      "pass",
+      "SK_Elite_BandDrum_LOD0 influences",
+      "max 3"
+    ],
+    [
+      "pass",
+      "SK_Elite_BandDrum_LOD0 unweighted",
+      "0"
+    ],
+    [
+      "pass",
+      "SK_Elite_BandDrum_LOD0 UV range",
+      "[0.0, 0.0]..[1.0, 1.0]"
+    ],
+    [
+      "pass",
+      "region heat_unweighted",
+      "22496 verts"
+    ],
+    [
+      "pass",
+      "region head",
+      "295 verts"
+    ],
+    [
+      "pass",
+      "region body",
+      "3275 verts"
+    ],
+    [
+      "pass",
+      "region forearm_L",
+      "444 verts"
+    ],
+    [
+      "pass",
+      "region forearm_R",
+      "507 verts"
+    ],
+    [
+      "pass",
+      "unweighted source verts",
+      "0 verts copied their nearest weighted neighbour"
+    ],
+    [
+      "note",
+      "normal map",
+      "not baked: the provider mesh carries its form in geometry"
+    ]
+  ]
+}

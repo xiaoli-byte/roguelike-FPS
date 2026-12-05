@@ -1,0 +1,59 @@
+{
+ "asset": "SK_Elite_BandBili",
+ "glb": "SK_Elite_BandBili_native_v002.glb",
+ "height_m": 1.0,
+ "bones": 5,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 11733,
+  "chest": 4924,
+  "head": 5774
+ },
+ "poses": {
+  "raise": {
+   "p99": 1.449,
+   "max": 13.5,
+   "p99_len": 1.498,
+   "flag_area": 0.0109,
+   "over_flag": 0.00551,
+   "moved_edges": 34122,
+   "images": [
+    "rom_raise_front.png",
+    "rom_raise_side.png",
+    "rom_raise_threeq.png"
+   ]
+  },
+  "bow": {
+   "p99": 1.326,
+   "max": 11.43,
+   "p99_len": 1.327,
+   "flag_area": 0.00826,
+   "over_flag": 0.00487,
+   "moved_edges": 33070,
+   "images": [
+    "rom_bow_front.png",
+    "rom_bow_side.png",
+    "rom_bow_threeq.png"
+   ]
+  },
+  "nod": {
+   "p99": 1.5,
+   "max": 3.61,
+   "p99_len": 1.441,
+   "flag_area": 0.00522,
+   "over_flag": 0.0047,
+   "moved_edges": 13817,
+   "images": [
+    "rom_nod_front.png",
+    "rom_nod_side.png",
+    "rom_nod_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

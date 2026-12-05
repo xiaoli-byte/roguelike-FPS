@@ -5495,3 +5495,112 @@ nod = { head = [0.32, 0, 0] }
 head_up = { head = [-0.3, 0, 0], hips = [-0.12, 0, 0] }
 kick = { hips = [0.3, 0, 0], leg_HL_1 = [-0.55, 0, 0], leg_HL_2 = [0.5, 0, 0], leg_HR_1 = [-0.55, 0, 0], leg_HR_2 = [0.5, 0, 0], leg_FL_1 = [0.25, 0, 0], leg_FR_1 = [0.25, 0, 0], head = [0.2, 0, 0] }
 flail = { leg_FL_1 = [0.5, 0, 0.4], leg_FR_1 = [-0.4, 0, -0.4], leg_ML_1 = [0, 0.5, 0.4], leg_MR_1 = [0, 0.4, -0.5], leg_HL_1 = [-0.5, 0, -0.3], leg_HR_1 = [0.45, 0, 0.3], leg_FL_2 = [0.4, 0, 0], leg_FR_2 = [-0.4, 0, 0], leg_ML_2 = [0.5, 0, 0], leg_MR_2 = [-0.4, 0, 0], leg_HL_2 = [0.4, 0, 0], leg_HR_2 = [-0.5, 0, 0], head = [-0.25, 0, 0] }
+
+[assets.SK_Elite_BandCamel]
+# 第一章精英 · 载乐驼（docs/ch1-elites-bosses.md）：背上驮着一支乐队的唐三彩骆驼。四视图 art/pipeline/tripo_studio/ch1_elites.py（sheets_raw/SK_Elite_BandCamel_views_v1.png），
+# Tripo MCP 多视图 HD v3.5（实得 106382 三角面）。四个乐俑另建（SK_Elite_Band{Drum,Pipa,Bili,Clapper}，游戏里挂在 body 骨头上）。驼背正中一块「空腔」一根骨头、一层发光壳。类别用 boss：面数和贴图预算比普通大怪高一档
+source_provider = "tripo"
+matid_hint = "The whole camel is glazed ceramic (Tang sancai): the amber, cream, green and brown glaze, the drips, the striped saddle cloth, the round cushions, the cream bead fringe, the gold-yellow tassels and the brown hooves are all NON-METAL (blue)."
+display = "载乐驼"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "band_camel" }
+material = { roughness = 0.55, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+"Zaiyue Tuo" (the band-carrying camel), a 3.5 m Tang sancai glazed ceramic Bactrian camel braying with its head thrown back: amber and cream
+glaze with green and brown drips and crackle, a shaggy russet mane down the neck, a flat platform on its back covered by a striped red, blue and
+gold saddle cloth with a cream bead fringe and gold-yellow tassels, two raised round cushions at the back and two flat discs at the front, a curled tail.
+"""
+
+# 载乐驼的动作姿势（art/tools/review_creature_rom.py 用；照 src/enemies/types/BandCamel.ts 的 poseNative 的幅度摆）
+[assets.SK_Elite_BandCamel.rom]
+# 骆驼是顺拐（同侧前后腿一起迈）：左边一对抬起前摆、右边一对撑地后蹬
+pace_a = { leg_FL_1 = [-0.35, 0, 0], leg_FL_2 = [0.7, 0, 0], leg_HL_1 = [-0.3, 0, 0], leg_HL_2 = [0.45, 0, 0], leg_FR_1 = [0.25, 0, 0], leg_HR_1 = [0.25, 0, 0], body = [0, 0, 0.05] }
+pace_b = { leg_FR_1 = [-0.35, 0, 0], leg_FR_2 = [0.7, 0, 0], leg_HR_1 = [-0.3, 0, 0], leg_HR_2 = [0.45, 0, 0], leg_FL_1 = [0.25, 0, 0], leg_HL_1 = [0.25, 0, 0], body = [0, 0, -0.05] }
+bray = { neck_1 = [-0.1, 0, 0], neck_2 = [-0.12, 0, 0], head = [-0.15, 0, 0], jaw = [0.22, 0, 0] }
+spit = { neck_1 = [0.18, 0, 0], neck_2 = [0.15, 0, 0], head = [0.2, 0, 0], jaw = [0.18, 0, 0] }
+look = { neck_1 = [0, 0.22, 0], neck_2 = [0, 0.22, 0], head = [0, 0.15, 0] }
+rear = { hips = [-0.32, 0, 0], leg_FL_1 = [-0.8, 0, 0], leg_FL_2 = [1.1, 0, 0], leg_FR_1 = [-0.6, 0, 0], leg_FR_2 = [1.0, 0, 0], leg_HL_1 = [0.3, 0, 0], leg_HR_1 = [0.3, 0, 0], neck_1 = [0.2, 0, 0] }
+kick = { hips = [0.2, 0, 0], leg_HL_1 = [0.55, 0, 0], leg_HL_2 = [0.4, 0, 0], leg_HR_1 = [0.55, 0, 0], leg_HR_2 = [0.4, 0, 0], head = [-0.15, 0, 0] }
+
+[assets.SK_Elite_BandDrum]
+# 载乐驼背上的乐俑 · 鼓手（docs/ch1-elites-bosses.md）：盘腿坐、怀里抱一面鼓、两手各一根鼓槌的唐三彩胖乐俑。四视图 ch1_elites.py（sheets_raw/SK_Elite_BandDrum_views_v1.png），
+# Tripo MCP 多视图 HD v3.5（实得 37848 三角面）。游戏里挂在载乐驼的驼背上，各自有血、能单独打掉
+source_provider = "tripo"
+matid_hint = "The whole figurine is glazed ceramic: the orange-red robe with cream cloud patterns, the green hat, the skin, the drum and the mallets are all NON-METAL (blue)."
+display = "鼓手（载乐驼）"
+kind = "skeletal"
+class = "enemy_standard"
+blockout = { source = "enemy", id = "band_drummer" }
+material = { roughness = 0.55, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+A chubby seated Tang sancai court-musician figurine about 1 m tall, cross-legged, smiling with closed eyes, in an orange-red glazed robe with cream
+cloud scrolls and a tall pointed green hat, beating a red barrel drum in its lap with two ball-headed mallets.
+"""
+
+[assets.SK_Elite_BandDrum.rom]
+strike_l = { forearm_L = [0.38, 0, 0], chest = [0.1, 0, 0], head = [0.08, 0, 0] }
+strike_r = { forearm_R = [0.38, 0, 0], chest = [0.1, 0, 0], head = [0.08, 0, 0] }
+raise = { forearm_L = [-0.25, 0, 0], forearm_R = [-0.25, 0, 0], chest = [-0.06, 0, 0], head = [-0.1, 0, 0] }
+
+[assets.SK_Elite_BandPipa]
+# 载乐驼背上的乐俑 · 琵琶手（docs/ch1-elites-bosses.md）：盘腿坐、斜抱一把琵琶的唐三彩胖乐俑（八字胡、山羊须）。Tripo MCP 多视图 HD v3.5（实得 37842 三角面）
+source_provider = "tripo"
+matid_hint = "The whole figurine is glazed ceramic: the green robe with cream cloud patterns, the red hat, the skin, the moustache and the brown pipa lute are all NON-METAL (blue)."
+display = "琵琶手（载乐驼）"
+kind = "skeletal"
+class = "enemy_standard"
+blockout = { source = "enemy", id = "band_lutist" }
+material = { roughness = 0.55, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+A chubby seated Tang sancai court-musician figurine about 1 m tall, cross-legged, with a curled moustache and a goatee, in a green glazed robe with
+cream cloud scrolls and a tall pointed red hat, holding a pipa lute diagonally across its lap and plucking it with the right hand.
+"""
+
+[assets.SK_Elite_BandPipa.rom]
+strum = { forearm_R = [0.08, 0, 0.04], chest = [0.06, 0, 0] }
+sway = { chest = [0, 0, 0.08], head = [0.08, 0, -0.1] }
+lean = { chest = [0.1, 0, 0], head = [0.1, 0, 0] }
+back = { chest = [-0.1, 0, 0], head = [-0.1, 0, 0] }
+
+[assets.SK_Elite_BandBili]
+# 载乐驼背上的乐俑 · 筚篥手（docs/ch1-elites-bosses.md）：盘腿坐、鼓着腮吹筚篥的唐三彩胖乐俑。Tripo MCP 多视图 HD v3.5（实得 37770 三角面）
+source_provider = "tripo"
+matid_hint = "The whole figurine is glazed ceramic: the dark blue robe with cream cloud patterns, the blue hat, the skin and the wooden bili pipe with its cream bell are all NON-METAL (blue)."
+display = "筚篥手（载乐驼）"
+kind = "skeletal"
+class = "enemy_standard"
+blockout = { source = "enemy", id = "band_piper" }
+material = { roughness = 0.55, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+A chubby seated Tang sancai court-musician figurine about 1 m tall, cross-legged, cheeks puffed, in a dark blue glazed robe with cream cloud scrolls
+and a tall pointed blue hat, blowing a straight bili reed pipe held level in both hands with a flared cream bell pointing forward.
+"""
+
+[assets.SK_Elite_BandBili.rom]
+raise = { chest = [-0.3, 0, 0] }
+bow = { chest = [0.25, 0, 0] }
+nod = { head = [0.08, 0, 0] }
+
+[assets.SK_Elite_BandClapper]
+# 载乐驼背上的乐俑 · 拍板手（docs/ch1-elites-bosses.md）：盘腿坐、胸前捧一叠拍板的唐三彩胖乐俑（张着嘴唱）。Tripo MCP 多视图 HD v3.5（实得 37914 三角面）
+source_provider = "tripo"
+matid_hint = "The whole figurine is glazed ceramic: the red robe with cream cloud patterns, the orange hat, the skin, the dark red clapper boards and their red tassel are all NON-METAL (blue)."
+display = "拍板手（载乐驼）"
+kind = "skeletal"
+class = "enemy_standard"
+blockout = { source = "enemy", id = "band_clapper" }
+material = { roughness = 0.55, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+A chubby seated Tang sancai court-musician figurine about 1 m tall, cross-legged, singing with a round open mouth, in a red glazed robe with cream
+cloud scrolls and a tall pointed orange hat, holding a fanned stack of dark red wooden clapper boards (paiban) upright at its chest, a red tassel below.
+"""
+
+[assets.SK_Elite_BandClapper.rom]
+lift = { hands = [-0.4, 0, 0], chest = [-0.08, 0, 0], head = [-0.12, 0, 0] }
+slam = { hands = [0.22, 0, 0], chest = [0.1, 0, 0] }

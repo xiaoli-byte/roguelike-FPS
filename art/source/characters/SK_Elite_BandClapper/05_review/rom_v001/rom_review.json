@@ -1,0 +1,47 @@
+{
+ "asset": "SK_Elite_BandClapper",
+ "glb": "SK_Elite_BandClapper_native_v001.glb",
+ "height_m": 1.0,
+ "bones": 6,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 9483,
+  "chest": 4842,
+  "hands": 4013,
+  "head": 4299
+ },
+ "poses": {
+  "lift": {
+   "p99": 2.519,
+   "max": 32.89,
+   "p99_len": 2.582,
+   "flag_area": 0.0266,
+   "over_flag": 0.01648,
+   "moved_edges": 32462,
+   "images": [
+    "rom_lift_front.png",
+    "rom_lift_side.png",
+    "rom_lift_threeq.png"
+   ]
+  },
+  "slam": {
+   "p99": 1.594,
+   "max": 19.88,
+   "p99_len": 1.527,
+   "flag_area": 0.01263,
+   "over_flag": 0.00787,
+   "moved_edges": 35444,
+   "images": [
+    "rom_slam_front.png",
+    "rom_slam_side.png",
+    "rom_slam_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

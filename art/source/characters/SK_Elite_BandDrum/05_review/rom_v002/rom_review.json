@@ -1,0 +1,61 @@
+{
+ "asset": "SK_Elite_BandDrum",
+ "glb": "SK_Elite_BandDrum_native_v002.glb",
+ "height_m": 1.0,
+ "bones": 7,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 13349,
+  "chest": 3756,
+  "forearm_L": 865,
+  "forearm_R": 979,
+  "head": 3792
+ },
+ "poses": {
+  "strike_l": {
+   "p99": 1.729,
+   "max": 17.6,
+   "p99_len": 1.58,
+   "flag_area": 0.01173,
+   "over_flag": 0.00923,
+   "moved_edges": 23392,
+   "images": [
+    "rom_strike_l_front.png",
+    "rom_strike_l_side.png",
+    "rom_strike_l_threeq.png"
+   ]
+  },
+  "strike_r": {
+   "p99": 1.72,
+   "max": 11.17,
+   "p99_len": 1.615,
+   "flag_area": 0.01249,
+   "over_flag": 0.0092,
+   "moved_edges": 23363,
+   "images": [
+    "rom_strike_r_front.png",
+    "rom_strike_r_side.png",
+    "rom_strike_r_threeq.png"
+   ]
+  },
+  "raise": {
+   "p99": 2.189,
+   "max": 16.01,
+   "p99_len": 1.986,
+   "flag_area": 0.02069,
+   "over_flag": 0.0143,
+   "moved_edges": 21683,
+   "images": [
+    "rom_raise_front.png",
+    "rom_raise_side.png",
+    "rom_raise_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

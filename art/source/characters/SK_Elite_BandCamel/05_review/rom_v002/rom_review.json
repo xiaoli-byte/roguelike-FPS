@@ -1,0 +1,141 @@
+{
+ "asset": "SK_Elite_BandCamel",
+ "glb": "SK_Elite_BandCamel_native_v002.glb",
+ "height_m": 3.5,
+ "bones": 22,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 38746,
+  "core": 384,
+  "leg_FL_1": 910,
+  "leg_FL_2": 675,
+  "foot_FL": 1455,
+  "leg_FR_1": 896,
+  "leg_FR_2": 673,
+  "foot_FR": 1484,
+  "leg_HL_1": 760,
+  "leg_HL_2": 728,
+  "foot_HL": 1457,
+  "leg_HR_1": 859,
+  "leg_HR_2": 722,
+  "foot_HR": 1403,
+  "neck_1": 4033,
+  "neck_2": 4003,
+  "head": 5688,
+  "jaw": 1200,
+  "tail_1": 279,
+  "tail_2": 1716
+ },
+ "poses": {
+  "pace_a": {
+   "p99": 1.346,
+   "max": 6.13,
+   "p99_len": 1.348,
+   "flag_area": 0.01046,
+   "over_flag": 0.00508,
+   "moved_edges": 102561,
+   "images": [
+    "rom_pace_a_front.png",
+    "rom_pace_a_side.png",
+    "rom_pace_a_threeq.png"
+   ]
+  },
+  "pace_b": {
+   "p99": 1.342,
+   "max": 6.12,
+   "p99_len": 1.334,
+   "flag_area": 0.01026,
+   "over_flag": 0.00516,
+   "moved_edges": 102522,
+   "images": [
+    "rom_pace_b_front.png",
+    "rom_pace_b_side.png",
+    "rom_pace_b_threeq.png"
+   ]
+  },
+  "bray": {
+   "p99": 1.85,
+   "max": 15.75,
+   "p99_len": 1.859,
+   "flag_area": 0.01875,
+   "over_flag": 0.01028,
+   "moved_edges": 35520,
+   "images": [
+    "rom_bray_front.png",
+    "rom_bray_side.png",
+    "rom_bray_threeq.png"
+   ]
+  },
+  "spit": {
+   "p99": 1.901,
+   "max": 28.76,
+   "p99_len": 1.94,
+   "flag_area": 0.02039,
+   "over_flag": 0.0117,
+   "moved_edges": 38298,
+   "images": [
+    "rom_spit_front.png",
+    "rom_spit_side.png",
+    "rom_spit_threeq.png"
+   ]
+  },
+  "look": {
+   "p99": 1.244,
+   "max": 12.12,
+   "p99_len": 1.261,
+   "flag_area": 0.00979,
+   "over_flag": 0.00545,
+   "moved_edges": 39603,
+   "images": [
+    "rom_look_front.png",
+    "rom_look_side.png",
+    "rom_look_threeq.png"
+   ]
+  },
+  "rear": {
+   "p99": 1.479,
+   "max": 17.39,
+   "p99_len": 1.496,
+   "flag_area": 0.01161,
+   "over_flag": 0.00606,
+   "moved_edges": 187228,
+   "images": [
+    "rom_rear_front.png",
+    "rom_rear_side.png",
+    "rom_rear_threeq.png"
+   ]
+  },
+  "kick": {
+   "p99": 1.255,
+   "max": 13.75,
+   "p99_len": 1.319,
+   "flag_area": 0.00824,
+   "over_flag": 0.00465,
+   "moved_edges": 186721,
+   "images": [
+    "rom_kick_front.png",
+    "rom_kick_side.png",
+    "rom_kick_threeq.png"
+   ]
+  },
+  "tail": {
+   "p99": 9.492,
+   "max": 36.03,
+   "p99_len": 8.955,
+   "flag_area": 0.03762,
+   "over_flag": 0.02033,
+   "moved_edges": 5706,
+   "images": [
+    "rom_tail_front.png",
+    "rom_tail_side.png",
+    "rom_tail_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

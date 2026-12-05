@@ -163,6 +163,7 @@ test('第一章的图一并预载精英怪（只出现在房间链的遭遇编�
   const ids = stageEnemyIds({ mapId: '1-1', chapter: 1, rosters, known, skip: plateau });
   assert.ok(ids.includes('scarab_general'), '铁甲将军');
   assert.ok(ids.includes('tribute_ostrich'), '贡鸵（裂缝房「追贡」）');
+  for (const id of ['band_camel', 'band_drummer', 'band_lutist', 'band_piper', 'band_clapper']) assert.ok(ids.includes(id), `载乐驼和它背上的乐俑：${id}`);
   assert.ok(!stageEnemyIds({ mapId: '2-1', chapter: 2, rosters, known, skip: plateau }).includes('scarab_general'), '别的章不读');
 });
 
