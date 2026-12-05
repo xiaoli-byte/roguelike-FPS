@@ -166,6 +166,7 @@ test('第一章的图一并预载精英怪（只出现在房间链的遭遇编�
   for (const id of ['band_camel', 'band_drummer', 'band_lutist', 'band_piper', 'band_clapper']) assert.ok(ids.includes(id), `载乐驼和它背上的乐俑：${id}`);
   assert.ok(ids.includes('nine_deer'), '九色鹿');
   assert.ok(ids.includes('yong'), '颙');
+  assert.ok(ids.includes('feiyi'), '肥遗');
   assert.ok(!stageEnemyIds({ mapId: '2-1', chapter: 2, rosters, known, skip: plateau }).includes('scarab_general'), '别的章不读');
 });
 

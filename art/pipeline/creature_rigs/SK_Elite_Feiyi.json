@@ -1,0 +1,310 @@
+{
+ "doc": "肥遗的头（第一章精英，docs/ch1-elites-bosses.md）：《山海经·北山经》「有蛇一首两身，名曰肥遗，见则其国大旱」。Tripo MCP 多视图 HD v3.5，实得 78698 三角面。模型空间 front = -Y，生物左侧 = +X，up = +Z；设计高 3.0 m。模型是一个「倒 Y」：蛇头连脖子，脖子上一道金箍（z 1.71–1.85），金箍下分叉成两截身子、各自一道金箍截断。游戏里分叉那截埋在沙下，只露金箍以上；两条完整的身子是程序化的管子（src/enemies/types/Feiyi.ts）。骨骼：hips 不蒙皮，带着 base（两截身子连脖子上的金箍）；脖子两节 + 头（头和鬃鳞整块刚性），jaw = 张着的下颌（咬人、吐日火张大），sun = 额上的日鳞（刚性 + 发光壳，弱点）。权重按到骨段的距离分（segments）。",
+ "source": "art/source/_tripo_inbox/20261205T010000_SK_Elite_Feiyi_front.glb",
+ "task": "tripo-mcp:multiview_to_model / task 01a243a4-2fb5-706c-b20b-74606ddefff8 / model 01a243a5-f57b-7ca7-b398-0835e6db84cd",
+ "height_m": 3,
+ "weights": "segments",
+ "bones": {
+  "root": {
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    0.2
+   ],
+   "parent": null,
+   "deform": false
+  },
+  "hips": {
+   "head": [
+    0,
+    0.05,
+    1
+   ],
+   "tail": [
+    0,
+    0.05,
+    1.3
+   ],
+   "parent": "root",
+   "deform": false
+  },
+  "base": {
+   "head": [
+    0,
+    0.05,
+    0.1
+   ],
+   "tail": [
+    0,
+    0.05,
+    1.75
+   ],
+   "parent": "hips"
+  },
+  "neck_1": {
+   "head": [
+    0,
+    0.1,
+    1.84
+   ],
+   "tail": [
+    0,
+    0.13,
+    2.04
+   ],
+   "parent": "base"
+  },
+  "neck_2": {
+   "head": [
+    0,
+    0.13,
+    2.04
+   ],
+   "tail": [
+    0,
+    0.14,
+    2.24
+   ],
+   "parent": "neck_1"
+  },
+  "head": {
+   "head": [
+    0,
+    0.14,
+    2.24
+   ],
+   "tail": [
+    0,
+    -0.5,
+    2.62
+   ],
+   "parent": "neck_2"
+  },
+  "jaw": {
+   "head": [
+    0,
+    -0.16,
+    2.44
+   ],
+   "tail": [
+    0,
+    -0.46,
+    2.3
+   ],
+   "parent": "head"
+  },
+  "sun": {
+   "head": [
+    0,
+    -0.3,
+    2.76
+   ],
+   "tail": [
+    0,
+    -0.36,
+    2.82
+   ],
+   "parent": "head"
+  }
+ },
+ "limits": [
+  {
+   "bones": [
+    "sun"
+   ],
+   "box": [
+    [
+     90,
+     90,
+     90
+    ],
+    [
+     91,
+     91,
+     91
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "base"
+   ],
+   "box": [
+    [
+     -0.9,
+     -0.7,
+     -0.1
+    ],
+    [
+     0.9,
+     0.7,
+     1.86
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "neck_1",
+    "neck_2"
+   ],
+   "box": [
+    [
+     -0.62,
+     -0.65,
+     1.7
+    ],
+    [
+     0.62,
+     0.7,
+     2.34
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "head",
+    "jaw"
+   ],
+   "box": [
+    [
+     -0.7,
+     -0.7,
+     2.18
+    ],
+    [
+     0.7,
+     0.7,
+     3.5
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "jaw"
+   ],
+   "box": [
+    [
+     -0.22,
+     -0.56,
+     2.25
+    ],
+    [
+     0.22,
+     -0.16,
+     2.47
+    ]
+   ]
+  }
+ ],
+ "soft_limits": [
+  {
+   "bones": [
+    "neck_1",
+    "neck_2"
+   ],
+   "to": "base",
+   "box": [
+    [
+     -1,
+     -1,
+     1.76
+    ],
+    [
+     1,
+     1,
+     9
+    ]
+   ],
+   "soft": [
+    0,
+    0,
+    0.1
+   ]
+  },
+  {
+   "bones": [
+    "head"
+   ],
+   "to": "neck_2",
+   "box": [
+    [
+     -1,
+     -1,
+     2.18
+    ],
+    [
+     1,
+     1,
+     9
+    ]
+   ],
+   "soft": [
+    0,
+    0,
+    0.1
+   ]
+  }
+ ],
+ "rigid": [
+  {
+   "bone": "head",
+   "box": [
+    [
+     -0.7,
+     -0.7,
+     2.3
+    ],
+    [
+     0.7,
+     0.7,
+     3.5
+    ]
+   ]
+  },
+  {
+   "bone": "jaw",
+   "box": [
+    [
+     -0.22,
+     -0.56,
+     2.25
+    ],
+    [
+     0.22,
+     -0.16,
+     2.47
+    ]
+   ]
+  },
+  {
+   "bone": "sun",
+   "sphere": [
+    [
+     0,
+     -0.3,
+     2.77
+    ],
+    0.12
+   ],
+   "blend": 0.15
+  }
+ ],
+ "glow_shell": {
+  "Sun": "sun"
+ },
+ "provider_pbr": true,
+ "bake_normal": false,
+ "paint_shading": {
+  "cavity_distance": 0.03,
+  "cavity": 0.4,
+  "ao": 0.22,
+  "saturation": 1,
+  "contrast": 1.04,
+  "keep_brightness": false
+ }
+}

@@ -5662,3 +5662,27 @@ head_turn = { head = [0, 0.12, 0] }
 head_tilt = { head = [0, 0, 0.35], body = [0.08, 0, 0] }
 grab = { leg_L = [-0.7, 0, 0], foot_L = [-0.4, 0, 0], leg_R = [-0.7, 0, 0], foot_R = [-0.4, 0, 0], body = [-0.2, 0, 0] }
 fallen = { body = [0.35, 0, 0.3], head = [-0.2, 0, -0.2], wing_L_1 = [0, 0, 0.5], wing_R_1 = [0, 0, -0.2] }
+
+[assets.SK_Elite_Feiyi]
+# 第一章精英 · 肥遗的头（docs/ch1-elites-bosses.md）：「有蛇一首两身」。四视图 art/pipeline/tripo_studio/ch1_elites.py（sheets_raw/SK_Elite_Feiyi_views_v1.png），
+# Tripo MCP 多视图 HD v3.5（实得 78698 三角面）。模型是脖子分叉成两截身子的「倒 Y」，游戏里分叉那截埋在沙下；两条完整的身子是程序化的管子。额上日鳞一根骨头、一层发光壳
+source_provider = "tripo"
+matid_hint = "The gold neck ring, the gold bands at the two cut body ends, the gold cloud-scroll outlines and the gold rim of the forehead sun scale are METAL. The ochre-red back scales, the cream belly plates, the blue and green cloud fills, the eyes, the mouth, the fangs and the pale sun-scale disc are NON-METAL (blue)."
+display = "肥遗"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "feiyi" }
+material = { roughness = 0.6, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+"Feiyi", the drought-omen serpent of the Classic of Mountains and Seas: a broad flat viper head with heavy ochre-red brow scales, a crest of leaf-like
+scales, yellow slit eyes, an open mouth with two fangs and a round pale-gold "sun scale" set in the middle of its forehead; a cream-bellied neck with a
+gold ring, below which it forks into two thick bodies with gold cloud-scroll outlines, each ending in a gold band.
+"""
+
+# 肥遗（头）的动作姿势（art/tools/review_creature_rom.py 用；照 src/enemies/types/Feiyi.ts 的 poseNative 的幅度摆）
+[assets.SK_Elite_Feiyi.rom]
+bite = { neck_1 = [0.2, 0, 0], neck_2 = [0.2, 0, 0], head = [0.15, 0, 0], jaw = [0.35, 0, 0] }
+spit = { neck_1 = [-0.15, 0, 0], neck_2 = [-0.15, 0, 0], head = [-0.2, 0, 0], jaw = [0.4, 0, 0] }
+sway = { neck_1 = [0, 0.25, 0.1], neck_2 = [0, 0.25, 0] }
+look = { head = [0.3, 0, 0] }

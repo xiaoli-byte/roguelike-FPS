@@ -1,0 +1,75 @@
+{
+ "asset": "SK_Elite_Feiyi",
+ "glb": "SK_Elite_Feiyi_native_v001.glb",
+ "height_m": 3.0,
+ "bones": 8,
+ "flag": 1.8,
+ "dominant_verts": {
+  "base": 30369,
+  "neck_1": 2759,
+  "neck_2": 1899,
+  "head": 5985,
+  "jaw": 4038,
+  "sun": 154
+ },
+ "poses": {
+  "bite": {
+   "p99": 4.588,
+   "max": 40.67,
+   "p99_len": 4.97,
+   "flag_area": 0.04762,
+   "over_flag": 0.02373,
+   "moved_edges": 39950,
+   "images": [
+    "rom_bite_front.png",
+    "rom_bite_side.png",
+    "rom_bite_threeq.png"
+   ]
+  },
+  "spit": {
+   "p99": 2.631,
+   "max": 26.84,
+   "p99_len": 2.639,
+   "flag_area": 0.04023,
+   "over_flag": 0.02011,
+   "moved_edges": 38895,
+   "images": [
+    "rom_spit_front.png",
+    "rom_spit_side.png",
+    "rom_spit_threeq.png"
+   ]
+  },
+  "sway": {
+   "p99": 2.415,
+   "max": 24.9,
+   "p99_len": 2.704,
+   "flag_area": 0.03899,
+   "over_flag": 0.02002,
+   "moved_edges": 41213,
+   "images": [
+    "rom_sway_front.png",
+    "rom_sway_side.png",
+    "rom_sway_threeq.png"
+   ]
+  },
+  "look": {
+   "p99": 2.383,
+   "max": 12.51,
+   "p99_len": 2.516,
+   "flag_area": 0.03423,
+   "over_flag": 0.01473,
+   "moved_edges": 28507,
+   "images": [
+    "rom_look_front.png",
+    "rom_look_side.png",
+    "rom_look_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

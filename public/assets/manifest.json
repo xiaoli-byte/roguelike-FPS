@@ -15239,7 +15239,52 @@
       "source_task": "tripo-mcp:multiview_to_model / task 01a243a4-295b-71e9-85fe-5a65435b0022 / model 01a243a6-2a47-75fa-a104-a05f4b1d6da3",
       "hiUrl": "assets/characters/SK_Elite_Yong@hi.glb",
       "hiBytes": 2926324
+    },
+    "SK_Elite_Feiyi": {
+      "url": "assets/characters/SK_Elite_Feiyi.glb",
+      "kind": "skeletal",
+      "class": "boss",
+      "bind": {
+        "source": "enemy",
+        "id": "feiyi"
+      },
+      "keepGlow": "all",
+      "lodDistance": [
+        0
+      ],
+      "skeleton": {
+        "mode": "native",
+        "convention": "creature",
+        "joints": 8
+      },
+      "bounds": {
+        "min": [
+          -0.771240234375,
+          0,
+          -0.569091796875
+        ],
+        "max": [
+          0.771240234375,
+          3,
+          0.569091796875
+        ]
+      },
+      "version": {
+        "native_build": 4
+      },
+      "sha256": "d667ded0734637e2d5f1efa3353dbb125355be8691fef23cf16d6eee7e5201b1",
+      "bytes": 924924,
+      "published": "2026-12-05 20:00:46",
+      "generator": {
+        "tool": "Tripo Studio P2.0 multiview + Tripo auto-rig; semantic re-rig in Blender",
+        "mode": "tripo_native",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+      "source_task": "tripo-mcp:multiview_to_model / task 01a243a4-2fb5-706c-b20b-74606ddefff8 / model 01a243a5-f57b-7ca7-b398-0835e6db84cd",
+      "hiUrl": "assets/characters/SK_Elite_Feiyi@hi.glb",
+      "hiBytes": 1824956
     }
   },
-  "updated": "2026-12-05 19:27:02"
+  "updated": "2026-12-05 20:00:46"
 }
