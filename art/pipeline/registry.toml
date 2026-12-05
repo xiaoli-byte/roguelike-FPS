@@ -5604,3 +5604,34 @@ cloud scrolls and a tall pointed orange hat, holding a fanned stack of dark red 
 [assets.SK_Elite_BandClapper.rom]
 lift = { hands = [-0.4, 0, 0], chest = [-0.08, 0, 0], head = [-0.12, 0, 0] }
 slam = { hands = [0.22, 0, 0], chest = [0.1, 0, 0] }
+
+[assets.SK_Elite_NineDeer]
+# 第一章精英 · 九色鹿（docs/ch1-elites-bosses.md）：从敦煌 257 窟《鹿王本生》里走出来的鹿王。四视图 art/pipeline/tripo_studio/ch1_elites.py（sheets_raw/SK_Elite_NineDeer_views_v1.png），
+# Tripo MCP 多视图 HD v3.5（实得 99660 三角面）。九色色斑随血量褪白在着色器里做；壁画影是游戏里把它当时的姿势克隆一份压扁。类别用 boss：面数和贴图预算比普通大怪高一档
+source_provider = "tripo"
+matid_hint = "The whole deer is painted like an old mural: the cream-white hide, the flat cinnabar, malachite, lapis and ochre patches, the red ears and eye-liner and the pale gold coral antlers are all NON-METAL (blue). Only the dark hooves are slightly glossy, still NON-METAL."
+display = "九色鹿"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "nine_deer" }
+material = { roughness = 0.7, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+The Nine-Coloured Deer King stepped out of a Dunhuang cave mural: an elegant 2.3 m stag with a cream-white hide like old mural plaster, large flat
+patches of cinnabar, malachite, lapis and ochre shaped like cloud scrolls and flame curls with thin outlines, coloured stripes down the long legs,
+a small proud head with cinnabar eye-liner and big red-lined ears, pale gold coral-branch antlers sweeping back, a chest ruff and a short white tail.
+"""
+
+# 九色鹿的动作姿势（art/tools/review_creature_rom.py 用；照 src/enemies/types/NineDeer.ts 的 poseNative 的幅度摆）
+[assets.SK_Elite_NineDeer.rom]
+# 小跑：对角步（左前 + 右后一组）
+trot = { leg_FL_1 = [-0.4, 0, 0], leg_FL_2 = [0.7, 0, 0], leg_HR_1 = [-0.35, 0, 0], leg_HR_2 = [0.5, 0, 0], leg_FR_1 = [0.3, 0, 0], leg_HL_1 = [0.3, 0, 0] }
+# 起跳前蹲：后腿弯、前腿收、头低
+crouch = { hips = [0.12, 0, 0], leg_HL_1 = [-0.35, 0, 0], leg_HL_2 = [0.6, 0, 0], leg_HR_1 = [-0.35, 0, 0], leg_HR_2 = [0.6, 0, 0], leg_FL_1 = [-0.2, 0, 0], leg_FL_2 = [0.5, 0, 0], leg_FR_1 = [-0.2, 0, 0], leg_FR_2 = [0.5, 0, 0], neck_1 = [0.15, 0, 0] }
+# 腾空：前腿往前收、后腿往后蹬直
+leap = { hips = [-0.15, 0, 0], leg_FL_1 = [-0.7, 0, 0], leg_FL_2 = [1.2, 0, 0], leg_FR_1 = [-0.7, 0, 0], leg_FR_2 = [1.2, 0, 0], leg_HL_1 = [0.6, 0, 0], leg_HL_2 = [-0.2, 0, 0], leg_HR_1 = [0.6, 0, 0], leg_HR_2 = [-0.2, 0, 0], neck_1 = [-0.15, 0, 0] }
+# 角撞：低头、角朝前
+charge = { neck_1 = [0.25, 0, 0], neck_2 = [0.22, 0, 0], head = [0.18, 0, 0] }
+# 回眸：脖子和头转向身后（壁画上那个姿势）
+lookback = { neck_1 = [0, 0.35, 0.04], neck_2 = [0, 0.4, 0], head = [0, 0.35, -0.08] }
+tail = { tail_1 = [-0.4, 0, 0] }

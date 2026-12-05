@@ -86,7 +86,10 @@ const WAVES: Record<string, WaveMaker> = {
   'temple-court': t => [
     wave('前庭守卫', '镇墓兽正面格挡——借庭中的碑绕到它背后', [e('tomb_beast', 1), e('jerboa_blade', n(t, 3)), e('scorpion_archer', 2, { role: 4 })]),
     wave('飞天赐福', '先打飞天的琵琶，再清滚进来的火浣鼠', [e('apsara', 1), e('fire_rat', n(t, 3)), e('mirage_toad', 1, { role: 5 })], 2, 1.6),
-    wave('护法', '精英护法一对——回廊的柱子挡得住弩箭，把镇墓兽引到柱列里打', [e('tomb_beast', 1, { elite: true }), e('scorpion_archer', 1, { elite: true, role: 4 }), e('jerboa_blade', n(t, 2))], 1, 2.2),
+    pickRoomElite('temple-court', t.r) === 'nine_deer'
+      // 九色鹿（天生精英）：一跃十几米、越过人落到身后，起跳处留一张壁画影，两秒后影子照着路线贴地冲一遍——问：别站在它跳过的那条线上
+      ? wave('九色鹿', '它跳过的地方会留下壁画影，地上亮着的那条线两秒后影子会冲过来——让开；它停下来回头看你的时候是破绽，打头', [e('nine_deer', 1), e('scorpion_archer', 1, { role: 4 }), e('jerboa_blade', n(t, 2), { arrivalDelay: 2.5 })], 1, 2.2)
+      : wave('护法', '精英护法一对——回廊的柱子挡得住弩箭，把镇墓兽引到柱列里打', [e('tomb_beast', 1, { elite: true }), e('scorpion_archer', 1, { elite: true, role: 4 }), e('jerboa_blade', n(t, 2))], 1, 2.2),
   ],
 };
 

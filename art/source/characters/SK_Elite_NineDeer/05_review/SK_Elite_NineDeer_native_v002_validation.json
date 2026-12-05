@@ -1,0 +1,222 @@
+{
+  "asset": "SK_Elite_NineDeer",
+  "version": 2,
+  "glb": "art/source/characters/SK_Elite_NineDeer/04_export/SK_Elite_NineDeer_native_v002.glb",
+  "metrics": {
+    "steps": {
+      "导入与单位": 0.4,
+      "自定义骨架：19 根骨骼（热扩散权重，98 个顶点未覆盖）": 1.0,
+      "贴图（BC + AO/ORM）": 10.4,
+      "LOD0 99660 面（不减面）与蒙皮上限": 0.4,
+      "导出 1083 KB": 1.5
+    },
+    "source": {
+      "verts": 55875,
+      "tris": 99660,
+      "scale": 2.3
+    },
+    "regions": {
+      "heat_unweighted_verts": 98,
+      "weights": "segments",
+      "soft_limits_moved": [
+        1325.7,
+        260.5,
+        203.7,
+        976.7,
+        982.1,
+        1025.1,
+        954.4
+      ],
+      "ground_verts": 3389,
+      "head_verts": 3205,
+      "fallback_verts": 0,
+      "per_bone": {
+        "body": 21381,
+        "neck_1": 3213,
+        "neck_2": 1138,
+        "head": 12091,
+        "tail_1": 1211,
+        "leg_FL_1": 849,
+        "leg_FL_2": 1389,
+        "foot_FL": 1433,
+        "leg_FR_1": 814,
+        "leg_FR_2": 1342,
+        "foot_FR": 1026,
+        "leg_HL_1": 1895,
+        "leg_HL_2": 977,
+        "foot_HL": 1132,
+        "leg_HR_1": 1698,
+        "leg_HR_2": 1128,
+        "foot_HR": 1218
+      }
+    },
+    "bones": [
+      "body",
+      "foot_FL",
+      "foot_FR",
+      "foot_HL",
+      "foot_HR",
+      "head",
+      "hips",
+      "leg_FL_1",
+      "leg_FL_2",
+      "leg_FR_1",
+      "leg_FR_2",
+      "leg_HL_1",
+      "leg_HL_2",
+      "leg_HR_1",
+      "leg_HR_2",
+      "neck_1",
+      "neck_2",
+      "root",
+      "tail_1"
+    ],
+    "paint_shading": {
+      "cavity_mean": 0.756,
+      "shade_mean": 0.852
+    },
+    "textures": {
+      "size": 2048,
+      "ao_mean": 0.708,
+      "provider_pbr": [],
+      "roughness_mean": 0.7,
+      "metal_frac": 0.0
+    },
+    "skin": {
+      "per_lod": {
+        "SK_Elite_NineDeer_LOD0": {
+          "max_influences": 4,
+          "unweighted_verts": 0
+        }
+      }
+    },
+    "lods": [
+      {
+        "name": "SK_Elite_NineDeer_LOD0",
+        "tris": 99660,
+        "uv_min": [
+          0.0,
+          0.0
+        ],
+        "uv_max": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "glb_kb": 1083,
+    "_seconds": 16.4
+  },
+  "checks": [
+    [
+      "pass",
+      "file size",
+      "1083 KB / 6000 KB"
+    ],
+    [
+      "pass",
+      "extensions",
+      "required ['EXT_texture_webp', 'KHR_draco_mesh_compression']"
+    ],
+    [
+      "pass",
+      "LOD count",
+      "['SK_Elite_NineDeer_LOD0']"
+    ],
+    [
+      "note",
+      "LOD0 tris",
+      "99660 (class reference 30000)"
+    ],
+    [
+      "pass",
+      "LOD0 skinned",
+      "node.skin"
+    ],
+    [
+      "pass",
+      "height",
+      "2.300 m (design 2.3 m)"
+    ],
+    [
+      "pass",
+      "feet on ground",
+      "min y=0.0000"
+    ],
+    [
+      "pass",
+      "material count",
+      "['M_Elite_NineDeer']"
+    ],
+    [
+      "pass",
+      "base colour texture",
+      ""
+    ],
+    [
+      "pass",
+      "ORM texture",
+      "AO / roughness / metallic"
+    ],
+    [
+      "pass",
+      "texture T_Elite_NineDeer_ORM",
+      "2048x2048 webp"
+    ],
+    [
+      "pass",
+      "texture T_Elite_NineDeer_BC",
+      "2048x2048 webp"
+    ],
+    [
+      "pass",
+      "one skin",
+      "1 skins"
+    ],
+    [
+      "pass",
+      "semantic joints",
+      "19 joints, missing []"
+    ],
+    [
+      "pass",
+      "SK_Elite_NineDeer_LOD0 influences",
+      "max 4"
+    ],
+    [
+      "pass",
+      "SK_Elite_NineDeer_LOD0 unweighted",
+      "0"
+    ],
+    [
+      "pass",
+      "SK_Elite_NineDeer_LOD0 UV range",
+      "[0.0, 0.0]..[1.0, 1.0]"
+    ],
+    [
+      "pass",
+      "region heat_unweighted",
+      "98 verts"
+    ],
+    [
+      "pass",
+      "region ground",
+      "3389 verts"
+    ],
+    [
+      "pass",
+      "region head",
+      "3205 verts"
+    ],
+    [
+      "pass",
+      "unweighted source verts",
+      "0 verts copied their nearest weighted neighbour"
+    ],
+    [
+      "note",
+      "normal map",
+      "not baked: the provider mesh carries its form in geometry"
+    ]
+  ]
+}

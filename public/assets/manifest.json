@@ -15149,7 +15149,52 @@
       "source_task": "tripo-mcp:multiview_to_model / task 01a2448e-b2fb-7ddc-a040-41646c0b9dc9 / model 01a24490-8654-753f-8032-2358e8b4917a",
       "hiUrl": "assets/characters/SK_Elite_BandClapper@hi.glb",
       "hiBytes": 716084
+    },
+    "SK_Elite_NineDeer": {
+      "url": "assets/characters/SK_Elite_NineDeer.glb",
+      "kind": "skeletal",
+      "class": "boss",
+      "bind": {
+        "source": "enemy",
+        "id": "nine_deer"
+      },
+      "keepGlow": "all",
+      "lodDistance": [
+        0
+      ],
+      "skeleton": {
+        "mode": "native",
+        "convention": "creature",
+        "joints": 19
+      },
+      "bounds": {
+        "min": [
+          -0.5224975347518921,
+          0,
+          -0.771252453327179
+        ],
+        "max": [
+          0.5224975347518921,
+          2.299999952316284,
+          0.771252453327179
+        ]
+      },
+      "version": {
+        "native_build": 3
+      },
+      "sha256": "b7f97bbad6d646dfd9a2e4a395921a3cb1da9a17b53fc54d4864c5b2b5b29cf1",
+      "bytes": 1109156,
+      "published": "2026-12-05 19:01:50",
+      "generator": {
+        "tool": "Tripo Studio P2.0 multiview + Tripo auto-rig; semantic re-rig in Blender",
+        "mode": "tripo_native",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+      "source_task": "tripo-mcp:multiview_to_model / model 01a2439d-3f97-7a21-9e85-d5ce92f5e34e",
+      "hiUrl": "assets/characters/SK_Elite_NineDeer@hi.glb",
+      "hiBytes": 2084012
     }
   },
-  "updated": "2026-12-05 18:27:42"
+  "updated": "2026-12-05 19:01:50"
 }
