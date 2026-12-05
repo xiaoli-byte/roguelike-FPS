@@ -80,7 +80,10 @@ const WAVES: Record<string, WaveMaker> = {
   'stupa-plaza': t => [
     wave('镇墓', '镇墓兽正面格挡——绕着塔兜到它背后打裂缝', [e('tomb_beast', 1), e('jerboa_blade', n(t, 3)), e('scorpion_archer', 2, { role: 3 })]),
     wave('塔前混编', '蜃楼蟾隔着塔吊射——塔身挡得住，别站在落点上', [e('mirage_toad', 2, { role: 5 }), e('fire_rat', n(t, 3)), e('apsara', 1, { arrivalDelay: 1.5 })], 2, 1.6),
-    wave('守塔的', '精英弩卫快得很——借残墩卡它的视线，先清掉给它加护的飞天', [e('scorpion_archer', 1, { elite: true, affix: 'swift', role: 4 }), e('tomb_beast', 1, { elite: t.stage > 1 }), e('jerboa_blade', n(t, 2))], 1, 2.2),
+    pickRoomElite('stupa-plaza', t.r) === 'yong'
+      // 颙（天生精英）：栖在塔顶、残墩上，看得见你就抽干你的护盾——问：绕着塔走断它的视线，还是顶着它打眼睛
+      ? wave('颙', '被它盯着护盾回不来——躲到塔后面、残墩后面断它的视线；四只眼全睁开的时候打眼睛，把它打下来', [e('yong', 1), e('jerboa_blade', n(t, 3), { arrivalDelay: 2 }), e('fire_rat', n(t, 2), { arrivalDelay: 4 })], 1, 2.2)
+      : wave('守塔的', '精英弩卫快得很——借残墩卡它的视线，先清掉给它加护的飞天', [e('scorpion_archer', 1, { elite: true, affix: 'swift', role: 4 }), e('tomb_beast', 1, { elite: t.stage > 1 }), e('jerboa_blade', n(t, 2))], 1, 2.2),
   ],
   // 寺院前庭：坐像压在正面，两侧回廊，庭中碑、香炉、矮墙。问：回廊的柱列是掩体也是它们的——抢哪一侧
   'temple-court': t => [

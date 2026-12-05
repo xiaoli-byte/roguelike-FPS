@@ -5635,3 +5635,30 @@ charge = { neck_1 = [0.25, 0, 0], neck_2 = [0.22, 0, 0], head = [0.18, 0, 0] }
 # 回眸：脖子和头转向身后（壁画上那个姿势）
 lookback = { neck_1 = [0, 0.35, 0.04], neck_2 = [0, 0.4, 0], head = [0, 0.35, -0.08] }
 tail = { tail_1 = [-0.4, 0, 0] }
+
+[assets.SK_Elite_Yong]
+# 第一章精英 · 颙（docs/ch1-elites-bosses.md）：《山海经·南山经》「其状如枭，人面四目而有耳」，被它盯着就渴。四视图 art/pipeline/tripo_studio/ch1_elites.py（sheets_raw/SK_Elite_Yong_views_v1.png），
+# Tripo MCP 多视图 HD v3.5（实得 118098 三角面）。四目全睁的光、日光是游戏里的贴片和光束。类别用 boss：面数和贴图预算比普通大怪高一档
+source_provider = "tripo"
+matid_hint = "Everything is NON-METAL (blue): the amber, cinnabar and malachite feathers, the lapis cloud scrolls on the wings, the pale human face with its four eyes, the ears, the horn-like feather tufts, the brown banded legs and the dark talons."
+display = "颙"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "yong" }
+material = { roughness = 0.7, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+"Yong", the drought-omen owl of the Classic of Mountains and Seas: a 2.2 m round fluffy owl in chunky amber, cinnabar and malachite feather clumps
+with lapis cloud scrolls on the half-spread wings, a pale flat human face like an opera mask with two pairs of eyes stacked one above the other
+(upper pair wide open and golden, lower pair half-lidded), human ears, red horn-like feather tufts on the crown, short banded legs and big dark talons.
+"""
+
+# 颙的动作姿势（art/tools/review_creature_rom.py 用；照 src/enemies/types/Yong.ts 的 poseNative 的幅度摆）
+[assets.SK_Elite_Yong.rom]
+flap_up = { wing_L_1 = [0, 0, 0.7], wing_L_2 = [0, 0, 0.3], wing_R_1 = [0, 0, -0.7], wing_R_2 = [0, 0, -0.3] }
+flap_down = { wing_L_1 = [0, 0, -0.35], wing_L_2 = [0, 0, -0.2], wing_R_1 = [0, 0, 0.35], wing_R_2 = [0, 0, 0.2] }
+fold = { wing_L_1 = [0, -0.35, -0.15], wing_R_1 = [0, 0.35, 0.15] }
+head_turn = { head = [0, 0.12, 0] }
+head_tilt = { head = [0, 0, 0.35], body = [0.08, 0, 0] }
+grab = { leg_L = [-0.7, 0, 0], foot_L = [-0.4, 0, 0], leg_R = [-0.7, 0, 0], foot_R = [-0.4, 0, 0], body = [-0.2, 0, 0] }
+fallen = { body = [0.35, 0, 0.3], head = [-0.2, 0, -0.2], wing_L_1 = [0, 0, 0.5], wing_R_1 = [0, 0, -0.2] }

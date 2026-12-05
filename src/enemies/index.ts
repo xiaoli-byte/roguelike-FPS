@@ -6,6 +6,7 @@ import { registerEnemy } from './Registry';
 import { APSARA_DEF, Apsara } from './types/Apsara';
 import { BAND_CAMEL_DEF, BAND_MUSICIAN_DEFS, BandCamel, BandMusician, type BandPart } from './types/BandCamel';
 import { NINE_DEER_DEF, NineDeer } from './types/NineDeer';
+import { YONG_DEF, Yong } from './types/Yong';
 import { ARCHER_DEF, Archer } from './types/Archer';
 import { BOMBER_DEF, Bomber } from './types/Bomber';
 import { BRUTE_DEF, Brute } from './types/Brute';
@@ -63,6 +64,8 @@ export function registerStandardEnemies(): void {
   BAND_MUSICIAN_DEFS.forEach((def, i) => registerEnemy(def, (ctx, opts) => new BandMusician(ctx, opts, BAND_PARTS[i])));
   // 第一章精英 · 九色鹿（从敦煌壁画里走出来的鹿王：一跃留一张壁画影，影子两秒后照着路线再冲一遍）
   registerEnemy(NINE_DEER_DEF, (ctx, opts) => new NineDeer(ctx, opts));
+  // 第一章精英 · 颙（人面四目的大猫头鹰：栖在高处盯着你，看得见你就抽干你的护盾；四目全睁射日光）
+  registerEnemy(YONG_DEF, (ctx, opts) => new Yong(ctx, opts));
   // 第一章支线裂缝「追贡」的宝怪：贡鸵（不打人，只管跑；限时杀掉才有重赏）
   registerEnemy(TRIBUTE_OSTRICH_DEF, (ctx, opts) => new TributeOstrich(ctx, opts));
   // 第二章新阵容：分组注册（src/enemies/frost/）

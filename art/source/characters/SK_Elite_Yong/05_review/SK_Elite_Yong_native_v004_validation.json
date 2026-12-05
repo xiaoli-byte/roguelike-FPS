@@ -1,0 +1,207 @@
+{
+  "asset": "SK_Elite_Yong",
+  "version": 4,
+  "glb": "art/source/characters/SK_Elite_Yong/04_export/SK_Elite_Yong_native_v004.glb",
+  "metrics": {
+    "steps": {
+      "导入与单位": 0.5,
+      "自定义骨架：13 根骨骼（热扩散权重，74165 个顶点未覆盖）": 0.7,
+      "贴图（BC + AO/ORM）": 9.9,
+      "LOD0 122114 面（不减面）与蒙皮上限": 0.5,
+      "导出 1483 KB": 1.5
+    },
+    "source": {
+      "verts": 74165,
+      "tris": 122114,
+      "scale": 0.9999999783255843
+    },
+    "regions": {
+      "heat_unweighted_verts": 74165,
+      "weights": "segments",
+      "soft_limits_moved": [
+        634.3,
+        412.9,
+        370.3,
+        313.5
+      ],
+      "ground_verts": 913,
+      "head_verts": 2945,
+      "fallback_verts": 0,
+      "per_bone": {
+        "body": 26427,
+        "head": 9259,
+        "tail_1": 2306,
+        "wing_L_1": 7229,
+        "wing_L_2": 8591,
+        "leg_L": 1199,
+        "foot_L": 898,
+        "wing_R_1": 7244,
+        "wing_R_2": 8357,
+        "leg_R": 1080,
+        "foot_R": 940
+      }
+    },
+    "bones": [
+      "body",
+      "foot_L",
+      "foot_R",
+      "head",
+      "hips",
+      "leg_L",
+      "leg_R",
+      "root",
+      "tail_1",
+      "wing_L_1",
+      "wing_L_2",
+      "wing_R_1",
+      "wing_R_2"
+    ],
+    "paint_shading": {
+      "cavity_mean": 0.752,
+      "shade_mean": 0.834
+    },
+    "textures": {
+      "size": 2048,
+      "ao_mean": 0.665,
+      "provider_pbr": [],
+      "roughness_mean": 0.7,
+      "metal_frac": 0.0
+    },
+    "skin": {
+      "per_lod": {
+        "SK_Elite_Yong_LOD0": {
+          "max_influences": 4,
+          "unweighted_verts": 0
+        }
+      }
+    },
+    "lods": [
+      {
+        "name": "SK_Elite_Yong_LOD0",
+        "tris": 122114,
+        "uv_min": [
+          0.0,
+          0.0
+        ],
+        "uv_max": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "glb_kb": 1483,
+    "_seconds": 15.6
+  },
+  "checks": [
+    [
+      "pass",
+      "file size",
+      "1483 KB / 6000 KB"
+    ],
+    [
+      "pass",
+      "extensions",
+      "required ['EXT_texture_webp', 'KHR_draco_mesh_compression']"
+    ],
+    [
+      "pass",
+      "LOD count",
+      "['SK_Elite_Yong_LOD0']"
+    ],
+    [
+      "note",
+      "LOD0 tris",
+      "122114 (class reference 30000)"
+    ],
+    [
+      "pass",
+      "LOD0 skinned",
+      "node.skin"
+    ],
+    [
+      "pass",
+      "height",
+      "2.200 m (design 2.2 m)"
+    ],
+    [
+      "pass",
+      "feet on ground",
+      "min y=0.0000"
+    ],
+    [
+      "pass",
+      "material count",
+      "['M_Elite_Yong']"
+    ],
+    [
+      "pass",
+      "base colour texture",
+      ""
+    ],
+    [
+      "pass",
+      "ORM texture",
+      "AO / roughness / metallic"
+    ],
+    [
+      "pass",
+      "texture T_Elite_Yong_ORM",
+      "2048x2048 webp"
+    ],
+    [
+      "pass",
+      "texture T_Elite_Yong_BC",
+      "2048x2048 webp"
+    ],
+    [
+      "pass",
+      "one skin",
+      "1 skins"
+    ],
+    [
+      "pass",
+      "semantic joints",
+      "13 joints, missing []"
+    ],
+    [
+      "pass",
+      "SK_Elite_Yong_LOD0 influences",
+      "max 4"
+    ],
+    [
+      "pass",
+      "SK_Elite_Yong_LOD0 unweighted",
+      "0"
+    ],
+    [
+      "pass",
+      "SK_Elite_Yong_LOD0 UV range",
+      "[0.0, 0.0]..[1.0, 1.0]"
+    ],
+    [
+      "pass",
+      "region heat_unweighted",
+      "74165 verts"
+    ],
+    [
+      "pass",
+      "region ground",
+      "913 verts"
+    ],
+    [
+      "pass",
+      "region head",
+      "2945 verts"
+    ],
+    [
+      "pass",
+      "unweighted source verts",
+      "0 verts copied their nearest weighted neighbour"
+    ],
+    [
+      "note",
+      "normal map",
+      "not baked: the provider mesh carries its form in geometry"
+    ]
+  ]
+}

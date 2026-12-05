@@ -1,0 +1,119 @@
+{
+ "asset": "SK_Elite_Yong",
+ "glb": "SK_Elite_Yong_native_v001.glb",
+ "height_m": 2.2,
+ "bones": 13,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 22668,
+  "head": 9010,
+  "leg_L": 1316,
+  "foot_L": 939,
+  "leg_R": 1178,
+  "foot_R": 979,
+  "tail_1": 2317,
+  "wing_L_1": 6973,
+  "wing_L_2": 8605,
+  "wing_R_1": 6911,
+  "wing_R_2": 8376
+ },
+ "poses": {
+  "flap_up": {
+   "p99": 3.059,
+   "max": 15.8,
+   "p99_len": 3.053,
+   "flag_area": 0.08103,
+   "over_flag": 0.0406,
+   "moved_edges": 91321,
+   "images": [
+    "rom_flap_up_front.png",
+    "rom_flap_up_side.png",
+    "rom_flap_up_threeq.png"
+   ]
+  },
+  "flap_down": {
+   "p99": 1.252,
+   "max": 7.23,
+   "p99_len": 1.278,
+   "flag_area": 0.00095,
+   "over_flag": 0.0007,
+   "moved_edges": 88934,
+   "images": [
+    "rom_flap_down_front.png",
+    "rom_flap_down_side.png",
+    "rom_flap_down_threeq.png"
+   ]
+  },
+  "fold": {
+   "p99": 1.73,
+   "max": 4.43,
+   "p99_len": 1.699,
+   "flag_area": 0.01692,
+   "over_flag": 0.00799,
+   "moved_edges": 89312,
+   "images": [
+    "rom_fold_front.png",
+    "rom_fold_side.png",
+    "rom_fold_threeq.png"
+   ]
+  },
+  "head_turn": {
+   "p99": 7.8,
+   "max": 41.06,
+   "p99_len": 6.941,
+   "flag_area": 0.08147,
+   "over_flag": 0.04059,
+   "moved_edges": 32963,
+   "images": [
+    "rom_head_turn_front.png",
+    "rom_head_turn_side.png",
+    "rom_head_turn_threeq.png"
+   ]
+  },
+  "head_tilt": {
+   "p99": 1.234,
+   "max": 20.37,
+   "p99_len": 1.308,
+   "flag_area": 0.01007,
+   "over_flag": 0.00526,
+   "moved_edges": 167338,
+   "images": [
+    "rom_head_tilt_front.png",
+    "rom_head_tilt_side.png",
+    "rom_head_tilt_threeq.png"
+   ]
+  },
+  "grab": {
+   "p99": 1.815,
+   "max": 12.12,
+   "p99_len": 1.826,
+   "flag_area": 0.0171,
+   "over_flag": 0.01007,
+   "moved_edges": 184682,
+   "images": [
+    "rom_grab_front.png",
+    "rom_grab_side.png",
+    "rom_grab_threeq.png"
+   ]
+  },
+  "fallen": {
+   "p99": 1.768,
+   "max": 19.88,
+   "p99_len": 1.762,
+   "flag_area": 0.02002,
+   "over_flag": 0.00951,
+   "moved_edges": 186566,
+   "images": [
+    "rom_fallen_front.png",
+    "rom_fallen_side.png",
+    "rom_fallen_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

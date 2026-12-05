@@ -15194,7 +15194,52 @@
       "source_task": "tripo-mcp:multiview_to_model / model 01a2439d-3f97-7a21-9e85-d5ce92f5e34e",
       "hiUrl": "assets/characters/SK_Elite_NineDeer@hi.glb",
       "hiBytes": 2084012
+    },
+    "SK_Elite_Yong": {
+      "url": "assets/characters/SK_Elite_Yong.glb",
+      "kind": "skeletal",
+      "class": "boss",
+      "bind": {
+        "source": "enemy",
+        "id": "yong"
+      },
+      "keepGlow": "all",
+      "lodDistance": [
+        0
+      ],
+      "skeleton": {
+        "mode": "native",
+        "convention": "creature",
+        "joints": 13
+      },
+      "bounds": {
+        "min": [
+          -1.4922910928726196,
+          0,
+          -0.7656371593475342
+        ],
+        "max": [
+          1.4922910928726196,
+          2.200000047683716,
+          0.7656371593475342
+        ]
+      },
+      "version": {
+        "native_build": 4
+      },
+      "sha256": "b35ad5a059e551e05f0f32f64d89b4c303408afe34948b46449fe9a1ba1f2b04",
+      "bytes": 1518128,
+      "published": "2026-12-05 19:27:02",
+      "generator": {
+        "tool": "Tripo Studio P2.0 multiview + Tripo auto-rig; semantic re-rig in Blender",
+        "mode": "tripo_native",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+      "source_task": "tripo-mcp:multiview_to_model / task 01a243a4-295b-71e9-85fe-5a65435b0022 / model 01a243a6-2a47-75fa-a104-a05f4b1d6da3",
+      "hiUrl": "assets/characters/SK_Elite_Yong@hi.glb",
+      "hiBytes": 2926324
     }
   },
-  "updated": "2026-12-05 19:01:50"
+  "updated": "2026-12-05 19:27:02"
 }
