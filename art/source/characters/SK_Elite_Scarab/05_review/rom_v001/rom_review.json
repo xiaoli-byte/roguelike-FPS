@@ -1,0 +1,116 @@
+{
+ "asset": "SK_Elite_Scarab",
+ "glb": "SK_Elite_Scarab_native_v001.glb",
+ "height_m": 1.6,
+ "bones": 24,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 34679,
+  "head": 9348,
+  "leg_FL_1": 792,
+  "leg_FL_2": 1877,
+  "foot_FL": 2524,
+  "leg_FR_1": 1042,
+  "leg_FR_2": 1973,
+  "foot_FR": 2998,
+  "leg_HL_1": 665,
+  "leg_HL_2": 781,
+  "foot_HL": 1660,
+  "leg_HR_1": 634,
+  "leg_HR_2": 813,
+  "foot_HR": 1799,
+  "leg_ML_1": 475,
+  "leg_ML_2": 755,
+  "foot_ML": 1390,
+  "leg_MR_1": 540,
+  "leg_MR_2": 775,
+  "foot_MR": 1393,
+  "sun": 410
+ },
+ "poses": {
+  "walk_a": {
+   "p99": 1.486,
+   "max": 4.04,
+   "p99_len": 1.418,
+   "flag_area": 0.00551,
+   "over_flag": 0.0046,
+   "moved_edges": 64558,
+   "images": [
+    "rom_walk_a_front.png",
+    "rom_walk_a_side.png",
+    "rom_walk_a_threeq.png"
+   ]
+  },
+  "walk_b": {
+   "p99": 1.491,
+   "max": 4.05,
+   "p99_len": 1.434,
+   "flag_area": 0.00576,
+   "over_flag": 0.00481,
+   "moved_edges": 64515,
+   "images": [
+    "rom_walk_b_front.png",
+    "rom_walk_b_side.png",
+    "rom_walk_b_threeq.png"
+   ]
+  },
+  "nod": {
+   "p99": 1.28,
+   "max": 11.61,
+   "p99_len": 1.307,
+   "flag_area": 0.00818,
+   "over_flag": 0.00394,
+   "moved_edges": 26401,
+   "images": [
+    "rom_nod_front.png",
+    "rom_nod_side.png",
+    "rom_nod_threeq.png"
+   ]
+  },
+  "head_up": {
+   "p99": 1.052,
+   "max": 9.7,
+   "p99_len": 1.054,
+   "flag_area": 0.00099,
+   "over_flag": 0.00072,
+   "moved_edges": 182685,
+   "images": [
+    "rom_head_up_front.png",
+    "rom_head_up_side.png",
+    "rom_head_up_threeq.png"
+   ]
+  },
+  "kick": {
+   "p99": 1.178,
+   "max": 6.08,
+   "p99_len": 1.172,
+   "flag_area": 0.00476,
+   "over_flag": 0.00326,
+   "moved_edges": 184392,
+   "images": [
+    "rom_kick_front.png",
+    "rom_kick_side.png",
+    "rom_kick_threeq.png"
+   ]
+  },
+  "flail": {
+   "p99": 1.749,
+   "max": 14.49,
+   "p99_len": 1.704,
+   "flag_area": 0.01397,
+   "over_flag": 0.00937,
+   "moved_edges": 90751,
+   "images": [
+    "rom_flail_front.png",
+    "rom_flail_side.png",
+    "rom_flail_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

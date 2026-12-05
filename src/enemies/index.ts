@@ -11,6 +11,7 @@ import { BRUTE_DEF, Brute } from './types/Brute';
 import { FIRE_RAT_DEF, FireRat } from './types/FireRat';
 import { GRUNT_DEF, Grunt } from './types/Grunt';
 import { JERBOA_BLADE_DEF, JerboaBlade } from './types/JerboaBlade';
+import { SCARAB_GENERAL_DEF, SUN_BALL_DEF, ScarabGeneral, SunBall } from './types/ScarabGeneral';
 import { SCORPION_ARCHER_DEF, ScorpionArcher } from './types/ScorpionArcher';
 import { SAND_WRAITH_DEF, SandWraith } from './types/SandWraith';
 import { TOMB_BEAST_DEF, TombBeast } from './types/TombBeast';
@@ -54,6 +55,9 @@ export function registerStandardEnemies(): void {
   registerEnemy(APSARA_DEF, (ctx, opts) => new Apsara(ctx, opts));
   // 第一章精英（docs/ch1-elites-bosses.md）：负岳（雅丹石傀）
   registerEnemy(FUYUE_DEF, (ctx, opts) => new Fuyue(ctx, opts));
+  // 铁甲将军（推着「日丸」倒着走的大蜣螂）和它的日丸（附属件：挡子弹、能打爆，图鉴不列）
+  registerEnemy(SCARAB_GENERAL_DEF, (ctx, opts) => new ScarabGeneral(ctx, opts));
+  registerEnemy(SUN_BALL_DEF, (ctx, opts) => new SunBall(ctx, opts));
   // 第一章支线裂缝「追贡」的宝怪：贡鸵（不打人，只管跑；限时杀掉才有重赏）
   registerEnemy(TRIBUTE_OSTRICH_DEF, (ctx, opts) => new TributeOstrich(ctx, opts));
   // 第二章新阵容：分组注册（src/enemies/frost/）

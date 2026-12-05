@@ -1,0 +1,247 @@
+{
+  "asset": "SK_Elite_Scarab",
+  "version": 3,
+  "glb": "art/source/characters/SK_Elite_Scarab/04_export/SK_Elite_Scarab_native_v003.glb",
+  "metrics": {
+    "steps": {
+      "导入与单位": 0.8,
+      "自定义骨架：24 根骨骼（热扩散权重，1339 个顶点未覆盖）": 2.2,
+      "贴图（BC + AO/ORM）": 24.6,
+      "LOD0 117674 面（不减面）与蒙皮上限": 0.8,
+      "发光壳 SK_Elite_Scarab_GlowShell1_Sun 618 面": 0.3,
+      "导出 1252 KB": 4.0
+    },
+    "source": {
+      "verts": 66405,
+      "tris": 117674,
+      "scale": 3.01038125861277
+    },
+    "regions": {
+      "heat_unweighted_verts": 1339,
+      "weights": "segments",
+      "soft_limits_moved": [
+        147.9,
+        241.9,
+        207.0,
+        255.7,
+        158.5,
+        162.7,
+        204.2,
+        218.0,
+        313.9,
+        321.2,
+        296.6
+      ],
+      "ground_verts": 9053,
+      "sun_verts": 410,
+      "fallback_verts": 0,
+      "per_bone": {
+        "body": 33883,
+        "head": 9568,
+        "sun": 410,
+        "leg_FL_1": 640,
+        "leg_FL_2": 1852,
+        "foot_FL": 2291,
+        "leg_FR_1": 863,
+        "leg_FR_2": 1993,
+        "foot_FR": 2714,
+        "leg_ML_1": 453,
+        "leg_ML_2": 844,
+        "foot_ML": 1242,
+        "leg_MR_1": 513,
+        "leg_MR_2": 841,
+        "foot_MR": 1278,
+        "leg_HL_1": 577,
+        "leg_HL_2": 845,
+        "foot_HL": 1519,
+        "leg_HR_1": 541,
+        "leg_HR_2": 866,
+        "foot_HR": 1649
+      }
+    },
+    "bones": [
+      "belly",
+      "body",
+      "foot_FL",
+      "foot_FR",
+      "foot_HL",
+      "foot_HR",
+      "foot_ML",
+      "foot_MR",
+      "head",
+      "hips",
+      "leg_FL_1",
+      "leg_FL_2",
+      "leg_FR_1",
+      "leg_FR_2",
+      "leg_HL_1",
+      "leg_HL_2",
+      "leg_HR_1",
+      "leg_HR_2",
+      "leg_ML_1",
+      "leg_ML_2",
+      "leg_MR_1",
+      "leg_MR_2",
+      "root",
+      "sun"
+    ],
+    "paint_shading": {
+      "cavity_mean": 0.765,
+      "shade_mean": 0.851
+    },
+    "textures": {
+      "size": 2048,
+      "ao_mean": 0.696,
+      "provider_pbr": [],
+      "roughness_mean": 0.62,
+      "metal_frac": 0.0
+    },
+    "skin": {
+      "per_lod": {
+        "SK_Elite_Scarab_LOD0": {
+          "max_influences": 4,
+          "unweighted_verts": 0
+        }
+      }
+    },
+    "lods": [
+      {
+        "name": "SK_Elite_Scarab_LOD0",
+        "tris": 117674,
+        "uv_min": [
+          0.0,
+          0.0
+        ],
+        "uv_max": [
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "glow_shells": {
+      "SK_Elite_Scarab_GlowShell1_Sun": {
+        "group": "sun",
+        "tris": 618
+      }
+    },
+    "glb_kb": 1252,
+    "_seconds": 37.7
+  },
+  "checks": [
+    [
+      "pass",
+      "file size",
+      "1252 KB / 6000 KB"
+    ],
+    [
+      "pass",
+      "extensions",
+      "required ['EXT_texture_webp', 'KHR_draco_mesh_compression']"
+    ],
+    [
+      "pass",
+      "LOD count",
+      "['SK_Elite_Scarab_LOD0']"
+    ],
+    [
+      "note",
+      "LOD0 tris",
+      "117674 (class reference 30000)"
+    ],
+    [
+      "pass",
+      "LOD0 skinned",
+      "node.skin"
+    ],
+    [
+      "pass",
+      "height",
+      "1.600 m (design 1.6 m)"
+    ],
+    [
+      "pass",
+      "feet on ground",
+      "min y=0.0000"
+    ],
+    [
+      "pass",
+      "material count",
+      "['M_Elite_Scarab_Sun_Glow', 'M_Elite_Scarab']"
+    ],
+    [
+      "pass",
+      "base colour texture",
+      ""
+    ],
+    [
+      "pass",
+      "ORM texture",
+      "AO / roughness / metallic"
+    ],
+    [
+      "pass",
+      "glow shell GlowShell1_Sun",
+      "618 tris on 'sun'"
+    ],
+    [
+      "pass",
+      "texture T_Elite_Scarab_BC",
+      "2048x2048 webp"
+    ],
+    [
+      "pass",
+      "texture T_Elite_Scarab_ORM",
+      "2048x2048 webp"
+    ],
+    [
+      "pass",
+      "one skin",
+      "1 skins"
+    ],
+    [
+      "pass",
+      "semantic joints",
+      "24 joints, missing []"
+    ],
+    [
+      "pass",
+      "SK_Elite_Scarab_LOD0 influences",
+      "max 4"
+    ],
+    [
+      "pass",
+      "SK_Elite_Scarab_LOD0 unweighted",
+      "0"
+    ],
+    [
+      "pass",
+      "SK_Elite_Scarab_LOD0 UV range",
+      "[0.0, 0.0]..[1.0, 1.0]"
+    ],
+    [
+      "pass",
+      "region heat_unweighted",
+      "1339 verts"
+    ],
+    [
+      "pass",
+      "region ground",
+      "9053 verts"
+    ],
+    [
+      "pass",
+      "region sun",
+      "410 verts"
+    ],
+    [
+      "pass",
+      "unweighted source verts",
+      "0 verts copied their nearest weighted neighbour"
+    ],
+    [
+      "note",
+      "normal map",
+      "not baked: the provider mesh carries its form in geometry"
+    ]
+  ]
+}

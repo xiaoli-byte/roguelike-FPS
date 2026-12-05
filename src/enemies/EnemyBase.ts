@@ -108,6 +108,8 @@ export abstract class EnemyBase implements IEnemy {
   deathTime = 0;
   /** 水平加速度（越大转向越灵活） */
   accel = 28;
+  /** 贴地走时最高能迈上多高的台阶（米）；滚的东西（铁甲将军的日丸）调低，不然摊位台子边地面高一点就整个滚上去 */
+  stepUp = 0.55;
   /** 飞行单位目标高度（绝对 y）。NaN 表示使用 地面 + hoverHeight */
   flyTargetY = NaN;
   hoverHeight = 3.2;
@@ -329,7 +331,7 @@ export abstract class EnemyBase implements IEnemy {
     }
 
     _v1.copy(v).multiplyScalar(dt);
-    const r = this.ctx.world.moveBody(this.position, this.radius * 0.85, this.height, _v1, this.onGround, this.flying ? 0 : 0.55, this.moveResult);
+    const r = this.ctx.world.moveBody(this.position, this.radius * 0.85, this.height, _v1, this.onGround, this.flying ? 0 : this.stepUp, this.moveResult);
     this.onGround = r.onGround;
     if (r.onGround && v.y < 0) v.y = 0;
     if (r.hitCeiling && v.y > 0) v.y = 0;

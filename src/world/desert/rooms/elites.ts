@@ -3,8 +3,8 @@
  * 没有依赖：遭遇编制（play.ts）和进关预载（assets/StageArt.ts）都引它。
  */
 export const ROOM_ELITES: Readonly<Record<string, string>> = {
-  // 负岳（雅丹石傀）：掷岩把人从掩体后面逼出来，裂地起岩刺墙把场地切开
-  'caravan-basin': 'fuyue',
+  // 铁甲将军（推着日丸倒着走的大蜣螂）：丸挡正面、蹬出去在残车和矮墙之间弹，洼地里丸滚得更快
+  'caravan-basin': 'scarab_general',
 };
 
 /** 裂缝房「追贡」的宝怪（rooms/chase.ts）：哪一关抽到追贡看种子，所以每张图都预载 */

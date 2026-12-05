@@ -33,9 +33,9 @@ const { PLAY } = await import('../src/world/desert/redo/play.ts');
 const { ENEMY_DEFS } = await import('../src/enemies/defs.ts').catch(() => ({ ENEMY_DEFS: null }));
 
 const SEEDS = [1, 7, 20261201, 58375422, 0xdecaf, 99991];
-const ROSTER = new Set(['jerboa_blade', 'scorpion_archer', 'fire_rat', 'mirage_toad', 'sand_wraith', 'tomb_beast', 'apsara', 'fuyue']);
+const ROSTER = new Set(['jerboa_blade', 'scorpion_archer', 'fire_rat', 'mirage_toad', 'sand_wraith', 'tomb_beast', 'apsara', 'scarab_general']);
 // 天生精英（定义上 rank: 'elite'）：波次条目不用再标 elite
-const BORN_ELITE = new Set(['fuyue']);
+const BORN_ELITE = new Set(['scarab_general']);
 
 test('node 里默认是手写大图：登记表里的图不带房间表', () => {
   assert.equal(roomsEnabled(), false);

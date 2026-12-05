@@ -70,8 +70,8 @@ const WAVES: Record<string, WaveMaker> = {
   'caravan-basin': t => [
     wave('沙暴前锋', '火浣鼠顺着洼坡滚下来——别待在洼底', [e('fire_rat', n(t, 3)), e('jerboa_blade', n(t, 3), { arrivalDelay: 1 }), e('scorpion_archer', 2, { role: 3 })]),
     wave('风沙压境', '蜃楼蟾在营帐后面吊射，跳鼠借着残车逼近', [e('mirage_toad', 1 + (t.stage > 0 ? 1 : 0), { role: 5 }), e('jerboa_blade', n(t, 3)), e('sand_wraith', 1)], 2, 1.5),
-    // 负岳（天生精英，定义上 rank: 'elite'）：它抛的岩是吊过来的，洼底和矮墙都躲不了，逼着人在营帐、残车之间换位置
-    wave('负岳', '负岳抛来的岩矮墙挡不住——看地上的圈跑开；绕到背后打沙心，或者等它举岩时打胸口', [e(ROOM_ELITES['caravan-basin'], 1, { role: 5 }), e('scorpion_archer', 2, { role: 4 }), e('jerboa_blade', n(t, 2), { arrivalDelay: 2 })], 1, 2.2),
+    // 铁甲将军（天生精英，定义上 rank: 'elite'）：日丸挡在正面，蹬出去在营帐、残车之间反弹；洼底是丸滚得最快的地方
+    wave('铁甲将军', '日丸挡在它前面——等它把丸蹬出去、跑去捡的时候打背上的日斑；丸打爆了它会翻倒', [e(ROOM_ELITES['caravan-basin'], 1), e('scorpion_archer', 2, { role: 4 }), e('jerboa_blade', n(t, 2), { arrivalDelay: 2 })], 1, 2.2),
   ],
   // 塔尖广场：正中一座覆钵塔立在矮环台上，把场地变成一圈环形跑道。问：绕着塔跟精英兜圈子，谁先绕到谁背后
   'stupa-plaza': t => [

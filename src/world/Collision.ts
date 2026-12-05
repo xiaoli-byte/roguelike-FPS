@@ -449,7 +449,7 @@ export class CollisionWorld {
   }
 
   private moveAxis(pos: THREE.Vector3, hw: number, h: number, axis: 0 | 1 | 2, d: number, stepHeight: number, r: MoveResult): void {
-    const previousY = pos.y;
+    const previousX = pos.x, previousY = pos.y, previousZ = pos.z;
     if (axis === 0) pos.x += d;
     else if (axis === 1) pos.y += d;
     else pos.z += d;
@@ -507,6 +507,21 @@ export class CollisionWorld {
           r.groundY = b.maxY;
           continue;
         }
+      }
+
+      // 高度场地形：overlapsBody 给的是以身体自己为中心的假盒子，照盒子边推出去会把身体横着甩出两个半宽
+      // （腾空时擦过一道 2 厘米的地坎，3 米的日丸一下被甩出 2.5 米）。缓坡就把身体抬上去（不算落地，落地交给竖直那一步），
+      // 陡的退回这一步当撞墙
+      if (b.minY === -Infinity) {
+        if (rise <= Math.abs(d) * 2 + 0.05) {
+          pos.y = b.maxY + EPS;
+          continue;
+        }
+        pos.set(previousX, previousY, previousZ);
+        r.hitWall = true;
+        if (axis === 0) r.wallNormal.x -= Math.sign(d);
+        else r.wallNormal.z -= Math.sign(d);
+        return;
       }
 
       r.hitWall = true;

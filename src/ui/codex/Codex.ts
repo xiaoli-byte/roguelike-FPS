@@ -200,7 +200,7 @@ export const ENEMY_ORDER: Readonly<Record<string, number>> = {
   // 第一章 100 起
   jerboa_blade: 100, scorpion_archer: 110, mirage_toad: 120, tomb_beast: 130, apsara: 140, fire_rat: 150, sand_wraith: 160,
   // 第一章精英和宝怪（网页原创，docs/ch1-elites-bosses.md）170 起
-  fuyue: 170, tribute_ostrich: 175,
+  scarab_general: 170, tribute_ostrich: 175,
   // 第二章 200 起
   jiaoren: 200, xingxing: 210, xuangui: 220, frost_crab: 230, qingniao: 240, ice_puffer: 250, haozhi: 260, fox_witch: 270, lantern_jelly: 280, fuzhu: 290, ice_whale: 295,
   // 第三章 300 起
@@ -306,7 +306,7 @@ export const LORE: Record<string, readonly [number, string]> = {
   apsara: [1, '怀抱琵琶的堕落飞天，悬在半空为同伴赐福。弱点：琵琶的琴轸——先打掉她。'],
   mirage_toad: [1, '躲在岩丘后吊射火球，还会吐出蜃景分身迷惑人。弱点：下颌的喉囊。'],
   sand_wraith: [1, '被旱魃的日火烧成沙的跳鼠兵，潜在沙下逼近，破沙旋斩之后会硬直片刻。'],
-  fuyue: [1, '雅丹被旱魃的日火烧活了：一座会走的石台，迟缓、沉默。隔着半个场子抛岩（看地上的圈跑开，矮墙挡不住），砸地起一道岩刺墙，贴身重踏。弱点：背上的六角沙心；它举岩时胸口也打得出暴击。'],
+  scarab_general: [1, '推着「日丸」倒着走的大蜣螂，《本草纲目》里叫它铁甲将军。丸挡在它前面，打上去只崩一层沙；它把丸蹬出去在墙和残车之间弹，再跑去捡——这时背上的日斑露着。丸打爆了，离得近它会被掀翻、肚皮朝天；半血以后它爬上丸满场碾，一路留下灼地，转弯慢，引它撞墙。弱点：背上的日斑，翻倒时是肚皮。'],
   tribute_ostrich: [1, '驮着四罐贡品的鸵鸟，只在金色裂缝后面的天井贡场里出没。不咬人、只管绕着岩台跑，血厚腿快——堵在它前面它会急刹掉头，打疼了它把头埋进沙里（这时撅起来的屁股是弱点）。限时杀掉，整驮贡品都归你；到点它就钻缝跑了。弱点：头。'],
   boss_hanba: [1, '第一章首领。悬浮的干瘦女神，背负白金日轮，所到之处赤地千里。烈日、焦土、赤地三个阶段：日轮扫射、召来沙魇、吸干泉水。躲进阴影里能少受日晒。'],
   // ── 第二章 · 北冥昆仑 ──

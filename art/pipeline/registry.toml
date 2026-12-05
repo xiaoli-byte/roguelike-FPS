@@ -5497,3 +5497,30 @@ look_back = { neck_1 = [0, 0.15, 0], neck_2 = [0, 0.6, 0], neck_3 = [0, 0.7, 0],
 bury = { hips = [1.0, 0, 0], thigh_L = [-0.85, 0, 0], thigh_R = [-0.85, 0, 0], shin_L = [-0.3, 0, 0], shin_R = [-0.3, 0, 0], neck_1 = [0.3, 0, 0], neck_2 = [0.4, 0, 0], neck_3 = [0.35, 0, 0], head = [0.6, 0, 0], tail_1 = [-0.25, 0, 0], tail_2 = [-0.15, 0, 0], wing_L = [0, 0, 0.6], wing_R = [0, 0, -0.6] }
 squawk = { neck_1 = [0.3, 0, 0], neck_2 = [0.3, 0, 0], neck_3 = [-0.25, 0, 0], head = [-0.35, 0, 0], crest = [-0.5, 0, 0], wing_L = [0, 0, 0.9], wing_R = [0, 0, -0.9], tassel_M = [0.2, 0, 0], tassel_L = [0.15, 0, 0.12], tassel_R = [0.15, 0, -0.12] }
 kick = { hips = [-0.28, 0, 0], thigh_R = [-1.2, 0, 0], shin_R = [0.5, 0, 0], foot_R = [-0.4, 0, 0], toe_R = [-0.3, 0, 0], tail_1 = [0.2, 0, 0], tail_2 = [0.15, 0, 0] }
+
+[assets.SK_Elite_Scarab]
+# 第一章精英 · 铁甲将军（docs/ch1-elites-bosses.md）：推着「日丸」倒着走的大蜣螂。四视图 art/pipeline/tripo_studio/ch1_elites.py（sheets_raw/SK_Elite_Scarab_views_v1.png），
+# Tripo MCP 多视图 HD v3.5（12 万面档，实得 117674）。日丸不在模型里（游戏里程序做的球）。背上的日斑一根骨头、一层发光壳。类别用 boss：面数和贴图预算比普通大怪高一档
+source_provider = "tripo"
+matid_hint = "The gold trim, the gold bands on the legs, the small square studs on the wing cases and the gold rims are METAL. The dark blue lacquered wing-case plates, the green and red painted shields, the dark legs, the cream belly and the claws are NON-METAL (blue)."
+display = "铁甲将军"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "scarab_general" }
+material = { roughness = 0.62, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+"Tiejia Jiangjun" (the Iron-Armoured General), a 3 m long dung beetle in lacquered armour: domed wing cases of dark blue lamellar plates with
+gold studs and a gold centre seam, a green-and-gold cloud-pattern thorax shield with a pale sun disc, a red-and-gold shovel-shaped head plate like
+a general's helmet, six thick dark legs with gold bands and toothed gold-clawed feet (the front pair wear green armour pads), a cream ribbed belly.
+"""
+
+# 铁甲将军的动作姿势（art/tools/review_creature_rom.py 用；先按关节活动范围摆，招式定了以后照 src/enemies/types/ScarabGeneral.ts 的 poseNative 对一遍）
+[assets.SK_Elite_Scarab.rom]
+# 六条腿各两骨：_1 从壳沿下的髋到膝，_2 到踝。三角步 = 前左 + 中右 + 后左 一组抬起前摆，另一组撑地后蹬
+walk_a = { leg_FL_1 = [0.3, 0, 0.25], leg_FL_2 = [-0.3, 0, 0], leg_MR_1 = [0, 0.35, 0.25], leg_MR_2 = [-0.25, 0, 0], leg_HL_1 = [0.3, 0, -0.2], leg_HL_2 = [-0.3, 0, 0], leg_FR_1 = [-0.25, 0, 0], leg_ML_1 = [0, 0.3, 0], leg_HR_1 = [-0.3, 0, 0] }
+walk_b = { leg_FR_1 = [0.3, 0, -0.25], leg_FR_2 = [-0.3, 0, 0], leg_ML_1 = [0, -0.35, -0.25], leg_ML_2 = [-0.25, 0, 0], leg_HR_1 = [0.3, 0, 0.2], leg_HR_2 = [-0.3, 0, 0], leg_FL_1 = [-0.25, 0, 0], leg_MR_1 = [0, -0.3, 0], leg_HL_1 = [-0.3, 0, 0] }
+nod = { head = [0.32, 0, 0] }
+head_up = { head = [-0.3, 0, 0], hips = [-0.12, 0, 0] }
+kick = { hips = [0.3, 0, 0], leg_HL_1 = [-0.55, 0, 0], leg_HL_2 = [0.5, 0, 0], leg_HR_1 = [-0.55, 0, 0], leg_HR_2 = [0.5, 0, 0], leg_FL_1 = [0.25, 0, 0], leg_FR_1 = [0.25, 0, 0], head = [0.2, 0, 0] }
+flail = { leg_FL_1 = [0.5, 0, 0.4], leg_FR_1 = [-0.4, 0, -0.4], leg_ML_1 = [0, 0.5, 0.4], leg_MR_1 = [0, 0.4, -0.5], leg_HL_1 = [-0.5, 0, -0.3], leg_HR_1 = [0.45, 0, 0.3], leg_FL_2 = [0.4, 0, 0], leg_FR_2 = [-0.4, 0, 0], leg_ML_2 = [0.5, 0, 0], leg_MR_2 = [-0.4, 0, 0], leg_HL_2 = [0.4, 0, 0], leg_HR_2 = [-0.5, 0, 0], head = [-0.25, 0, 0] }
