@@ -3,7 +3,8 @@
     blender -b --factory-startup --python art/pipeline/tripo_studio/bl_golem_segments.py -- <源.glb> <出.glb> <切法.json>
 
 为什么：石头身体不该靠拉伸皮肤转动。负岳（SK_Elite_Fuyue）第一版是一整张皮按权重蒙骨，举臂时肩部被拉成一片片的
-（art/source/characters/SK_Elite_Fuyue/05_review/rom_v001）。切开以后每一节整块刚性跟着一根骨头转，关节弯起来时两节之间
+（负岳 2026-12-05 删了，它的审查图和切法在 git 历史里：git show 2edfd5f5:art/pipeline/creature_rigs/segments/SK_Elite_Fuyue.json）。
+切开以后每一节整块刚性跟着一根骨头转，关节弯起来时两节之间
 张开一道缝，缝里露出封口面——封口面的贴图取背上沙心那一块琥珀色，像是沙心的光把石块连在一起。
 
 切法.json（入库的放在 art/pipeline/creature_rigs/segments/<资产>.json）：

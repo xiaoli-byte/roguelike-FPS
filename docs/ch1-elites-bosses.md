@@ -175,7 +175,7 @@
 
 ## 作废的两只
 
-- **负岳**（雅丹石傀）：2026-12-04 进了游戏（`src/enemies/types/Fuyue.ts`，驼队大营的精英）。2026-12-05 铁甲将军进游戏后换下来，代码和资产随后删掉。
+- **负岳**（雅丹石傀）：2026-12-04 进了游戏（`src/enemies/types/Fuyue.ts`，驼队大营的精英）。2026-12-05 铁甲将军进游戏后换下来，代码、骨骼配置、切法和模型都删了（查当时的样子：`git show 2edfd5f5:src/enemies/types/Fuyue.ts`）。
   [四视图](art/concepts/ch1-elites/负岳-四视图.jpg)、实机：[震步](art/concepts/ch1-elites/负岳-实机-震步.jpg)、[裂地](art/concepts/ch1-elites/负岳-实机-裂地.jpg)、[精英房](art/concepts/ch1-elites/负岳-实机-精英房.jpg)。
   留下来能用的：岩块 / 岩刺的几何和碎石特效（`src/enemies/fx/RockFx.ts`）、落点预警圈跟着飞行物填满的做法、刚性切块的流程。
 - **楼兰尸将**（铜甲干尸）：模型出了（Tripo HD，11.5 万面），没绑骨、没入库，不再做。
