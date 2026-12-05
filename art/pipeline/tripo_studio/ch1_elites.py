@@ -23,12 +23,20 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
 
-VIEWS = """Character turnaround sheet for a real-time 3D game enemy. Plain flat light-grey background. No text, no labels, no arrows, no ground plane, no cast shadows.
-ONE SINGLE HORIZONTAL ROW of exactly FOUR full-body orthographic views of the SAME creature, same scale, feet on the same baseline, evenly spaced with a wide empty gap between neighbours (the figures never touch or overlap):
+# 版式：高个子的排一行；身子长的（四足、六足、张着翅膀的）排 2×2，每张图的像素多一倍（figs.figures 的 "row" / "grid"）
+ROW = """ONE SINGLE HORIZONTAL ROW of exactly FOUR full-body orthographic views of the SAME creature, same scale, feet on the same baseline, evenly spaced with a wide empty gap between neighbours (the figures never touch or overlap):
 1. FRONT view, facing the viewer.
 2. SIDE view facing the LEFT edge of the image — its face and chest point to the left.
 3. BACK view.
-4. SIDE view facing the RIGHT edge of the image — its face and chest point to the right.
+4. SIDE view facing the RIGHT edge of the image — its face and chest point to the right."""
+GRID = """A 2 x 2 GRID of exactly FOUR full-body orthographic views of the SAME creature, all at exactly the same scale, each one centred in its own quarter of the image with wide empty margins around it (the figures never touch or overlap, and nothing crosses into a neighbouring quarter):
+- TOP-LEFT quarter: FRONT view — the head faces the viewer.
+- TOP-RIGHT quarter: SIDE view facing the LEFT edge of the image — its head points to the left.
+- BOTTOM-LEFT quarter: BACK view — seen from directly behind.
+- BOTTOM-RIGHT quarter: SIDE view facing the RIGHT edge of the image — its head points to the right."""
+
+VIEWS = """Character turnaround sheet for a real-time 3D game enemy. Plain flat light-grey background. No text, no labels, no arrows, no ground plane, no cast shadows.
+{layout}
 {pose}
 
 THE CREATURE — {subject}
@@ -50,6 +58,77 @@ ELITES: dict[str, dict[str, str]] = {
 - ARMS: forearms thicker than its thighs, like stacked stone drums; each hand is a huge blunt fist with THREE thick stone fingers and one thumb.
 - LEGS: short, sturdy, like squat pillars; wide flat feet with three blunt toes.
 - DETAIL: one shallow engraved spiral petroglyph on each shoulder; two or three small tufts of dry yellow desert grass growing on top of the shoulder cap-rock (short and thick, like little cushions).""",
+    },
+    # ── 2026-12-05 重定的六只（概念图见 CONCEPTS；出四视图时把概念图当参考传进去）──
+    # 贡鸵：裂缝房「追贡」里的宝怪。两只贡罐之间留缝（各自成件，打碎一只掉一只的钱）；流苏画成实心的坠子
+    "SK_Elite_Ostrich": {
+        "layout": "grid",
+        "pose": "POSE: neutral standing pose for rigging — standing still and upright on both legs, legs straight and planted apart at hip width, neck held straight up, head level and looking straight ahead, beak CLOSED, the two small wings held a little away from the body. Exactly the same pose in all four views.",
+        "subject": """the "Tribute Ostrich", a runaway royal tribute bird of the Silk Road: a big comical-but-fierce OSTRICH about 2.8 m tall.
+- HEAD AND NECK: a long bare pink-grey neck as thick as a man's thigh; a small head with huge dark eyelashes and an angry stare, a wide flat orange beak, a small tuft of white down on the crown.
+- BODY: a big round barrel body covered in black plumage drawn as big chunky feather clumps like thick overlapping leaves; the short stubby wings and the tail carry white plumes, also drawn as thick rounded clumps (never thin feathers).
+- LEGS: very thick, powerful, bare pink scaly legs with knobby joints and big TWO-TOED feet with thick dark claws.
+- HARNESS: a wide old-gold collar plate across the breast with a malachite-green and lapis-blue lotus panel in its middle and THREE fat solid cinnabar-red tassel bobs hanging from its lower edge (short and thick like bells); a thick old-gold ring around the base of the neck.
+- LOAD ON ITS BACK: a small cinnabar-red lacquered saddle pad with an old-gold border; standing on the saddle side by side, with a clear gap between them, TWO round sealed pottery tribute jars (cream glaze with blue-green cloud bands, a round red wax seal on each lid, each held by one wide leather strap); behind the jars, lying across the back, ONE thick rolled carpet (cinnabar red with old-gold cloud pattern).""",
+    },
+    # 铁甲将军：只建蜣螂，日丸另做。中性站姿（六条腿撑开、各自分明），游戏里再摆成头朝下、后足蹬丸的推丸姿势
+    "SK_Elite_Scarab": {
+        "layout": "grid",
+        "pose": "POSE: neutral standing pose for rigging — the beetle stands level on all six legs on flat ground, body horizontal, belly lifted clear of the ground; the six legs are spread out sideways and evenly fanned, each leg clearly separated from its neighbours and from the body; wing cases closed. It carries nothing — there is NO ball anywhere in the picture. Exactly the same pose in all four views.",
+        "subject": """"General Iron-Armour", a GIANT DUNG BEETLE (scarab) about 3 m long and 1.4 m tall, built like a little tank, pompous and stubborn.
+- HEAD: a broad flat shovel-shaped head shield with a scalloped front edge, like the crest of a general's helmet — cinnabar red with one flat old-gold cloud scroll and a thick old-gold border; under it a small dark face with two round flat golden-white eyes and short thick mouth parts. No antennae.
+- THORAX SHIELD: a wide domed plate behind the head, wider than the head, malachite green with flat old-gold cloud scrolls and a thick old-gold rim.
+- WING CASES: one big high dome split by a straight seam down the middle, engraved as rows of rectangular lamellar armour plates in lapis blue with small old-gold studs, thick old-gold rim; on the seam near the front, ONE round flat golden-white disc like the mirror on a general's breastplate.
+- LEGS: six thick armoured legs of glossy black-bronze with a blue-green sheen; every leg is two fat segments plus a blunt clawed foot. The FRONT pair are digging tools: the lower segment is flattened into a wide toothed spade with old-gold teeth, and the upper segment wears a green-and-gold guard plate. The HIND pair are the longest, gently curved, with one old-gold band each.
+- BELLY: pale cream segmented belly plates (its soft underside), visible under the body between the legs.""",
+    },
+    # 载乐驼：只建骆驼和空乐台（四个坐垫），四个乐俑各自单独建、游戏里挂上去（一个一个打得掉）
+    "SK_Elite_BandCamel": {
+        "layout": "grid",
+        "pose": "POSE: neutral standing pose for rigging — standing still on flat ground, the four legs straight down and planted apart (in the front and back views the left and right legs are clearly separated by a gap), the neck stretched up and the head thrown back with the mouth wide open, braying — the classic pose of Tang pottery camels. Exactly the same pose in all four views.",
+        "subject": """the "Band Camel", a Tang-dynasty SANCAI (three-colour glazed pottery) BACTRIAN CAMEL tomb figurine come alive, about 3 m tall at the head. It carries a band platform that is EMPTY — NO people, NO musicians, NO instruments anywhere in the picture.
+- GLAZE: the whole camel is glazed pottery: amber, cream and green running glazes that drip into each other, fine crackle lines; three or four thick hairline cracks on the chest and flanks are flat golden-white.
+- HEAD AND NECK: a thick curved neck with a heavy amber mane clump along its front and on the crown; open mouth with a red tongue and blunt teeth; small ears; half-closed haughty eyes.
+- BODY AND LEGS: a barrel body, four sturdy legs with knobby knees and big round two-toed camel pads; a short thick curled tail.
+- THE PLATFORM: on its back, across where the two humps would be, a wide OVAL platform like a thick cushion: its sides are a striped carpet (cinnabar red, lapis blue, cream stripes) over a band of blue-green cloud scallops, with a border of big cream pearl roundels and a row of fat solid old-gold tassel bobs hanging below. The TOP of the platform is flat, and on it lie exactly FOUR low round flat seat cushions (two red, two blue) arranged in a square, each clearly separated from the others. Nothing sits on them.""",
+    },
+    # 九色鹿：头朝前的中性站姿（回眸是动作）；色斑是壁画那种平涂、带勾线
+    "SK_Elite_NineDeer": {
+        "layout": "grid",
+        "pose": "POSE: neutral standing pose for rigging — standing still on flat ground, the four legs straight down and planted apart (in the front and back views the left and right legs are clearly separated by a gap), neck raised, head level and looking STRAIGHT AHEAD (not turned). Exactly the same pose in all four views.",
+        "subject": """the NINE-COLOURED DEER KING stepped out of the Dunhuang cave mural: an elegant white stag about 2.3 m tall to the antler tips, graceful and aloof.
+- BODY: cream-white hide like old mural plaster, marked with large FLAT patches in nine faded mural pigments — malachite green, cinnabar red, lapis blue, ochre yellow, umber brown — shaped like cloud scrolls and flame curls with a thin darker outline, exactly like a painted mural figure. One big cinnabar cloud scroll on each shoulder, a lapis one on each haunch, coloured stripes down the legs.
+- HEAD: small proud head, long narrow eyes with cinnabar eye-liner, large leaf-shaped ears with red insides, dark nose.
+- ANTLERS: two antlers like thick short coral branches (each with four or five blunt fat tines), pale gold, flat golden-white at the tips.
+- LEGS: long and elegant but sturdy — nowhere thinner than a man's wrist — ending in dark cloven hooves. A short upturned white tail.
+- NECK: long, with a ruff of three or four thick pointed fur clumps on the chest.""",
+    },
+    # 颙：翅膀张开的中性姿势（平时栖着 = 把翅膀收下来），四只眼上下两对分清楚；不带塔尖（那是场景件）
+    "SK_Elite_Yong": {
+        "layout": "grid",
+        "pose": "POSE: neutral pose for rigging — standing upright on its two feet on flat ground (NO perch, NO rock, NO stupa), head upright and facing straight ahead (not tilted), both wings fully spread out to the sides and angled a little downward like an A-pose, tail fan pointing down. Exactly the same pose in all four views.",
+        "subject": """"Yong", the drought-omen owl of the Classic of Mountains and Seas: a huge round fluffy OWL about 2 m tall with a HUMAN FACE and FOUR EYES. Silent, patient, it stares.
+- FACE: a flat pale face like a white opera mask set into the feathers: long thin dark eyebrows, a small human nose, a small closed human mouth with cinnabar lips, one cinnabar curl painted on each cheek. FOUR EYES in TWO PAIRS, one pair directly above the other and clearly separated: the UPPER pair is large, wide open, flat golden-white with a small dark pupil; the LOWER pair, on the cheeks just below, is smaller and half closed under heavy lids, flat dull amber.
+- EARS: two HUMAN ears, large and pink, sticking out at the sides of the head; above them two short thick feather horns edged in green and red.
+- BODY: a big round body of sand-coloured plumage in large chunky feather clumps like thick overlapping leaves; a collar of pointed feathers edged in malachite green and cinnabar red around the face and across the chest.
+- WINGS: short, broad and thick; each wing has one big lapis-blue cloud roundel with an old-gold outline on its shoulder and two rows of thick rounded flight feathers tipped green and red.
+- FEET: two short feathered legs with huge dark talons, three toes forward and one back. A short thick tail fan.""",
+    },
+    # 肥遗的头：头 + 颈 + 分叉 + 两截身子的根（各自套一道金箍收口，身子从金箍接出去）。像眼镜蛇竖起来、两条身子并排垂下来
+    "SK_Elite_Feiyi": {
+        "pose": "REFERENCE POSE for rigging — like a cobra rearing straight up: the head at the top, held level and looking straight ahead; under it a short thick neck that goes straight down; below the neck the body FORKS into TWO thick bodies that hang straight down side by side, like an upside-down letter Y, with a clear gap between them. Each of the two bodies is cut off flat at the bottom, and the cut end is wrapped in a wide old-gold ring band that stands on the ground. Exactly the same pose in all four views; the side views show one body hiding the other.",
+        "subject": """the head and fork of "Feiyi", the drought-omen serpent of the Classic of Mountains and Seas — ONE HEAD, TWO BODIES. This piece is about 3 m tall.
+- HEAD: a broad flat viper head about 1.1 m long with heavy angular brow scales, a crest of thick pointed scales sweeping back from the crown, narrow golden eyes, and ONE round flat golden-white "sun scale" in the middle of the forehead ringed in old gold. Mouth slightly open: two thick fangs, cream lower jaw.
+- SCALES: the back and sides are covered in big ochre-red scales shaped like overlapping roof tiles with painted edge highlights; the front (belly side) is a column of wide cream belly plates with tan edges that runs down the throat and splits to run down the front of both bodies.
+- THE FORK: right below the neck the body splits smoothly into two equal bodies, each as thick as a barrel.
+- ORNAMENT: one old-gold ring band around the neck just above the fork; on the outer side of each body one flat painted mural cloud panel (malachite green, lapis blue and cinnabar with an old-gold outline); the wide old-gold ring band at the cut end of each body.""",
+    },
+    # 肥遗的身子：一条笔直立着的身子（上端金箍接头、下端尾尖），游戏里用两条。正面 = 背（红鳞），背面 = 腹（米白腹甲）
+    "SK_Elite_FeiyiBody": {
+        "pose": "REFERENCE POSE for rigging — ONE long straight piece of a giant serpent's body standing perfectly vertical like a pillar, about 6 m tall and as thick as a barrel. The TOP end is cut off flat and wrapped in a wide old-gold ring band. It keeps the same thickness for most of its length and then tapers smoothly to a blunt rounded tail tip that touches the ground at the bottom. The FRONT view shows its red scaled back; the BACK view shows its cream belly; in the side view facing LEFT the red scaled back is toward the left edge and the cream belly toward the right edge, and the other side view is its mirror image.",
+        "subject": """one of the two bodies of "Feiyi", the drought-omen serpent. There is NO head on this piece.
+- SCALES: the back and sides are covered in big ochre-red scales shaped like overlapping roof tiles with painted edge highlights; the belly side is a column of wide cream belly plates with tan edges running the whole length.
+- ORNAMENT: three more old-gold ring bands spaced evenly along the body; between the rings, on the back, flat painted mural cloud panels (malachite green, lapis blue and cinnabar with an old-gold outline). The tail tip has one small old-gold cap.""",
     },
 }
 
@@ -132,7 +211,7 @@ def sheet(asset: str, variant: int, refs: list[Path] | None = None) -> None:
     from lib import openai_image
 
     spec = ELITES[asset]
-    prompt = VIEWS.format(pose=spec["pose"], subject=spec["subject"])
+    prompt = VIEWS.format(layout=GRID if spec.get("layout") == "grid" else ROW, pose=spec["pose"], subject=spec["subject"])
     raw = HERE / "sheets_raw"
     raw.mkdir(exist_ok=True)
     if refs:
@@ -153,7 +232,7 @@ def split(asset: str, variant: int) -> None:
     from tripo_studio import figs
 
     src = Image.open(HERE / "sheets_raw" / f"{asset}_views_v{variant}.png").convert("RGB")
-    parts = figs.figures(src, "row")
+    parts = figs.figures(src, ELITES[asset].get("layout", "row"))
     assert len(parts) == 4, f"切出 {len(parts)} 个图，不是 4 个"
     out = HERE / "inputs" / asset
     out.mkdir(parents=True, exist_ok=True)

@@ -24,6 +24,21 @@ export function rngOf(seed: number): Rng {
 /** 图的题材：定岩壁、地面、掩体用哪一路件 */
 export type RoomTheme = 'gobi' | 'yardang' | 'city' | 'cliff';
 export type RoomKind = 'start' | 'combat' | 'elite' | 'supply' | 'vault' | 'exit';
+/**
+ * 金色裂缝后面那间挑战房考什么（2026-12-05 用户：「游戏可以多一些支线裂缝」——一关开两条，四种里按种子不重复地抽）：
+ * 守陵 / 破瓮 / 点灯在盖了顶的地窟里（crypt 模块），追贡在露天的天井里（tribute-run 模块，追一只驮着贡罐逃跑的贡鸵）
+ */
+export type CrackKind = 'guardian' | 'urns' | 'lamps' | 'chase';
+export const CRACK_KINDS: readonly CrackKind[] = ['guardian', 'urns', 'lamps', 'chase'];
+/** 一关开几条裂缝 */
+export const CRACKS_PER_STAGE = 2;
+/** 这一关的几条裂缝各考什么：按种子洗牌取前几种（同一关里不重样）；pin 钉死第一条（调试：网址 crack=chase） */
+export function crackKinds(seed: number, pin?: CrackKind | null): CrackKind[] {
+  const r = rngOf((seed ^ 0x7a11f) >>> 0), a = [...CRACK_KINDS];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  if (pin && CRACK_KINDS.includes(pin)) { a.splice(a.indexOf(pin), 1); a.unshift(pin); }
+  return a.slice(0, CRACKS_PER_STAGE);
+}
 
 /** 一个模块搭出来的房间片段。本地坐标：x 向东（入口在 −X、出口在 +X），z 向南，原点在房间中心，地面高度 0 */
 export interface RoomFragment {
@@ -50,8 +65,11 @@ export interface RoomFragment {
   camp?: V2;
   /** 补给站的货摊背后（靠墙那一侧）的一点：商店的摊位弧背对它、门面朝 camp → 净路 */
   campBack?: V2;
-  /** 地窟：进去以后站哪儿、宝箱摆哪儿 */
-  vault?: { enter: V2; chest: V2 };
+  /**
+   * 挑战房：进去以后站哪儿、宝箱摆哪儿；open = 露天（不盖岩顶）。
+   * 追贡的天井另给：track = 贡鸵绕的环形跑道（首尾相接的路点）、runner = 它从哪儿出来、escape = 限时到了它钻进去的那道缝（贴着墙）
+   */
+  vault?: { enter: V2; chest: V2; open?: boolean; track?: V2[]; runner?: V2; escape?: V2 };
   /** 旗幡（杆脚）、火盆的烟：交给特效 */
   banners?: V2[];
   smokes?: { at: V2; y: number }[];
@@ -109,8 +127,14 @@ export interface PlacedRoom {
   chest?: V2;
 }
 
-/** 金色裂缝：堵在主线墙上的一道裂岩，打开后通进地窟 */
+/** 金色裂缝：堵在主线墙上的一道裂岩，打开后通进挑战房（一关两条：RoomsLayout.cracks） */
 export interface RoomCrack {
+  /** 第几条（1 起）：路线 id = vault-<id> */
+  id: number;
+  /** 后面那间考什么（玩法数据 play.ts 的 vaultPlan 按它出规则） */
+  kind: CrackKind;
+  /** 挑战房盖不盖岩顶（地窟盖；追贡的天井露天） */
+  roofed: boolean;
   /** 裂缝中心（世界坐标，在侧洞口上）和朝向（单位向量，从主线指进地窟） */
   at: V2;
   dir: V2;
@@ -120,4 +144,11 @@ export interface RoomCrack {
   enter: V2;
   chest: V2;
   site: string;
+  /** 挑战房的门口（侧洞接进房间的那一点）、小怪的入场点 */
+  door: V2;
+  mobs: V2[];
+  /** 追贡：环形跑道、贡鸵的出生点、逃跑钻的缝（世界坐标） */
+  track?: V2[];
+  runner?: V2;
+  escape?: V2;
 }

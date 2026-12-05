@@ -7,5 +7,8 @@ export const ROOM_ELITES: Readonly<Record<string, string>> = {
   'caravan-basin': 'fuyue',
 };
 
-/** 这一章会出场的精英怪 id（进第一章的图时一并预载模型，不然第一只冒出来的是白模） */
-export const CH1_ELITE_IDS: readonly string[] = [...new Set(Object.values(ROOM_ELITES))];
+/** 裂缝房「追贡」的宝怪（rooms/chase.ts）：哪一关抽到追贡看种子，所以每张图都预载 */
+export const CH1_TREASURE_IDS: readonly string[] = ['tribute_ostrich'];
+
+/** 这一章会出场的精英怪和宝怪 id（进第一章的图时一并预载模型，不然第一只冒出来的是白模） */
+export const CH1_ELITE_IDS: readonly string[] = [...new Set([...Object.values(ROOM_ELITES), ...CH1_TREASURE_IDS])];

@@ -55,6 +55,8 @@ export interface DressConfig {
   groves?: Grove[];
   /** 留白：这些圆里什么都不放（沙尾除外） */
   quiet?: { at: V2; r: number }[];
+  /** 净道：沙尾也不许落在这些折线上（房间链「追贡」的环形跑道——贡鸵全速跑的地方得是平的） */
+  lanes?: { pts: V2[]; half: number }[];
 }
 
 const DEG = Math.PI / 180;
@@ -139,6 +141,7 @@ export function dressWhitebox(spec: WhiteboxSpec, cfg: DressConfig | undefined):
     if (o.op === 'paint' && o.mat === 'road' && o.pts && o.half && !o.closed) roads.push({ pts: o.pts, half: o.half });
     else if (o.op === 'ramp') roads.push({ pts: o.pts, half: o.half + (o.edge ?? 0) * 0.5 });
   }
+  roads.push(...(cfg.lanes ?? []));
   const circles: { at: V2; r: number }[] = [
     { at: spec.spawn.at, r: 12 }, { at: spec.exit.at, r: 10 },
     ...spec.strongholds.map(s => ({ at: s.at, r: (s.r ?? 26) * 0.72 })),

@@ -721,16 +721,68 @@ const crypt: RoomModule = {
     push(s, k.stele([13.4, 4.6], 90));
     push(s, k.burner([5.4, -3.4]));
     push(s, k.burner([5.4, 3.4]));
-    for (let i = 0; i < 5; i++) push(s, k.urn([r2(rnd(r, -13, 13)), r2((r() < 0.5 ? -1 : 1) * rnd(r, 10.4, 11.6))]));
+    // 小怪的入场点：两排石柱外侧、靠墙的四处（柱子之间的空当，四周 3 m 没东西）。地窟太小，通用的找点办法（离入口 20 m 以上）凑不出三个
+    const ins: V2[] = [[6, -10.8], [6, 10.8], [-2, -10.8], [-2, 10.8]];
+    ins.forEach((at, i) => { frag.entries.push({ at, mode: 'walk', name: `${frag.name} · 入场点 ${i + 1}` }); s.taken.push({ at, r: 2.6 }); });
+    for (let i = 0, tries = 0; i < 5 && tries < 40; tries++) {
+      const at: V2 = [r2(rnd(r, -13, 13)), r2((r() < 0.5 ? -1 : 1) * rnd(r, 10.4, 11.6))];
+      if (ins.some(e => Math.hypot(e[0] - at[0], e[1] - at[1]) < 3.4)) continue;
+      push(s, k.urn(at));
+      i++;
+    }
     frag.smokes = [{ at: [5.4, -3.4], y: 2.8 }, { at: [5.4, 3.4], y: 2.8 }];
     s.lane = frag.lane = [[-19, 0], [-4, 0], [4, 0], [5, 0]];
-    entries(s, ctx, 4);
     cover(s, ctx, { gap: 7, max: 5, full: 0.3 });
     return frag;
   },
 };
 
-export const ROOM_MODULES: RoomModule[] = [startYard, gravelCamp, yardangField, beaconFort, buriedRoofs, ruinStreet, wellPlaza, caravanBasin, stupaPlaza, templeCourt, supplyYard, exitYard, crypt];
+/**
+ * 天井贡场（挑战房 · 追贡）：金色裂缝后面一口塌出来的露天沙井。正中一座花生形的矮岩台，四周一圈环形跑道——
+ * 驮着贡罐的贡鸵绕着岩台一圈一圈跑（enemies/types/TributeOstrich.ts），人得想办法在限时里杀掉它：
+ * 站到跑道上堵它（它急刹掉头）、上岩台居高打整圈（台沿四根残柱会断视线）、跟在后面追（它会蹬沙）。
+ * 跑道上不摆东西；散落的贡品、陶瓮、火盆都贴着外墙，尽头的墙上是它逃跑要钻的那道金缝
+ */
+const tributeRun: RoomModule = {
+  id: 'tribute-run', name: '天井贡场', kind: 'vault', themes: ['gobi', 'yardang', 'city', 'cliff'],
+  build(ctx) {
+    const { r } = ctx, W = 44, D = 34;
+    const s = shell(ctx, this.id, this.name, 'vault', W, D, { e: 3.4, wobble: 0.03, gateZ: 0, bend: 0 });
+    const { kit: k, frag } = s;
+    frag.gateIn = [-W / 2, 0];
+    frag.gateOut = [-W / 2, 0];
+    // 岩台：两个圆台连成一条，1.5 m 高、3 m 宽的缓坡（走得上去）；台顶中间留给宝箱
+    for (const x of [-4.6, 4.6]) frag.terrain.push({ op: 'disc', at: [x, 0], r: 4.4, h: 1.5, edge: 3, mode: 'max', mat: 'stone' });
+    // 跑道：椭圆，长轴沿进门的方向；离岩台坡脚 3.6 m 以上、离外墙 5.6 m 以上
+    const A = 15.6, B = 11.4, N = 14;
+    const track: V2[] = [];
+    for (let i = 0; i < N; i++) track.push([r2(Math.cos(i / N * TAU) * A), r2(Math.sin(i / N * TAU) * B)]);
+    frag.vault = { enter: [-W / 2 + 3.2, 0], chest: [0, 0], open: true, track, runner: [A, 0], escape: [W / 2 - 1.3, 0] };
+    frag.arena = { at: [0, 0], r: 16 };
+    // 台沿四根残柱（全身高）：站在台上打跑道，鸵鸟每圈有四小段躲在柱子后面
+    for (const [x, z] of [[-6.4, -3.4], [-6.4, 3.4], [6.4, -3.4], [6.4, 3.4]] as V2[]) push(s, k.column([x, z], r2(rnd(r, 3.6, 4.8))));
+    // 台子朝里的那一头：一对香炉分在中轴两侧，把尽头墙上的金缝框在中间（中轴上不立东西——那道缝是贡鸵的终点，进门就得看得见）
+    push(s, k.burner([8.2, -1.9]));
+    push(s, k.burner([8.2, 1.9]));
+    // 贴外墙的东西：洒了一路的贡品、陶瓮；避开门口和尽头那道缝
+    const rim = (deg: number, kx = 1.26, kz = 1.3): V2 | null => {
+      const a = deg * DEG, p: V2 = [r2(Math.cos(a) * A * kx), r2(Math.sin(a) * B * kz)];
+      return wallDist(p, frag.outline) > 1.4 ? p : wallDist([r2(p[0] * 0.94), r2(p[1] * 0.94)], frag.outline) > 1.4 ? [r2(p[0] * 0.94), r2(p[1] * 0.94)] : null;
+    };
+    for (const deg of [52, 128, 232, 308]) { const p = rim(deg + rnd(r, -8, 8)); if (p) push(s, r() < 0.5 ? k.goods(p, Math.round(rnd(r, 0, 180)), true) : k.wreck(p, Math.round(-deg + 90), r() < 0.4)); }
+    for (const deg of [28, 76, 104, 152, 208, 256, 284, 332]) { const p = rim(deg + rnd(r, -6, 6), 1.3, 1.36); if (p) push(s, k.urn(p)); }
+    // 尽头那道缝的两侧各一只火盆；四角幡杆
+    const ex = W / 2 - 2.6;
+    push(s, k.brazier([ex, -3.8], 2.4));
+    push(s, k.brazier([ex, 3.8], 2.4));
+    frag.smokes = [{ at: [ex, -3.8], y: 3 }, { at: [ex, 3.8], y: 3 }];
+    frag.banners = [[-12.5, -13.6], [12.5, -13.6], [-12.5, 13.6], [12.5, 13.6]];
+    s.lane = frag.lane = [[-W / 2 - 2, 0], [-W / 2 + 3.2, 0], [-A + 1, 0], [-A + 2, 0]];
+    return frag;
+  },
+};
+
+export const ROOM_MODULES: RoomModule[] = [startYard, gravelCamp, yardangField, beaconFort, buriedRoofs, ruinStreet, wellPlaza, caravanBasin, stupaPlaza, templeCourt, supplyYard, exitYard, crypt, tributeRun];
 export const moduleById = (id: string): RoomModule => {
   const m = ROOM_MODULES.find(x => x.id === id);
   if (!m) throw new Error(`[rooms] 没有模块 ${id}`);

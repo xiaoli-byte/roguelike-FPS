@@ -1,7 +1,7 @@
 import type { UnityWave, UnityWaveEntry } from '../../UnityLevelLibrary';
 import type { MapPlay, PlayEncounter } from '../redo/play';
 import type { RoomsLayout } from './generate';
-import { rngOf, type Rng } from './types';
+import { rngOf, type CrackKind, type Rng } from './types';
 import { ROOM_ELITES } from './elites';
 
 /**
@@ -119,9 +119,9 @@ export function roomPlay(id: string, layout: RoomsLayout, base: MapPlay | null):
   return { ...base, encounters, caches: [], bosses: [] };
 }
 
-// ───────────── 地窟的挑战 ─────────────
+// ───────────── 裂缝后面的挑战 ─────────────
 
-export type VaultKind = 'guardian' | 'urns' | 'lamps';
+export type VaultKind = CrackKind;
 export interface VaultPlan {
   kind: VaultKind;
   title: string;
@@ -131,17 +131,26 @@ export interface VaultPlan {
   waves: { enemy: string; count: number; elite?: boolean; affix?: string }[][];
   /** 限时（秒）；0 = 不限时 */
   seconds: number;
+  /** 追贡：那只宝怪的 id */
+  runner?: string;
 }
 
 /**
- * 地窟这一局考什么（按种子三选一，同一张图每局不一样）：
- *  - guardian 守陵：两波小怪，最后棺台上起一只精英
- *  - urns 破瓮：限时打碎满窟的鎏金瓮，小怪不停地骚扰——不用杀光，瓮碎完就算成；超时瓮里的东西化成精英
- *  - lamps 点灯：四盏长明灯按亮起的顺序打，打错一盏就涌一波伏兵——全对一只怪都不用打
+ * 裂缝后面考什么。一关两条裂缝、各考哪一种由生成器按种子抽（types.ts 的 crackKinds），这里按种类出规则：
+ *  - guardian 守陵（地窟）：两波小怪，最后棺台上起一只精英
+ *  - urns 破瓮（地窟）：限时打碎满窟的鎏金瓮，小怪不停地骚扰——不用杀光，瓮碎完就算成；超时瓮里的东西化成精英
+ *  - lamps 点灯（地窟）：四盏长明灯按亮起的顺序打，打错一盏就涌一波伏兵——全对一只怪都不用打
+ *  - chase 追贡（天井）：一只驮着四罐贡品的贡鸵绕着岩台跑，不打人、血厚、跑得比人快；限时杀掉整驮都归你，杀不掉它钻缝跑了
+ *    （用户 2026-12-05：「这个怪物只有极小的攻击性，但是血量极其厚或者跑得快，玩家要想办法在限时的时间内击杀才会掉落丰厚奖励」）
+ * kind 不给 = 地窟那三种里按种子挑一种（老接口，检视页和测试用）
  */
-export function vaultPlan(id: string, seed: number): VaultPlan {
+export function vaultPlan(id: string, seed: number, kind?: VaultKind): VaultPlan {
   const r = rngOf((seed ^ 0x7a11f) >>> 0), stage = STAGE_ORDER[id] ?? 0;
-  const kind: VaultKind = (['guardian', 'urns', 'lamps'] as const)[Math.floor(r() * 3)];
+  kind ??= (['guardian', 'urns', 'lamps'] as const)[Math.floor(r() * 3)];
+  if (kind === 'chase') return {
+    kind, title: '追贡', brief: '驮着贡罐的贡鸵不咬人、只管跑——限时杀掉它，整驮贡品都归你',
+    waves: [], seconds: 50 - stage * 2, runner: 'tribute_ostrich',
+  };
   if (kind === 'urns') return {
     kind, title: '破瓮', brief: '限时打碎窟里所有的鎏金瓮——不用理小怪，瓮碎完就算成',
     waves: [[{ enemy: 'jerboa_blade', count: 3 }], [{ enemy: 'jerboa_blade', count: 2 }, { enemy: 'fire_rat', count: 2 }]],

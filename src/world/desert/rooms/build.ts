@@ -24,7 +24,9 @@ export function buildStage(id: string, seed: number, hand?: Pick<WhiteboxSpec, '
     const used = ((seed + Math.imul(k, 0x9e3779b1)) >>> 0) || 1;
     const gen = generateStage(id, used);
     const spec: WhiteboxSpec = hand ? { ...gen, name: hand.name, motif: hand.motif, mood: hand.mood, sun: hand.sun, wind: hand.wind } : gen;
-    const dressed = dressWhitebox(spec, { seed: used, tails: 1 });
+    // 追贡的环形跑道不落沙尾（岸边的货堆背风会堆出 0.7 m 的沙包，正好压在跑道上）
+    const lanes = gen.rooms.cracks.filter(c => c.track).map(c => ({ pts: [...c.track!, c.track![0]], half: 2.6 }));
+    const dressed = dressWhitebox(spec, { seed: used, tails: 1, lanes });
     last = { spec, dressed, seed: used, attempts: k + 1 };
     const report = probeWhitebox(buildTerrain(dressed)), main = report.routes.find(x => x.kind === 'main');
     if (report.failures === 0 && main?.ok && main.minWidth >= WB_METRICS.mainWidth) return last;

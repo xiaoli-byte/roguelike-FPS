@@ -153,7 +153,7 @@ export function redoFx(b: DesertBuild, spec: WhiteboxSpec, fx: RedoFx | undefine
   if (fx.ground && terrain) {
     const az = spec.sun.azimuth * Math.PI / 180;
     const { shade, ...ground } = fx.ground;
-    const vault = spec.rooms?.crack ? spec.rooms.rooms[spec.rooms.crack.room] : null, indoor = vault?.outline ?? null;
+    const indoor = (spec.rooms?.cracks ?? []).filter(c => c.roofed).map(c => spec.rooms!.rooms[c.room].outline);
     const scatter = new GroundScatter(scatterSurface(b, terrain), {
       ...GROUND_DEFAULTS,
       ...ground,
@@ -161,7 +161,7 @@ export function redoFx(b: DesertBuild, spec: WhiteboxSpec, fx: RedoFx | undefine
       skirts: terrain.blocks
         .filter(k => !k.canopy && k.y1 - terrain.groundAt(k.at[0], k.at[1]) > 0.5)
         // 房间链的地窟是盖了顶的石室：柱脚、碑脚不长草
-        .filter(k => !indoor || !pointInPolygon(k.at[0], k.at[1], indoor))
+        .filter(k => !indoor.some(o => pointInPolygon(k.at[0], k.at[1], o)))
         .map(k => k.kind === 'cyl'
           ? { x: k.at[0], z: k.at[1], hx: k.size[0], hz: k.size[0], rot: 0, round: true }
           : { x: k.at[0], z: k.at[1], hx: k.size[0] / 2, hz: k.size[1] / 2, rot: k.rot ?? 0 }),

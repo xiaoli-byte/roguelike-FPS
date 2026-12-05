@@ -1,0 +1,107 @@
+{
+ "asset": "SK_Elite_Ostrich",
+ "glb": "SK_Elite_Ostrich_native_v002.glb",
+ "height_m": 2.8,
+ "bones": 27,
+ "flag": 1.8,
+ "dominant_verts": {
+  "body": 29849,
+  "jar_BL": 2386,
+  "jar_BR": 2361,
+  "jar_FL": 2278,
+  "jar_FR": 2331,
+  "neck_1": 1139,
+  "neck_2": 507,
+  "neck_3": 234,
+  "head": 2260,
+  "crest": 1218,
+  "tail_1": 6051,
+  "tail_2": 1163,
+  "tassel_L": 1141,
+  "tassel_M": 1751,
+  "tassel_R": 1275,
+  "wing_L": 3010,
+  "wing_R": 2996,
+  "thigh_L": 1267,
+  "shin_L": 456,
+  "foot_L": 1040,
+  "toe_L": 706,
+  "thigh_R": 1427,
+  "shin_R": 486,
+  "foot_R": 1223,
+  "toe_R": 800
+ },
+ "poses": {
+  "run_a": {
+   "p99": 2.049,
+   "max": 12.59,
+   "p99_len": 1.959,
+   "flag_area": 0.02743,
+   "over_flag": 0.01489,
+   "moved_edges": 185614,
+   "images": [
+    "rom_run_a_front.png",
+    "rom_run_a_side.png",
+    "rom_run_a_threeq.png"
+   ]
+  },
+  "look_back": {
+   "p99": 2.738,
+   "max": 10.77,
+   "p99_len": 2.447,
+   "flag_area": 0.04492,
+   "over_flag": 0.03389,
+   "moved_edges": 15226,
+   "images": [
+    "rom_look_back_front.png",
+    "rom_look_back_side.png",
+    "rom_look_back_threeq.png"
+   ]
+  },
+  "bury": {
+   "p99": 2.496,
+   "max": 9.85,
+   "p99_len": 2.379,
+   "flag_area": 0.03876,
+   "over_flag": 0.02299,
+   "moved_edges": 185883,
+   "images": [
+    "rom_bury_front.png",
+    "rom_bury_side.png",
+    "rom_bury_threeq.png"
+   ]
+  },
+  "squawk": {
+   "p99": 2.375,
+   "max": 5.42,
+   "p99_len": 2.18,
+   "flag_area": 0.05086,
+   "over_flag": 0.03104,
+   "moved_edges": 46262,
+   "images": [
+    "rom_squawk_front.png",
+    "rom_squawk_side.png",
+    "rom_squawk_threeq.png"
+   ]
+  },
+  "kick": {
+   "p99": 2.015,
+   "max": 13.28,
+   "p99_len": 1.853,
+   "flag_area": 0.0178,
+   "over_flag": 0.01176,
+   "moved_edges": 184843,
+   "images": [
+    "rom_kick_front.png",
+    "rom_kick_side.png",
+    "rom_kick_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

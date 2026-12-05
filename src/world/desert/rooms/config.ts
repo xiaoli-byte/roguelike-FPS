@@ -46,7 +46,8 @@ const OCHRE: [number, number, number] = [0.78, 0.56, 0.24];
 
 /** 房间链的特效：地面散布 / 烟的配色 / 天边沙暴墙照手写版的；烟柱、旗幡按房间里火盆、幡杆的位置出；沙脊吹沙没有（房间里没有沙丘脊） */
 export function roomsFx(c: RedoFx | undefined, layout: RoomsLayout): RedoFx {
-  const vault = layout.crack ? layout.rooms[layout.crack.room].outline : null;
+  // 盖了顶的挑战房（地窟）；追贡的天井是露天的，火盆照常出烟
+  const vaults = layout.cracks.filter(c => c.roofed).map(c => layout.rooms[c.room].outline);
   const inside = (poly: readonly V2[], x: number, z: number): boolean => {
     let hit = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -59,7 +60,7 @@ export function roomsFx(c: RedoFx | undefined, layout: RoomsLayout): RedoFx {
     ground: c?.ground, smokeOptions: c?.smokeOptions, storm: c?.storm, bannerWind: c?.bannerWind,
     ridges: false,
     // 烟柱最多 4 根（sandFx 的上限）：地窟里的香炉在洞顶底下、不出烟；其余按高的优先（烽燧台的狼烟最要紧）
-    smoke: layout.smokes.filter(s => !vault || !inside(vault, s[0], s[2])).sort((a, b) => b[1] - a[1]).slice(0, 4)
+    smoke: layout.smokes.filter(s => !vaults.some(v => inside(v, s[0], s[2]))).sort((a, b) => b[1] - a[1]).slice(0, 4)
       .map(s => ({ origin: [s[0], s[1], s[2]], height: s[1] > 8 ? 46 : 13, width: s[1] > 8 ? 3.2 : 0.9, opacity: s[1] > 8 ? 0.85 : 0.5, rise: 1.4, count: s[1] > 8 ? 40 : 22 })),
     banners: layout.banners.map((p, k) => ({ kind: 'pole' as const, at: p, height: 6, length: 3, width: 0.8, ...(k % 3 === 1 ? { color: OCHRE } : {}) })),
   };

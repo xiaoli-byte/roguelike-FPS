@@ -1,12 +1,13 @@
 import type { TerrainOp, V2, WbBlock, WbMat, WhiteboxSpec } from '../whitebox/types';
 import { Kit } from './kit';
 import { inPoly, moduleById } from './modules';
-import { rngOf, type PlacedRoom, type Rng, type RoomCrack, type RoomFragment, type RoomGate, type RoomTheme } from './types';
+import { pinnedCrack } from './active';
+import { crackKinds, rngOf, type CrackKind, type PlacedRoom, type Rng, type RoomCrack, type RoomFragment, type RoomGate, type RoomTheme } from './types';
 
 /**
  * 房间链生成器：按图号和随机种子拼一关。
  *   起点小院 → 战斗房 ×3 →（补给站 → 精英房）→ 出口院，房间沿东西向排开、南北错位，中间是十几米的夹道；
- *   其中一条夹道加长，北墙或南墙上开一道金色裂缝，后面是挑战地窟。
+ *   其中两条夹道加长，北墙或南墙上各开一道金色裂缝，后面是挑战房（地窟：守陵 / 破瓮 / 点灯；天井：追贡——一关两条、不重样）。
  * 做法：整张图先是一整块岩台地（高 wall 米），房间和夹道是从台地里挖出来的——四面都是崖壁，不靠空气墙；
  * 输出白盒（WhiteboxSpec）+ 房间表（rooms）：编译、探针、导航、装点照旧，结界 / 裂缝 / 商店的运行时读房间表（runtime.ts）。
  */
@@ -84,7 +85,8 @@ export interface RoomsLayout {
   wall: number;
   rooms: PlacedRoom[];
   gates: RoomGate[];
-  crack: RoomCrack | null;
+  /** 金色裂缝（一关两条，按主线上的先后排） */
+  cracks: RoomCrack[];
   /** 补给站：商人摆在哪、面朝哪（度，0 = +Z） */
   camp: { at: V2; yaw: number } | null;
   /** 旗幡（杆脚）和烟（起点，带高度） */
@@ -140,10 +142,18 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
 
   // ── 每间房搭片段 ──
   const frags: RoomFragment[] = recipe.rooms.map((slot, i) => moduleById(pick(r, slot.module)).build({ r, theme, index: i }));
-  // 裂缝开在哪条夹道上：第 2 间战斗房之后、补给站之前的夹道里挑一条（主线必经）
+  // 裂缝开在哪几条夹道上：精英房之前、每间战斗房后面那条夹道里不重复地挑（主线必经）。各考什么按种子抽（types.ts 的 crackKinds）
   const combat = recipe.rooms.map((s, i) => (s.site ? i : -1)).filter(i => i >= 0);
-  const crackAfter = combat.length >= 2 ? combat[Math.min(combat.length - 2, 1 + Math.floor(r() * Math.max(1, combat.length - 2)))] : -1;
-  const vaultFrag = crackAfter >= 0 ? moduleById('crypt').build({ r, theme, index: frags.length }) : null;
+  const kinds = crackKinds(seed, pinnedCrack() as CrackKind | null);
+  const cand = combat.slice(0, -1);
+  for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+  const afters = cand.slice(0, kinds.length).sort((a, b) => a - b);
+  /** 一条裂缝一间挑战房：after = 开在第几间房后面的夹道上；len = 那条夹道多长（挑战房横在夹道一侧的岩体里，夹道要比它宽出 5 m） */
+  const vaults = afters.map((after, k) => {
+    const kind = kinds[k], f = moduleById(kind === 'chase' ? 'tribute-run' : 'crypt').build({ r, theme, index: frags.length + k });
+    const zs = f.outline.map(p => p[1]);
+    return { after, kind, f, len: Math.max(34, Math.ceil(Math.max(...zs) - Math.min(...zs) + 5)), spot: null as { at: V2; side: 1 | -1 } | null, xf: null as Xf | null };
+  });
 
   // ── 沿东西向排开 ──
   const span = (f: RoomFragment): { x0: number; x1: number; z0: number; z1: number } => {
@@ -153,50 +163,48 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
   const xfs: Xf[] = [];
   const corridors: { pts: V2[]; from: number }[] = [];
   let x = 0, gateZ = 0;
-  let crackSpot: { at: V2; side: 1 | -1 } | null = null;
   frags.forEach((f, i) => {
     const mirror = r() < 0.5, zi = mirror ? -f.gateIn[1] : f.gateIn[1];
     const t: Xf = { at: [r2(x - f.gateIn[0]), r2(gateZ - zi)], rot: 0, mirror };
     xfs.push(t);
     const out = xfPoint(t, f.gateOut);
     if (i === frags.length - 1) return;
-    // 夹道：带裂缝的那条 34 m（地窟夹在两间房之间的岩体里），其余 12–17 m；一半的夹道拐一下（下一间南北错开）
-    // 夹道：带裂缝的那条 34 m（地窟夹在两间房之间的岩体里），直的 10–13 m；将近一半的夹道斜着走（下一间南北错开 4–9 m，
+    // 夹道：带裂缝的那条 34–41 m（挑战房夹在两间房之间的岩体里，夹道比它宽出 5 m），直的 10–13 m；将近一半的夹道斜着走（下一间南北错开 4–9 m，
     // 斜段占满全长：拐急了两段平行的夹道只在拐角搭上一点，净宽就没了）
-    const withCrack = i === crackAfter, bent = !withCrack && r() < 0.45;
-    const len = withCrack ? 34 : bent ? r2(rnd(r, 14, 18)) : r2(rnd(r, 10, 13));
+    const vault = vaults.find(v => v.after === i), bent = !vault && r() < 0.45;
+    const len = vault ? vault.len : bent ? r2(rnd(r, 14, 18)) : r2(rnd(r, 10, 13));
     const dz = bent ? r2(rnd(r, 4, len * 0.5) * (r() < 0.5 ? 1 : -1)) : 0;
     const a: V2 = [out[0] - 4, out[1]], b: V2 = [out[0] + len + 4, r2(out[1] + dz)];
     const pts: V2[] = dz === 0 ? [a, b] : [a, [r2(out[0] + 2), out[1]], [r2(out[0] + len - 2), b[1]], b];
     corridors.push({ pts, from: i });
-    if (withCrack) crackSpot = { at: [r2(out[0] + len / 2), out[1]], side: r() < 0.5 ? 1 : -1 };
+    if (vault) vault.spot = { at: [r2(out[0] + len / 2), out[1]], side: r() < 0.5 ? 1 : -1 };
     x = out[0] + len;
     gateZ = out[1] + dz;
   });
 
-  // 地窟：贴在裂缝夹道的北侧或南侧，入口朝着夹道（片段的入口在本地 −X：朝北开转 −90°，朝南开转 90°）
-  let vaultXf: Xf | null = null;
+  // 挑战房：贴在裂缝夹道的北侧或南侧，入口朝着夹道（片段的入口在本地 −X：朝北开转 −90°，朝南开转 90°）
   const SIDE_LEN = 9;
-  if (vaultFrag && crackSpot) {
-    const cs = crackSpot as { at: V2; side: 1 | -1 };
-    // side = 1：地窟在南（+z），入口（本地 −X）要指向北 → 本地 +X 指向南 = (0, 1) = (cos θ, −sin θ) → θ = −90
-    const rot = cs.side > 0 ? -90 : 90, gx = Math.abs(vaultFrag.gateIn[0]);
-    vaultXf = { at: [cs.at[0], r2(cs.at[1] + cs.side * (4.5 + SIDE_LEN + gx))], rot, mirror: false };
+  for (const v of vaults) {
+    const cs = v.spot;
+    if (!cs) continue;
+    // side = 1：挑战房在南（+z），入口（本地 −X）要指向北 → 本地 +X 指向南 = (0, 1) = (cos θ, −sin θ) → θ = −90
+    const rot = cs.side > 0 ? -90 : 90, gx = Math.abs(v.f.gateIn[0]);
+    v.xf = { at: [cs.at[0], r2(cs.at[1] + cs.side * (4.5 + SIDE_LEN + gx))], rot, mirror: false };
   }
+  const built = vaults.filter((v): v is typeof v & { spot: { at: V2; side: 1 | -1 }; xf: Xf } => !!v.spot && !!v.xf);
 
   // ── 画布：四周留 44 m 岩体，整体平移到正坐标 ──
   const MARGIN = 44;
   const all: V2[] = frags.flatMap((f, i) => f.outline.map(p => xfPoint(xfs[i], p)));
-  if (vaultFrag && vaultXf) all.push(...vaultFrag.outline.map(p => xfPoint(vaultXf as Xf, p)));
+  for (const v of built) all.push(...v.f.outline.map(p => xfPoint(v.xf, p)));
   const minX = Math.min(...all.map(p => p[0])), maxX = Math.max(...all.map(p => p[0]));
   const minZ = Math.min(...all.map(p => p[1])), maxZ = Math.max(...all.map(p => p[1]));
   const shift: V2 = [r2(MARGIN - minX), r2(MARGIN - minZ)];
   const size: V2 = [Math.ceil(maxX - minX + MARGIN * 2), Math.ceil(maxZ - minZ + MARGIN * 2)];
   const mv = (p: V2): V2 => [r2(p[0] + shift[0]), r2(p[1] + shift[1])];
   for (const t of xfs) t.at = mv(t.at);
-  if (vaultXf) (vaultXf as Xf).at = mv((vaultXf as Xf).at);
+  for (const v of built) { v.xf.at = mv(v.xf.at); v.spot.at = mv(v.spot.at); }
   for (const c of corridors) c.pts = c.pts.map(mv);
-  if (crackSpot) (crackSpot as { at: V2 }).at = mv((crackSpot as { at: V2 }).at);
 
   // ── 地形：岩台地 → 挖房间 → 挖夹道 → 各房间自己的大件 ──
   const terrain: TerrainOp[] = [
@@ -204,7 +212,7 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
     { op: 'noise', amp: 3.4, scale: 36, seed: (seed % 9973) + 3 },
   ];
   const placed: { f: RoomFragment; t: Xf; outline: V2[] }[] = frags.map((f, i) => ({ f, t: xfs[i], outline: f.outline.map(p => xfPoint(xfs[i], p)) }));
-  if (vaultFrag && vaultXf) placed.push({ f: vaultFrag, t: vaultXf, outline: vaultFrag.outline.map(p => xfPoint(vaultXf as Xf, p)) });
+  for (const v of built) placed.push({ f: v.f, t: v.xf, outline: v.f.outline.map(p => xfPoint(v.xf, p)) });
   // 台地顶上的孤丘：崖沿后面起几座高低不一的岩丘，站在房间里抬头看天际线不是一条平线
   for (let k = 0; k < placed.length * 4; k++) {
     const p: V2 = [r2(rnd(r, 10, size[0] - 10)), r2(rnd(r, 10, size[1] - 10))];
@@ -214,17 +222,22 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
   }
   for (const q of placed) terrain.push({ op: 'poly', pts: q.outline, h: 0, edge: 1, mode: 'set', mat: q.f.floor });
   for (const c of corridors) terrain.push({ op: 'ramp', pts: c.pts, hs: c.pts.map(() => 0), half: 4.5, edge: 1, mode: 'min', mat: recipe.floor });
-  let crack: RoomCrack | null = null;
+  const cracks: RoomCrack[] = [];
   const alt: WhiteboxSpec['routes'] = [];
-  if (vaultFrag && vaultXf && crackSpot) {
-    const cs = crackSpot as { at: V2; side: 1 | -1 }, vt = vaultXf as Xf;
-    const mouth: V2 = [cs.at[0], r2(cs.at[1] + cs.side * 4.5)], door = xfPoint(vt, vaultFrag.gateIn);
-    // 侧洞：从夹道的墙根通到地窟门口，宽 6 m
+  built.forEach((v, k) => {
+    const cs = v.spot, vt = v.xf, room = v.f.vault!, w = (p: V2): V2 => xfPoint(vt, p);
+    const mouth: V2 = [cs.at[0], r2(cs.at[1] + cs.side * 4.5)], door = w(v.f.gateIn);
+    // 侧洞：从夹道的墙根通到挑战房门口，宽 6 m
     terrain.push({ op: 'ramp', pts: [[cs.at[0], cs.at[1]], [door[0], r2(door[1] + cs.side * 3)]], hs: [0, 0], half: 3, edge: 0.8, mode: 'min', mat: 'stone' });
-    const enter = xfPoint(vt, vaultFrag.vault!.enter), chest = xfPoint(vt, vaultFrag.vault!.chest);
-    crack = { at: [mouth[0], r2(mouth[1] + cs.side * 1.2)], dir: [0, cs.side], width: 6, room: placed.length - 1, enter, chest, site: 'V' };
-    alt.push({ id: 'vault', name: '金色裂缝 → 沙下地窟', kind: 'alt', via: [cs.at, enter, chest] });
-  }
+    const enter = w(room.enter), chest = w(room.chest);
+    cracks.push({
+      id: k + 1, kind: v.kind, roofed: !room.open,
+      at: [mouth[0], r2(mouth[1] + cs.side * 1.2)], dir: [0, cs.side], width: 6, room: frags.length + k, enter, chest, site: `V${k + 1}`,
+      door, mobs: v.f.entries.map(e => w(e.at)),
+      ...(room.track ? { track: room.track.map(w) } : {}), ...(room.runner ? { runner: w(room.runner) } : {}), ...(room.escape ? { escape: w(room.escape) } : {}),
+    });
+    alt.push({ id: `vault-${k + 1}`, name: `金色裂缝 → ${v.f.name}`, kind: 'alt', via: [cs.at, enter, chest] });
+  });
   // 各房间的大件。风积沙（drift）统一放到最后：它从第一枚 drift 执行时的地面算起，后面的房间要是还有没挖的洼地，沙垄会在洼底垫出一个台子
   const feats = placed.flatMap(q => q.f.terrain.map(o => xfOp(q.t, o)));
   terrain.push(...feats.filter(o => o.op !== 'drift'), ...feats.filter(o => o.op === 'drift'));
@@ -237,7 +250,7 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
     // 一条夹道一道门（景，框住下一间房）：立在夹道最长那一段的中间（斜着走的夹道，门跟着斜；带裂缝的长夹道立在靠后四分之一处，裂缝在门前面）
     const next = c.from + 1, k = c.pts.length === 2 ? 0 : 1, a = c.pts[k], b = c.pts[k + 1];
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d: V2 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-    const t = c.from === crackAfter ? 0.78 : 0.5, at: V2 = [r2(a[0] + (b[0] - a[0]) * t), r2(a[1] + (b[1] - a[1]) * t)];
+    const t = vaults.some(v => v.after === c.from) ? 0.78 : 0.5, at: V2 = [r2(a[0] + (b[0] - a[0]) * t), r2(a[1] + (b[1] - a[1]) * t)];
     // 门柱那根轴（体块的本地 X = (cos rot, −sin rot)）垂直于夹道走向
     const rot = Math.round(Math.atan2(-d[0], -d[1]) / DEG);
     // 城门放大一档：门洞净宽 6.2 m（斜着立的门墩在半米格上还要吃掉半格，原尺寸 5.4 m 的门洞量出来不到 4 m）
@@ -281,8 +294,6 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
     // 不打仗的房间（小院、补给站、出口院）不设点——摆件是手摆的，让探针自己找路穿过去
     if (i < frags.length && q.f.arena && slot?.site) lane.push(world(q.f.lane[1]), world(q.f.arena.at), world(q.f.lane[2]));
   });
-  if (crack) (crack as RoomCrack).room = rooms.length - 1;
-
   const hand = id;   // 氛围 / 太阳 / 风沿用这张图手写白盒的（光影雾配置是照它调的），取图时由 index.ts 填
   const spec: WhiteboxSpec & { rooms: RoomsLayout } = {
     id: hand, name: id, motif: '房间链', mood: '',
@@ -296,7 +307,7 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
     routes: [{ id: 'main', name: '主线：一间一间打过去', kind: 'main', via: ['S', ...lane.map((p): string | V2 => strongholds.find(s => s.at[0] === p[0] && s.at[1] === p[1])?.id ?? p), 'E'] }, ...alt],
     sights: [],
     views: [{ name: 'concept', title: '斜俯瞰', eye: [size[0] / 2, Math.max(size[0], size[1]) * 0.5, size[1] + size[0] * 0.3], look: [size[0] / 2, 0, size[1] / 2], fov: 40 }],
-    rooms: { seed, theme, wall, rooms, gates, crack, camp, banners, smokes, lane },
+    rooms: { seed, theme, wall, rooms, gates, cracks, camp, banners, smokes, lane },
   };
   return spec;
 }

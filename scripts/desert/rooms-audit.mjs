@@ -154,7 +154,7 @@ for (const id of ids) for (const seed of seeds) {
     id, seed, used: built.seed, size: spec.size, cell, rows, wall: L.wall, theme: L.theme,
     blocks: terrain.blocks.filter(b => !b.canopy).map(b => ({ at: b.at, size: b.size, rot: b.rot ?? 0, kind: b.kind, h: +(b.y1 - terrain.groundAt(b.at[0], b.at[1])).toFixed(2) })),
     rooms: L.rooms.map(r => ({ index: r.index, name: r.name, title: r.title ?? null, kind: r.kind, outline: r.outline, center: r.center })),
-    gates: L.gates, crack: L.crack, camp: L.camp, lane: L.lane, spawn: spec.spawn.at, exit: spec.exit.at, fights,
+    gates: L.gates, crack: L.cracks[0] ?? null, cracks: L.cracks, camp: L.camp, lane: L.lane, spawn: spec.spawn.at, exit: spec.exit.at, fights,
   };
   writeFileSync(new URL(`${outDir}/${id}-${seed}.json`, ROOT), JSON.stringify(data));
 }

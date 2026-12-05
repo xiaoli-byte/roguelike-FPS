@@ -14879,7 +14879,52 @@
       "source_task": "tripo-mcp:multiview_to_model 01a22f30-bfb5-769f-a096-040350aa171b / model 01a22f32-33bf-7b26-9ba6-4b8e67264ae8",
       "hiUrl": "assets/characters/SK_Elite_Fuyue@hi.glb",
       "hiBytes": 3177344
+    },
+    "SK_Elite_Ostrich": {
+      "url": "assets/characters/SK_Elite_Ostrich.glb",
+      "kind": "skeletal",
+      "class": "boss",
+      "bind": {
+        "source": "enemy",
+        "id": "tribute_ostrich"
+      },
+      "keepGlow": "all",
+      "lodDistance": [
+        0
+      ],
+      "skeleton": {
+        "mode": "native",
+        "convention": "creature",
+        "joints": 27
+      },
+      "bounds": {
+        "min": [
+          -1.1991679668426514,
+          0,
+          -1.4909067153930664
+        ],
+        "max": [
+          1.1991679668426514,
+          2.799999952316284,
+          1.4909067153930664
+        ]
+      },
+      "version": {
+        "native_build": 4
+      },
+      "sha256": "67a1b0e82d71ad22eecd442d3a90771b69f934fc380e401cf8c34fd01279ff7a",
+      "bytes": 1624780,
+      "published": "2026-12-05 08:57:56",
+      "generator": {
+        "tool": "Tripo Studio P2.0 multiview + Tripo auto-rig; semantic re-rig in Blender",
+        "mode": "tripo_native",
+        "checkpoint": "P2.0"
+      },
+      "license": "Tripo Studio paid-plan output (commercial use per Tripo terms)",
+      "source_task": "tripo-mcp:multiview_to_model 01a2430f-f47a-7093-941a-28467251ae5f / model 01a24312-29c5-7c45-bacc-fe4c5f599c47",
+      "hiUrl": "assets/characters/SK_Elite_Ostrich@hi.glb",
+      "hiBytes": 3201980
     }
   },
-  "updated": "2026-12-01 09:47:07"
+  "updated": "2026-12-05 08:57:56"
 }

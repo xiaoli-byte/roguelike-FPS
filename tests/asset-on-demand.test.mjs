@@ -162,6 +162,7 @@ test('the Hanba stage has no waves but still reads what Hanba summons', () => {
 test('第一章的图一并预载精英怪（只出现在房间链的遭遇编制里，关卡数据里没有）', () => {
   const ids = stageEnemyIds({ mapId: '1-1', chapter: 1, rosters, known, skip: plateau });
   assert.ok(ids.includes('fuyue'), '负岳');
+  assert.ok(ids.includes('tribute_ostrich'), '贡鸵（裂缝房「追贡」）');
   assert.ok(!stageEnemyIds({ mapId: '2-1', chapter: 2, rosters, known, skip: plateau }).includes('fuyue'), '别的章不读');
 });
 

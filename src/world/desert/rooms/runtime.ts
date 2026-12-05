@@ -4,15 +4,17 @@ import { createStylizedLit } from '../../UnityStylizedLit';
 import type { DesertBuild, DesertPart } from '../spec';
 import type { WbTerrain } from '../whitebox/terrain';
 import type { V2, WhiteboxSpec } from '../whitebox/types';
+import { ChaseChallenge } from './chase';
 import type { RoomsLayout } from './generate';
 import { vaultPlan, type VaultPlan } from './play';
-import type { RoomGate } from './types';
+import type { RoomCrack, RoomGate } from './types';
 
 /**
  * 房间链的运行时（2026-12-01）：场景搭好后挂上——
  *  - 结界：每间战斗房两头夹道口各一道。出口那道进关就封着（金色，不清场过不去），入口那道开打时在身后升起（转红），清场两道一起散；
  *  - 补给站：精英房前一间，商人和货摊（Loot.spawnShop）；
- *  - 金色裂缝：主线夹道墙上一块裂着金光的封石，打碎后按 F 进沙下地窟。地窟的挑战三选一（守陵 / 破瓮 / 点灯，rooms/play.ts），成了出宝箱和秘卷。
+ *  - 金色裂缝（一关两条）：主线夹道墙上一块裂着金光的封石，打碎后按 F 进后面的挑战房。地窟考守陵 / 破瓮 / 点灯（rooms/play.ts），成了出宝箱和秘卷；
+ *    天井贡场考追贡（rooms/chase.ts：限时杀掉驮着贡罐逃跑的贡鸵），成了出一箱兵器加一卷秘卷。
  * 遭遇本身（波次、清场宝箱）还是关卡导演管；这里只看各间的 phase（ctx.stage.exploration.encounters）。
  * 检视页里没有完整的游戏上下文（没有 stage / loot / interact）：缺什么就不做什么，结界和裂缝照样画出来。
  */
@@ -182,7 +184,7 @@ export function roomsParts(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayo
   const ground = (p: V2): number => terrain.groundAt(p[0], p[1]);
   parts.push(sealsPart(b, layout, ground));
   if (layout.camp) parts.push(supplyPart(b, layout, ground));
-  if (layout.crack) parts.push(vaultPart(b, spec, layout, ground, wall));
+  for (const crack of layout.cracks) parts.push(vaultPart(b, spec, layout, crack, ground, wall));
   return parts;
 }
 
@@ -374,12 +376,12 @@ const ROCK_TINT: Record<string, THREE.Color> = {
 
 type VaultState = 'sealed' | 'broken' | 'running' | 'done';
 
-function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, ground: (p: V2) => number, wall?: WallSkin): DesertPart {
-  const ctx = b.ctx, crack = layout.crack!, room = layout.rooms[crack.room], plan = vaultPlan(spec.id, layout.seed);
+function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crack: RoomCrack, ground: (p: V2) => number, wall?: WallSkin): DesertPart {
+  const ctx = b.ctx, room = layout.rooms[crack.room], plan = vaultPlan(spec.id, layout.seed, crack.kind);
   const world = ctx.world as unknown as WorldLike;
   const tint = ROCK_TINT[layout.theme] ?? ROCK_TINT.gobi;
   const root = new THREE.Group();
-  root.name = 'Rooms_Vault';
+  root.name = `Rooms_Vault${crack.id}`;
   b.group.add(root);
   const disposers: (() => void)[] = [() => root.removeFromParent()];
   const own = <T extends { dispose(): void }>(x: T): T => { disposers.push(() => x.dispose()); return x; };
@@ -419,17 +421,28 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, grou
     lintel.position.set(0, roofY + Math.max(1.5, roofTop - roofY) / 2, 0.2);
     lintel.castShadow = lintel.receiveShadow = true;
     plugRoot.add(lintel);
-    // 洞顶：地窟轮廓往外放 2 m + 侧洞的一条，挤成一块厚板
-    const cx = room.center[0], cz = room.center[1];
-    const shape = new THREE.Shape(room.outline.map(p => new THREE.Vector2(cx + (p[0] - cx) * 1.14, -(cz + (p[1] - cz) * 1.14))));
-    const roofGeo = own(new THREE.ExtrudeGeometry(shape, { depth: Math.max(1.5, roofTop - roofY), bevelEnabled: false }).rotateX(-Math.PI / 2));
+    // 洞顶：地窟轮廓往外放 2 m + 侧洞的一条，挤成一块厚板。露天的挑战房（追贡的天井）只盖侧洞那一条，到门口为止
     const roofMat = stone(0.5, true);
-    const roof = new THREE.Mesh(roofGeo, roofMat);
-    roof.position.y = gy + roofY;
-    roof.castShadow = true;
-    roof.name = 'Rooms_VaultRoof';
-    root.add(roof);
-    const tunnelLen = Math.hypot(room.center[0] - crack.at[0], room.center[1] - crack.at[1]);
+    if (crack.roofed) {
+      const cx = room.center[0], cz = room.center[1];
+      const shape = new THREE.Shape(room.outline.map(p => new THREE.Vector2(cx + (p[0] - cx) * 1.14, -(cz + (p[1] - cz) * 1.14))));
+      const roofGeo = own(new THREE.ExtrudeGeometry(shape, { depth: Math.max(1.5, roofTop - roofY), bevelEnabled: false }).rotateX(-Math.PI / 2));
+      const roof = new THREE.Mesh(roofGeo, roofMat);
+      roof.position.y = gy + roofY;
+      roof.castShadow = true;
+      roof.name = 'Rooms_VaultRoof';
+      root.add(roof);
+    }
+    const tunnelTo = crack.roofed ? room.center : crack.door;
+    const doorDist = Math.hypot(tunnelTo[0] - crack.at[0], tunnelTo[1] - crack.at[1]);
+    // 露天的：暗色顶板收在崖体里（门口往里 1 m），门口那一头再架一道岩石过梁——从天井里看是一道石拱，不是一块探出来的平板
+    const tunnelLen = crack.roofed ? doorDist : Math.max(2, doorDist - 1);
+    if (!crack.roofed) {
+      const arch = new THREE.Mesh(own(rockBox(W + 3.6, Math.max(1.5, roofTop - roofY) + 0.3, 2.6, tint, 23, 0.3)), stone());
+      arch.position.set(0, roofY + Math.max(1.5, roofTop - roofY) / 2, doorDist - 0.5);
+      arch.castShadow = arch.receiveShadow = true;
+      plugRoot.add(arch);
+    }
     const tunnel = new THREE.Mesh(own(new THREE.BoxGeometry(W + 3, Math.max(1.5, roofTop - roofY), tunnelLen)), roofMat);
     tunnel.position.set(0, roofY + Math.max(1.5, roofTop - roofY) / 2, tunnelLen / 2);
     tunnel.castShadow = true;
@@ -445,7 +458,7 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, grou
     vertexShader: CRACK_VERT, fragmentShader: CRACK_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     uniforms: { uOpen: { value: 0.3 }, uTime: { value: 0 }, uFlash: { value: 0 } },
   }));
-  const cracks = new THREE.Mesh(own(crackGeometry(W, H, layout.seed)), crackMat);
+  const cracks = new THREE.Mesh(own(crackGeometry(W, H, layout.seed + crack.id * 7919)), crackMat);
   cracks.position.set(0, 0, -0.98);
   cracks.rotation.y = Math.PI;
   cracks.renderOrder = 7;
@@ -512,7 +525,7 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, grou
     ctx.fx?.ring?.(_v.setY(gy + 0.1), 7, 0xffc860, 0.9);
     ctx.fx?.shake?.(0.5, 0.35);
     ctx.audio?.play?.('explosion');
-    ctx.ui?.banner?.('沙下地窟', `按 F 进去 · 挑战「${plan.title}」——${plan.brief}`, 4);
+    ctx.ui?.banner?.(room.name, `按 F 进去 · 挑战「${plan.title}」——${plan.brief}`, 4);
   }
 
   // 按 F 进去
@@ -521,7 +534,7 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, grou
   const promptAt = new THREE.Vector3(crack.at[0] - crack.dir[0] * 2.4, gy + 1, crack.at[1] - crack.dir[1] * 2.4);
   const item = {
     position: promptAt, radius: 4.2, enabled: false,
-    prompt: () => ({ title: '沙下地窟', subtitle: `挑战 · ${plan.title}`, lines: [plan.brief], key: 'F', color: '#ffcf6a' }),
+    prompt: () => ({ title: room.name, subtitle: `挑战 · ${plan.title}`, lines: [plan.brief], key: 'F', color: '#ffcf6a' }),
     onInteract: (): void => {
       if (state !== 'broken') return;
       if ((ctx.enemies?.aliveCount?.() ?? 0) > 0) { ctx.ui?.toast?.('先解决眼前的敌人', '#ffb57c'); return; }
@@ -531,7 +544,34 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, grou
   const offInteract = ctx.interact?.add?.(item as never);
   if (offInteract) disposers.push(offInteract);
 
-  let challenge: VaultChallenge | null = null;
+  // 追贡：尽头墙上贡鸵要钻的那道金缝——一块靠墙的裂岩，缝平时暗着，最后十秒越烧越亮
+  let escape: { mat: THREE.ShaderMaterial; light: THREE.PointLight } | null = null;
+  if (crack.kind === 'chase' && crack.escape) {
+    const e = crack.escape, dx = e[0] - room.center[0], dz = e[1] - room.center[1], l = Math.hypot(dx, dz) || 1;
+    const g = new THREE.Group();
+    g.position.set(e[0] + dx / l * 1.0, ground(e), e[1] + dz / l * 1.0);
+    g.rotation.y = Math.atan2(dx, dz);
+    root.add(g);
+    const slab = new THREE.Mesh(own(rockBox(4.6, 5.8, 1.3, tint, 17, 0.28)), stone());
+    slab.position.set(0, 2.9, 0);
+    slab.castShadow = slab.receiveShadow = true;
+    g.add(slab);
+    const mat = own(new THREE.ShaderMaterial({
+      vertexShader: CRACK_VERT, fragmentShader: CRACK_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uOpen: { value: 0.3 }, uTime: { value: 0 }, uFlash: { value: 0 } },
+    }));
+    const lines = new THREE.Mesh(own(crackGeometry(4.2, 5.4, layout.seed + 4057)), mat);
+    lines.position.set(0, 0, -0.86);
+    lines.rotation.y = Math.PI;
+    lines.renderOrder = 7;
+    g.add(lines);
+    const l2 = new THREE.PointLight(0xffb84a, 0, 16, 1.6);
+    l2.position.set(0, 2.4, -2.2);
+    g.add(l2);
+    escape = { mat, light: l2 };
+  }
+
+  let challenge: VaultChallenge | ChaseChallenge | null = null;
   function enter(): void {
     state = 'running';
     item.enabled = false;
@@ -540,9 +580,28 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, grou
     (ctx.player as unknown as { teleport?(pos: THREE.Vector3, yaw?: number): void }).teleport?.(enterAt.clone(), Math.atan2(-(chestAt.x - enterAt.x), -(chestAt.z - enterAt.z)));
     ctx.fx?.burst?.(_v.copy(enterAt).setY(enterAt.y + 1.2), 0xffd27a, 30, 4, 0.8, 0.1, 1);
     ctx.audio?.play?.('portal');
-    ctx.ui?.banner?.(`沙下地窟 · ${plan.title}`, plan.brief, 3.4);
+    ctx.ui?.banner?.(`${room.name} · ${plan.title}`, plan.brief, 3.4);
+    const v3 = (p: V2): THREE.Vector3 => new THREE.Vector3(p[0], ground(p), p[1]);
+    if (plan.kind === 'chase' && crack.track && crack.runner && crack.escape) {
+      challenge = new ChaseChallenge(ctx, plan, { track: crack.track.map(v3), runner: v3(crack.runner), escape: v3(crack.escape) }, (killed, jars) => {
+        state = 'done';
+        veil.set(false);
+        if (killed) {
+          // 整驮贡品：岩台上一箱兵器、旁边一卷秘卷，再洒一把钱
+          const dx = chestAt.x - enterAt.x, dz = chestAt.z - enterAt.z, l = Math.hypot(dx, dz) || 1;
+          const side: V2 = [chestAt.x - dz / l * 2.8, chestAt.z + dx / l * 2.8];
+          ctx.loot?.spawnChest?.(chestAt.clone(), 'weapon:min=1');
+          ctx.loot?.spawnChest?.(v3(side), 'scroll');
+          (ctx.loot as unknown as { dropCoins?(pos: THREE.Vector3, amount: number): void } | undefined)?.dropCoins?.(_v.copy(chestAt).setY(chestAt.y + 1), 60);
+          ctx.fx?.ring?.(_v.copy(chestAt).setY(chestAt.y + 0.1), 7, 0xffc860, 1.2);
+          ctx.ui?.banner?.('贡品到手', '岩台上一箱兵器、一卷秘卷——拿了从洞口出去', 3.6);
+          ctx.audio?.play?.('stage_clear' as never);
+        } else ctx.ui?.banner?.('贡鸵钻缝跑了', jars > 0 ? `只抢下 ${jars} 罐的钱——下回堵在它前面，或者上岩台打` : '一罐也没留下——下回堵在它前面，或者上岩台打', 3.4);
+      });
+      return;
+    }
     challenge = new VaultChallenge(ctx, root, plan, {
-      spawns: spec.entries.filter(e => e.id.startsWith(`N${crack.room}-`)).map(e => new THREE.Vector3(e.at[0], ground(e.at), e.at[1])),
+      spawns: crack.mobs.map(v3),
       center: new THREE.Vector3(room.center[0], ground(room.center), room.center[1]), chest: chestAt, enter: enterAt, outline: room.outline, ground, seed: layout.seed,
     }, win => {
       state = 'done';
@@ -560,10 +619,12 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, grou
     });
   }
 
-  // 地窟里的长明灯（两盏暖光，洞顶盖住了天光以后靠它们照明）
-  const lampLight = new THREE.PointLight(0xff9a48, 14, 30, 1.5);
-  lampLight.position.set(room.center[0], ground(room.center) + 3.4, room.center[1]);
-  root.add(lampLight);
+  // 地窟里的长明灯（两盏暖光，洞顶盖住了天光以后靠它们照明）；露天的天井不用
+  const lampLight = crack.roofed ? new THREE.PointLight(0xff9a48, 14, 30, 1.5) : null;
+  if (lampLight) {
+    lampLight.position.set(room.center[0], ground(room.center) + 3.4, room.center[1]);
+    root.add(lampLight);
+  }
 
   return {
     update(dt: number, t: number): void {
@@ -597,7 +658,14 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, grou
       item.enabled = state === 'broken';
       veil.update(dt, t);
       challenge?.update(dt, t);
-      lampLight.intensity = 12 + Math.sin(t * 7.3) * 1.2 + Math.sin(t * 3.1) * 1.4;
+      if (lampLight) lampLight.intensity = 12 + Math.sin(t * 7.3) * 1.2 + Math.sin(t * 3.1) * 1.4;
+      if (escape) {
+        const u = challenge instanceof ChaseChallenge ? challenge.urgency : 0, idle = state === 'done' ? 0.12 : 0.34;
+        escape.mat.uniforms.uTime.value = t;
+        escape.mat.uniforms.uOpen.value = idle + (1 - idle) * u;
+        escape.mat.uniforms.uFlash.value = u >= 1 ? 0.35 + 0.35 * Math.sin(t * 14) : 0;
+        escape.light.intensity = (state === 'done' ? 0.6 : 2.2) + u * (7 + Math.sin(t * 9) * 1.5);
+      }
     },
     dispose(): void {
       challenge?.dispose();

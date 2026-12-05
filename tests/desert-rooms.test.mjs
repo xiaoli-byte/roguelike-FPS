@@ -27,6 +27,7 @@ const { dressWhitebox } = await import('../src/world/desert/whitebox/dress.ts');
 const { buildStage } = await import('../src/world/desert/rooms/build.ts');
 const { roomPlay, vaultPlan } = await import('../src/world/desert/rooms/play.ts');
 const { roomsEnabled, setRoomsSeed, stageSeed } = await import('../src/world/desert/rooms/active.ts');
+const { CRACK_KINDS, CRACKS_PER_STAGE, crackKinds } = await import('../src/world/desert/rooms/types.ts');
 const { compileWhitebox } = await import('../src/world/desert/redo/compile.ts');
 const { PLAY } = await import('../src/world/desert/redo/play.ts');
 const { ENEMY_DEFS } = await import('../src/enemies/defs.ts').catch(() => ({ ENEMY_DEFS: null }));
@@ -53,10 +54,29 @@ for (const id of Object.keys(RECIPES)) {
       assert.ok(main.ok && main.minWidth >= WB_METRICS.mainWidth, `主线最窄 ${main.minWidth.toFixed(1)} m`);
       // 体量：一关 380–480 m（房间本身就是仗，夹道十几米）
       assert.ok(main.length > 360 && main.length < 500, `主线 ${Math.round(main.length)} m`);
-      // 金色裂缝通进地窟
-      assert.ok(L.crack, '没有金色裂缝');
-      assert.ok(report.routes.find(r => r.id === 'vault')?.ok, '地窟连不上主线');
-      assert.equal(L.rooms[L.crack.room].kind, 'vault');
+      // 金色裂缝：一关两条，开在不同的夹道上、考的不一样，后面的挑战房都连得上主线
+      assert.equal(L.cracks.length, CRACKS_PER_STAGE, `裂缝 ${L.cracks.length} 条`);
+      assert.equal(new Set(L.cracks.map(c => c.kind)).size, L.cracks.length, '两条裂缝考的一样');
+      assert.deepEqual(L.cracks.map(c => c.kind), crackKinds(built.seed));
+      for (const c of L.cracks) {
+        const room = L.rooms[c.room];
+        assert.ok(report.routes.find(r => r.id === `vault-${c.id}`)?.ok, `挑战房 ${c.id}（${c.kind}）连不上主线`);
+        assert.equal(room.kind, 'vault');
+        assert.equal(c.roofed, c.kind !== 'chase', '只有追贡的天井是露天的');
+        assert.ok(pointIn(c.enter, room.outline) && pointIn(c.chest, room.outline));
+        // 挑战房不压着别的房间（轮廓的点都不在别的房间里）
+        for (const o of L.rooms) if (o !== room) for (const p of room.outline) assert.ok(!pointIn(p, o.outline), `${room.name} 压着 ${o.name}`);
+        if (c.kind === 'chase') {
+          // 追贡：环形跑道在房间里、离墙有余量，贡鸵的出生点和逃跑的缝也在房间里
+          assert.ok(c.track.length >= 10 && c.runner && c.escape);
+          for (const p of [...c.track, c.runner, c.escape]) assert.ok(pointIn(p, room.outline), '跑道出了房间');
+          const terrain = buildTerrain(built.dressed);
+          for (const p of c.track) assert.ok(Math.abs(terrain.groundAt(p[0], p[1])) < 0.6, `跑道上有台子 / 坑：${terrain.groundAt(p[0], p[1]).toFixed(2)} m`);
+          // 跑道上不摆东西：路点 2.4 m 内没有体块
+          for (const p of c.track) for (const b of gen.blocks) assert.ok(b.canopy || Math.hypot(b.at[0] - p[0], b.at[1] - p[1]) > 2.4, `跑道上摆着 ${b.name ?? b.asset ?? b.kind}`);
+        } else assert.ok(c.mobs.length >= 3, `地窟只有 ${c.mobs.length} 个入场点`);
+      }
+      assert.ok(L.cracks[0].at[0] < L.cracks[1].at[0], '裂缝没按主线的先后排');
       // 房间：起点 → 战斗房 … → 补给站 → 精英房 → 出口
       const chain = L.rooms.filter(r => r.kind !== 'vault').map(r => r.kind);
       assert.equal(chain[0], 'start');
@@ -133,6 +153,34 @@ for (const id of Object.keys(RECIPES)) {
   });
 }
 
+test('一关两条裂缝，四种挑战里按种子不重复地抽', () => {
+  const seen = new Set();
+  for (let s = 1; s <= 60; s++) {
+    const k = crackKinds(s);
+    assert.equal(k.length, CRACKS_PER_STAGE);
+    assert.equal(new Set(k).size, k.length);
+    for (const x of k) { assert.ok(CRACK_KINDS.includes(x)); seen.add(x); }
+    assert.deepEqual(k, crackKinds(s), '同一个种子抽出来要一样');
+    // 钉死第一条（调试：网址 crack=chase）
+    const pinned = crackKinds(s, 'chase');
+    assert.equal(pinned[0], 'chase');
+    assert.equal(new Set(pinned).size, pinned.length);
+  }
+  assert.deepEqual([...seen].sort(), [...CRACK_KINDS].sort());
+});
+
+test('追贡：限时、只有一只贡鸵、不出小怪', () => {
+  for (const [id, min] of [['1-1', 46], ['1-2', 44], ['1-A', 44], ['1-3', 42]]) {
+    const p = vaultPlan(id, 7, 'chase');
+    assert.equal(p.kind, 'chase');
+    assert.equal(p.runner, 'tribute_ostrich');
+    assert.equal(p.waves.length, 0);
+    assert.ok(p.seconds >= min && p.seconds <= 60, `${id} 限时 ${p.seconds} 秒`);
+    assert.ok(p.title && p.brief);
+  }
+  for (const k of CRACK_KINDS) assert.equal(vaultPlan('1-1', 3, k).kind, k);
+});
+
 test('地窟的挑战三选一，按种子定', () => {
   const kinds = new Set();
   for (let s = 1; s <= 40; s++) {
@@ -155,7 +203,7 @@ test('每局的种子：同一局里每张图不一样，换一局也不一样',
 });
 
 if (ENEMY_DEFS) test('房间用到的怪都登记过', () => {
-  for (const id of ROSTER) assert.ok(ENEMY_DEFS[id] ?? ENEMY_DEFS.find?.(d => d.id === id), id);
+  for (const id of [...ROSTER, 'tribute_ostrich']) assert.ok(ENEMY_DEFS[id] ?? ENEMY_DEFS.find?.(d => d.id === id), id);
 });
 
 function pointIn(p, poly) {

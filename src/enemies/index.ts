@@ -14,6 +14,7 @@ import { JERBOA_BLADE_DEF, JerboaBlade } from './types/JerboaBlade';
 import { SCORPION_ARCHER_DEF, ScorpionArcher } from './types/ScorpionArcher';
 import { SAND_WRAITH_DEF, SandWraith } from './types/SandWraith';
 import { TOMB_BEAST_DEF, TombBeast } from './types/TombBeast';
+import { TRIBUTE_OSTRICH_DEF, TributeOstrich } from './types/TributeOstrich';
 import { MARKSMAN_DEF, Marksman } from './types/Marksman';
 import { MIRAGE_TOAD_DECOY_DEF, MIRAGE_TOAD_DEF, MirageToad, MirageToadDecoy } from './types/MirageToad';
 import { MORTAR_DEF, Mortar } from './types/Mortar';
@@ -53,6 +54,8 @@ export function registerStandardEnemies(): void {
   registerEnemy(APSARA_DEF, (ctx, opts) => new Apsara(ctx, opts));
   // 第一章精英（docs/ch1-elites-bosses.md）：负岳（雅丹石傀）
   registerEnemy(FUYUE_DEF, (ctx, opts) => new Fuyue(ctx, opts));
+  // 第一章支线裂缝「追贡」的宝怪：贡鸵（不打人，只管跑；限时杀掉才有重赏）
+  registerEnemy(TRIBUTE_OSTRICH_DEF, (ctx, opts) => new TributeOstrich(ctx, opts));
   // 第二章新阵容：分组注册（src/enemies/frost/）
   registerFrostEnemies();
   // 第三章新阵容：分组注册（src/enemies/inferno/）

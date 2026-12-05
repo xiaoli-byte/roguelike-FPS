@@ -5470,3 +5470,30 @@ throw = { hips = [0.42, 0, 0], forearm_L = [-1.5, 0, 0], forearm_R = [-1.5, 0, 0
 slam = { hips = [0.5, 0, 0], forearm_L = [-0.6, 0, 0], forearm_R = [-0.6, 0, 0], thigh_L = [-0.45, 0, 0], thigh_R = [-0.45, 0, 0], shin_L = [0.5, 0, 0], shin_R = [0.5, 0, 0] }
 stomp = { hips = [-0.1, 0, 0], thigh_R = [-1.1, 0, 0], shin_R = [1.0, 0, 0], foot_R = [0.2, 0, 0] }
 walk = { thigh_L = [-0.45, 0, 0], shin_L = [0.5, 0, 0], thigh_R = [0.3, 0, 0], foot_R = [0.2, 0, 0], forearm_L = [0.16, 0, 0], forearm_R = [-0.16, 0, 0] }
+
+[assets.SK_Elite_Ostrich]
+# 第一章支线裂缝「追贡」的宝怪 · 贡鸵（docs/ch1-elites-bosses.md）。四视图 art/pipeline/tripo_studio/ch1_elites.py（sheets_raw/SK_Elite_Ostrich_views_v1.png），
+# Tripo MCP 多视图 HD v3.5（12 万面档，实得 116938）。背上四只贡罐各一根骨头（打碎一只缩掉一只）、各一层发光壳。类别用 boss：面数和贴图预算比普通大怪高一档
+source_provider = "tripo"
+matid_hint = "Feathers, skin, beak, leather straps, the carpet roll, the ceramic jars and the red tassels are all NON-METAL (blue). Only the gold neck ring, the gold trim of the breast collar and the small strap buckles are METAL."
+display = "贡鸵"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "tribute_ostrich" }
+material = { roughness = 0.8, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+"Gongtuo", a tribute ostrich about 2.8 m tall that runs off with the caravan's tribute: a plump dark-brown and cream feathered body on two
+thick pink scaly legs with three-toed feet, a long bare pink neck with a gold ring, a cross, haughty face with long eyelashes and a cream crest
+tuft, small fluffy wings, a big fan of cream tail plumes, a painted red-and-gold breast collar with three red tassels, and on its back a red
+saddle pad carrying four round sealed ceramic jars (two rows of two) strapped down with leather, with a rolled red carpet behind them.
+"""
+
+# 贡鸵的动作姿势（art/tools/review_creature_rom.py 用；数值照 src/enemies/types/TributeOstrich.ts 的 poseNative）
+[assets.SK_Elite_Ostrich.rom]
+# 腿两骨（thigh 在羽毛裤里，shin 是露出来的红腿）；埋头 = 整个身子绕髋前栽、脖子三节往下够
+run_a = { hips = [0.22, 0, 0], thigh_L = [-0.75, 0, 0], shin_L = [1.0, 0, 0], foot_L = [0.5, 0, 0], toe_L = [0.4, 0, 0], thigh_R = [0.5, 0, 0], shin_R = [-0.25, 0, 0], neck_1 = [0.25, 0, 0], neck_2 = [0.1, 0, 0], head = [-0.3, 0, 0], wing_L = [0, 0, 0.5], wing_R = [0, 0, -0.5], tail_1 = [-0.2, 0, 0], tail_2 = [-0.1, 0, 0] }
+look_back = { neck_1 = [0, 0.15, 0], neck_2 = [0, 0.6, 0], neck_3 = [0, 0.7, 0], head = [0, 0.75, 0], crest = [-0.3, 0, 0] }
+bury = { hips = [1.0, 0, 0], thigh_L = [-0.85, 0, 0], thigh_R = [-0.85, 0, 0], shin_L = [-0.3, 0, 0], shin_R = [-0.3, 0, 0], neck_1 = [0.3, 0, 0], neck_2 = [0.4, 0, 0], neck_3 = [0.35, 0, 0], head = [0.6, 0, 0], tail_1 = [-0.25, 0, 0], tail_2 = [-0.15, 0, 0], wing_L = [0, 0, 0.6], wing_R = [0, 0, -0.6] }
+squawk = { neck_1 = [0.3, 0, 0], neck_2 = [0.3, 0, 0], neck_3 = [-0.25, 0, 0], head = [-0.35, 0, 0], crest = [-0.5, 0, 0], wing_L = [0, 0, 0.9], wing_R = [0, 0, -0.9], tassel_M = [0.2, 0, 0], tassel_L = [0.15, 0, 0.12], tassel_R = [0.15, 0, -0.12] }
+kick = { hips = [-0.28, 0, 0], thigh_R = [-1.2, 0, 0], shin_R = [0.5, 0, 0], foot_R = [-0.4, 0, 0], toe_R = [-0.3, 0, 0], tail_1 = [0.2, 0, 0], tail_2 = [0.15, 0, 0] }
