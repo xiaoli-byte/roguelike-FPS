@@ -217,6 +217,21 @@ CONCEPTS: dict[str, str] = {
 - Long bare pink-grey neck, small head with huge eyelashes and a furious stare, beak open; a big round body of black and white plumage in chunky feather clumps, small stubby wings held out for balance; very thick powerful scaly legs with big two-toed feet.
 - It still wears the remains of its tribute harness: a wide old-gold breast collar with thick cinnabar-red tassel knots, a small lacquered saddle with two sealed tribute jars and a rolled carpet strapped on, and a broken golden ring around the base of its neck.
 - PERSONALITY: panicky, proud and short-tempered.""",
+    # ───── 第一章关底首领（docs/ch1-elites-bosses.md「首领」：旱魃 / 蜃 / 烛龙三选一） ─────
+    # 蜃（海市主）：壳上驮着一座海市蜃楼的巨蚌。壳合着刀枪不入，吐蜃气造假城、造自己的幻影；壳张开时打蜃珠。场地是干涸的盐湖
+    "SK_Boss_Shen": """BOSS — "Shen", the Mirage Lord: a GIANT ANCIENT CLAM about 8 m wide, resting half sunk in the cracked white salt crust of a dried-up salt lake.
+- THE SHELL: two huge deeply ribbed shell halves like weathered pale sandstone, crusted with white salt crystals, old-gold bands running along the ribs, faded malachite-green and lapis-blue mural paint in the grooves; the hinge at the back is a thick old-gold knuckle.
+- ON TOP OF THE UPPER SHELL stands a small MIRAGE CITY: a tight cluster of miniature Silk-Road buildings — a gate tower, a little pagoda, crenellated walls, two domed roofs — all made of translucent shimmering golden-white haze like a heat mirage, faintly doubled as if wavering.
+- The shell is OPEN a crack: inside, a pale pink-cream fleshy mantle with a thick frilly edge, and in the middle a huge round glowing golden-white PEARL as big as a man.
+- Thick soft plumes of shimmering pearly mirage vapour roll out of the gap and pool on the salt.
+- PERSONALITY: ancient, patient and deceitful — it shows you what you want to see.""",
+    # 烛龙：《山海经·大荒北经》「人面蛇身而赤……其瞑乃晦，其视乃明」。睁眼是白昼、闭眼是黑夜。场地是章尾山下的盐碛，竖着石柱。
+    # 第一版画了「衔烛」，嘴里那根蜡烛看着像叼着雪茄，去掉了：光从眼睛里出来（招式本来就是睁眼 / 闭眼）
+    "SK_Boss_Zhulong": """BOSS — "Zhulong", the Torch Dragon of the Classic of Mountains and Seas: a colossal SCARLET SERPENT with a HUMAN FACE, its upper body rearing about 10 m tall out of a coil wrapped around a weathered sandstone pillar on a white salt flat.
+- THE FACE: a huge, calm, ancient human face like a giant cave-temple statue — high cheekbones, a long thin moustache and a long braided beard of red scales, lips closed; NOTHING in its mouth (no candle, no torch, no pipe).
+- THE EYES are the light of the world: long straight eyes, the heavy lids half open, and through the gap they blaze golden-white like the noon sun, casting light rays forward.
+- THE BODY: as thick as a temple column, glossy scarlet-red scales, a darker crimson ridge of short thick fins down the back, cream-gold belly plates, old-gold ring bands every few metres; no legs, no horns, no wings.
+- PERSONALITY: vast, slow and indifferent — when it opens its eyes it is day, when it closes them it is night.""",
 }
 
 
