@@ -10,6 +10,7 @@ import type { RunRng } from '../progression/RunRng';
 import { CombatDirector } from './CombatDirector';
 import { ROADSIDE_REWARD_MULT } from '../progression/Economy';
 import { inStrongholdThreshold, objectiveDriven, type LevelObjectivesDoc } from './objectives/LevelObjectives';
+import { resolveStageBoss } from './desert/ch1Boss';
 
 /**
  * 场景文档里的站位角色是 Unity StationRole 的枚举值（WebSceneExporter 写 (int)role）：0 = Auto，1–6 = 正面 / 侧袭 / 远程 / 狙击 / 炮手 / 辅助。
@@ -23,12 +24,12 @@ const entryPlacement = (role: number): EnemyPlacement | undefined => {
 };
 const BOSS_IDS: Readonly<Record<string, string>> = {
   boss_hanba: 'boss_hanba', boss_kunpeng: 'boss_kunpeng', boss_warlord: 'boss_warlord', boss_qilin: 'boss_qilin',
-  boss_kui: 'boss_kui', boss_feilian: 'boss_feilian', boss_huashe: 'boss_huashe',
+  boss_kui: 'boss_kui', boss_feilian: 'boss_feilian', boss_huashe: 'boss_huashe', boss_shen: 'boss_shen',
 };
 /** 首领战在行旅图 / 遭遇提示里的名字（首领定义里的 name 去掉副标题；这里不 import 首领模块，免得关卡载入拖进首领的全部依赖） */
 const BOSS_LABELS: Readonly<Record<string, string>> = {
   boss_hanba: '旱魃', boss_kunpeng: '鲲鹏', boss_warlord: '熔心魔将', boss_qilin: '火麒麟',
-  boss_kui: '夔', boss_feilian: '飞廉', boss_huashe: '化蛇',
+  boss_kui: '夔', boss_feilian: '飞廉', boss_huashe: '化蛇', boss_shen: '蜃',
 };
 const bossLabel = (id: string) => BOSS_LABELS[id] ?? id;
 
@@ -66,7 +67,7 @@ function planFor(document: UnitySceneDocument, spawn: P2, exit: P2): WhiteboxPla
   }));
   for (const [index, boss] of document.bosses.entries()) encounters.push({
     id: `boss:${boss.id}:${index}`, at: at({ x: boss.position[0], z: boss.position[2] }),
-    room: `boss:${boss.id}:${index}`, label: bossLabel(boss.id), roster: '首领战', timing: '首领',
+    room: `boss:${boss.id}:${index}`, label: bossLabel(resolveStageBoss(document.id, boss.id)), roster: '首领战', timing: '首领',
     facing: at({ x: boss.position[0], z: boss.position[2] + 1 }), requires: [],
   });
   const entryId = 'entry', exitId = 'exit';
@@ -335,8 +336,10 @@ function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}
     // 据点模式（4-1 三领主，Unity BossEncounter.stronghold）：不是终点战；门槛按导出的圆（ZheduoLevel.strongholds：圆心 / 半径 / 脚的高度范围）
     const stronghold = !!boss.stronghold && byObjective;
     const threshold = stronghold ? options.objectives?.bosses.find(b => b.bossId === boss.id && b.stronghold)?.threshold : undefined;
+    // 第一章关底三选一（world/desert/ch1Boss.ts）：1-4 文档里写的旱魃换成这一局抽到的那只
+    const bossId = resolveStageBoss(document.id, boss.id);
     return {
-      id: `boss:${boss.id}:${index}`, label: bossLabel(boss.id), room: `boss:${boss.id}:${index}`,
+      id: `boss:${boss.id}:${index}`, label: bossLabel(bossId), room: `boss:${boss.id}:${index}`,
       final: !stronghold, optional: false, position, facing: { x: position.x, z: position.z + 1 },
       // 锚点带上 Unity 首领锚点的真实高度：不带的话会被补成关卡 floorY（1-4 是出生台地 16 m），首领要刷在泉床上空
       anchors: [{ ...ground, role: 'assault', lane: 0 }], points: [ground], radius,
@@ -345,7 +348,7 @@ function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}
         || (threshold ? inStrongholdThreshold(threshold, point)
           : Math.hypot(point.x - boss.center[0], point.z - boss.center[2]) <= radius + halfWidth && (point.y === undefined || Math.abs(point.y - boss.floorY) < 6)),
       entryDepth: 2, requires: [],
-      plans: [{ entries: [{ enemyId: BOSS_IDS[boss.id] ?? boss.id, count: 1 }], label: boss.id }],
+      plans: [{ entries: [{ enemyId: BOSS_IDS[bossId] ?? bossId, count: 1 }], label: bossId }],
     };
   });
   // 有终点首领就以它清关；目标驱动的关卡（灵火坛 / 据点）没有终点战

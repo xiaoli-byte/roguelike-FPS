@@ -7,6 +7,8 @@ import { levelManifest } from './level-catalog.mjs';
 
 const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
 const data = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+// 第一章关底三选一（src/world/desert/ch1Boss.ts）：测试里一律按旱魃
+const ch1BossStub = data(`export const CH1_BOSS_MAP = '1-4'; export const CH1_BOSS_SLOT = 'boss_hanba'; export const CH1_BOSS_POOL = ['boss_hanba']; export const CH1_BOSS_NAMES = { boss_hanba: '旱魃' }; export function ch1BossFor() { return 'boss_hanba'; } export function resolveStageBoss(m, b) { return b; } export function stageTitleFor(m, t) { return t; }`);
 async function ts(path, imports = {}) {
   let source = await readFile(new URL(path, import.meta.url), 'utf8');
   for (const [key, value] of Object.entries({ three: threeUrl, ...imports })) source = source.replaceAll(`'${key}'`, `'${value}'`);
@@ -24,9 +26,9 @@ const combatDirectorUrl = await ts('../src/world/CombatDirector.ts', {
   './SpawnModes': await ts('../src/world/SpawnModes.ts'),
 });
 const runRngUrl = await ts('../src/progression/RunRng.ts');
-const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts') });
+const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts'), '../world/desert/ch1Boss': ch1BossStub });
 const runRouteUrl = await ts('../src/progression/RunRoute.ts', { './RunRng': runRngUrl, './StagePlan': stagePlanUrl });
-const runPlanUrl = await ts('../src/progression/RunPlan.ts', { './RunRng': runRngUrl, './RunRoute': runRouteUrl, './StagePlan': stagePlanUrl });
+const runPlanUrl = await ts('../src/progression/RunPlan.ts', { './RunRng': runRngUrl, './RunRoute': runRouteUrl, './StagePlan': stagePlanUrl, '../world/desert/ch1Boss': ch1BossStub });
 const levelLayoutUrl = await ts('../src/world/LevelLayout.ts', { '../progression/RunRng': runRngUrl, '../progression/RunPlan': runPlanUrl });
 // 关卡目标（灵火坛 / 据点首领，M6 三领主）：真模块 + 真表（src/world/objectives/data.ts）→ 4-1 / 4-3 走灵火坛目标，其余关照旧终点战清关
 const levelObjectivesUrl = await ts('../src/world/objectives/LevelObjectives.ts', {
@@ -55,7 +57,7 @@ const directorUrl = await ts('../src/world/StageDirector.ts', {
   './WhiteboxEncounters': encountersUrl,
   './UnitySceneData': data('export const UNITY_SCENE_DATA={};'),
   './UnitySceneAdapter': await ts('../src/world/UnitySceneAdapter.ts', {
-    './WhiteboxEncounters': encountersUrl, '../core/math': await ts('../src/core/math.ts'),
+    './WhiteboxEncounters': encountersUrl, '../core/math': await ts('../src/core/math.ts'), './desert/ch1Boss': ch1BossStub,
     './CombatDirector': combatDirectorUrl, '../progression/Economy': economyUrl, './objectives/LevelObjectives': levelObjectivesUrl,
   }),
   './UnitySceneView': data(`import * as THREE from '${threeUrl}'; export class UnitySceneView {group=new THREE.Group();artInspectionViews=[];artBrief='';update(){}dispose(){this.group.removeFromParent();}}`),

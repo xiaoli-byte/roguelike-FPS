@@ -135,6 +135,8 @@ const stubs = {
   './stageRosters': 'export const STAGE_ROSTERS = { maps: {}, chapters: {} };',
   // 第一章的精英对照表（没有依赖的纯数据）：读真文件
   '../world/desert/rooms/elites': stripTypeScriptTypes(await readFile(new URL('../src/world/desert/rooms/elites.ts', import.meta.url), 'utf8'), { mode: 'transform' }),
+  // 第一章关底三选一（src/world/desert/ch1Boss.ts）：这里按旱魃（换成蜃的那条另测）
+  '../world/desert/ch1Boss': "export function resolveStageBoss(m, b) { return b; }",
 };
 const stageText = await readFile(new URL('../src/assets/StageArt.ts', import.meta.url), 'utf8');
 assert.ok(!/unity|UnityLevelLibrary/i.test(stageText.replace(/\/\*\*[\s\S]*?\*\//g, '')), 'StageArt 的代码里不能依赖 Unity（2026-11-26 用户要求）');

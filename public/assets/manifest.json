@@ -15284,7 +15284,51 @@
       "source_task": "tripo-mcp:multiview_to_model / task 01a243a4-2fb5-706c-b20b-74606ddefff8 / model 01a243a5-f57b-7ca7-b398-0835e6db84cd",
       "hiUrl": "assets/characters/SK_Elite_Feiyi@hi.glb",
       "hiBytes": 1824956
+    },
+    "SK_Boss_Shen": {
+      "url": "assets/characters/SK_Boss_Shen.glb",
+      "kind": "skeletal",
+      "class": "boss",
+      "bind": {
+        "source": "enemy",
+        "id": "boss_shen"
+      },
+      "keepGlow": "all",
+      "lodDistance": [
+        0
+      ],
+      "skeleton": {
+        "mode": "native",
+        "convention": "creature",
+        "joints": 5
+      },
+      "bounds": {
+        "min": [
+          -3.227687120437622,
+          0,
+          -2.914978504180908
+        ],
+        "max": [
+          3.227687120437622,
+          3.9697999954223633,
+          2.914978504180908
+        ]
+      },
+      "version": {
+        "native_build": 2
+      },
+      "sha256": "8a1ffa21d5e1d91597fc7b77c37b452bb260fab31d0d4cfc6f4a77cc21a8912a",
+      "bytes": 1489344,
+      "published": "2026-12-07 20:41:15",
+      "generator": {
+        "tool": "Blender procedural (art/pipeline/blender/bl_proc_shen.py) + semantic rig",
+        "mode": "procedural_native"
+      },
+      "license": "project-original procedural model (art/pipeline/blender/bl_proc_shen.py)",
+      "source_task": null,
+      "hiUrl": "assets/characters/SK_Boss_Shen@hi.glb",
+      "hiBytes": 3358764
     }
   },
-  "updated": "2026-12-05 20:00:46"
+  "updated": "2026-12-07 20:41:15"
 }

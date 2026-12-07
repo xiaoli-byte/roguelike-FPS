@@ -158,6 +158,17 @@ ELITES: dict[str, dict[str, str]] = {
 - SCALES: the back and sides are covered in big ochre-red scales shaped like overlapping roof tiles with painted edge highlights; the belly side is a column of wide cream belly plates with tan edges running the whole length.
 - ORNAMENT: three more old-gold ring bands spaced evenly along the body; between the rings, on the back, flat painted mural cloud panels (malachite green, lapis blue and cinnabar with an old-gold outline). The tail tip has one small old-gold cap.""",
     },
+    # ───── 首领 ─────
+    # 蜃：只建蚌（两扇壳、外套膜、蜃珠）。壳顶的海市和吐出来的假城是游戏里程序化的半透明建筑（海市本来就该是虚的、会晃）。
+    # 上壳张开约 35° 画（壳缝宽、上壳只在铰链处连着），游戏里按铰链切开、整块转着开合；蜃珠一根骨头
+    "SK_Boss_Shen": {
+        "layout": "grid",
+        "pose": "POSE: the clam rests flat on the ground on its lower shell, the hinge at the BACK and the open mouth facing FORWARD; the upper shell is lifted open about 35 degrees, so there is a wide open gap all along the front and the sides and the two halves touch ONLY at the hinge. Exactly the same pose in all four views.",
+        "subject": """"Shen", the Mirage Lord: a GIANT ANCIENT CLAM about 8 m wide and 4 m tall with its shell open. Draw ONLY the clam — NO city, NO buildings, NO vapour, NO ground, NO salt floor.
+- SHELL: two huge deeply ribbed shell halves (a giant bivalve like a cockle), upper and lower, each a wide fan with seven thick radial ribs and a thick wavy scalloped lip. Outer surface: weathered pale sandstone colour painted with faded Dunhuang mural pictures — malachite-green and lapis-blue cloud scrolls, and on the upper shell a cinnabar-robed flying apsara — with old-gold bands along the main ribs and chunky blocky white salt crystal clusters along the lips.
+- HINGE: at the back, one thick old-gold hinge knuckle like a fat horizontal cylinder joining the two halves.
+- INSIDE: the inside of the upper shell is smooth pearly pink-cream nacre. The lower half holds a thick pale pink-cream fleshy mantle with a fat wavy frilled edge lying along the inside of the lower lip, and in the middle of the mantle sits ONE huge perfectly round pearl as big as a man, flat golden-white.""",
+    },
 }
 
 

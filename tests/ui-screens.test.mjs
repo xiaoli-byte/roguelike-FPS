@@ -405,11 +405,11 @@ test('图鉴敌人名册照 Unity：[Defs] 序、附属单位 / 测试场首领�
   assert.equal(listed.length, 43);
   const shown = bosses.filter((b) => !hidden.has(b.id)).sort((a, b) => a.order - b.order);
   assert.deepEqual(CX.BOSS_CARDS, Object.fromEntries(shown.map((b) => [b.id, [b.order, b.name, b.title]])));
-  assert.equal(shown.length, 7);
+  assert.equal(shown.length, 8);
 
   const lore = roster.lore;
   assert.deepEqual(CX.LORE, lore);
-  assert.equal(Object.keys(lore).length, 38);
+  assert.equal(Object.keys(lore).length, 39);
   // 角色名照 Unity RoleName：没有站位数据的网页敌人写「敌人」（Unity 每个敌人都有站位，落到「辅助」）
   assert.deepEqual(['assault', 'flank', 'ranged', 'precision', 'artillery', 'support'].map((p) => CX.roleName({ id: 'x', name: 'x', placement: p })), ['突击', '侧袭', '远程', '狙击', '炮击', '辅助']);
   assert.equal(CX.roleName({ id: 'x', name: 'x', placement: 'flank', flying: true }), '侧袭 · 飞行');

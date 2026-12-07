@@ -109,9 +109,11 @@ test('debugStage opens generated Unity scenes and never substitutes missing scen
     return `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(text, { mode: 'transform' })).toString('base64')}`;
   };
   const rngUrl = await module('../src/progression/RunRng.ts');
-  const planUrl = await module('../src/progression/StagePlan.ts', { '../world/UnityStages': stagesUrl });
+  // 第一章关底三选一（src/world/desert/ch1Boss.ts）：测试里一律按旱魃
+  const ch1BossStub = `data:text/javascript;base64,${Buffer.from(`export const CH1_BOSS_MAP = '1-4'; export const CH1_BOSS_SLOT = 'boss_hanba'; export const CH1_BOSS_POOL = ['boss_hanba']; export const CH1_BOSS_NAMES = { boss_hanba: '旱魃' }; export function ch1BossFor() { return 'boss_hanba'; } export function resolveStageBoss(m, b) { return b; } export function stageTitleFor(m, t) { return t; }`).toString('base64')}`;
+  const planUrl = await module('../src/progression/StagePlan.ts', { '../world/UnityStages': stagesUrl, '../world/desert/ch1Boss': ch1BossStub });
   const routeUrl = await module('../src/progression/RunRoute.ts', { './RunRng': rngUrl, './StagePlan': planUrl });
-  const { RunPlanner } = await import(await module('../src/progression/RunPlan.ts', { './RunRng': rngUrl, './RunRoute': routeUrl, './StagePlan': planUrl }));
+  const { RunPlanner } = await import(await module('../src/progression/RunPlan.ts', { './RunRng': rngUrl, './RunRoute': routeUrl, './StagePlan': planUrl, '../world/desert/ch1Boss': ch1BossStub }));
   const first = () => { const planner = new RunPlanner({}); return planner.firstStage(planner.createRun('fox', 1)); };
   const previous = globalThis.location;
   try {

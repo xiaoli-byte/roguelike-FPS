@@ -6,6 +6,8 @@ import * as THREE from 'three';
 
 const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
 const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+// 第一章关底三选一（src/world/desert/ch1Boss.ts）：测试里一律按旱魃
+const ch1BossStub = moduleUrl(`export const CH1_BOSS_MAP = '1-4'; export const CH1_BOSS_SLOT = 'boss_hanba'; export const CH1_BOSS_POOL = ['boss_hanba']; export const CH1_BOSS_NAMES = { boss_hanba: '旱魃' }; export function ch1BossFor() { return 'boss_hanba'; } export function resolveStageBoss(m, b) { return b; } export function stageTitleFor(m, t) { return t; }`);
 async function ts(path, imports = {}) {
   let source = stripTypeScriptTypes(await readFile(new URL(path, import.meta.url), 'utf8'), { mode: 'transform' });
   for (const [key, value] of Object.entries({ three: threeUrl, ...imports })) source = source.replaceAll(`'${key}'`, `'${value}'`);
@@ -75,9 +77,9 @@ const directorUrl = await ts('../src/world/StageDirector.ts', {
 const { StageDirector } = await import(directorUrl);
 // 局流程是 Unity 的规划表（progression/StagePlan，UnityStages.ts 给出哪些图导出了）；路线洗牌等见 tests/unity-run-route.test.mjs
 const runRngUrl = await ts('../src/progression/RunRng.ts');
-const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts') });
+const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts'), '../world/desert/ch1Boss': ch1BossStub });
 const { RunPlanner } = await import(await ts('../src/progression/RunPlan.ts', {
-  './RunRng': runRngUrl, './StagePlan': stagePlanUrl,
+  './RunRng': runRngUrl, './StagePlan': stagePlanUrl, '../world/desert/ch1Boss': ch1BossStub,
   './RunRoute': await ts('../src/progression/RunRoute.ts', { './RunRng': runRngUrl, './StagePlan': stagePlanUrl }),
 }));
 const chapter = theme => ['desert', 'frost', 'inferno'].indexOf(theme);

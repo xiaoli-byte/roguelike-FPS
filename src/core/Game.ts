@@ -35,6 +35,7 @@ import { UnityNavigation } from '../world/UnityNavigation';
 import { StageDirector } from '../world/StageDirector';
 import { AssetLibrary } from '../assets/AssetLibrary';
 import { prepareStageArt } from '../assets/StageArt';
+import { setRoomsSeed } from '../world/desert/rooms/active';
 import { FxSystem } from '../fx/Fx';
 import { AudioSystem } from '../audio/AudioSystem';
 import { UIManager } from '../ui/UI';
@@ -668,6 +669,8 @@ export class Game implements IGame {
     try {
       const weapons = new Set<string>(ctx.heroes.map((h) => h.startingWeapon));
       for (const w of ctx.weapons.slots) if (w) weapons.add(w.defId);
+      // 房间链的种子在 stage.load 里才设（world/desert/index.ts）；预载要知道这一局 1-4 抽到哪只首领（world/desert/ch1Boss.ts），先设上
+      if (Number.isFinite(ctx.run?.seed)) setRoomsSeed(ctx.run.seed);
       await prepareStageArt(node, [...weapons]);
     } catch (err) {
       console.warn('[Game] 本关美术预取失败，敌人先用程序化模型', err);

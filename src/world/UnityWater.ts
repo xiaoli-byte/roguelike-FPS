@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { GameContext } from '../core/types';
 import { unityPoint, unityQuaternion, type UnitySceneDocument, type UnityWater } from './UnityLevelLibrary';
 import { isSpringWater, stageHooks, type StageWaterBody, type StageWaterHook } from '../enemies/bosses/framework/StageHooks';
+import { ch1BossFor, CH1_BOSS_MAP } from './desert/ch1Boss';
+import { buildSaltLake } from './desert/saltLake';
 
 interface Body {
   def: UnityWater;
@@ -32,6 +34,8 @@ export class UnityWaterView implements StageWaterHook {
   private surfaces: { object: THREE.Object3D; y: number }[] | null = null;
   /** 首领经钩子接手了泉水（之后不再按事件自己吸干 / 复涌） */
   private driven = false;
+  /** 盐湖的盐壳（抽到蜃时）的清理函数 */
+  private saltLake: (() => void) | null = null;
 
   constructor(private readonly ctx: GameContext, document: UnitySceneDocument, roots: ReadonlyMap<string, THREE.Object3D[]>) {
     this.safe = ctx.player.position.clone();
@@ -48,6 +52,17 @@ export class UnityWaterView implements StageWaterHook {
     // 月牙泉的吸干 / 复涌由旱魃经 StageHooks 驱动（Unity HanbaSpring：二阶段演出里吸干、倒下后泉眼复涌）；
     // 没有首领接手时（driven 为 false）照旧按首领阶段 / 击杀事件自己吸干、复涌
     if (this.bodies.length > 0) stageHooks.water = this;
+    // 第一章关底抽到蜃（world/desert/ch1Boss.ts）：月牙泉进关时就是干的——一片盐湖；蜃倒下以后它自己让泉水复涌
+    if (document.id === CH1_BOSS_MAP && this.bodies.some(b => b.spring) && ch1BossFor() === 'boss_shen') {
+      this.driven = true;
+      for (const body of this.bodies) {
+        if (!body.spring) continue;
+        body.level = body.from = body.to = 0;
+        body.time = 0;
+        body.seconds = 0.001;
+      }
+      this.saltLake = buildSaltLake(ctx, this.waterBodies());
+    }
     this.off.push(ctx.events.on('enemy:bossPhase', ({ enemy, phase }) => {
       if (this.driven || enemy.def.id !== 'boss_hanba' || phase !== 1) return;
       enemy.getHeadCenter(_sink);
@@ -184,6 +199,8 @@ export class UnityWaterView implements StageWaterHook {
   }
 
   dispose(): void {
+    this.saltLake?.();
+    this.saltLake = null;
     if (stageHooks.water === this) stageHooks.water = null;
     for (const off of this.off) off();
     this.off.length = 0;

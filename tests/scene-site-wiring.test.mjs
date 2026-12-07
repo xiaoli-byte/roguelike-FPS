@@ -11,6 +11,8 @@ import * as THREE from 'three';
 
 const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
 const data = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+// 第一章关底三选一（src/world/desert/ch1Boss.ts）：测试里一律按旱魃
+const ch1BossStub = data(`export const CH1_BOSS_MAP = '1-4'; export const CH1_BOSS_SLOT = 'boss_hanba'; export const CH1_BOSS_POOL = ['boss_hanba']; export const CH1_BOSS_NAMES = { boss_hanba: '旱魃' }; export function ch1BossFor() { return 'boss_hanba'; } export function resolveStageBoss(m, b) { return b; } export function stageTitleFor(m, t) { return t; }`);
 async function ts(path, imports = {}) {
   let source = await readFile(new URL(path, import.meta.url), 'utf8');
   for (const [key, value] of Object.entries({ three: threeUrl, ...imports })) source = source.replaceAll(`'${key}'`, `'${value}'`);
@@ -44,16 +46,16 @@ const combatDirectorUrl = await ts('../src/world/CombatDirector.ts', {
   ...(spawnModesUrl ? { './SpawnModes': spawnModesUrl } : {}),
 });
 const runRngUrl = await ts('../src/progression/RunRng.ts');
-const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts') });
+const stagePlanUrl = await ts('../src/progression/StagePlan.ts', { '../world/UnityStages': await ts('../src/world/UnityStages.ts'), '../world/desert/ch1Boss': ch1BossStub });
 const runRouteUrl = await ts('../src/progression/RunRoute.ts', { './RunRng': runRngUrl, './StagePlan': stagePlanUrl });
-const runPlanUrl = await ts('../src/progression/RunPlan.ts', { './RunRng': runRngUrl, './RunRoute': runRouteUrl, './StagePlan': stagePlanUrl });
+const runPlanUrl = await ts('../src/progression/RunPlan.ts', { './RunRng': runRngUrl, './RunRoute': runRouteUrl, './StagePlan': stagePlanUrl, '../world/desert/ch1Boss': ch1BossStub });
 const levelLayoutUrl = await ts('../src/world/LevelLayout.ts', { '../progression/RunRng': runRngUrl, '../progression/RunPlan': runPlanUrl });
 const levelObjectivesUrl = await ts('../src/world/objectives/LevelObjectives.ts', {
   '../../progression/Economy': economyUrl, './SpiritAltar': await ts('../src/world/objectives/SpiritAltar.ts'),
   './data': await ts('../src/world/objectives/data.ts'),
 });
 const adapterUrl = await ts('../src/world/UnitySceneAdapter.ts', {
-  './WhiteboxEncounters': encountersUrl, '../core/math': await ts('../src/core/math.ts'),
+  './WhiteboxEncounters': encountersUrl, '../core/math': await ts('../src/core/math.ts'), './desert/ch1Boss': ch1BossStub,
   './CombatDirector': combatDirectorUrl, '../progression/Economy': economyUrl, './objectives/LevelObjectives': levelObjectivesUrl,
 });
 // 导航打桩：记下 StageDirector 交过来的场景文档

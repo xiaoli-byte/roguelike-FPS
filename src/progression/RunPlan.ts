@@ -1,6 +1,7 @@
 import type { GameContext, IRunPlan, RewardKey, RewardType, RunState, StageNode, StageType, ThemeId } from '../core/types';
 import { RunRng } from './RunRng';
 import { RunRoute } from './RunRoute';
+import { stageTitleFor } from '../world/desert/ch1Boss';
 import {
   STAGES, StageSpec, canonical, canonicalFinal, canonicalForScene, canonicalLastReady, getDemoEnd, ready, setStageCatalog,
   stageCatalogVersion, type StageCatalogEntry,
@@ -311,7 +312,10 @@ export class RunPlanner implements IRunPlan {
 
   stageLabel(node: StageNode): string {
     const s = specOf(this.ctx.run ?? current, node);
-    return `${s?.code ?? `${node.chapter + 1}-${node.index + 1}`} · ${s?.title ?? '未知关卡'} · ${STAGE_TYPE_NAMES[node.type] ?? node.type}`;
+    const code = s?.code ?? `${node.chapter + 1}-${node.index + 1}`;
+    // 第一章关底三选一：标题里的首领名换成这一局抽到的那只（world/desert/ch1Boss.ts）
+    const title = s ? stageTitleFor(s.map?.code ?? s.code, s.title) : '未知关卡';
+    return `${code} · ${title} · ${STAGE_TYPE_NAMES[node.type] ?? node.type}`;
   }
 
   rewardLabel(reward: RewardType): string {

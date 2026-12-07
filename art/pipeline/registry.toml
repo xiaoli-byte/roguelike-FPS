@@ -5686,3 +5686,27 @@ bite = { neck_1 = [0.2, 0, 0], neck_2 = [0.2, 0, 0], head = [0.15, 0, 0], jaw = 
 spit = { neck_1 = [-0.15, 0, 0], neck_2 = [-0.15, 0, 0], head = [-0.2, 0, 0], jaw = [0.4, 0, 0] }
 sway = { neck_1 = [0, 0.25, 0.1], neck_2 = [0, 0.25, 0] }
 look = { head = [0.3, 0, 0] }
+
+[assets.SK_Boss_Shen]
+# 第一章首领 · 蜃（海市主，docs/ch1-elites-bosses.md「首领」）：壳上驮着一座海市蜃楼的巨蚌。四视图 docs/art/concepts/ch1-elites/蜃-四视图.jpg。
+# Tripo 多视图建模 2026-12-07 被套餐拒了（feature_not_entitled），蚌改由 Blender 程序化建（art/pipeline/blender/bl_proc_shen.py，
+# 骨骼配置 creature_rigs/SK_Boss_Shen.json 由 gen_shen_rig.py 生成）：上壳 / 下壳 / 外套膜 / 铰链 / 盐晶 / 蜃珠各一块，islands 整块绑骨。
+# 壳顶的海市、吐出来的假城和蜃气是游戏里程序化的（src/enemies/bosses/ShenMirage.ts）
+source_provider = "procedural"
+display = "蜃"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "boss_shen" }
+material = { roughness = 0.65, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+"Shen", the Mirage Lord: a giant ancient clam about 6 m wide; two deeply ribbed fan-shaped shell halves painted with faded Dunhuang mural cloud
+scrolls and a flying apsara, old-gold bands along the ribs and lips, white salt crystal clusters along the lips, a fat old-gold hinge cylinder
+at the back; inside, pearly pink nacre, a pink frilled mantle and one huge golden-white pearl. The upper shell opens and closes on the hinge.
+"""
+
+# 蜃的动作姿势（art/tools/review_creature_rom.py 用）：上壳合上、张大，蜃珠升起
+[assets.SK_Boss_Shen.rom]
+closed = { shell_top = [0.42, 0, 0] }
+wide = { shell_top = [-0.3, 0, 0] }
+pearl_up = { pearl = [0, 0.6, 0], shell_top = [-0.2, 0, 0] }

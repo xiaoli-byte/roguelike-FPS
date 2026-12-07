@@ -1,5 +1,6 @@
 import type { RunRoute } from './RunRoute';
 import { UNITY_STAGES } from '../world/UnityStages';
+import { stageTitleFor } from '../world/desert/ch1Boss';
 
 /**
  * 整局的关卡规划表（Unity RunPlan.cs 的代码表与只看规划表的规则，一比一）。
@@ -90,7 +91,7 @@ export class StageSpec {
   }
 
   /** 「1-1 · 古道穿越戈壁」 */
-  get label(): string { return `${this.code} · ${this.title}`; }
+  get label(): string { return `${this.code} · ${stageTitleFor(this.map?.code ?? this.code, this.title)}`; }
   get isBoss(): boolean { return this.kind === 'boss'; }
   toString(): string { return this.label; }
 }

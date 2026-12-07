@@ -16,6 +16,7 @@ import { PLATEAU_ENEMY_IDS } from '../enemies/plateau';
 import { AssetLibrary } from './AssetLibrary';
 import { STAGE_ROSTERS } from './stageRosters';
 import { CH1_ELITE_IDS } from '../world/desert/rooms/elites';
+import { resolveStageBoss } from '../world/desert/ch1Boss';
 
 export interface StageRosters {
   maps: Record<string, { chapter: number; enemies: string[]; bosses: string[] }>;
@@ -35,8 +36,9 @@ export function stageEnemyIds(o: {
 }): string[] {
   const map = o.rosters.maps[o.mapId];
   const enemies = new Set<string>([...(o.rosters.chapters[String(o.chapter)] ?? []), ...(map?.enemies ?? [])]);
+  // 第一章关底三选一（world/desert/ch1Boss.ts）：1-4 名册里写的旱魃换成这一局抽到的那只
   const bosses = new Set<string>(map
-    ? map.bosses
+    ? map.bosses.map(b => resolveStageBoss(o.mapId, b))
     : Object.values(o.rosters.maps).filter(m => m.chapter === o.chapter).flatMap(m => m.bosses));
   const out = new Set<string>();
   // 第一章的精英怪只出现在房间链的遭遇编制里（src/world/desert/rooms/play.ts），关卡数据里没有：进第一章的图时一并算上

@@ -77,7 +77,10 @@ test('Unity water slows wading, rescues from deep water and follows spring phase
   const library = `import * as THREE from '${threeUrl}'; export function unityPoint(v){return new THREE.Vector3(...v)} export function unityQuaternion(v){return new THREE.Quaternion(...v)}`;
   const hooks = data(await readFile(new URL('../src/enemies/bosses/framework/StageHooks.ts', import.meta.url), 'utf8'));
   const waterUrl = data((await readFile(new URL('../src/world/UnityWater.ts', import.meta.url), 'utf8')).replaceAll("'three'", `'${threeUrl}'`).replaceAll("'./UnityLevelLibrary'", `'${data(library)}'`)
-    .replaceAll("'../enemies/bosses/framework/StageHooks'", `'${hooks}'`));
+    .replaceAll("'../enemies/bosses/framework/StageHooks'", `'${hooks}'`)
+    // 第一章关底三选一 / 盐湖：测试里按旱魃（泉水照常）
+    .replaceAll("'./desert/ch1Boss'", `'${data("export const CH1_BOSS_MAP = '1-4'; export function ch1BossFor() { return 'boss_hanba'; }")}'`)
+    .replaceAll("'./desert/saltLake'", `'${data('export function buildSaltLake() { return () => {}; }')}'`));
   const { UnityWaterView } = await import(waterUrl);
   const { Stats } = await import(data(await readFile(new URL('../src/core/Stats.ts', import.meta.url), 'utf8')));
   const { EventBus } = await import(data(await readFile(new URL('../src/core/EventBus.ts', import.meta.url), 'utf8')));

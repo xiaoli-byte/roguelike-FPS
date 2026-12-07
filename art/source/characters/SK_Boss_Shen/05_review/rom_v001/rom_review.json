@@ -1,0 +1,59 @@
+{
+ "asset": "SK_Boss_Shen",
+ "glb": "SK_Boss_Shen_native_v001.glb",
+ "height_m": 3.97,
+ "bones": 5,
+ "flag": 1.8,
+ "dominant_verts": {
+  "shell_lo": 18068,
+  "pearl": 738,
+  "shell_top": 13526
+ },
+ "poses": {
+  "closed": {
+   "p99": 1.0,
+   "max": 1.0,
+   "p99_len": 1.0,
+   "flag_area": 0.0,
+   "over_flag": 0.0,
+   "moved_edges": 31909,
+   "images": [
+    "rom_closed_front.png",
+    "rom_closed_side.png",
+    "rom_closed_threeq.png"
+   ]
+  },
+  "wide": {
+   "p99": 1.0,
+   "max": 1.0,
+   "p99_len": 1.0,
+   "flag_area": 0.0,
+   "over_flag": 0.0,
+   "moved_edges": 31854,
+   "images": [
+    "rom_wide_front.png",
+    "rom_wide_side.png",
+    "rom_wide_threeq.png"
+   ]
+  },
+  "pearl_up": {
+   "p99": 1.0,
+   "max": 1.0,
+   "p99_len": 1.0,
+   "flag_area": 0.0,
+   "over_flag": 0.0,
+   "moved_edges": 33237,
+   "images": [
+    "rom_pearl_up_front.png",
+    "rom_pearl_up_side.png",
+    "rom_pearl_up_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}
