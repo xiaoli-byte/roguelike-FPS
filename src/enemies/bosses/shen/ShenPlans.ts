@@ -13,7 +13,7 @@ export const ShenPalette = {
  * 合壳震（clap）：壳缝里白光一亮，「啪」地合上，一圈冲击波贴地推到 26 m（跳过）；合上之后又张开半拍——张开那半拍是窗口
  */
 export const ShenClapPlan = {
-  id: 'clap', name: '合壳震', Range: 26, Speed: 13, WebDamage: 14, Width: 1.1,
+  id: 'clap', name: '合壳震', Range: 26, Speed: 13, WebDamage: 16, Width: 1.1,
   spec: bossMove({ id: 'clap', name: '合壳震', windup: 0.9, active: 0.5, recover: 1.0, cooldown: 6, recovery: 0.8, weight: 1 }),
 };
 
@@ -22,13 +22,13 @@ export const ShenClapPlan = {
  * 墙、盐柱、残垣挡得住；海市的假楼挡不住（光直接穿过去）。收招 1.4 s 壳还张着——打珠
  */
 export const ShenBeamPlan = {
-  id: 'beam', name: '蜃珠光', Charge: 1.3, Sweep: 2.4, Arc: 100, Range: 48, Radius: 0.75, Tick: 0.25, WebDamage: 7,
+  id: 'beam', name: '蜃珠光', Charge: 1.3, Sweep: 2.4, Arc: 100, Range: 48, Radius: 0.75, Tick: 0.25, WebDamage: 9,
   spec: bossMove({ id: 'beam', name: '蜃珠光', windup: 1.3, active: 2.4, recover: 1.4, cooldown: 9, recovery: 0.8, weight: 1.3 }),
 };
 
 /** 蜃泡（bubbles）：张壳吐五个蜃气泡，落在人脚下和四周（带提前量），落地炸开、留一摊蜃气 4 s（站在里面每 0.5 s 掉一点） */
 export const ShenBubblePlan = {
-  id: 'bubbles', name: '蜃泡', Count: 5, Flight: 1.15, Splash: 2.3, WebDamage: 10, Pool: 2.2, PoolSeconds: 4, PoolDamage: 2.5,
+  id: 'bubbles', name: '蜃泡', Count: 7, Flight: 1.15, Splash: 2.8, WebDamage: 10, Pool: 2.4, PoolSeconds: 4, PoolDamage: 3.5,
   spec: bossMove({ id: 'bubbles', name: '蜃泡', windup: 0.7, active: 1.0, recover: 1.0, cooldown: 5, recovery: 0.7, weight: 1 }),
 };
 

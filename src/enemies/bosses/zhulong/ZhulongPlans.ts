@@ -29,14 +29,16 @@ export const ZhulongCycle = {
 
 /** 吹气为冬：仰头一吸，朝人吹出一扇寒气（50°、22 m），冻住的人走不快；地上结几块霜 */
 export const ZhulongFrostPlan = {
-  id: 'frost', name: '吹气为冬', Half: 25, Range: 22, Tick: 0.25, WebDamage: 4, Slow: 0.35, SlowSeconds: 2.5,
-  spec: bossMove({ id: 'frost', name: '吹气为冬', windup: 1.0, active: 1.6, recover: 1.0, cooldown: 8, recovery: 0.8, weight: 1 }),
+  id: 'frost', name: '吹气为冬', Half: 20, Range: 22, Tick: 0.25, WebDamage: 2.5, Slow: 0.35, SlowSeconds: 2.5,
+  /** 吐息追人的速度（度 / 秒，冬夏共用）：横着跑能跑出锥子 */
+  Track: 8,
+  spec: bossMove({ id: 'frost', name: '吹气为冬', windup: 1.0, active: 1.6, recover: 1.0, cooldown: 11, recovery: 1.2, weight: 1 }),
 };
 
 /** 呼气为夏：一口热风（45°、22 m），烫人、地上烧几片 */
 export const ZhulongHeatPlan = {
-  id: 'heat', name: '呼气为夏', Half: 22, Range: 22, Tick: 0.25, WebDamage: 5,
-  spec: bossMove({ id: 'heat', name: '呼气为夏', windup: 1.0, active: 1.4, recover: 1.0, cooldown: 8, recovery: 0.8, weight: 1 }),
+  id: 'heat', name: '呼气为夏', Half: 18, Range: 22, Tick: 0.25, WebDamage: 3,
+  spec: bossMove({ id: 'heat', name: '呼气为夏', windup: 1.0, active: 1.4, recover: 1.0, cooldown: 11, recovery: 1.2, weight: 1 }),
 };
 
 /** 尾扫：盘在湖底的尾巴抬起来、贴地扫过 110°（尾梢细，跳得过） */

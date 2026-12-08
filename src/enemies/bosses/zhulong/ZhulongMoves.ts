@@ -171,7 +171,8 @@ abstract class ZhulongBreath extends ZhulongMove {
 
   protected override onActive(dt: number): void {
     // 慢慢追着人转（25°/s）
-    this.yaw = LordBrain.moveTowardsAngle(this.yaw, this.zl.clampYaw(this.yawToPlayer), 25 * dt);
+    // 追人的速度（度 / 秒）：横着跑跑得出这口气（自动对战测过：25°/s 时 20 m 外一口气横扫十几米、1.4 s 里出不去，9 秒打死人）
+    this.yaw = LordBrain.moveTowardsAngle(this.yaw, this.zl.clampYaw(this.yawToPlayer), ZhulongFrostPlan.Track * dt);
     this.zl.faceClamped(90, dt, this.yaw);
     const k = this.stageT / Math.max(0.1, this.active);
     const grow = smooth(k / 0.25), fade = 1 - smooth((k - 0.85) / 0.15);
@@ -273,7 +274,7 @@ export class ZhulongFrost extends ZhulongBreath {
   }
 
   protected leave(p: THREE.Vector3): void {
-    this.hz.zone({ x: p.x, y: p.y, z: p.z, radius: 2.6, duration: 5, arm: 0.2, damage: this.dmg(2), interval: 0.5, color: ZhulongPalette.Frost, embers: ZhulongPalette.FrostCore });
+    this.hz.zone({ x: p.x, y: p.y, z: p.z, radius: 2.4, duration: 3.5, arm: 0.4, damage: this.dmg(1.2), interval: 0.5, color: ZhulongPalette.Frost, embers: ZhulongPalette.FrostCore });
   }
 }
 
@@ -292,7 +293,7 @@ export class ZhulongHeat extends ZhulongBreath {
   }
 
   protected leave(p: THREE.Vector3): void {
-    this.hz.zone({ x: p.x, y: p.y, z: p.z, radius: 2.8, duration: 6, arm: 0.2, damage: this.dmg(3), interval: 0.5, color: ZhulongPalette.Heat, element: 'fire', embers: ZhulongPalette.HeatCore });
+    this.hz.zone({ x: p.x, y: p.y, z: p.z, radius: 2.4, duration: 4, arm: 0.4, damage: this.dmg(1.8), interval: 0.5, color: ZhulongPalette.Heat, element: 'fire', embers: ZhulongPalette.HeatCore });
   }
 }
 
