@@ -64,6 +64,54 @@ for (const [weapon, target] of Object.entries(expected)) test(`Unity ${weapon} s
   assert.match(library, /loadedAssets\.set\(defId, loaded\)/);
 });
 
+// 第一人称手臂（2026-12-08）：GLB 里蒙皮的 joints 顺序、右臂网格都不可靠，OriginalWeaponView 改成按左臂网格自己的骨骼顺序（ARM_BONES）
+// 把它绑到持枪绑定（<枪>_Right）的两侧手臂骨上。这里逐根核对那个顺序：绑定姿势里父子骨骼的相对位置 = 骨骼的本地位置
+for (const weapon of Object.keys(expected)) test(`Unity ${weapon} first-person arms are rebuilt on the gun rig from the left-arm mesh in its own bone order`, async () => {
+  const source = await readFile(new URL('src/weapons/OriginalWeaponView.ts', root), 'utf8');
+  const order = [...source.match(/export const ARM_BONES = \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+  assert.equal(order.length, 17);
+  const bytes = await readFile(new URL(`public/${manifest.assets[weapon].url}`, root));
+  const gltf = document(bytes);
+  const parent = new Map();
+  gltf.nodes.forEach((node, index) => (node.children ?? []).forEach(child => parent.set(child, index)));
+  const under = (index, top) => { for (let at = index; at !== undefined; at = parent.get(at)) if (at === top) return true; return false; };
+  const armNode = gltf.nodes.find(node => node.mesh !== undefined && gltf.meshes[node.mesh].name === 'hero_fpp_101_A_L');
+  const skin = gltf.skins[armNode.skin];
+  assert.equal(skin.joints.length, order.length);
+  // 逆绑定矩阵（列主序）求逆：都是刚体变换，逆 = [Rᵀ | −Rᵀt]；骨骼 i 在网格空间的位置 = −Rᵀt
+  const inverse = floats(bytes, gltf, skin.inverseBindMatrices);
+  const local = (i, point) => {
+    const m = inverse.slice(i * 16, i * 16 + 16);
+    return [0, 1, 2].map(row => m[row] * point[0] + m[4 + row] * point[1] + m[8 + row] * point[2] + m[12 + row]);
+  };
+  const position = (i) => {
+    const m = inverse.slice(i * 16, i * 16 + 16);
+    return [0, 1, 2].map(col => -(m[col * 4] * m[12] + m[col * 4 + 1] * m[13] + m[col * 4 + 2] * m[14]));
+  };
+  // 骨骼名 → 节点（两套绑定的骨架同名同尺寸，取持枪那一套）
+  const rig = gltf.nodes.findIndex(node => node.name === `${weapon}_Right`);
+  const byName = new Map();
+  gltf.nodes.forEach((node, index) => { if (under(index, rig) && !byName.has(node.name)) byName.set(node.name, index); });
+  let checked = 0;
+  order.forEach((name, i) => {
+    for (const side of ['L', 'R']) assert.ok(byName.has(side === 'L' ? name : name.replace('Bip001 L', 'Bip001 R')), `${weapon}_Right has ${side} ${name}`);
+    const node = byName.get(name);
+    const up = order.indexOf(gltf.nodes[parent.get(node)].name);
+    if (up < 0) return;
+    // 子骨骼的绑定位置换到父骨骼的局部空间，应当等于子骨骼的本地位置
+    const offset = local(up, position(i));
+    const expectedOffset = gltf.nodes[node].translation;
+    for (let axis = 0; axis < 3; axis++) assert.ok(Math.abs(offset[axis] - expectedOffset[axis]) < 2e-3, `${name}: bind offset ${offset} vs local ${expectedOffset}`);
+    checked++;
+  });
+  assert.equal(checked, 14);
+  assert.ok(byName.has('Bip001 L Forearm') && byName.has('Bip001 R Forearm'));
+  // 视图只用持枪那一套绑定、不镜像
+  assert.match(source, /scale\.setScalar\(ORIGINAL_SCALE\)/);
+  assert.match(source, /left\?\.removeFromParent\(\)/);
+  assert.doesNotMatch(source, /Left_|'Left'/);
+});
+
 test('the Unity motion documents still shipped are mirrored (sha256 of the parsed JSON matches the frozen spec)', async () => {
   const { createHash } = await import('node:crypto');
   // Unity 冻结的是 16 份；绑在被删武器上的 1001 / 1008 / 1106 / 1301 四份 2026-11-30 删了

@@ -23,7 +23,7 @@
 
 **发布物就是终点**：流程到 `assetctl publish`（`public/assets` + `manifest.json`）为止，网页版直接读发布的 GLB。2026-10-16 至 11-15 的 Unity 分支（往 `unity/` 导 FBX 的 `unity_export.py` 等）已随游戏迁回 Three.js 退役，见 git 历史。
 
-**原作武器（`public/assets/gunfire-original/`）已冻结**：Unity 时期从原生 Prefab 一次性导出的带双手蒙皮和 AnimationClip 的 GLB，加 16 份运动参数；导出器已退役，不再重导。网页主游戏为 6 把对应武器接入后坐弹簧，其中冲锋枪、左轮和灵炮使用原生双手与开火/换弹动画；其他 10 份运动文档仅供后续武器接入，不做首屏预加载。`original-weapon.html` 是 `build:labs` 的检视入口，空格开火、R 换弹、A 瞄准。
+**原作武器（`public/assets/gunfire-original/`）已冻结**：Unity 时期从原生 Prefab 一次性导出的带双手蒙皮和 AnimationClip 的 GLB，加 16 份运动参数；导出器已退役，不再重导。网页主游戏为 6 把对应武器接入后坐弹簧，其中冲锋枪、左轮和灵炮使用原生双手与开火/换弹动画；其他 10 份运动文档仅供后续武器接入，不做首屏预加载。`original-weapon.html` 是 `build:labs` 的检视入口，空格开火、R 换弹、A 瞄准。GLB 里的手臂蒙皮不能直接用（右臂网格绑的是另一副比例的骨架、joints 顺序和网格对不上、`<枪>_Left` 是双持时左手那把枪的绑定）：`OriginalWeaponView` 加载时只留 `<枪>_Right` 这套双手持枪的骨架和动画，用左臂网格在上面重绑左右两条手臂，也不再左右镜像；GLB 本身不动（2026-12-08）。
 
 ```
 游戏白模 ──▶ 00 白模 ──▶ 01 概念设计 ──▶ 02 高模 ──▶ 03 游戏化 ──▶ 04 自动QA ──▶ 05 审核 ──▶ 06 发布
