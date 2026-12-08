@@ -1,4 +1,4 @@
-import { AirLife, type LeafCrown, type MoteBox } from '../../AirLife';
+import { AirLife, type BirdFlock, type LeafCrown, type MoteBox } from '../../AirLife';
 import { Banners, type Banner } from '../banners';
 import { StormWall, type StormWallOptions } from '../stormWall';
 import { GroundScatter, type GroundScatterOptions, type ScatterRoad } from '../groundScatter';
@@ -50,6 +50,8 @@ export interface RedoFx {
   leaves?: number;
   /** 光里的尘（门洞、殿内） */
   motes?: MoteBox[];
+  /** 远处盘旋的鸟（80 m 外的高处，给尺度、给活气；房间链用） */
+  birds?: BirdFlock[];
   /** 天边的沙暴墙（圆心 = 图中心，墙脚 = 远景地面高度，受光朝白盒的太阳） */
   storm?: Omit<StormWallOptions, 'center' | 'baseY' | 'sunAzimuth'>;
   /** 地面散布（groundScatter.ts）：枯草、碎石按白盒地面材质的密度撒；路 = 白盒里路材质的涂抹 / 坡道，自动出车辙和砾石路肩 */
@@ -208,8 +210,8 @@ export function redoFx(b: DesertBuild, spec: WhiteboxSpec, fx: RedoFx | undefine
     parts.push(banners);
   }
   const leaves = fx.leaves !== undefined ? poplarCrowns(spec, b, fx.leaves) : [];
-  if (leaves.length || fx.motes?.length) {
-    const life = new AirLife({ leaves, motes: fx.motes });
+  if (leaves.length || fx.motes?.length || fx.birds?.length) {
+    const life = new AirLife({ leaves, motes: fx.motes, birds: fx.birds });
     b.group.add(life.group);
     parts.push({ dispose: () => { life.group.removeFromParent(); life.dispose(); } });
   }

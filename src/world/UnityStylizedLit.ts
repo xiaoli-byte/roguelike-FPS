@@ -80,7 +80,63 @@ export const stylizedShared = {
   uSflWindDir: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** 逆光时边缘光加强的倍率（网页独有，第一章美术重建层按图设；0 = 照 Unity 原样）：迎着太阳看时轮廓多亮 (1 + k) 倍 */
   uSflRimBack: { value: 0 },
+  /**
+   * 室内暗区（网页独有，setIndoorVolumes 写）：最多 4 个水平朝向任意的长方体，里面天光、主光、暗部抬升、边缘光按强度收掉，
+   * 只剩点光——盖了岩顶的地窟里是黑的、只有灯和火照亮。A = (中心 x, z, 长轴方向 x, z)，B = (半长, 半宽, 边缘渐变米数, 强度)，C = (底 y, 顶 y)
+   */
+  uSflIndoorA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+  uSflIndoorB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+  uSflIndoorC: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+  uSflIndoorN: { value: 0 },
 };
+
+/** 一块室内暗区（世界坐标）：中心、长轴方向（单位向量）、半长 / 半宽、边缘渐变、底 / 顶高度、强度（1 = 天光主光全收） */
+export interface IndoorVolume {
+  center: [number, number];
+  axis: [number, number];
+  half: [number, number];
+  fade: number;
+  y: [number, number];
+  strength: number;
+}
+
+const indoorVolumes = new Map<number, IndoorVolume>();
+let indoorSerial = 0;
+
+function syncIndoor(): void {
+  const list = [...indoorVolumes.values()].slice(0, 4);
+  list.forEach((v, i) => {
+    stylizedShared.uSflIndoorA.value[i].set(v.center[0], v.center[1], v.axis[0], v.axis[1]);
+    stylizedShared.uSflIndoorB.value[i].set(v.half[0], v.half[1], Math.max(0.01, v.fade), v.strength);
+    stylizedShared.uSflIndoorC.value[i].set(v.y[0], v.y[1], 0, 0);
+  });
+  stylizedShared.uSflIndoorN.value = list.length;
+}
+
+/** 某点在室内暗区里多深（0..1，和着色器里的 sflIndoorAt 同一个算法；镜头进地窟时第一人称枪模跟着暗用） */
+export function indoorAt(x: number, y: number, z: number): number {
+  const ss = (a: number, b: number, t: number): number => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+  let k = 0;
+  for (const v of [...indoorVolumes.values()].slice(0, 4)) {
+    const dx = x - v.center[0], dz = z - v.center[1], f = Math.max(0.01, v.fade);
+    const px = Math.abs(dx * v.axis[0] + dz * v.axis[1]), pz = Math.abs(-dx * v.axis[1] + dz * v.axis[0]);
+    const h = (1 - ss(v.half[0] - f, v.half[0], px)) * (1 - ss(v.half[1] - f, v.half[1], pz)) * ss(v.y[0] - 0.5, v.y[0] + 0.5, y) * (1 - ss(v.y[1] - 0.4, v.y[1] + 0.4, y));
+    k = Math.max(k, h * v.strength);
+  }
+  return k;
+}
+
+/** 加一块室内暗区，返回 id（拆场景时 removeIndoorVolume）；同时最多生效 4 块 */
+export function addIndoorVolume(v: IndoorVolume): number {
+  const id = ++indoorSerial;
+  indoorVolumes.set(id, v);
+  syncIndoor();
+  return id;
+}
+
+export function removeIndoorVolume(id: number): void {
+  if (indoorVolumes.delete(id)) syncIndoor();
+}
 
 /**
  * 三色环境光（RenderSettings.ambientMode = Trilight）→ 球谐。Unity 在原生代码里把「上天色 / 侧赤道色 / 下地色」的环境投到
@@ -164,6 +220,68 @@ export const ORM_FALLBACK = { ao: 0.75, roughness: 0.86, metallic: 0 };
 
 // ───────────── 着色器片段 ─────────────
 
+/** 室内暗区的 uniform 和判定（风格化材质、普通 PBR 场景件共用） */
+const INDOOR_PARS = /* glsl */ `
+uniform vec4 uSflIndoorA[ 4 ];
+uniform vec4 uSflIndoorB[ 4 ];
+uniform vec4 uSflIndoorC[ 4 ];
+uniform float uSflIndoorN;
+
+// 室内暗区（世界坐标）：0 = 露天，1 = 深在室内（天光、主光全收）
+float sflIndoorAt( const in vec3 w ) {
+	float k = 0.0;
+	for ( int i = 0; i < 4; i ++ ) {
+		if ( float( i ) >= uSflIndoorN ) break;
+		vec4 a = uSflIndoorA[ i ];
+		vec4 b = uSflIndoorB[ i ];
+		vec4 c = uSflIndoorC[ i ];
+		vec2 d = w.xz - a.xy;
+		float px = abs( dot( d, a.zw ) );
+		float pz = abs( dot( d, vec2( - a.w, a.z ) ) );
+		float h = ( 1.0 - smoothstep( b.x - b.z, b.x, px ) ) * ( 1.0 - smoothstep( b.y - b.z, b.y, pz ) )
+			* smoothstep( c.x - 0.5, c.x + 0.5, w.y ) * ( 1.0 - smoothstep( c.y - 0.4, c.y + 0.4, w.y ) );
+		k = max( k, h * b.w );
+	}
+	return k;
+}
+// 室内剩下的一点偏冷的环境光（剪影读得出，暗部不死黑）
+#define SFL_INDOOR_AMBIENT vec3( 0.13, 0.15, 0.21 )
+`;
+
+/**
+ * 普通 PBR 场景件（public/assets/props 的 GLB 不走风格化着色）也认室内暗区：环境光（含环境贴图）、平行光在暗区里收掉，点光照旧。
+ * 幂等；程序缓存键带上原来的补丁键，免得不同补丁的材质共用一个程序
+ */
+export function applyIndoorShading(material: THREE.MeshStandardMaterial): void {
+  if (material.userData.sflIndoor) return;
+  material.userData.sflIndoor = true;
+  const prev = material.onBeforeCompile;
+  const prevKey = material.customProgramCacheKey.call(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    prev.call(material, shader, renderer);
+    Object.assign(shader.uniforms, {
+      uSflIndoorA: stylizedShared.uSflIndoorA, uSflIndoorB: stylizedShared.uSflIndoorB,
+      uSflIndoorC: stylizedShared.uSflIndoorC, uSflIndoorN: stylizedShared.uSflIndoorN,
+    });
+    const begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',
+      'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= 1.0 - sflStdIn;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${INDOOR_PARS}`)
+      .replace('#include <lights_fragment_begin>', `float sflStdIn = uSflIndoorN > 0.5 ? sflIndoorAt( ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + cameraPosition ) : 0.0;
+vec3 sflStdAmb = mix( vec3( 1.0 ), SFL_INDOOR_AMBIENT, sflStdIn );
+${begin}`)
+      .replace('#include <lights_fragment_end>', `#if defined( RE_IndirectDiffuse )
+	irradiance *= sflStdAmb;
+	iblIrradiance *= sflStdAmb;
+#endif
+#if defined( RE_IndirectSpecular )
+	radiance *= sflStdAmb;
+#endif
+#include <lights_fragment_end>`);
+  };
+  material.customProgramCacheKey = () => `${prevKey}|sfl-indoor`;
+}
+
 const FRAGMENT_PARS = /* glsl */ `
 uniform vec3 uSflShadowTint;
 uniform vec3 uSflRimColor;
@@ -178,6 +296,7 @@ uniform vec3 uSflAmbient2;
 uniform float uSflAmbientMode;
 uniform float uSflShadowStrength;
 uniform float uSflRimBack;
+${INDOOR_PARS}
 #ifdef SFL_FOLIAGE
 	uniform vec3 uSflTranslucency;  // 逆光透光色 × 强度
 #endif
@@ -231,7 +350,12 @@ vec3 sflAlbedo = diffuseColor.rgb;
 float sflMetal = metalnessFactor;
 float sflRough = roughnessFactor;
 float sflAO = uSflSurface.y;
-vec3 sflColor = sflAlbedo * sflAmbient( sflN ) * uSflRamp.w * sflAO;
+// 室内暗区：世界坐标 = 视空间位置转回世界（视矩阵的旋转部分转置）+ 镜头位置
+float sflIn = 0.0;
+if ( uSflIndoorN > 0.5 ) sflIn = sflIndoorAt( ( vec4( sflPos, 0.0 ) * viewMatrix ).xyz + cameraPosition );
+float sflOut = 1.0 - sflIn;
+vec3 sflAmbIn = mix( vec3( 1.0 ), SFL_INDOOR_AMBIENT, sflIn );
+vec3 sflColor = sflAlbedo * sflAmbient( sflN ) * sflAmbIn * uSflRamp.w * sflAO;
 float sflMainLit = 0.0;
 vec3 sflMainColor = vec3( 0.0 );
 vec3 sflMainDir = vec3( 0.0, 1.0, 0.0 );
@@ -259,6 +383,7 @@ float sflLit = 0.0;
 			#if defined( USE_FOG ) && defined( SF_ATMOSPHERE )
 				sflShadow *= sfSunShare( vSfWorld );
 			#endif
+			sflShadow *= sflOut;  // 室内照不到太阳
 		#endif
 		sflColor += sflLight( directLight.direction, directLight.color, sflShadow, sflAlbedo, sflN, sflV, sflMetal, sflRough, sflLit );
 		#if UNROLLED_LOOP_INDEX == 0
@@ -309,11 +434,11 @@ float sflLit = 0.0;
 #endif
 
 // 暗部冷色偏移：shadowTint × 主光 × 抬升，避免背光面发黑发灰
-sflColor += sflAlbedo * uSflShadowTint * sflMainColor * uSflRamp.z * ( 1.0 - sflMainLit ) * sflAO;
+sflColor += sflAlbedo * uSflShadowTint * sflMainColor * uSflRamp.z * ( 1.0 - sflMainLit ) * sflAO * sflOut;
 
 #ifdef SFL_METAL_ENV
 	// 金属反射：只给低粗糙度的金属区（网页没有反射探针，环境取同一份环境光球谐）
-	sflColor += sflAmbient( reflect( - sflV, sflN ) ) * sflAlbedo * sflMetal * ( 1.0 - sflRough ) * 0.6;
+	sflColor += sflAmbient( reflect( - sflV, sflN ) ) * sflAmbIn * sflAlbedo * sflMetal * ( 1.0 - sflRough ) * 0.6;
 #endif
 
 #ifdef SFL_RIM
@@ -321,7 +446,7 @@ sflColor += sflAlbedo * uSflShadowTint * sflMainColor * uSflRamp.z * ( 1.0 - sfl
 	float sflFres = pow( 1.0 - saturate( dot( sflN, sflV ) ), uSflSpec.z );
 	// 逆光加强（uSflRimBack，缺省 0 不变）：迎着太阳看时剪影镶一道亮边，不然低太阳的逆光机位是一片灰剪影
 	float sflRimBack = 1.0 + uSflRimBack * pow( saturate( dot( - sflV, sflMainDir ) ), 4.0 );
-	sflColor += uSflRimColor * ( smoothstep( 0.35, 0.6, sflFres ) * uSflSpec.w * ( 0.45 + 0.55 * sflMainLit ) * sflRimBack ) * sflMainColor * sflAlbedo * 1.5;
+	sflColor += uSflRimColor * ( smoothstep( 0.35, 0.6, sflFres ) * uSflSpec.w * ( 0.45 + 0.55 * sflMainLit ) * sflRimBack ) * sflMainColor * sflAlbedo * 1.5 * sflOut;
 #endif
 
 #ifdef SFL_FOLIAGE
@@ -331,7 +456,7 @@ sflColor += sflAlbedo * uSflShadowTint * sflMainColor * uSflRamp.z * ( 1.0 - sfl
 		sflSway = vColor.a;
 	#endif
 	float sflBack = pow( saturate( dot( - sflV, sflMainDir ) ), 5.0 ) * sflSway;
-	sflColor += sflAlbedo * uSflTranslucency * sflMainColor * sflBack;
+	sflColor += sflAlbedo * uSflTranslucency * sflMainColor * sflBack * sflOut;
 #endif
 `;
 

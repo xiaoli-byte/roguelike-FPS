@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GameContext, IEnemy } from '../../../core/types';
-import { createStylizedLit } from '../../UnityStylizedLit';
+import { addIndoorVolume, createStylizedLit, indoorAt, removeIndoorVolume } from '../../UnityStylizedLit';
 import type { DesertBuild, DesertPart } from '../spec';
 import type { WbTerrain } from '../whitebox/terrain';
 import type { V2, WhiteboxSpec } from '../whitebox/types';
@@ -620,10 +620,12 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
     });
   }
 
-  // 地窟里的长明灯（两盏暖光，洞顶盖住了天光以后靠它们照明）；露天的天井不用
-  const lampLight = crack.roofed ? new THREE.PointLight(0xff9a48, 14, 30, 1.5) : null;
+  // 地窟里的暖光（洞顶盖住了天光以后靠它照明）；露天的天井不用。氛围（暗区、洞口天光、火苗、浮尘）见 cryptMood
+  const lampLight = crack.roofed ? new THREE.PointLight(0xff9a48, 14, 26, 1.8) : null;
+  const mood = crack.roofed ? cryptMood(ctx, spec, crack, room, ground, root, H + 0.2) : null;
+  if (mood) disposers.push(() => mood.dispose());
   if (lampLight) {
-    lampLight.position.set(room.center[0], ground(room.center) + 3.4, room.center[1]);
+    lampLight.position.copy(mood ? mood.lightAt : _v.set(room.center[0], ground(room.center) + 3.4, room.center[1]));
     root.add(lampLight);
   }
 
@@ -659,7 +661,11 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
       item.enabled = state === 'broken';
       veil.update(dt, t);
       challenge?.update(dt, t);
-      if (lampLight) lampLight.intensity = 12 + Math.sin(t * 7.3) * 1.2 + Math.sin(t * 3.1) * 1.4;
+      // 点灯挑战：开场只有火盆那点光，每点亮一盏屋里亮一档（亮完 = 平常的亮度）
+      const lit = challenge instanceof VaultChallenge ? challenge.litLamps : -1;
+      const base = lit < 0 ? 22 : 9 + lit * 3.3;
+      if (lampLight) lampLight.intensity = base + Math.sin(t * 7.3) * 1.2 + Math.sin(t * 3.1) * 1.4;
+      mood?.update(dt, t);
       if (escape) {
         const u = challenge instanceof ChaseChallenge ? challenge.urgency : 0, idle = state === 'done' ? 0.12 : 0.34;
         escape.mat.uniforms.uTime.value = t;
@@ -675,6 +681,167 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
       for (const f of disposers.reverse()) f();
     },
   };
+}
+
+// ───────────── 地窟的氛围 ─────────────
+
+/**
+ * 盖了岩顶的地窟（2026-12-08 用户：「让场景更具氛围感…靠氛围进行营造出优秀的美术」）。基调：沙下墓室——暗、静、暖火冷天光。
+ *  - 室内暗区：风格化材质在地窟里收掉天光、主光（UnityStylizedLit 的 setIndoor…），侧洞半暗过渡；角色、怪是 PBR 材质不受影响，暗处更跳；
+ *  - 暖光挪到火盆、棺台那头（深处亮、门口暗），火盆上一团火苗；
+ *  - 洞口漏进来一道冷白天光，铺在门口地上；光里的浮尘亮，满屋的浮尘暗暖、慢。
+ */
+function cryptMood(ctx: GameContext, spec: WhiteboxSpec, crack: RoomCrack, room: { center: V2; outline: readonly V2[] }, ground: (p: V2) => number,
+  root: THREE.Object3D, ceiling: number): { lightAt: THREE.Vector3; update(dt: number, t: number): void; dispose(): void } {
+  const own: { dispose(): void }[] = [];
+  const c = room.center, gy = ground(c), gyCrack = ground(crack.at);
+  // 长轴：进门站的地方 → 宝箱（棺台）
+  let ux = crack.chest[0] - crack.enter[0], uz = crack.chest[1] - crack.enter[1];
+  const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+  const vx = -uz, vz = ux;
+  let hx = 0, hz = 0;
+  for (const p of room.outline) {
+    const dx = p[0] - c[0], dz = p[1] - c[1];
+    hx = Math.max(hx, Math.abs(dx * ux + dz * uz));
+    hz = Math.max(hz, Math.abs(dx * vx + dz * vz));
+  }
+  const top = gyCrack + ceiling + 0.3;
+  // 渐变带放在岩壁外面（壁面本身要全暗），多出去的那几米埋在岩体里
+  const ids = [addIndoorVolume({ center: [c[0], c[1]], axis: [ux, uz], half: [hx + 3, hz + 3], fade: 2.4, y: [gy - 4, top], strength: 0.94 })];
+  // 侧洞：封石后 1.2 m 起到房间门口，半暗
+  const s0: V2 = [crack.at[0] + crack.dir[0] * 1.2, crack.at[1] + crack.dir[1] * 1.2];
+  const s1: V2 = [c[0] - ux * (hx - 1), c[1] - uz * (hx - 1)];
+  const tl = Math.hypot(s1[0] - s0[0], s1[1] - s0[1]);
+  if (tl > 0.5) {
+    ids.push(addIndoorVolume({ center: [(s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2], axis: [(s1[0] - s0[0]) / tl, (s1[1] - s0[1]) / tl],
+      half: [tl / 2 + 0.6, 7.8], fade: 2.2, y: [gy - 4, top], strength: 0.55 }));
+  }
+
+  // 暖光的位置：火盆、棺台那头（长轴往里 6.5 m、2.6 m 高）
+  const lightAt = new THREE.Vector3(c[0] + ux * 6.5, gy + 2.6, c[1] + uz * 6.5);
+
+  // 火盆上的火苗（白盒里落在这间房里的香炉）
+  const inside = (x: number, z: number): boolean => {
+    let hit = false;
+    const o = room.outline;
+    for (let i = 0, j = o.length - 1; i < o.length; j = i++) {
+      if ((o[i][1] > z) !== (o[j][1] > z) && x < (o[j][0] - o[i][0]) * (z - o[i][1]) / (o[j][1] - o[i][1]) + o[i][0]) hit = !hit;
+    }
+    return hit;
+  };
+  const flames: { outer: THREE.Sprite; core: THREE.Sprite; seed: number }[] = [];
+  const outerMat = new THREE.SpriteMaterial({ map: softGlow(), color: 0xff8a30, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 });
+  const coreMat = new THREE.SpriteMaterial({ map: softGlow(), color: 0xffe0a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 });
+  own.push(outerMat, coreMat);
+  for (const blk of spec.blocks) {
+    if (blk.asset !== 'SM_Prop_DesertIncenseBurner' || !inside(blk.at[0], blk.at[1])) continue;
+    const y = ground(blk.at) + (blk.h ?? 2.6) + 0.15;
+    const outer = new THREE.Sprite(outerMat), core = new THREE.Sprite(coreMat);
+    outer.position.set(blk.at[0], y + 0.25, blk.at[1]);
+    core.position.set(blk.at[0], y + 0.12, blk.at[1]);
+    outer.renderOrder = core.renderOrder = 6;
+    root.add(outer, core);
+    flames.push({ outer, core, seed: blk.at[0] * 0.37 + blk.at[1] * 0.11 });
+  }
+
+  // 洞口漏进来的天光：门口地上一片冷白的光，往里渐淡（光柱贴图：横向中间亮、竖向脚下亮）
+  const shaftMat = new THREE.MeshBasicMaterial({ map: beamGlow(), color: 0xc8d8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5, fog: false });
+  const shaftGeo = new THREE.PlaneGeometry(7.4, 11);
+  own.push(shaftMat, shaftGeo);
+  const shaft = new THREE.Mesh(shaftGeo, shaftMat);
+  const mouth: V2 = [c[0] - ux * (hx - 0.5), c[1] - uz * (hx - 0.5)];
+  shaft.position.set(mouth[0] + ux * 5.5, ground(mouth) + 0.04, mouth[1] + uz * 5.5);
+  // 平铺在地上，贴图的「脚下」（v = 0）朝门口
+  shaft.rotation.order = 'YXZ';
+  shaft.rotation.set(-Math.PI / 2, Math.atan2(-ux, -uz), 0);
+  shaft.renderOrder = 3;
+  root.add(shaft);
+
+  // 浮尘：满屋的暗暖、慢；门口光里的一团亮
+  const mk = (n: number, color: number, size: number, opacity: number, place: (i: number) => [number, number, number]) => {
+    const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), seed = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const p = place(i); pos.set(p, i * 3); seed[i] = Math.random(); }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = dustMaterial(ctx, color, size, opacity);
+    own.push(geo, mat);
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    pts.renderOrder = 6;
+    root.add(pts);
+    return { geo, seed, base: pos.slice() };
+  };
+  const rnd = (a: number, b: number): number => a + (b - a) * Math.random();
+  const room3 = (): [number, number, number] => {
+    const a = rnd(-hx, hx), b = rnd(-hz, hz);
+    return [c[0] + ux * a + vx * b, gy + rnd(0.3, ceiling - 0.6), c[1] + uz * a + vz * b];
+  };
+  const beam3 = (): [number, number, number] => {
+    const a = rnd(0, 9), b = rnd(-3, 3);
+    return [mouth[0] + ux * a + vx * b, gy + rnd(0.2, 3.2), mouth[1] + uz * a + vz * b];
+  };
+  const dust = [mk(150, 0xffc48a, 0.13, 0.4, room3), mk(70, 0xe8f0ff, 0.1, 0.7, beam3)];
+
+  return {
+    lightAt,
+    update(dt: number, t: number): void {
+      for (const f of flames) {
+        const k = 1 + Math.sin(t * 9.1 + f.seed) * 0.08 + Math.sin(t * 15.7 + f.seed * 3) * 0.06;
+        f.outer.scale.set(1.05 * k, 1.5 * k, 1);
+        f.core.scale.set(0.5 * k, 0.7 * k, 1);
+      }
+      viewmodelIndoor(ctx, indoorAt(ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z));
+      for (const d of dust) {
+        const p = d.geo.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < d.seed.length; i++) {
+          const s = d.seed[i];
+          p.setXYZ(i, d.base[i * 3] + Math.sin(t * 0.21 + s * 40) * 0.6, d.base[i * 3 + 1] + Math.sin(t * 0.17 + s * 23) * 0.35, d.base[i * 3 + 2] + Math.cos(t * 0.19 + s * 31) * 0.6);
+        }
+        p.needsUpdate = true;
+      }
+    },
+    dispose(): void {
+      viewmodelIndoor(ctx, 0);
+      for (const id of ids) removeIndoorVolume(id);
+      for (const x of own) x.dispose();
+    },
+  };
+}
+
+/**
+ * 浮尘的点精灵：近处（2 m 内）淡出——普通点材质越近越大，贴着镜头的一颗会糊成一个大白圈；远处（25 m 外）也收掉
+ */
+function dustMaterial(ctx: GameContext, color: number, size: number, opacity: number): THREE.ShaderMaterial {
+  const h = ctx.renderer.getDrawingBufferSize(new THREE.Vector2()).y;
+  return new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: softGlow() }, uColor: { value: new THREE.Color(color) }, uSize: { value: size }, uOpacity: { value: opacity }, uScale: { value: h * 0.5 } },
+    vertexShader: `uniform float uSize; uniform float uScale; varying float vFade;
+void main() {
+  vec4 mv = modelViewMatrix * vec4( position, 1.0 );
+  float d = - mv.z;
+  vFade = smoothstep( 1.2, 3.2, d ) * ( 1.0 - smoothstep( 20.0, 32.0, d ) );
+  gl_PointSize = uSize * uScale / max( d, 0.1 );
+  gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `uniform sampler2D uMap; uniform vec3 uColor; uniform float uOpacity; varying float vFade;
+void main() {
+  float a = texture2D( uMap, gl_PointCoord ).a * uOpacity * vFade;
+  if ( a < 0.003 ) discard;
+  gl_FragColor = vec4( uColor * a, a );
+}`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+}
+
+/** 第一人称枪模在独立的武器场景里（半球光 + 平行光，core/Game.ts）：镜头进了室内暗区，这两盏跟着暗，留一点暖底 */
+function viewmodelIndoor(ctx: GameContext, k: number): void {
+  const scene = (ctx as unknown as { viewScene?: THREE.Scene }).viewScene;
+  if (!scene) return;
+  for (const o of scene.children) {
+    const l = o as THREE.Light;
+    if (!(l as THREE.HemisphereLight).isHemisphereLight && !(l as THREE.DirectionalLight).isDirectionalLight) continue;
+    if (l.userData.baseIntensity === undefined) l.userData.baseIntensity = l.intensity;
+    l.intensity = l.userData.baseIntensity * (1 - 0.68 * k);
+  }
 }
 
 // ───────────── 地窟的挑战 ─────────────
@@ -795,6 +962,11 @@ class VaultChallenge {
       this.showAt = 1.6;
       this.showing = 0;
     }
+  }
+
+  /** 点灯：已经点亮了几盏（别的挑战 −1） */
+  get litLamps(): number {
+    return this.plan.kind === 'lamps' ? this.targets.reduce((n, t) => n + (t.lit ? 1 : 0), 0) : -1;
   }
 
   private nearWall(p: THREE.Vector3, d: number): boolean {

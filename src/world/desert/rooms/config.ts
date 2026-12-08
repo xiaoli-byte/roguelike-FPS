@@ -63,5 +63,36 @@ export function roomsFx(c: RedoFx | undefined, layout: RoomsLayout): RedoFx {
     smoke: layout.smokes.filter(s => !vaults.some(v => inside(v, s[0], s[2]))).sort((a, b) => b[1] - a[1]).slice(0, 4)
       .map(s => ({ origin: [s[0], s[1], s[2]], height: s[1] > 8 ? 46 : 13, width: s[1] > 8 ? 3.2 : 0.9, opacity: s[1] > 8 ? 0.85 : 0.5, rise: 1.4, count: s[1] > 8 ? 40 : 22 })),
     banners: layout.banners.map((p, k) => ({ kind: 'pole' as const, at: p, height: 6, length: 3, width: 0.8, ...(k % 3 === 1 ? { color: OCHRE } : {}) })),
+    ...airLife(layout),
   };
+}
+
+/**
+ * 房间里的空气（2026-12-08 用户：「让场景更具氛围感…靠氛围营造」）：画风不写实，空气里要有东西——
+ *  - 光里的尘：每间露天的房一盒，只有被太阳照到、逆光看时才亮（AirLife），站在房间里迎着光就看得见；
+ *  - 地上的流沙：打仗的房间一片顺风淡淡流动的沙纹（groundDrift），地面不再是静止的一张图；
+ *  - 尘卷风：主线两侧岩台地顶上各一股慢慢游走，从房间里隔着崖沿看得见（远景会动）；
+ *  - 鸟：远处高空一小群盘旋，给尺度，不进交战视线。
+ * 都低对比、慢，不抢敌人（level-art.md「特效」）。地窟、天井不放（地窟有自己的浮尘，cryptMood）。
+ */
+function airLife(layout: RoomsLayout): Pick<RedoFx, 'motes' | 'drift' | 'devils' | 'birds'> {
+  const live = layout.rooms.filter(r => r.kind !== 'vault');
+  const box = (r: { outline: readonly V2[] }) => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of r.outline) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
+  };
+  const motes = live.map(r => { const b = box(r); return { center: [b.cx, 3.4, b.cz] as [number, number, number], size: [b.w * 0.8, 6.5, b.d * 0.8] as [number, number, number], count: 260 }; });
+  const drift = live.filter(r => r.kind === 'combat' || r.kind === 'elite').map(r => { const b = box(r); return { center: [b.cx, b.cz] as V2, size: [b.w * 0.95, b.d * 0.75] as V2, opacity: 0.22 }; });
+  // 主线的东西两头和南北两侧：尘卷风放在主线三分之一、三分之二处，往外 55 m（岩台地顶上）
+  const all = layout.rooms.flatMap(r => r.outline);
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const p of all) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+  const r = rngOf((layout.seed ^ 0x5e11d) >>> 0);
+  const devils = [
+    { path: [[x0 + (x1 - x0) * 0.33, z0 - 55]] as [number, number][], wander: 16, height: 22, phase: r() },
+    { path: [[x0 + (x1 - x0) * 0.68, z1 + 55]] as [number, number][], wander: 16, height: 24, phase: r() },
+  ];
+  const birds = [{ center: [(x0 + x1) / 2, 92, z0 - 150] as [number, number, number], radius: 70, count: 6 }];
+  return { motes, drift, devils, birds };
 }

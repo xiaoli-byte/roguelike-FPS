@@ -5,6 +5,7 @@ import type { AuthoredInspectionView } from './AuthoredSceneLayout';
 import { UnityEnvironmentView } from './UnityEnvironment';
 import { applyUnityTerrain } from './UnityTerrain';
 import { applyUnityMaterial, applyUnityMaterialQuality } from './UnityMaterials';
+import { applyIndoorShading } from './UnityStylizedLit';
 import { createUnityTerrainMesh } from './UnityTerrainMesh';
 import { createUnityVegetation } from './UnityVegetation';
 import { loadUnityColliders } from './UnityColliders';
@@ -85,6 +86,8 @@ export class UnitySceneView {
             } else if (material instanceof THREE.MeshStandardMaterial) {
               if (renderer.terrain) terrainMaterials.push(applyUnityTerrain(material, renderer.terrain, document));
               applyUnityMaterialQuality(material, ctx.renderer);
+              // 普通 PBR 件（applyUnityMaterial 原样返回的）也认室内暗区：地窟里的石柱、碑、香炉跟着暗；风格化材质自己处理
+              if (!renderer.terrain && material === source) applyIndoorShading(material);
             }
             if (material !== source) {
               this.ownedMaterials.add(material);
