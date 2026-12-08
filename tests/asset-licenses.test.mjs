@@ -21,6 +21,8 @@ const CATEGORIES = [
  * 不可再分发、但暂时留在发布路径里的资产。2026-11-25 用户：枪火提取武器「暂时保留」——
  * 原型期本机使用，主游戏的冲锋枪 / 左轮 / 灵炮等靠它们的原生双手与开火、换弹动画；对外发布前必须换掉。
  * public/assets/gunfire-original/（OriginalWeaponLibrary 读的那份）同属这一批，没有进主清单。
+ * 2026-12-09 起生产构建（npm run build）由 scripts/stripNonRedistributable.ts 把它们从 dist 里剔掉，游戏退回程序化枪模；开发服务器照旧
+ * （tests/strip-non-redistributable.test.mjs）。冲锋枪、左轮（狐、隼的初始武器）的正式枪模还要另做。
  */
 const NOT_REDISTRIBUTABLE_ALLOWED = new Set([
   // 2026-11-30 用户只留 11 把武器：绑在被删武器上的 1001 / 1008 / 1106 / 1301 四把原作枪模已删，剩蜂鸣冲锋枪和赤铜左轮的两把

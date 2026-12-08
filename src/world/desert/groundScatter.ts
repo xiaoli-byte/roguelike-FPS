@@ -521,13 +521,20 @@ export class GroundScatter implements DesertPart {
 
   /** 现成的灌丛件 → 实例化网格（材质补环境光、离镜头 80–110 m 缩没）；整件只一组实例，草 / 石那样分块不值得（几百棵） */
   private async loadShrub(asset: string, list: { x: number; y: number; z: number; s: number; yaw: number }[]): Promise<void> {
-    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([
+      import('three/examples/jsm/loaders/GLTFLoader.js'),
+      import('three/examples/jsm/loaders/DRACOLoader.js'),
+    ]);
+    // 发布的道具 GLB 是 Draco 压缩的（art/pipeline 导出）：不配解码器就读不出来，骆驼刺整片没了（2026-12-09 发布检查查出）
+    const draco = new DRACOLoader();
     let gltf;
     try {
-      gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}assets/props/${asset}.glb`);
+      gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(`${import.meta.env.BASE_URL}assets/props/${asset}.glb`);
     } catch (e) {
       console.warn(`[groundScatter] ${asset} 载入失败`, e);
       return;
+    } finally {
+      draco.dispose();
     }
     if (this.disposed) return;
     gltf.scene.updateMatrixWorld(true);

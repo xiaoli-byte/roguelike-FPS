@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { mapEditorSave } from './scripts/mapEditorSave.ts';
+import { stripNonRedistributable } from './scripts/stripNonRedistributable.ts';
 
 // The dev server watches the repo root; keep it out of the agent worktrees (.claude/) and the bulky local-only folders.
 // Chokidar holds a handle on every folder it watches (on Windows that blocks renaming the parent folder) and follows
@@ -20,7 +21,8 @@ const isUnwatched = (path: string) => {
 // by `vite` in development. Production ships only the game; `npm run build:labs` makes an internal build.
 export default defineConfig(({ mode }) => ({
   // 地图编辑器（map-editor.html）存盘接口，只在开发服务器上
-  plugins: [mapEditorSave()],
+  // 生产构建剔掉不可再分发的资产（枪火原作武器，scripts/stripNonRedistributable.ts）；开发服务器照旧
+  plugins: [mapEditorSave(), stripNonRedistributable()],
   server: { port: 5173, strictPort: false, open: false, watch: { ignored: [isUnwatched] } },
   build: {
     target: 'es2022', chunkSizeWarningLimit: 2000,
