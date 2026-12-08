@@ -58,6 +58,11 @@ export class HanbaDef extends BossDef {
 
   // ───────────── 午后的低太阳（一阶段，露天场地）─────────────
   lowSunElevation = 30; lowSunMax = 42;
+  /**
+   * 开战时太阳的方位（度，白盒 spec.sun.azimuth 的约定）：1-4 场地的荫蔽（阁内、廊下、东脊坡脚、门楼墙根、白杨、北岸残祠，白盒 1-4.ts 的 H1–H6）按 50° 摆，
+   * 开战前为了构图太阳在 95°（左前方的半逆光），旱魃登场时把太阳拉回来——一阶段仰角 30° 时可躲的影子 30.6%，留在 95° 只有 17.7%（2026-12-09 射线实测）
+   */
+  fightAzimuth = 50;
 
   // ───────────── 赤地千里：日轮升到头顶 ─────────────
   risenElevation = 85; sunDriveSeconds = 3.2; risenDistance = 45; risenSkyScale = 2.4; risenSunGain = 1.4;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { PieceRequest } from '../redo/compile';
 import { Kit, PAL, bracket, deck, hash01, lattice, pentRoof, post, railing, roof, roofHeightAt, stairRun, type RoofOpts } from './timber';
+import { shiftToAnchor } from './placement';
 import type { BuiltPiece, LabPiece, PieceContext, V3 } from './types';
 
 /**
@@ -269,9 +270,9 @@ function exposedFrame(kit: Kit): void {
   }
 }
 
-/** 运行时（REDO_BUILDERS）：月泉阁连木梯一起建，坐标固定 */
+/** 运行时（REDO_BUILDERS）：月泉阁连木梯一起建，坐标按手写原坐标写死；地图压缩以后按地标体块整体平移（shiftToAnchor） */
 export const REDO_BUILDERS: Record<string, (ctx: PieceContext, req: PieceRequest) => BuiltPiece> = {
-  月泉阁: ctx => buildYuequanHall(ctx),
+  月泉阁: (ctx, req) => shiftToAnchor(buildYuequanHall(ctx), req.kind === 'named' ? req.blocks : undefined, '月泉阁', [160, 157.35]),
 };
 
 export const LAB: LabPiece[] = [

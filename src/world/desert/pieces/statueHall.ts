@@ -1,5 +1,6 @@
 import type { PieceRequest } from '../redo/compile';
 import { Kit, PAL, bracket, lattice, loadPropGlb, pentRoof, post, roof, shade, type RoofOpts } from './timber';
+import { shiftToAnchor } from './placement';
 import type { BuiltPiece, LabPiece, PieceContext, V3 } from './types';
 
 /**
@@ -134,7 +135,8 @@ export function buildStatueHall(ctx: PieceContext): BuiltPiece {
 }
 
 export const REDO_BUILDERS: Record<string, (ctx: PieceContext, req: PieceRequest) => BuiltPiece> = {
-  坐像殿: ctx => buildStatueHall(ctx),
+  // 坐标按手写原坐标写死：地图压缩以后按地标体块整体平移
+  坐像殿: (ctx, req) => shiftToAnchor(buildStatueHall(ctx), req.kind === 'named' ? req.blocks : undefined, '坐像殿', [209.75, 167.5]),
 };
 
 export const LAB: LabPiece[] = [

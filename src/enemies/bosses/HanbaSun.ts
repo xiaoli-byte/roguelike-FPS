@@ -61,6 +61,9 @@ export class HanbaSunDriver {
   private fromElev = 0;
   private toElev = 0;
   private azimuth = 0;
+  /** 这一次推动的方位起止（度）：driveTo 给了 azimuthDeg 才转，否则起止相同 */
+  private fromAz = 0;
+  private toAz = 0;
   private moveT = 0;
   private moveSeconds = 1;
   moving = false;
@@ -118,11 +121,16 @@ export class HanbaSunDriver {
     return this.toElev;
   }
 
-  /** 保持方位角，seconds 秒内把仰角推到 elevationDeg（1–89°） */
-  driveTo(elevationDeg: number, seconds: number): void {
+  /**
+   * seconds 秒内把仰角推到 elevationDeg（1–89°）；给了 azimuthDeg 时方位角一起转过去（走近的那一边），不给就保持方位。
+   * 1-4 开战前太阳在 95°（构图），旱魃登场时把它拉回 50°（场地的荫蔽按 50° 摆，HanbaDef.fightAzimuth）
+   */
+  driveTo(elevationDeg: number, seconds: number, azimuthDeg?: number): void {
     this.fromElev = this.elevation;
     this.toElev = Math.min(89, Math.max(1, elevationDeg));
     this.azimuth = this.azimuthNow;
+    this.fromAz = this.azimuth;
+    this.toAz = azimuthDeg === undefined ? this.azimuth : this.azimuth + ((((azimuthDeg - this.azimuth) % 360) + 540) % 360 - 180);
     this.moveT = 0;
     this.moveSeconds = Math.max(0.01, seconds);
     this.moving = true;
@@ -154,8 +162,7 @@ export class HanbaSunDriver {
 
   /** seconds 秒内回到第一次接手时的仰角与亮度 */
   restore(seconds: number): void {
-    this.driveTo(this.originalElevation, seconds);
-    this.azimuth = this.originalAzimuth;
+    this.driveTo(this.originalElevation, seconds, this.originalAzimuth);
     this.setDim(1, seconds);
   }
 
@@ -178,7 +185,9 @@ export class HanbaSunDriver {
     if (this.moving) {
       this.moveT += dt;
       const u = Math.min(1, this.moveT / this.moveSeconds);
-      const e = this.fromElev + (this.toElev - this.fromElev) * (u * u * (3 - 2 * u));
+      const s = u * u * (3 - 2 * u);
+      const e = this.fromElev + (this.toElev - this.fromElev) * s;
+      this.azimuth = this.fromAz + (this.toAz - this.fromAz) * s;
       sunDirection(e, this.azimuth, _v);
       this.light.position.copy(this.light.target.position).addScaledVector(_v, this.distance);
       this.light.updateMatrixWorld();

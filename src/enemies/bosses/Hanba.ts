@@ -396,8 +396,11 @@ export class Hanba extends BossBrain implements DirectedBoss {
     super.onPresent();
     this.loweredSun = false;
     const sky = HanbaSunDriver.find(this.ctx);
-    if (sky && sky.elevation > this.hdef.lowSunMax + 0.5) {
-      sky.driveTo(this.hdef.lowSunElevation, Math.max(0.5, this.hdef.intro.seconds * 0.8));
+    // fightAzimuth 是白盒的方位约定（atan2(x, −z)，北 = −Z 起顺时针）；太阳驱动的方位是 atan2(x, z)，两者 = 180° − 对方
+    const az = 180 - this.hdef.fightAzimuth, off = sky ? Math.abs((((sky.azimuthNow - az) % 360) + 540) % 360 - 180) : 0;
+    if (sky && (sky.elevation > this.hdef.lowSunMax + 0.5 || off > 1)) {
+      const elev = sky.elevation > this.hdef.lowSunMax + 0.5 ? this.hdef.lowSunElevation : sky.elevation;
+      sky.driveTo(elev, Math.max(0.5, this.hdef.intro.seconds * 0.8), az);
       this.loweredSun = true;
     }
   }

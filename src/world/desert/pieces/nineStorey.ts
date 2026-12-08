@@ -2,6 +2,7 @@ import type { PieceRequest } from '../redo/compile';
 import { WB_1_A } from '../whitebox/maps/1-A';
 import { Kit, PAL, bracket, finial, lattice, loadPropGlb, pentRoof, post, roof, shade, type RGB } from './timber';
 import { labTerrainPatch } from './timberStairs';
+import { shiftToAnchor } from './placement';
 import type { BuiltPiece, LabPiece, PieceContext, V3 } from './types';
 
 /**
@@ -167,7 +168,8 @@ function openHall(kit: Kit): void {
 }
 
 export const REDO_BUILDERS: Record<string, (ctx: PieceContext, req: PieceRequest) => BuiltPiece> = {
-  九层楼: ctx => buildNineStorey(ctx),
+  // 坐标按手写原坐标写死：地图压缩以后按地标体块整体平移
+  九层楼: (ctx, req) => shiftToAnchor(buildNineStorey(ctx), req.kind === 'named' ? req.blocks : undefined, '九层楼', [215, 100]),
 };
 
 export const LAB: LabPiece[] = [

@@ -271,3 +271,21 @@ export function tube(kit: Kit, pts: V3[], r: number, col: readonly number[], mat
   }
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < seg; j++) bk.quad(rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]);
 }
+
+/**
+ * 坐标写死的大件（月泉阁、九层楼、坐像殿：照手写白盒原坐标一根柱一根柱写的）跟着地图压缩挪位置：
+ * whitebox/compact.ts 把白盒体块挪了，这几座楼还在原地（2026-12-09 查出 1-4 月泉阁离泉水多出去二三十米，和压缩后的地形、铺地、木梯坡道对不上）。
+ * 按地标体块（landmark）压缩后的中心和原坐标的差整体平移，模型和碰撞一起挪；楼本身不缩放（柱距、开间是玩法度量）。
+ * 没压缩（体块还在原坐标）或请求里没有地标体块时原样返回
+ */
+export function shiftToAnchor(built: BuiltPiece, blocks: readonly ResolvedBlock[] | undefined, landmark: string, raw: V2): BuiltPiece {
+  const anchor = blocks?.find(b => b.landmark === landmark);
+  if (!anchor) return built;
+  const dx = anchor.at[0] - raw[0], dz = anchor.at[1] - raw[1];
+  if (Math.abs(dx) < 1e-3 && Math.abs(dz) < 1e-3) return built;
+  built.object.position.x += dx;
+  built.object.position.z += dz;
+  built.object.updateMatrixWorld(true);
+  for (const c of built.colliders) { c.center = [c.center[0] + dx, c.center[1], c.center[2] + dz]; }
+  return built;
+}

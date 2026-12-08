@@ -113,8 +113,10 @@ void main() {
   vec3 N = top ? normalize(bumped) : baseN;
   vec2 suv = gl_FragCoord.xy / uViewport;
   float sceneEye = linearDepth(texture2D(uDepth, suv).x);
+  // 深度图里比水面还近 = 水面前面挡着东西（草、芦苇、人）：那不是浅水，不能当岸边画白沫。
+  // 深度图分辨率比画面低，挡在前面的东西边上一圈会被当成「水深 0」画成成块的白斑（2026-12-09 迎光看泉水时一大块）
   float thick = max(0.0, sceneEye - vEye);
-  if (uDepthValid < 0.5 || sceneEye <= 0.0) thick = 100.0;
+  if (uDepthValid < 0.5 || sceneEye <= 0.0 || sceneEye < vEye - 0.05) thick = 100.0;
   float vertical = thick * clamp(abs(V.y) + 0.15, 0.0, 1.0);
   float deep01 = clamp(vertical / max(0.1, uDeepDepth), 0.0, 1.0);
   float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
