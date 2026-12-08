@@ -20,7 +20,7 @@ export interface StageRecipe {
   floor: WbMat;
   rock: WbMat;
   /**
-   * 主线上的房间，按顺序：module 给几个候选就随机挑一个；site = 这间打哪场仗（玩法数据 redo/play.ts 里据点的名字，波次 / 奖励照它的）。
+   * 主线上的房间，按顺序：module 给几个候选就随机挑一个（同一关里已经出过的先不挑，免得一关两间一样的房）；site = 这间打哪场仗（玩法数据 redo/play.ts 里据点的名字，波次 / 奖励照它的）。
    * 不打仗的房间（起点、补给站、出口）不写 site
    */
   rooms: { module: string[]; site?: string }[];
@@ -32,9 +32,9 @@ export const RECIPES: Record<string, StageRecipe> = {
     theme: 'gobi', wall: 10, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['gravel-camp'], site: '黑戈壁砾石滩' },
-      { module: ['yardang-field', 'buried-roofs'], site: '雅丹石阵' },
-      { module: ['beacon-fort'], site: '烽燧台地' },
+      { module: ['gravel-camp', 'karez-trench', 'dune-ridge'], site: '黑戈壁砾石滩' },
+      { module: ['yardang-field', 'buried-roofs', 'dune-ridge'], site: '雅丹石阵' },
+      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '烽燧台地' },
       { module: ['supply-yard'] },
       { module: ['caravan-basin'], site: '驼队残骸营地' },
       { module: ['exit-yard'] },
@@ -44,9 +44,9 @@ export const RECIPES: Record<string, StageRecipe> = {
     theme: 'yardang', wall: 12, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['yardang-field'], site: '河口三叉' },
-      { module: ['buried-roofs'], site: '屋脊之海' },
-      { module: ['well-plaza', 'beacon-fort'], site: '岩拱门' },
+      { module: ['yardang-field', 'dune-ridge', 'karez-trench'], site: '河口三叉' },
+      { module: ['buried-roofs', 'yardang-field'], site: '屋脊之海' },
+      { module: ['well-plaza', 'beacon-fort', 'karez-trench'], site: '岩拱门' },
       { module: ['supply-yard'] },
       { module: ['stupa-plaza'], site: '塔尖广场' },
       { module: ['exit-yard'] },
@@ -56,9 +56,9 @@ export const RECIPES: Record<string, StageRecipe> = {
     theme: 'city', wall: 9, floor: 'stone', rock: 'earth',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['buried-roofs'], site: '灌沙城门' },
+      { module: ['buried-roofs', 'well-plaza'], site: '灌沙城门' },
       { module: ['ruin-street'], site: '三路长街' },
-      { module: ['well-plaza'], site: '集市井台' },
+      { module: ['well-plaza', 'buried-roofs'], site: '集市井台' },
       { module: ['supply-yard'] },
       { module: ['temple-court'], site: '寺院前庭' },
       { module: ['exit-yard'] },
@@ -68,9 +68,9 @@ export const RECIPES: Record<string, StageRecipe> = {
     theme: 'cliff', wall: 13, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['gravel-camp'], site: '河洲驼队' },
-      { module: ['yardang-field', 'well-plaza'], site: '大佛窟前' },
-      { module: ['beacon-fort'], site: '西崖窟檐' },
+      { module: ['gravel-camp', 'karez-trench'], site: '河洲驼队' },
+      { module: ['yardang-field', 'well-plaza', 'dune-ridge'], site: '大佛窟前' },
+      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '西崖窟檐' },
       { module: ['supply-yard'] },
       { module: ['stupa-plaza', 'temple-court'], site: '崖顶塔院' },
       { module: ['exit-yard'] },
@@ -141,7 +141,13 @@ export function generateStage(id: string, seed: number): WhiteboxSpec & { rooms:
   const { theme, wall } = recipe;
 
   // ── 每间房搭片段 ──
-  const frags: RoomFragment[] = recipe.rooms.map((slot, i) => moduleById(pick(r, slot.module)).build({ r, theme, index: i }));
+  const used = new Set<string>();
+  const frags: RoomFragment[] = recipe.rooms.map((slot, i) => {
+    const free = slot.module.filter(m => !used.has(m));
+    const id = pick(r, free.length ? free : slot.module);
+    used.add(id);
+    return moduleById(id).build({ r, theme, index: i });
+  });
   // 裂缝开在哪几条夹道上：精英房之前、每间战斗房后面那条夹道里不重复地挑（主线必经）。各考什么按种子抽（types.ts 的 crackKinds）
   const combat = recipe.rooms.map((s, i) => (s.site ? i : -1)).filter(i => i >= 0);
   const kinds = crackKinds(seed, pinnedCrack() as CrackKind | null);

@@ -65,6 +65,16 @@ const WAVES: Record<string, WaveMaker> = {
     wave('井台蜃影', '蜃楼蟾蹲在井台沿上吊射——借石柱挡，绕过去打真身', [e('mirage_toad', 2, { role: 5 }), e('jerboa_blade', n(t, 3))]),
     wave('集市乱战', '火浣鼠往井台里滚——别待在坑底，上台沿', [e('fire_rat', n(t, 3)), e('scorpion_archer', 2, { role: 3 }), e('jerboa_blade', 2)]),
   ],
+  // 坎儿井：两道两米深的暗渠斜穿场地，土桥过渠，渠两头土坡下渠。问：下渠躲弩箭（火浣鼠会滚进来、两头一堵就是死胡同），还是在渠沿上跳着打
+  'karez-trench': t => [
+    wave('隔渠对射', '蝎卫隔着暗渠放箭——下到渠里走，弩箭打不着；渠两头有土坡上下', [e('scorpion_archer', n(t, 2, 0.34), { role: 3 }), e('jerboa_blade', n(t, 3))]),
+    wave('渠里的东西', '沙魇和跳鼠从渠底钻出来，火浣鼠往渠里滚——别在渠底停，走土桥和渠沿', [e('sand_wraith', 1 + (t.stage > 0 ? 1 : 0)), e('fire_rat', n(t, 2)), e('jerboa_blade', n(t, 2)), e('apsara', t.depth + t.stage > 2 ? 1 : 0, { arrivalDelay: 1.5 })], 1, 1.6),
+  ],
+  // 沙丘脊：一道四五米高的沙丘脊横在中间，西坡缓、东坡陡，净路从鞍口过。问：爬上脊顶居高打（站在脊线上一排弩箭都看得见你），还是从鞍口钻过去
+  'dune-ridge': t => [
+    wave('脊后的弩阵', '蝎卫守在沙脊背后——脊顶站不住，从鞍口或者脊的两头绕过去；跳鼠会翻脊扑下来', [e('scorpion_archer', n(t, 2, 0.34), { role: 4 }), e('jerboa_blade', n(t, 3))]),
+    wave('落沙面', '火浣鼠顺着陡坡滚下来——别站在陡坡底下；蜃楼蟾躲在脊后吊射，翻过去打真身', [e('fire_rat', n(t, 3)), e('mirage_toad', 1 + (t.stage > 0 ? 1 : 0), { role: 5 }), e('jerboa_blade', 2)], 1, 1.6),
+  ],
   // ── 精英场（比普通房大一圈，三波，最后一波是精英） ──
   // 驼队大营：下沉的沙洼，营帐和残车绕着洼底，四周坡上是弩卫。最后一波的精英每局在池子里抽（elites.ts）
   'caravan-basin': t => {

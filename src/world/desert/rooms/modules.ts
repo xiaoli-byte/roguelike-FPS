@@ -177,9 +177,10 @@ function wallRun(k: Kit, at: V2, rot: number, len: number, h: number): WbBlock[]
  * 撒掩体。先成组（CLUSTERS，组心之间隔 10 m 左右），再用散件（半身为主）补空档——一间 46 × 40 m 的房要有二十来件，
  * 人从任何一处往旁边跑三四步都够得着下一处掩体，远程怪没有一眼望穿全场的视线。
  * 每一件都单独查：离净路（主线留 6.8 m 宽）、离墙、离门口、离入场点和已占的地方够不够远；一组里摆不下的件丢掉、剩两件以上才成组。
- * gap = 疏密（缺省 6.6，越大越疏），max = 最多几件，clusters = false 只撒散件（地窟）。返回放了多少件
+ * gap = 疏密（缺省 6.6，越大越疏），max = 最多几件，clusters = false 只撒散件（地窟）。返回放了多少件。
+ * 不限件数（战斗房）时撒不满 9 件（大件、地形占了大半个场地，净路又斜着切）就缩小间距、只撒散件再补一遍——每间战斗房至少八九件掩体
  */
-function cover(s: Shell, ctx: ModuleContext, o: { gap?: number; full?: number; max?: number; clusters?: boolean } = {}): number {
+function cover(s: Shell, ctx: ModuleContext, o: { gap?: number; full?: number; max?: number; clusters?: boolean; refill?: boolean } = {}): number {
   const { r, theme } = ctx, { frag, lane, taken } = s, k = (o.gap ?? 6.6) / 6.6, max = o.max ?? 99;
   const xs = frag.outline.map(p => p[0]), zs = frag.outline.map(p => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
@@ -338,6 +339,7 @@ function cover(s: Shell, ctx: ModuleContext, o: { gap?: number; full?: number; m
       n++;
     }
   }
+  if (o.max === undefined && !o.refill && n < 9) n += cover(s, ctx, { gap: 5.2, full: 0.4, clusters: false, refill: true });
   return n;
 }
 
@@ -458,7 +460,7 @@ const yardangField: RoomModule = {
     }
     entries(s, ctx, 5);
     drifts(s, ctx, 4);
-    cover(s, ctx, { gap: 7 });
+    cover(s, ctx, { gap: 6.6 });
     return frag;
   },
 };
@@ -782,7 +784,129 @@ const tributeRun: RoomModule = {
   },
 };
 
-export const ROOM_MODULES: RoomModule[] = [startYard, gravelCamp, yardangField, beaconFort, buriedRoofs, ruinStreet, wellPlaza, caravanBasin, stupaPlaza, templeCourt, supplyYard, exitYard, crypt, tributeRun];
+/** 折线上横坐标 x 处的纵坐标（净路是自西向东的折线；x 落在两端以外取端点） */
+function laneZAt(lane: V2[], x: number): number {
+  for (let k = 0; k < lane.length - 1; k++) {
+    const a = lane[k], b = lane[k + 1];
+    if ((x - a[0]) * (x - b[0]) <= 0 && a[0] !== b[0]) return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+  }
+  return x < lane[0][0] ? lane[0][1] : lane[lane.length - 1][1];
+}
+
+/**
+ * 坎儿井：两道两米深的暗渠（坎儿井塌了顶的明渠段）南北向斜穿场地，净路过渠的地方留一道土桥，渠两头各一段土坡下渠；
+ * 渠边一溜竖井口（小土堆 + 辘轳亭）。问：下到渠里走（弩箭打不着，但火浣鼠会滚进来、两头一堵就是死胡同），还是在渠沿上跳着走
+ */
+const karezTrench: RoomModule = {
+  id: 'karez-trench', name: '坎儿井', kind: 'combat', themes: ['gobi', 'yardang', 'cliff'],
+  build(ctx) {
+    const { r } = ctx, w = rnd(r, 48, 54), d = rnd(r, 40, 46);
+    const s = shell(ctx, this.id, this.name, 'combat', w, d, { bend: d * 0.18 });
+    const { kit: k, frag } = s;
+    arena(s, w, d);
+    // 渠底宽 4 m（怪体宽 2.1 m，要在渠里走得开），两岸 0.8 m 的陡坎（跳不上来，只能走两头的土坡）
+    const DEPTH = -1.9, HALF = 2, BANK = 0.8, z0 = -d * 0.34, z1 = d * 0.34;
+    const xs = [r2(-w * rnd(r, 0.16, 0.22)), r2(w * rnd(r, 0.12, 0.2))];
+    for (const [ci, cx] of xs.entries()) {
+      const tilt = rnd(r, -0.12, 0.12) * d, mid = rnd(r, -1.5, 1.5);
+      const A: V2 = [r2(cx - tilt / 2), r2(z0)], M: V2 = [r2(cx + mid), 0], B: V2 = [r2(cx + tilt / 2), r2(z1)];
+      frag.terrain.push({ op: 'channel', pts: [A, M, B], half: HALF, h: DEPTH, bank: BANK, mat: 'gravel' });
+      // 两头各一段土坡（渠底 → 地面，长 6 m ≈ 18°），坡顶再往外铺 3.4 m 平地（盖住渠头的圆坑），两侧带 1.6 m 的缓边：
+      // 坡顶是一块和渠一样宽的平地，体宽 2.1 m 的怪从渠里走得出来
+      const toward = (p: V2, q: V2, t: number): V2 => [r2(p[0] + (q[0] - p[0]) * t), r2(p[1] + (q[1] - p[1]) * t)];
+      const beyond = (p: V2, q: V2, m: number): V2 => { const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [r2(p[0] + (p[0] - q[0]) / l * m), r2(p[1] + (p[1] - q[1]) / l * m)]; };
+      frag.terrain.push({ op: 'ramp', pts: [toward(A, M, 0.36), A, beyond(A, M, HALF + BANK + 0.6)], hs: [DEPTH, 0, 0], half: HALF + BANK, edge: 1.6, mode: 'max', mat: 'earth' });
+      frag.terrain.push({ op: 'ramp', pts: [toward(B, M, 0.36), B, beyond(B, M, HALF + BANK + 0.6)], hs: [DEPTH, 0, 0], half: HALF + BANK, edge: 1.6, mode: 'max', mat: 'earth' });
+      // 土桥：净路过渠的地方填回地面（沿渠宽 12 m：净路斜着过渠也留得够主线宽）
+      // 净路在渠这一带的纵坐标 → 渠上同一纵坐标的那一点（渠是 A–M–B 两段折线，按所在那段插值）
+      const bz = r2(laneZAt(s.lane, cx));
+      const [P, Q] = bz < M[1] ? [A, M] : [M, B];
+      const bx = r2(P[0] + (Q[0] - P[0]) * (bz - P[1]) / (Q[1] - P[1]));
+      const sl = Math.hypot(Q[0] - P[0], Q[1] - P[1]), ux = (Q[0] - P[0]) / sl, uz = (Q[1] - P[1]) / sl;
+      const across: V2 = [uz, -ux];
+      frag.terrain.push({ op: 'ramp', pts: [[r2(bx - across[0] * 4.6), r2(bz - across[1] * 4.6)], [r2(bx + across[0] * 4.6), r2(bz + across[1] * 4.6)]], hs: [0, 0], half: 6, edge: 0, mode: 'max', mat: 'earth' });
+      // 渠占的地方不撒掩体；渠底留两个入场点（沙魇、跳鼠从渠里钻出来）
+      for (let t = 0; t <= 1.0001; t += 0.06) {
+        const p: V2 = t < 0.5 ? toward(A, M, t * 2) : toward(M, B, (t - 0.5) * 2);
+        s.taken.push({ at: p, r: HALF + BANK + 0.3 });
+      }
+      // 渠沿的土埂：渠两边交错几段矮墙（半身），站在渠上面打的人有东西挡，渠里的人从埂下面看不见
+      for (const [j, t] of [0.08, 0.2, 0.32, 0.68, 0.8, 0.92].entries()) {
+        const p0: V2 = t < 0.5 ? toward(A, M, t * 2) : toward(M, B, (t - 0.5) * 2);
+        const sd = (j + ci) % 2 ? 1 : -1, p: V2 = [r2(p0[0] + across[0] * sd * (HALF + BANK + 1.1)), r2(p0[1] + across[1] * sd * (HALF + BANK + 1.1))];
+        if (lineDist(p, s.lane) < 4 || wallDist(p, frag.outline) < 2) continue;
+        push(s, k.lowWall(p, Math.round(Math.atan2(-uz, ux) / DEG)));
+        s.taken.push({ at: p, r: 2.2 });
+      }
+      for (const t of [0.26, 0.74]) {
+        const p: V2 = t < 0.5 ? toward(A, M, t * 2) : toward(M, B, (t - 0.5) * 2);
+        if (Math.hypot(p[0] - frag.gateIn[0], p[1] - frag.gateIn[1]) < 20 || Math.abs(p[1] - bz) < 8) continue;
+        frag.entries.push({ at: p, mode: 'walk', name: `${frag.name} · 渠${ci + 1}` });
+      }
+      // 竖井口：渠边两三个小土堆，堆上辘轳亭（全身掩体；坎儿井每隔几十步一口竖井）
+      for (const t of [0.18, 0.5, 0.82]) {
+        if (r() < 0.25) continue;
+        const p0: V2 = t < 0.5 ? toward(A, M, t * 2) : toward(M, B, (t - 0.5) * 2);
+        const sd = r() < 0.5 ? 1 : -1, p: V2 = [r2(p0[0] + across[0] * sd * (HALF + BANK + 2.2)), r2(p0[1] + across[1] * sd * (HALF + BANK + 2.2))];
+        if (lineDist(p, s.lane) < 5 || wallDist(p, frag.outline) < 3) continue;
+        frag.terrain.push({ op: 'disc', at: p, r: 2, h: 0.6, edge: 1.2, mode: 'max', mat: 'earth' });
+        place(s, k.well(p, 0.9), p, 2.6);
+      }
+    }
+    frag.banners = [[r2(xs[0] - 3), r2(-d * 0.3)]];
+    entries(s, ctx, 4);
+    drifts(s, ctx, 3);
+    cover(s, ctx);
+    return frag;
+  },
+};
+
+/**
+ * 沙丘脊：一道四五米高的新月沙丘脊南北向横在场地中间，西坡缓（爬得上去）、东坡是陡的落沙面；净路过脊的地方是一处低鞍口。
+ * 两侧坡上半埋着残车、货垛。问：爬上脊顶居高打（站在脊线上对面一排弩箭都看得见你），还是从鞍口钻过去（窄、怪都堵在那儿）
+ */
+const duneRidge: RoomModule = {
+  id: 'dune-ridge', name: '沙丘脊', kind: 'combat', themes: ['gobi', 'yardang', 'cliff'],
+  build(ctx) {
+    const { r } = ctx, w = rnd(r, 50, 56), d = rnd(r, 40, 46);
+    const s = shell(ctx, this.id, this.name, 'combat', w, d, { bend: d * 0.14 });
+    const { kit: k, frag } = s;
+    frag.floor = 'sand';
+    arena(s, w, d);
+    const cx = r2(rnd(r, -3, 3)), lz = laneZAt(s.lane, cx), H = r2(rnd(r, 4.4, 5)), SADDLE = 1.1;
+    // 脊线：南北向，过净路的地方压成鞍口（两侧 7 m 内由高到低）
+    const pts: V2[] = [[r2(cx - 2), r2(-d / 2 - 3)], [r2(cx - 1), r2(lz - 9)], [cx, r2(lz)], [r2(cx - 1), r2(lz + 9)], [r2(cx - 2), r2(d / 2 + 3)]];
+    frag.terrain.push({ op: 'ridge', pts, h: [H * 0.9, H, SADDLE, H, H * 0.9], stoss: 10, slip: 4.6, side: 1, taper: 0, mode: 'max', mat: 'sand' });
+    s.taken.push({ at: [cx, lz], r: 4.5 });
+    // 脊身（西坡到东坡脚）不放入场点、不撒掩体：脊本身就是掩体，入场点落在陡坡上怪走不出来
+    const ridgeBand: { at: V2; r: number }[] = [];
+    for (let z = -d / 2; z <= d / 2; z += 2.5) if (Math.abs(z - lz) > 5) ridgeBand.push({ at: [r2(cx + 0.5), r2(z)], r: 4.2 });
+    s.taken.push(...ridgeBand);
+    // 坡上的残骸：西坡（缓坡）半埋的车和货，东坡脚一两件——爬坡的时候有东西挡
+    for (let i = 0, tries = 0; i < 5 && tries < 60; tries++) {
+      const z = rnd(r, -d * 0.38, d * 0.38);
+      if (Math.abs(z - lz) < 8) continue;
+      const west = r() < 0.65, x = r2(cx + (west ? -rnd(r, 3, 7) : rnd(r, 5.5, 8)));
+      const p: V2 = [x, r2(z)];
+      if (s.taken.some(t => Math.hypot(p[0] - t.at[0], p[1] - t.at[1]) < t.r + 3) || wallDist(p, frag.outline) < 3) continue;
+      const rot = Math.round(rnd(r, -40, 40));
+      place(s, r() < 0.5 ? k.wreck(p, rot, west) : k.goods(p, rot, !west), p, 2.8);
+      i++;
+    }
+    // 脊顶两处骨架 / 柴垛（脊线上唯一能躲一下的东西）
+    for (const sz of [-1, 1]) {
+      const p: V2 = [r2(cx - 1.2), r2(lz + sz * rnd(r, 12, 15))];
+      if (wallDist(p, frag.outline) > 3) place(s, r() < 0.5 ? k.bones(p, Math.round(rnd(r, 0, 180))) : k.brushwood(p), p, 1.8);
+    }
+    frag.banners = [[r2(cx + 6), r2(lz + (lz > 0 ? -10 : 10))]];
+    entries(s, ctx, 5);
+    drifts(s, ctx, 4);
+    cover(s, ctx, { gap: 7 });
+    return frag;
+  },
+};
+
+export const ROOM_MODULES: RoomModule[] = [startYard, gravelCamp, yardangField, beaconFort, buriedRoofs, ruinStreet, wellPlaza, karezTrench, duneRidge, caravanBasin, stupaPlaza, templeCourt, supplyYard, exitYard, crypt, tributeRun];
 export const moduleById = (id: string): RoomModule => {
   const m = ROOM_MODULES.find(x => x.id === id);
   if (!m) throw new Error(`[rooms] 没有模块 ${id}`);
