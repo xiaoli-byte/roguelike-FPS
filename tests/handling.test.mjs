@@ -153,14 +153,15 @@ test('staff raising and shield bashing keep wrists within reach', () => {
 // 现行发布契约（art/README.md，2026-10-25 起）：每个资产只有一级 LOD（<资产ID>_LOD0），不减面，面数只记录、不是闸门。
 // 原来查「两级 LOD」和各级面数预算（2500 / 900）；现在查只发布了 LOD0，面数只要求非空。
 // prop 档后来多了一件程序化的 SM_Prop_InfernoChainLink（Blender 配方，不是 Hunyuan）：贴图 / 体积 / 落地照查，来源按清单登记的工具分开断言。
-// 2026-12-08 起又多了本机 Hunyuan3D-Omni 出形的件（清单 generator.mode = "omni"：坎儿井竖井口），和挑战房的两件程序化件（鎏金瓮、长明灯，bl_proc_vault.py）。
+// 2026-12-08 起又多了三件程序化件（bl_proc_vault.py：坎儿井竖井口、挑战房的鎏金瓮和长明灯；先用 Hunyuan3D-Omni 出过，投影叠影弃用）。
+// 以后再有 Omni 出形的件（清单 generator.mode = "omni"）登记进 omni。
 test('scene prop exports have textured geometry, a single LOD and bounded download cost', async () => {
   const manifest = JSON.parse(await readFile(new URL('../public/assets/manifest.json', import.meta.url), 'utf8'));
   const entries = Object.entries(manifest.assets).filter(([, a]) => a.bind.source === 'scene' && a.class === 'prop');
   const hunyuan = ['SM_Prop_DesertReliquary', 'SM_Prop_DesertUrns', 'SM_Prop_FrostShrine', 'SM_Prop_FrostPrayerCairn', 'SM_Prop_InfernoCrucible', 'SM_Prop_InfernoChainObelisk'];
   assert.deepEqual(entries.filter(([, a]) => !a.generator).map(([id]) => id).sort(), [...hunyuan].sort(), 'the six Hunyuan props');
-  const omni = ['SM_Prop_DesertKarezShaft'];
-  const procedural = ['SM_Prop_InfernoChainLink', 'SM_Prop_DesertGildedUrn', 'SM_Prop_DesertTombLamp'];
+  const omni = [];
+  const procedural = ['SM_Prop_InfernoChainLink', 'SM_Prop_DesertKarezShaft', 'SM_Prop_DesertGildedUrn', 'SM_Prop_DesertTombLamp'];
   assert.deepEqual(entries.filter(([, a]) => a.generator).map(([id, a]) => [id, a.generator.mode]).sort(),
     [...procedural.map(id => [id, 'procedural']), ...omni.map(id => [id, 'omni'])].sort());
   for (const [id, entry] of entries) {

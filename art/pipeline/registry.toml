@@ -5399,17 +5399,22 @@ kind = "static"
 class = "prop"
 # Tripo 没额度（2026-12-08）：GPT Image 四视图当概念图（tripo_assets.py concept），本机 Hunyuan3D-Omni 出形（包围盒 = reference_dimensions），
 # build 阶段按四视图投影上色（bl_build.py）
-source_provider = "hunyuan"
-highpoly_mode = "omni"
+source_provider = "blender"
+# 2026-12-08 v004 起改成 Blender 程序化（bl_proc_vault.py karez_shaft）：Omni 那版木柱上有发白的竖条、土堆上的芦席 45° 叠影
 style_theme = "silkroad"
 blockout = { source = "scene", id = "desert.silkroad.karezShaft" }
 reference_mode = "bounds_only"
-reference_dimensions = [2.6, 2.3, 2.6]
+reference_dimensions = [2.44, 2.21, 2.52]
 lod_tris = [9000]
 architecture_role = "prop"
 keep_glow = "none"
 material = { roughness = 0.92, metallic = 0.0 }
 brief = """A vertical access shaft of a karez (the underground irrigation canals of the Silk Road oases): a low round mound of pale sand-yellow rammed earth and gravel, about knee high and as wide as the whole asset, with a square well mouth in the middle of its flat top framed by four thick weathered grey-brown timber beams. Over the opening stands a simple wooden windlass: two chunky upright posts with a horizontal log drum between them, a coil of rope on the drum and a leather bucket hanging into the shaft. A few loose stones and a small rolled reed mat lean against the mound. Chunky simplified shapes, no tiny details. All four views nearly the same: about 1.1 times as wide as tall."""
+
+[assets.SM_Prop_DesertKarezShaft.proc]
+script = "bl_proc_vault.py"
+recipe = "karez_shaft"
+seed = 1
 
 [assets.SM_Prop_DesertGildedUrn]
 display = "鎏金瓮（第一章金色裂缝后的挑战房「破瓮」：限时打碎的墓中金瓮）"

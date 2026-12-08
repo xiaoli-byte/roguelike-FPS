@@ -26,7 +26,7 @@ export const WB_ASSETS: Record<string, WbAsset> = {
   SM_Prop_DesertReliquary: { size: [1.52, 2.46, 0.58], min: [-0.764, 0.001, -0.239], max: [0.758, 2.464, 0.344], use: "经函 / 圣物匣（藏宝点）" },
   SM_Prop_DesertStele: { size: [1.68, 3.8, 2.14], min: [-0.84, 0, -1.07], max: [0.84, 3.8, 1.07], use: "龟趺碑" },
   SM_Prop_DesertUrns: { size: [0.82, 0.84, 0.79], min: [-0.461, 0, -0.388], max: [0.358, 0.842, 0.4], use: "陶罐" },
-  SM_Prop_DesertKarezShaft: { size: [2.6, 2.21, 2.51], min: [-1.336, 0, -1.255], max: [1.261, 2.209, 1.259], use: "坎儿井竖井口（夯土井口 + 木框辘轳；房间链「坎儿井」，Hunyuan3D-Omni）" },
+  SM_Prop_DesertKarezShaft: { size: [2.44, 2.21, 2.52], min: [-1.219, 0, -1.26], max: [1.219, 2.21, 1.26], use: "坎儿井竖井口（夯土井口 + 木框辘轳；房间链「坎儿井」，Blender 程序化 bl_proc_vault.py）" },
   SM_Tripo_DesertAdobeBastion: { size: [10.76, 13, 7.7], min: [-5.382, 0, -3.852], max: [5.382, 13, 3.852], use: "夯土墩台 / 城墙角楼（收分墩台、垛口、凤鸟壁画）" },
   SM_Tripo_DesertAdobeLowWall: { size: [3.92, 1.15, 1.31], min: [-1.958, 0, -0.653], max: [1.958, 1.15, 0.653], use: "彩绘土坯矮墙（压顶砖 + 朱红波纹带，半身掩体）" },
   SM_Tripo_DesertAdobePagoda: { size: [10.55, 21.75, 10.57], min: [-5.276, 0, -5.286], max: [5.276, 21.751, 5.286], use: "圆形夯土塔（三层灰瓦檐，平顶）" },

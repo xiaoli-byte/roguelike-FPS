@@ -5,7 +5,7 @@
   "class": "prop",
   "stages": {
     "blockout": {
-      "current": 1,
+      "current": 2,
       "versions": [
         {
           "version": 1,
@@ -39,11 +39,44 @@
           },
           "reference_mode": "bounds_only",
           "geometry_created": false
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:49:32",
+          "files": {
+            "BO_SM_Prop_DesertKarezShaft_v002.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertKarezShaft_v002.json",
+              "sha256": "090ffc7cf85323c99dea173416f9bb981087d7ee277c741649a1715da3f1f95c"
+            },
+            "BO_SM_Prop_DesertKarezShaft_v002_views.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertKarezShaft_v002_views.json",
+              "sha256": "91f0fd873b565a520b3668f7a44c819b9a5fb29a77a7b5cb34f4ec1173c92321"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.karezShaft"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -1.22,
+              0.0,
+              -1.26
+            ],
+            "max": [
+              1.22,
+              2.21,
+              1.26
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
         }
       ]
     },
     "concept": {
-      "current": 2,
+      "current": 4,
       "versions": [
         {
           "version": 1,
@@ -301,11 +334,81 @@
             "note": "",
             "time": "2026-12-08 16:24:46"
           }
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:49:32",
+          "files": {
+            "CN_SM_Prop_DesertKarezShaft_v003_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v003_front.png",
+              "sha256": "0f91a8990f8143e85546967e408159f70fb355546e05ae1d54b8f65af95d4435"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v003_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v003_left.png",
+              "sha256": "8b3b3f7a4ae9d339f562ab5113b01b3ef2152e4a97d1b902e0c4234af20bc05f"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v003_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v003_back.png",
+              "sha256": "c20a64e03b4944b5128df21dc1b45d898d36c5a6987d2e5a0e0aa21f1751fea1"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v003_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v003_right.png",
+              "sha256": "02e803ef922f0dc94f4a4ba7da6a717ccf95f16f421e4790d6137c1faa3f3f80"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v003_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v003_sheet.png",
+              "sha256": "e33535a320e82fcfa6658476d49d444db1e36d9595e0dbc1f09668fc93200e4f"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "karez_shaft",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:50:09",
+          "files": {
+            "CN_SM_Prop_DesertKarezShaft_v004_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v004_front.png",
+              "sha256": "45bf39a9daa49a5cb5a6b89006893c182027b63d4ace3746ebff71d9c8819392"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v004_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v004_left.png",
+              "sha256": "aa17f4203ffb36eb78524111941365f090860e836a1dad770014d290fa27d670"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v004_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v004_back.png",
+              "sha256": "de7809bf46395fb4e98902c57f17add8c50e0c6613ce873d63887bdbdda3fd8a"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v004_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v004_right.png",
+              "sha256": "a84ecb7eb605b7f498128b4c341cf684fca19584d833a562010476b235da6aba"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v004_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v004_sheet.png",
+              "sha256": "6febbb6e1dc77e04c7e6bf5e34fbeb3cc251ab4c5e1a21ab1d7a1abb73aefd3b"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "karez_shaft",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
         }
       ]
     },
     "highpoly": {
-      "current": 3,
+      "current": 5,
       "versions": [
         {
           "version": 1,
@@ -414,11 +517,45 @@
           "seconds": 251.6,
           "vram_gb": 7.9,
           "size_mb": 51.5
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:49:32",
+          "files": {
+            "HP_SM_Prop_DesertKarezShaft_v004.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v004.glb",
+              "sha256": "147020ab348f97ba74ceb09dc3ac1ca7feebf97eea41639c4e14200cf81751cf"
+            }
+          },
+          "from_concept": 3,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "karez_shaft@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 1484,
+          "source_sha256": "147020ab348f97ba74ceb09dc3ac1ca7feebf97eea41639c4e14200cf81751cf"
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:50:09",
+          "files": {
+            "HP_SM_Prop_DesertKarezShaft_v005.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v005.glb",
+              "sha256": "f16e9bea091c5fd95f17c377a19130f10c3cba770e48911fac9076ab5f386fe3"
+            }
+          },
+          "from_concept": 4,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "karez_shaft@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 1484,
+          "source_sha256": "f16e9bea091c5fd95f17c377a19130f10c3cba770e48911fac9076ab5f386fe3"
         }
       ]
     },
     "build": {
-      "current": 3,
+      "current": 5,
       "versions": [
         {
           "version": 1,
@@ -569,11 +706,117 @@
           "bake_device": "OPTIX",
           "quality_status": "passed",
           "quality_errors": []
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:49:32",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v004.blend": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v004.blend",
+              "sha256": "3dff2c3e39150384294ab32f92b465c5f9f553a50e25123c1d127b4a54a30c24"
+            },
+            "SM_Prop_DesertKarezShaft_v004.glb": {
+              "path": "04_export/SM_Prop_DesertKarezShaft_v004.glb",
+              "sha256": "147020ab348f97ba74ceb09dc3ac1ca7feebf97eea41639c4e14200cf81751cf"
+            },
+            "SM_Prop_DesertKarezShaft_v004_metrics.json": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v004_metrics.json",
+              "sha256": "9fa13ebfd8d7f7051fbac64f1e94e6410afebe7a9e98fa0e964b3f99b5417c0a"
+            },
+            "T_Prop_DesertKarezShaft_BC.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertKarezShaft_BC.png",
+              "sha256": "c4c98b3b84a93a508e416522ace61eb272cd1b3fb5bb94e0ace3c2bfed16791f"
+            },
+            "T_Prop_DesertKarezShaft_N.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertKarezShaft_N.png",
+              "sha256": "329068c729815ff2e76382c7256005d281047667f8dda6de961ba0e15a451249"
+            },
+            "T_Prop_DesertKarezShaft_ORM.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertKarezShaft_ORM.png",
+              "sha256": "5f2e61341711b2ef790b9ab5f8817ba0206b61d737ecb973443f7fdc9cac5c9a"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 3,
+            "highpoly": 4,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "karez_shaft",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 1484,
+              "verts": 956
+            }
+          ],
+          "export_kb": 91.4,
+          "seconds": 15.8,
+          "bake_device": "none (numpy painted)"
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:50:09",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v005.blend": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v005.blend",
+              "sha256": "7278880e5f3e82de303ae90f3f4bba1facdb8851fe92839fa1a87da10eedfafc"
+            },
+            "SM_Prop_DesertKarezShaft_v005.glb": {
+              "path": "04_export/SM_Prop_DesertKarezShaft_v005.glb",
+              "sha256": "f16e9bea091c5fd95f17c377a19130f10c3cba770e48911fac9076ab5f386fe3"
+            },
+            "SM_Prop_DesertKarezShaft_v005_metrics.json": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v005_metrics.json",
+              "sha256": "d48c8d645b045eb933a0f2847a5f1863250d28c94515847552c795a720929399"
+            },
+            "T_Prop_DesertKarezShaft_BC.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertKarezShaft_BC.png",
+              "sha256": "f4974f12691eabcef5af54ab16b9412563ca834430e0dcdab0d027df23d4490b"
+            },
+            "T_Prop_DesertKarezShaft_N.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertKarezShaft_N.png",
+              "sha256": "f3e96580085052614313781425f06b586523bceedc9f0a163c41de4aba992c81"
+            },
+            "T_Prop_DesertKarezShaft_ORM.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertKarezShaft_ORM.png",
+              "sha256": "5f2e61341711b2ef790b9ab5f8817ba0206b61d737ecb973443f7fdc9cac5c9a"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 4,
+            "highpoly": 5,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "karez_shaft",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 1484,
+              "verts": 956
+            }
+          ],
+          "export_kb": 68.2,
+          "seconds": 16.9,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
         }
       ]
     },
     "validate": {
-      "current": 3,
+      "current": 4,
       "versions": [
         {
           "version": 1,
@@ -619,11 +862,26 @@
           "warnings": 1,
           "waived": [],
           "passed": true
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:50:10",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v005_validation_v004.json": {
+              "path": "05_review/SM_Prop_DesertKarezShaft_v005_validation_v004.json",
+              "sha256": "0954eee672068a21cb543ec5f9be0e5ed45a06841888e780f1641028ebe33867"
+            }
+          },
+          "from_build": 5,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
         }
       ]
     },
     "review": {
-      "current": 3,
+      "current": 4,
       "versions": [
         {
           "version": 1,
@@ -669,11 +927,30 @@
             "note": "",
             "time": "2026-12-08 16:32:16"
           }
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:50:17",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v005_review_v004.png": {
+              "path": "05_review/SM_Prop_DesertKarezShaft_v005_review_v004.png",
+              "sha256": "ec2751be2f7a5de632944d3af83c5ce033c0efd653c930057acefe53ba64df9b"
+            }
+          },
+          "from_build": 5,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（程序化 v005：夯土堆、方木框、辘轳、皮桶、石头、芦席；五个角度没有叠影和发白竖条）",
+            "note": "",
+            "time": "2026-12-08 22:50:42"
+          }
         }
       ]
     },
     "publish": {
-      "current": 1,
+      "current": 2,
       "versions": [
         {
           "version": 1,
@@ -685,6 +962,18 @@
             }
           },
           "from_build": 3,
+          "url": "assets/props/SM_Prop_DesertKarezShaft.glb"
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:50:42",
+          "files": {
+            "SM_Prop_DesertKarezShaft.glb": {
+              "path": "@root/public/assets/props/SM_Prop_DesertKarezShaft.glb",
+              "sha256": "f16e9bea091c5fd95f17c377a19130f10c3cba770e48911fac9076ab5f386fe3"
+            }
+          },
+          "from_build": 5,
           "url": "assets/props/SM_Prop_DesertKarezShaft.glb"
         }
       ]

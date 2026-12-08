@@ -1,4 +1,5 @@
-"""Procedural vault props for the chapter-1 gold-crack challenge rooms (headless Blender): 鎏金瓮 and 长明灯.
+"""Procedural chapter-1 room-chain props (headless Blender): 鎏金瓮 and 长明灯 for the gold-crack challenge rooms, and the
+坎儿井竖井口 for the karez room (karez_shaft, see its section below).
 
 2026-12-08: first made with Hunyuan3D-Omni + four-view projection texturing, but every vertical detail (hanging rings,
 beast-mask lugs, lotus petals, octagon edges) ghosted — the four AI-drawn views never place them at the same angle, so
@@ -36,8 +37,24 @@ def arc_fractions(prof) -> np.ndarray:
     return acc / acc[-1]
 
 
-def lathe(g: Geo, prof, sides: int, rect, prism: bool = False, offset: float = 0.0) -> None:
-    """Revolve prof [(r or apothem, z, hard)] about z. Faces wind CCW seen from outside (normal = around × profile)."""
+def lathe(g: Geo, prof, sides: int, rect, prism: bool = False, offset: float = 0.0, R=None, T=(0.0, 0.0, 0.0),
+          wob=None) -> None:
+    """Revolve prof [(r or apothem, z, hard)] about z. Faces wind CCW seen from outside (normal = around × profile).
+    R / T place the result (rotation matrix, translation); wob(theta, z) scales the radius (irregular mounds, rocks)."""
+    Rm = np.eye(3) if R is None else np.asarray(R, float)
+    Tv = np.asarray(T, float)
+    gv, gface = g.v, g.face
+
+    class _G:  # place every vertex / normal through R, T
+        @staticmethod
+        def v(p):
+            return gv(Rm @ np.asarray(p, float) + Tv)
+
+        @staticmethod
+        def face(idx, uvs, normals):
+            gface(idx, uvs, [Rm @ np.asarray(n, float) for n in normals])
+
+    g = _G
     u0, v0, u1, v1 = rect
     vs = arc_fractions(prof)
     n = len(prof)
@@ -65,7 +82,8 @@ def lathe(g: Geo, prof, sides: int, rect, prism: bool = False, offset: float = 0
             c = g.v((0.0, 0.0, z))
             rings.append([c] * (sides + 1))
         else:
-            ring = [g.v((r * k_r * math.cos(a), r * k_r * math.sin(a), z)) for a in ang[:sides]]
+            ring = [g.v((r * k_r * (wob(a, z) if wob else 1) * math.cos(a), r * k_r * (wob(a, z) if wob else 1) * math.sin(a), z))
+                    for a in ang[:sides]]
             rings.append(ring + [ring[0]])
     for i in range(n - 1):
         va, vb = v0 + (v1 - v0) * vs[i], v0 + (v1 - v0) * vs[i + 1]
@@ -299,9 +317,162 @@ def paint_lamp(atlas: Atlas, rng) -> None:
     atlas.metal[sl] = np.where(soot, 0.2, 0.65 + 0.25 * wear)
 
 
+# ───────────────────────────── 坎儿井竖井口 ─────────────────────────────
+# 2026-12-08：Omni + 投影上色那版（v003）木柱上有发白的竖条、夯土堆上的芦席 45° 叠影，同一个毛病，改成配方。
+# 尺寸沿用房间链摆件的包围盒（约 2.6 × 2.2 × 2.5 m）：膝盖高的夯土堆、井口方木框、两根立柱加顶梁、辘轳（绳圈、摇把）、
+# 吊绳、皮桶、土堆脚下几块石头和一卷芦席。
+
+def box(g: Geo, c, half, rect, rotz: float = 0.0) -> None:
+    """Axis-aligned box (turned rotz about z) with flat normals; every face maps the whole rect, u along the box's longest
+    in-face axis (wood grain runs along beams and posts)."""
+    c = np.asarray(c, float)
+    hs = np.asarray(half, float)
+    cz, sz = math.cos(rotz), math.sin(rotz)
+    Rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1.0]])
+    long_axis = int(np.argmax(hs))
+    u0, v0, u1, v1 = rect
+    for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
+        for s in (1.0, -1.0):
+            corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)] if s > 0 else [(-1, -1), (-1, 1), (1, 1), (1, -1)]
+            idx, uvs = [], []
+            for a, b in corners:
+                p = np.zeros(3)
+                p[i], p[j], p[k] = s * hs[i], a * hs[j], b * hs[k]
+                idx.append(g.v(c + Rz @ p))
+                ua, vb = (a + 1) / 2, (b + 1) / 2
+                if long_axis == k:
+                    ua, vb = vb, ua
+                uvs.append((u0 + (u1 - u0) * ua, v0 + (v1 - v0) * vb))
+            nrm = np.zeros(3)
+            nrm[i] = s
+            g.face(idx, uvs, [Rz @ nrm] * 4)
+
+
+ROT_Z_TO_X = np.array([[0, 0, 1.0], [0, 1.0, 0], [-1.0, 0, 0]])  # lathe axis (local z) → world x
+
+
+def rot_z(a: float) -> np.ndarray:
+    return np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.0]])
+
+
+K_EARTH, K_WOOD, K_DRUM, K_HOLE = (0.0, 0.0, 1.0, 0.45), (0.0, 0.45, 0.5, 0.75), (0.5, 0.45, 0.94, 0.6), (0.94, 0.45, 1.0, 0.6)
+K_ROPE, K_BUCKET, K_STONE, K_REED = (0.5, 0.6, 0.75, 0.75), (0.75, 0.6, 1.0, 0.75), (0.0, 0.75, 0.5, 1.0), (0.5, 0.75, 1.0, 1.0)
+MOUND = [(0.0, 0.0, True), (1.16, 0.0, True), (1.14, 0.08, False), (1.08, 0.24, False), (1.0, 0.4, False), (0.93, 0.52, False),
+         (0.86, 0.6, False), (0.78, 0.63, False), (0.66, 0.63, True), (0.6, 0.6, True), (0.0, 0.6, True)]
+MOUND_V = arc_fractions(MOUND)
+MOUND_HOLE_T = MOUND_V[-2]  # 井口（方木框里那一圈）从这里往里涂黑
+DRUM = [(0.0, -0.93, True), (0.04, -0.93, True), (0.04, -0.7, True), (0.11, -0.7, True), (0.11, -0.3, True), (0.135, -0.28, False),
+        (0.135, 0.28, False), (0.11, 0.3, True), (0.11, 0.7, True), (0.04, 0.7, True), (0.04, 0.93, True), (0.0, 0.93, True)]
+DRUM_V = arc_fractions(DRUM)
+BUCKET = [(0.0, 0.7, True), (0.12, 0.7, True), (0.16, 0.98, True), (0.172, 1.0, True), (0.14, 1.0, True), (0.0, 0.97, True)]
+REED = [(0.0, -0.38, True), (0.1, -0.38, True), (0.1, 0.38, True), (0.0, 0.38, True)]
+ROCK = [(0.0, 0.0, True), (1.0, 0.0, True), (0.92, 0.45, True), (0.55, 0.85, True), (0.0, 0.92, True)]
+
+
+def mound_wob(a: float, z: float) -> float:
+    k = 1 - 0.45 * min(1.0, z / 0.63)  # 底边起伏大、顶沿规整（方木框要压得住）
+    return 1 + k * (0.045 * math.sin(3 * a + 1.3) + 0.03 * math.sin(5 * a + 0.4) + 0.02 * math.sin(8 * a + 2.1))
+
+
+def karez_shaft(lod: int, rng) -> Geo:
+    g = Geo()
+    lathe(g, MOUND, 40, K_EARTH, wob=mound_wob)
+    # 井口方木框：四根方木压在土堆顶上
+    for c, h in (((0, 0.53, 0.68), (0.62, 0.09, 0.08)), ((0, -0.53, 0.68), (0.62, 0.09, 0.08)),
+                 ((0.53, 0, 0.68), (0.09, 0.44, 0.08)), ((-0.53, 0, 0.68), (0.09, 0.44, 0.08))):
+        box(g, c, h, K_WOOD)
+    # 井口：一块黑板正好填满方木框里的方口（土堆顶是圆的，涂黑的圆和方口对不齐）
+    box(g, (0, 0, 0.605), (0.46, 0.46, 0.004), K_HOLE)
+    # 立柱 + 顶梁
+    for x in (-0.8, 0.8):
+        box(g, (x, 0, 1.32), (0.085, 0.085, 0.78), K_WOOD)
+    box(g, (0, 0, 2.135), (0.96, 0.09, 0.075), K_WOOD)
+    # 辘轳：轴穿过两根立柱，中段一圈绳；外侧摇把
+    lathe(g, DRUM, 16, K_DRUM, R=ROT_Z_TO_X, T=(0, 0, 1.62))
+    box(g, (0.96, 0, 1.47), (0.025, 0.04, 0.18), K_WOOD)
+    box(g, (1.03, 0, 1.31), (0.07, 0.03, 0.03), K_WOOD)
+    # 吊绳和皮桶
+    box(g, (0, 0, 1.24), (0.014, 0.014, 0.25), K_ROPE)
+    lathe(g, BUCKET, 14, K_BUCKET)
+    # 土堆脚下的石头、一卷芦席
+    for ang, rad, s, h in ((0.6, 1.08, 0.2, 0.17), (2.3, 1.1, 0.16, 0.13), (3.6, 1.05, 0.22, 0.15), (5.2, 1.1, 0.14, 0.11)):
+        prof = [(p[0] * s, p[1] * h, True) for p in ROCK]
+        lathe(g, prof, 6, K_STONE, prism=True, offset=ang, T=(rad * math.cos(ang), rad * math.sin(ang), 0.0),
+              wob=lambda a, z, ph=ang: 1 + 0.18 * math.sin(2 * a + ph) + 0.1 * math.sin(3 * a + 2 * ph))
+    phi = 4.3
+    lathe(g, REED, 14, K_REED, R=rot_z(phi + math.pi / 2) @ ROT_Z_TO_X, T=(1.18 * math.cos(phi), 1.18 * math.sin(phi), 0.1))
+    return g
+
+
+def paint_karez(atlas: Atlas, rng) -> None:
+    atlas.rough = np.full_like(atlas.ao, 0.92)
+    atlas.metal = np.zeros_like(atlas.ao)
+    # 夯土：沙黄、一层层水平夯层、碎石点；朝天的面亮，井口里一圈黑
+    sl, s, t, (w, h) = atlas.region(K_EARTH)
+    z = z_of_v(MOUND, MOUND_V, t)
+    grain = tile_noise(h, w, 12, 60, rng) * 0.6 + tile_noise(h, w, 50, 220, rng) * 0.4
+    layers = np.abs(np.sin(z * math.pi / 0.11)) ** 6 * (z > 0.03) * (z < 0.58)
+    pebble = (tile_noise(h, w, 70, 300, rng) > 0.86).astype(float)
+    base, light, dark = hexc("#c9a46a"), hexc("#ddc08a"), hexc("#94713f")
+    k = np.clip(0.5 + (grain - 0.5) * 0.7 - layers * 0.25, 0, 1)
+    col = np.where((k < 0.5)[..., None], dark + (base - dark) * (k / 0.5)[..., None], base + (light - base) * ((k - 0.5) / 0.5)[..., None])
+    col = col * (1 - 0.12 * pebble[..., None]) + hexc("#8a7f72") * 0.12 * pebble[..., None]
+    nz = profile_nz(MOUND, MOUND_V, t)
+    col = col * (0.86 + 0.24 * np.clip(nz, 0, 1))[..., None]
+    hole = np.clip((t - MOUND_HOLE_T) / 0.02, 0, 1)
+    col = col * (1 - hole[..., None]) + hexc("#140e0a") * hole[..., None]
+    atlas.rgb[sl], atlas.a[sl] = np.clip(col, 0, 1), 1.0
+    atlas.h[sl] = 0.15 * grain - 0.25 * layers + 0.08 * pebble  # 碎石凸起太强会像海绵
+    atlas.ao[sl] = np.clip(1 - 0.2 * np.clip((0.12 - z) / 0.12, 0, 1) - 0.5 * hole, 0.3, 1)
+    # 木头：灰褐旧木，纹理顺着长边（u），面边缘磨得浅一点
+    sl, s, t, (w, h) = atlas.region(K_WOOD)
+    streak = tile_noise(h, w, 40, 4, rng) * 0.6 + tile_noise(h, w, 120, 10, rng) * 0.4
+    knots = tile_noise(h, w, 6, 3, rng)
+    edge = np.clip(1 - np.minimum(np.minimum(s, 1 - s), np.minimum(t, 1 - t)) / 0.06, 0, 1)
+    wd, wb, wl = hexc("#4e4033"), hexc("#7a6a58"), hexc("#9c8c78")
+    k = np.clip(0.5 + (streak - 0.5) * 0.9 + (knots - 0.5) * 0.3 + edge * 0.25, 0, 1)
+    col = np.where((k < 0.5)[..., None], wd + (wb - wd) * (k / 0.5)[..., None], wb + (wl - wb) * ((k - 0.5) / 0.5)[..., None])
+    atlas.rgb[sl], atlas.a[sl], atlas.h[sl], atlas.ao[sl] = col, 1.0, 0.5 * streak, 1.0
+    # 辘轳：同样的木头，中段绳圈（斜纹）
+    sl, s, t, (w, h) = atlas.region(K_DRUM)
+    zl = z_of_v(DRUM, DRUM_V, t)
+    rope = (np.abs(zl) < 0.29) & (r_of_v(DRUM, DRUM_V, t) > 0.1)
+    twist = (np.sin((s * 40 + zl * 60) * math.pi) > 0).astype(float)
+    wood = wd + (wb - wd) * (0.55 + 0.45 * tile_noise(h, w, 4, 30, rng))[..., None]  # 和立柱同一个旧木色
+    rope_col = hexc("#a88a5c") * (0.85 + 0.2 * twist)[..., None]
+    col = np.where(rope[..., None], rope_col, wood)
+    atlas.rgb[sl], atlas.a[sl], atlas.h[sl], atlas.ao[sl] = col, 1.0, 0.4 * twist * rope, 1.0
+    # 井口
+    sl, s, t, (w, h) = atlas.region(K_HOLE)
+    atlas.rgb[sl], atlas.a[sl], atlas.h[sl], atlas.ao[sl] = hexc("#120c08"), 1.0, 0.0, 0.3
+    # 吊绳
+    sl, s, t, (w, h) = atlas.region(K_ROPE)
+    twist = (np.sin((s * 6 + t * 30) * math.pi) > 0).astype(float)
+    atlas.rgb[sl], atlas.a[sl], atlas.h[sl], atlas.ao[sl] = hexc("#a88a5c") * (0.85 + 0.2 * twist)[..., None], 1.0, 0.4 * twist, 1.0
+    # 皮桶：深褐皮子，桶口一道缝线
+    sl, s, t, (w, h) = atlas.region(K_BUCKET)
+    leather = hexc("#5a3a26") * (0.85 + 0.3 * tile_noise(h, w, 6, 18, rng))[..., None]
+    stitch = (np.abs(t - 0.72) < 0.015) & ((s * 60) % 1 < 0.5)
+    col = np.where(stitch[..., None], hexc("#c8b08a"), leather)
+    atlas.rgb[sl], atlas.a[sl], atlas.h[sl], atlas.ao[sl] = col, 1.0, 0.2, 1.0
+    # 石头
+    sl, s, t, (w, h) = atlas.region(K_STONE)
+    n = tile_noise(h, w, 10, 20, rng) * 0.6 + tile_noise(h, w, 40, 80, rng) * 0.4
+    col = hexc("#6e665c") + (hexc("#a49a8a") - hexc("#6e665c")) * n[..., None]
+    atlas.rgb[sl], atlas.a[sl], atlas.h[sl], atlas.ao[sl] = col, 1.0, 0.5 * n, 1.0
+    # 芦席卷：草黄，沿卷轴的芦苇条，两道捆绳
+    sl, s, t, (w, h) = atlas.region(K_REED)
+    reed = (np.sin(s * 90 * math.pi) * 0.5 + 0.5) ** 2
+    band = (np.abs(t - 0.3) < 0.03) | (np.abs(t - 0.7) < 0.03)
+    col = hexc("#b89a62") * (0.8 + 0.3 * reed + 0.1 * tile_noise(h, w, 8, 8, rng))[..., None]
+    col = np.where(band[..., None], hexc("#6a5032"), col)
+    atlas.rgb[sl], atlas.a[sl], atlas.h[sl], atlas.ao[sl] = np.clip(col, 0, 1), 1.0, 0.4 * reed, 1.0
+
+
 RECIPES = {
     "gilded_urn": (gilded_urn, paint_urn, {"roughness": 0.4, "alpha": False, "ground": (0.30, 0.24, 0.20)}),
     "tomb_lamp": (tomb_lamp, paint_lamp, {"roughness": 0.9, "alpha": False, "ground": (0.30, 0.24, 0.20)}),
+    "karez_shaft": (karez_shaft, paint_karez, {"roughness": 0.92, "alpha": False}),
 }
 build, painter, opts = RECIPES[P["recipe"]]
 export_asset(P, build, painter, opts)

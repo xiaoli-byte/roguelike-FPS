@@ -1,0 +1,58 @@
+{
+  "alpha_coverage": 1.0,
+  "dims_m": [
+    2.438,
+    2.521,
+    2.21
+  ],
+  "reference_dimensions": [
+    2.44,
+    2.21,
+    2.52
+  ],
+  "lods": [
+    {
+      "name": "SM_Prop_DesertKarezShaft_LOD0",
+      "tris": 1484,
+      "verts": 956,
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_utilization": 0.791,
+      "bbox_min": [
+        -1.2188,
+        -1.2604,
+        0.0
+      ],
+      "bbox_max": [
+        1.2188,
+        1.2604,
+        2.21
+      ]
+    }
+  ],
+  "export": {
+    "bytes": 93560
+  },
+  "align": {
+    "iou": 1.0,
+    "iou_per_view": {
+      "front": 1.0,
+      "left": 1.0,
+      "back": 1.0,
+      "right": 1.0
+    },
+    "method": "procedural (no fit)"
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "procedural painted atlas"
+  },
+  "bake_device": "none (numpy painted)",
+  "_seconds": 15.8
+}

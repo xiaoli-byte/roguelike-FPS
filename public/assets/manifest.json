@@ -15387,31 +15387,31 @@
       ],
       "bounds": {
         "min": [
-          -1.3363040685653687,
-          0.003318609669804573,
-          -1.2552000284194946
+          -1.218822956085205,
+          0,
+          -1.2604074478149414
         ],
         "max": [
-          1.2610969543457031,
-          2.2088868618011475,
-          1.2589051723480225
+          1.218822956085205,
+          2.2100000381469727,
+          1.2604074478149414
         ]
       },
       "version": {
-        "blockout": 1,
-        "concept": 2,
-        "highpoly": 3,
-        "build": 3
+        "blockout": 2,
+        "concept": 4,
+        "highpoly": 5,
+        "build": 5
       },
-      "sha256": "134d72a80af2a3bf4b940ab429e8a84163e27ef9324d0c06ff11600503bea760",
-      "bytes": 181208,
-      "published": "2026-12-08 16:32:17",
+      "sha256": "f16e9bea091c5fd95f17c377a19130f10c3cba770e48911fac9076ab5f386fe3",
+      "bytes": 69832,
+      "published": "2026-12-08 22:50:42",
       "generator": {
-        "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
-        "mode": "omni",
-        "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)"
+        "tool": "Blender 5.2 bpy",
+        "mode": "procedural",
+        "checkpoint": "karez_shaft@1"
       },
-      "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发"
+      "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)"
     },
     "SM_Prop_DesertGildedUrn": {
       "url": "assets/props/SM_Prop_DesertGildedUrn.glb",
@@ -15494,5 +15494,5 @@
       "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)"
     }
   },
-  "updated": "2026-12-08 22:38:09"
+  "updated": "2026-12-08 22:50:42"
 }

@@ -174,9 +174,9 @@ export class Kit {
   well(at: V2, s = 1.6): WbBlock {
     return { kind: 'box', at, size: [r2(2.8 * s), r2(2.2 * s)], h: r2(3.4 * s), mat: 'timber', asset: 'SM_Tripo_DesertWellPavilion' };
   }
-  /** 坎儿井竖井口：夯土堆起的井口、木框、辘轳（SM_Prop_DesertKarezShaft，2026-12-08 本机 Hunyuan3D-Omni 出形）。全身掩体 */
+  /** 坎儿井竖井口：夯土堆起的井口、木框、辘轳（SM_Prop_DesertKarezShaft，2026-12-08 Blender 程序化配方；Omni 那版投影叠影弃用）。全身掩体 */
   karezShaft(at: V2, rot = 0): WbBlock {
-    return { name: this.name('竖井口'), kind: 'box', at, size: [2.6, 2.51], h: 2.21, rot, mat: 'earth', asset: 'SM_Prop_DesertKarezShaft' };
+    return { name: this.name('竖井口'), kind: 'box', at, size: [2.44, 2.52], h: 2.21, rot, mat: 'earth', asset: 'SM_Prop_DesertKarezShaft' };
   }
 
   // ── 小件、植物 ──
