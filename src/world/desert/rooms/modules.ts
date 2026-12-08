@@ -795,7 +795,7 @@ function laneZAt(lane: V2[], x: number): number {
 
 /**
  * 坎儿井：两道两米深的暗渠（坎儿井塌了顶的明渠段）南北向斜穿场地，净路过渠的地方留一道土桥，渠两头各一段土坡下渠；
- * 渠边一溜竖井口（小土堆 + 辘轳亭）。问：下到渠里走（弩箭打不着，但火浣鼠会滚进来、两头一堵就是死胡同），还是在渠沿上跳着走
+ * 渠边一溜竖井口（夯土井口 + 木框辘轳，SM_Prop_DesertKarezShaft）。问：下到渠里走（弩箭打不着，但火浣鼠会滚进来、两头一堵就是死胡同），还是在渠沿上跳着走
  */
 const karezTrench: RoomModule = {
   id: 'karez-trench', name: '坎儿井', kind: 'combat', themes: ['gobi', 'yardang', 'cliff'],
@@ -843,14 +843,13 @@ const karezTrench: RoomModule = {
         if (Math.hypot(p[0] - frag.gateIn[0], p[1] - frag.gateIn[1]) < 20 || Math.abs(p[1] - bz) < 8) continue;
         frag.entries.push({ at: p, mode: 'walk', name: `${frag.name} · 渠${ci + 1}` });
       }
-      // 竖井口：渠边两三个小土堆，堆上辘轳亭（全身掩体；坎儿井每隔几十步一口竖井）
+      // 竖井口：渠边两三口（夯土井口 + 木框辘轳，全身掩体；坎儿井每隔几十步一口竖井）
       for (const t of [0.18, 0.5, 0.82]) {
         if (r() < 0.25) continue;
         const p0: V2 = t < 0.5 ? toward(A, M, t * 2) : toward(M, B, (t - 0.5) * 2);
         const sd = r() < 0.5 ? 1 : -1, p: V2 = [r2(p0[0] + across[0] * sd * (HALF + BANK + 2.2)), r2(p0[1] + across[1] * sd * (HALF + BANK + 2.2))];
         if (lineDist(p, s.lane) < 5 || wallDist(p, frag.outline) < 3) continue;
-        frag.terrain.push({ op: 'disc', at: p, r: 2, h: 0.6, edge: 1.2, mode: 'max', mat: 'earth' });
-        place(s, k.well(p, 0.9), p, 2.6);
+        place(s, k.karezShaft(p, Math.round(Math.atan2(-uz, ux) / DEG) + (r() < 0.5 ? 0 : 90)), p, 2.6);
       }
     }
     frag.banners = [[r2(xs[0] - 3), r2(-d * 0.3)]];

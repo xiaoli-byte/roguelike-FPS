@@ -1,0 +1,693 @@
+{
+  "id": "SM_Prop_DesertKarezShaft",
+  "display": "坎儿井竖井口（第一章房间链「坎儿井」：渠边一溜竖井——夯土堆起的井口、木框、辘轳）",
+  "kind": "static",
+  "class": "prop",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 15:56:44",
+          "files": {
+            "BO_SM_Prop_DesertKarezShaft_v001.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertKarezShaft_v001.json",
+              "sha256": "c1b013c63319e7fd6b04bae453bcdf2130d7aaafa72218e4a7105d263b986767"
+            },
+            "BO_SM_Prop_DesertKarezShaft_v001_views.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertKarezShaft_v001_views.json",
+              "sha256": "74cf5176f514139496c714c1819a312e09237bbd1de3fd830878a6b6e08c11ff"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.karezShaft"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -1.3,
+              0.0,
+              -1.3
+            ],
+            "max": [
+              1.3,
+              2.3,
+              1.3
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 15:57:57",
+          "files": {
+            "CN_SM_Prop_DesertKarezShaft_v001_source.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v001_source.png",
+              "sha256": "edd682001d86349fb673c93ba1feb346e59554b90d9212a46d5b4f1201e51399"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v001_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v001_front.png",
+              "sha256": "a51a011ea3a4c20f1fb99a9bf08ebbac7fd3c0986265716e5381b89788de53e5"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v001_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v001_left.png",
+              "sha256": "267a407a02544788c43cc759baa55ce226498c5297326322bb519bc2f11300a1"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v001_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v001_back.png",
+              "sha256": "c8fc6417716e21d4e4b00403b504f633d777605652951d82bca6222653e8080c"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v001_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v001_right.png",
+              "sha256": "3dd069e8b9f6908e4a0c3f7c4ac1be47f91e8fe717fe1d88db653d724894edd1"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v001_sheet.png",
+              "sha256": "810fdc26d23dd2f4d51f67971e3c1ab1262cf7144b1acdbb61e81777fe55fe13"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v001_prompt.txt",
+              "sha256": "15ea3f82c6c5b3caa9c24572246a1639ca906b64f1f0f06a7c3492c3d99b0494"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v001_registration.json": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v001_registration.json",
+              "sha256": "7570c41fa74a81c85aa47e7ff3f86f29e9b0936078e259d118267502896e3777"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.5-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.5-sunburst",
+            "size": "2048x1024",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 556,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 556
+              },
+              "output_tokens": 1180,
+              "output_tokens_details": {
+                "image_tokens": 1180,
+                "text_tokens": 0
+              },
+              "total_tokens": 1736
+            },
+            "request_id": "req_09157b98f15e42ed9d5408c6f75b4c0d",
+            "seconds": 24.7
+          },
+          "prompt": "Stylized hand-painted 3D game environment art for a fast first-person roguelite shooter, matching the\nreadable at a glance (art/README.md §11: never name other commercial games): bold chunky silhouettes, broad clean faceted planes, two or three dominant\ncolour blocks, soft painted gradients and a few restrained edge accents. East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion. Matte stone,\nwood and cloth, restrained highlights on metal, sparse painted wear. No photorealism, micro-grain, dense tiny cracks,\nelaborate miniature carvings, harsh specular highlights or baked cast shadows. Even neutral lighting.\n\nAsset (2.6m wide x 2.3m tall x 2.6m deep): A vertical access shaft of a karez (the underground irrigation canals of the Silk Road oases): a low round mound of pale sand-yellow rammed earth and gravel, about knee high and as wide as the whole asset, with a square well mouth in the middle of its flat top framed by four thick weathered grey-brown timber beams. Over the opening stands a simple wooden windlass: two chunky upright posts with a horizontal log drum between them, a coil of rope on the drum and a leather bucket hanging into the shaft. A few loose stones and a small rolled reed mat lean against the mound. Chunky simplified shapes, no tiny details. All four views nearly the same: about 1.1 times as wide as tall.\n\nOutput: one orthographic model turnaround sheet for 3D reconstruction. Exactly four separate complete views\nof the SAME object in one row, left to right:\n1. FRONT view: the object's front faces the viewer.\n2. LEFT side view: the object turned 90 degrees so its front points to the LEFT edge of the image (camera at the\n   object's right-hand side).\n3. BACK view: the object's back faces the viewer.\n4. RIGHT side view: the object turned 90 degrees so its front points to the RIGHT edge of the image.\nSame scale and same ground line in all four, each centred in its quarter with generous empty margin, never touching or\noverlapping; the whole object fits inside its quarter, nothing cropped.\nPlain flat light neutral grey background (#D6D6D6). No floor, no ground shadow, no text, no labels, no frames, no\nperspective.",
+          "source_sha256": "edd682001d86349fb673c93ba1feb346e59554b90d9212a46d5b4f1201e51399",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.8407393022777636,
+              "offset": [
+                46,
+                310
+              ],
+              "size": [
+                420,
+                404
+              ],
+              "physical_height_m": 2.3,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.8338053698878439,
+              "offset": [
+                64,
+                310
+              ],
+              "size": [
+                383,
+                404
+              ],
+              "physical_height_m": 2.3,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.8269848760646306,
+              "offset": [
+                54,
+                310
+              ],
+              "size": [
+                404,
+                404
+              ],
+              "physical_height_m": 2.3,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.8320897209786097,
+              "offset": [
+                59,
+                310
+              ],
+              "size": [
+                393,
+                404
+              ],
+              "physical_height_m": 2.3,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（四视图朝向一致、内容完整）",
+            "note": "",
+            "time": "2026-12-08 15:58:18"
+          }
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 16:24:34",
+          "files": {
+            "CN_SM_Prop_DesertKarezShaft_v002_source.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v002_source.png",
+              "sha256": "edd682001d86349fb673c93ba1feb346e59554b90d9212a46d5b4f1201e51399"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v002_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v002_front.png",
+              "sha256": "95c619f9758fea5a73cd8f544612be4aa13a7a0c375922f2e420caef79d25e59"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v002_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v002_left.png",
+              "sha256": "267a407a02544788c43cc759baa55ce226498c5297326322bb519bc2f11300a1"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v002_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v002_back.png",
+              "sha256": "cf21e05f387110e4e7851c26e2f2c9f1e4442d2fe7e107a227cdf8a15a6499b6"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v002_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v002_right.png",
+              "sha256": "3dd069e8b9f6908e4a0c3f7c4ac1be47f91e8fe717fe1d88db653d724894edd1"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v002_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v002_sheet.png",
+              "sha256": "21b5f23e0eb232684476aa383438bb29199c2effacbf9365951270115bff08d0"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v002_prompt.txt": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v002_prompt.txt",
+              "sha256": "15ea3f82c6c5b3caa9c24572246a1639ca906b64f1f0f06a7c3492c3d99b0494"
+            },
+            "CN_SM_Prop_DesertKarezShaft_v002_registration.json": {
+              "path": "01_concept/CN_SM_Prop_DesertKarezShaft_v002_registration.json",
+              "sha256": "7570c41fa74a81c85aa47e7ff3f86f29e9b0936078e259d118267502896e3777"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.5-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.5-sunburst",
+            "size": "2048x1024",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 556,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 556
+              },
+              "output_tokens": 1180,
+              "output_tokens_details": {
+                "image_tokens": 1180,
+                "text_tokens": 0
+              },
+              "total_tokens": 1736
+            },
+            "request_id": "req_09157b98f15e42ed9d5408c6f75b4c0d",
+            "seconds": 24.7,
+            "rekeyed_from": 1
+          },
+          "prompt": "Stylized hand-painted 3D game environment art for a fast first-person roguelite shooter, matching the\nreadable at a glance (art/README.md §11: never name other commercial games): bold chunky silhouettes, broad clean faceted planes, two or three dominant\ncolour blocks, soft painted gradients and a few restrained edge accents. East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion. Matte stone,\nwood and cloth, restrained highlights on metal, sparse painted wear. No photorealism, micro-grain, dense tiny cracks,\nelaborate miniature carvings, harsh specular highlights or baked cast shadows. Even neutral lighting.\n\nAsset (2.6m wide x 2.3m tall x 2.6m deep): A vertical access shaft of a karez (the underground irrigation canals of the Silk Road oases): a low round mound of pale sand-yellow rammed earth and gravel, about knee high and as wide as the whole asset, with a square well mouth in the middle of its flat top framed by four thick weathered grey-brown timber beams. Over the opening stands a simple wooden windlass: two chunky upright posts with a horizontal log drum between them, a coil of rope on the drum and a leather bucket hanging into the shaft. A few loose stones and a small rolled reed mat lean against the mound. Chunky simplified shapes, no tiny details. All four views nearly the same: about 1.1 times as wide as tall.\n\nOutput: one orthographic model turnaround sheet for 3D reconstruction. Exactly four separate complete views\nof the SAME object in one row, left to right:\n1. FRONT view: the object's front faces the viewer.\n2. LEFT side view: the object turned 90 degrees so its front points to the LEFT edge of the image (camera at the\n   object's right-hand side).\n3. BACK view: the object's back faces the viewer.\n4. RIGHT side view: the object turned 90 degrees so its front points to the RIGHT edge of the image.\nSame scale and same ground line in all four, each centred in its quarter with generous empty margin, never touching or\noverlapping; the whole object fits inside its quarter, nothing cropped.\nPlain flat light neutral grey background (#D6D6D6). No floor, no ground shadow, no text, no labels, no frames, no\nperspective.",
+          "source_sha256": "edd682001d86349fb673c93ba1feb346e59554b90d9212a46d5b4f1201e51399",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.8407393022777636,
+              "offset": [
+                46,
+                310
+              ],
+              "size": [
+                420,
+                404
+              ],
+              "physical_height_m": 2.3,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.8338053698878439,
+              "offset": [
+                64,
+                310
+              ],
+              "size": [
+                383,
+                404
+              ],
+              "physical_height_m": 2.3,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.8269848760646306,
+              "offset": [
+                54,
+                310
+              ],
+              "size": [
+                404,
+                404
+              ],
+              "physical_height_m": 2.3,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.8320897209786097,
+              "offset": [
+                59,
+                310
+              ],
+              "size": [
+                393,
+                404
+              ],
+              "physical_height_m": 2.3,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（v001 原图重抠，封闭底色已去）",
+            "note": "",
+            "time": "2026-12-08 16:24:46"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 16:09:33",
+          "files": {
+            "HP_SM_Prop_DesertKarezShaft_v001_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v001_input.png",
+              "sha256": "a51a011ea3a4c20f1fb99a9bf08ebbac7fd3c0986265716e5381b89788de53e5"
+            },
+            "HP_SM_Prop_DesertKarezShaft_v001.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v001.glb",
+              "sha256": "24abc4e15ad9b649b2f45b1ad85b04533e5b7b2be1b62b07a129137312a82bf8"
+            },
+            "HP_SM_Prop_DesertKarezShaft_v001.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v001.json",
+              "sha256": "57db9a53a36459ddc0c6e4c2bc40ba962ac7c1c91a9363ee719d945e7ed93b51"
+            }
+          },
+          "from_concept": 1,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            2.6,
+            2.3,
+            2.6
+          ],
+          "faces": 3092402,
+          "seconds": 313.5,
+          "vram_gb": 7.9,
+          "size_mb": 55.7
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 16:21:09",
+          "files": {
+            "HP_SM_Prop_DesertKarezShaft_v002_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v002_input.png",
+              "sha256": "b445620ecf48cccfb434c89d942b49e54c77d71596d8ea156dbeeec42532c27e"
+            },
+            "HP_SM_Prop_DesertKarezShaft_v002.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v002.glb",
+              "sha256": "ed1c1a62f2f3fc4ef89d399d7b66db6557fa8027c778b16c71da9e7d977c6fb9"
+            },
+            "HP_SM_Prop_DesertKarezShaft_v002.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v002.json",
+              "sha256": "c7a6b0575fe422bbed5c79b21b40db3599cab7c585bde6cac06b1a5794630e29"
+            }
+          },
+          "from_concept": 1,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            2.6,
+            2.3,
+            2.6
+          ],
+          "faces": 2884347,
+          "seconds": 260.9,
+          "vram_gb": 7.9,
+          "size_mb": 51.9
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 16:29:00",
+          "files": {
+            "HP_SM_Prop_DesertKarezShaft_v003_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v003_input.png",
+              "sha256": "95c619f9758fea5a73cd8f544612be4aa13a7a0c375922f2e420caef79d25e59"
+            },
+            "HP_SM_Prop_DesertKarezShaft_v003.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v003.glb",
+              "sha256": "e209e3361dfb4ab6bd61a8cdb17fb56ff93a943e257efe67eeea0178c32b3646"
+            },
+            "HP_SM_Prop_DesertKarezShaft_v003.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertKarezShaft_v003.json",
+              "sha256": "4f16bad0dc07912545b4f41d6fdc4ec86db6f4c933a9e3c83f5fda0e1208c0cc"
+            }
+          },
+          "from_concept": 2,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            2.6,
+            2.3,
+            2.6
+          ],
+          "faces": 2862054,
+          "seconds": 251.6,
+          "vram_gb": 7.9,
+          "size_mb": 51.5
+        }
+      ]
+    },
+    "build": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 16:13:25",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v001.blend": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v001.blend",
+              "sha256": "0939050626b113b7b5d9eecf02c7f52e29c292b0265362b5b432ea756de4addc"
+            },
+            "SM_Prop_DesertKarezShaft_v001.glb": {
+              "path": "04_export/SM_Prop_DesertKarezShaft_v001.glb",
+              "sha256": "95b8ad2ace1cf6db22f004eaff396f3b938334bc3d52c7cc3e4a170654288605"
+            },
+            "SM_Prop_DesertKarezShaft_v001_metrics.json": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v001_metrics.json",
+              "sha256": "43a0637611297476985073a79a3fa346e564ad0d51019622a0437ee931fd8ac3"
+            },
+            "T_Prop_DesertKarezShaft_BC.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertKarezShaft_BC.png",
+              "sha256": "7f05c60fe05df6f69786133c5a4d330e0f5b6745599ca0b391fb5319b41478ad"
+            },
+            "T_Prop_DesertKarezShaft_N.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertKarezShaft_N.png",
+              "sha256": "36a44df13d8dfc9113edffcebda9fe9c6bededdd9aecd26c4e5fc5c896ef84e4"
+            },
+            "T_Prop_DesertKarezShaft_ORM.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertKarezShaft_ORM.png",
+              "sha256": "88068395fd21ed37b79711026b222c0ab43b6123c120989919a94b967b3debd0"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.837,
+          "uncovered_ratio": 0.6418,
+          "lods": [
+            {
+              "tris": 8993,
+              "verts": 4312
+            }
+          ],
+          "export_kb": 204.7,
+          "seconds": 219.5,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 16:23:41",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v002.blend": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v002.blend",
+              "sha256": "a26691c3bff060dbc4c046763096be3ccf2b87ade69a95b7f05f05bbc5aee4e3"
+            },
+            "SM_Prop_DesertKarezShaft_v002.glb": {
+              "path": "04_export/SM_Prop_DesertKarezShaft_v002.glb",
+              "sha256": "8cf2f4085663dcbb8e30de093bd2b10700afaf29dc3cccdf02647e0f0182fb14"
+            },
+            "SM_Prop_DesertKarezShaft_v002_metrics.json": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v002_metrics.json",
+              "sha256": "e572477127f17bd8cd19fe1719a858fdbe21fb5bdbc8cc25bd0421ca6e78276f"
+            },
+            "T_Prop_DesertKarezShaft_BC.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertKarezShaft_BC.png",
+              "sha256": "a750b5ade944391ab729d0d109329d70074605a9ad0f6fe1861c09b9abf69225"
+            },
+            "T_Prop_DesertKarezShaft_N.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertKarezShaft_N.png",
+              "sha256": "f68ea618c35fb181acf4f4c951575d8c94547b75a2f3e3c7caa30313f4ba95ff"
+            },
+            "T_Prop_DesertKarezShaft_ORM.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertKarezShaft_ORM.png",
+              "sha256": "0a0939c2e5fd2b9ea124be7191d9aa816bf2a778e0df18f49189de7a673dd7b1"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.774,
+          "uncovered_ratio": 0.6523,
+          "lods": [
+            {
+              "tris": 8999,
+              "verts": 4354
+            }
+          ],
+          "export_kb": 186.9,
+          "seconds": 150.0,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 16:31:54",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v003.blend": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v003.blend",
+              "sha256": "43b40cc84b8a0058feb56fffbd32c8e943c0d720cbf0d146c5c56e2ea3934b6e"
+            },
+            "SM_Prop_DesertKarezShaft_v003.glb": {
+              "path": "04_export/SM_Prop_DesertKarezShaft_v003.glb",
+              "sha256": "134d72a80af2a3bf4b940ab429e8a84163e27ef9324d0c06ff11600503bea760"
+            },
+            "SM_Prop_DesertKarezShaft_v003_metrics.json": {
+              "path": "03_work/SM_Prop_DesertKarezShaft_v003_metrics.json",
+              "sha256": "726a6a3da933d2c0a5537be96797bf685eb558e98fefbc77fcd0a0e494e61b99"
+            },
+            "T_Prop_DesertKarezShaft_BC.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertKarezShaft_BC.png",
+              "sha256": "f66a3b843285a66c1a806c4a6160e9bfcbd15fd051792a862e30fde500818955"
+            },
+            "T_Prop_DesertKarezShaft_N.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertKarezShaft_N.png",
+              "sha256": "eb098168b01d450070a374d5694c7e2eaa631569a3dc365c234b3838dbfeb0db"
+            },
+            "T_Prop_DesertKarezShaft_ORM.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertKarezShaft_ORM.png",
+              "sha256": "cc66d28ca65b720fe5a617b03c76f91066f4cbafb045ceba5142211141df1a05"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 2,
+            "highpoly": 3,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.787,
+          "uncovered_ratio": 0.664,
+          "lods": [
+            {
+              "tris": 8997,
+              "verts": 4382
+            }
+          ],
+          "export_kb": 177.0,
+          "seconds": 171.5,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 16:13:36",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v001_validation_v001.json": {
+              "path": "05_review/SM_Prop_DesertKarezShaft_v001_validation_v001.json",
+              "sha256": "b8ee4053c7b57522dfdffdeaaec46a61c1cc578f4efa2325305a8778eda45cbc"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 1,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 16:23:42",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v002_validation_v002.json": {
+              "path": "05_review/SM_Prop_DesertKarezShaft_v002_validation_v002.json",
+              "sha256": "59d5320f08fbf8b31225bcba67a8e305b770de72b6785a7aceaf12041de854a7"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 1,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 16:31:55",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v003_validation_v003.json": {
+              "path": "05_review/SM_Prop_DesertKarezShaft_v003_validation_v003.json",
+              "sha256": "cb8b6ed0e22612c344a3355c286cc34b6324fe5fefce5e0a925c8926340c7da7"
+            }
+          },
+          "from_build": 3,
+          "errors": 0,
+          "warnings": 1,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 16:15:09",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v001_review_v001.png": {
+              "path": "05_review/SM_Prop_DesertKarezShaft_v001_review_v001.png",
+              "sha256": "72743114718a33ce7d60496aa98e517e30ac24daff6fc7eeba49c0a89484dd93"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 16:23:54",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v002_review_v002.png": {
+              "path": "05_review/SM_Prop_DesertKarezShaft_v002_review_v002.png",
+              "sha256": "91ad189afae2eece9920c28c54fc38c5f6781dc7799636b0ebaccc705ba77168"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 16:32:04",
+          "files": {
+            "SM_Prop_DesertKarezShaft_v003_review_v003.png": {
+              "path": "05_review/SM_Prop_DesertKarezShaft_v003_review_v003.png",
+              "sha256": "b964d80e67b6a422db1f4e9241ff6926dca25f9acf09d56fb3b33373f408855e"
+            }
+          },
+          "from_build": 3,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（形、木框和辘轳完整，四面配色一致）",
+            "note": "",
+            "time": "2026-12-08 16:32:16"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 16:32:17",
+          "files": {
+            "SM_Prop_DesertKarezShaft.glb": {
+              "path": "@root/public/assets/props/SM_Prop_DesertKarezShaft.glb",
+              "sha256": "134d72a80af2a3bf4b940ab429e8a84163e27ef9324d0c06ff11600503bea760"
+            }
+          },
+          "from_build": 3,
+          "url": "assets/props/SM_Prop_DesertKarezShaft.glb"
+        }
+      ]
+    }
+  }
+}

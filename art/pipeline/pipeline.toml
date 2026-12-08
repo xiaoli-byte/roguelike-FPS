@@ -51,6 +51,15 @@ seed = 20261003
 input_size = 1024                  # 输入图：正方形、白底、主体占画面 85%
 input_fill = 0.85
 
+# ───────────── 高模 · Hunyuan3D-Omni（2026-12-08 起本机最新的 Hunyuan3D，art/pipeline/hunyuan/omni_shape.py）─────────────
+# highpoly_mode = "omni"：正面概念图出形，登记表 reference_dimensions（宽 高 深）当包围盒控制比例。不走 ComfyUI，用 Omni 自己的 venv
+[omni]
+python = "C:/Users/admin/Hunyuan3D-Omni/venv/Scripts/python.exe"
+steps = 50
+octree = 512
+guidance = 4.5
+seed = 20261208
+
 # ───────────── Blender 处理 ─────────────
 [build]
 bake_device = "GPU"                # GPU 不可用时自动退回 CPU

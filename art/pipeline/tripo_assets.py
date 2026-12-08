@@ -82,8 +82,10 @@ perspective."""
 
 def tripo_spec(asset_id: str):
     spec = CFG.asset(asset_id)
-    if spec.raw.get("source_provider") != "tripo":
-        raise PipelineError(f"{asset_id}: registry entry is not a Tripo asset")
+    provider = spec.raw.get("source_provider")
+    # bounds-only 的 Hunyuan 资产（highpoly_mode = "omni"，2026-12-08 起 Tripo 没额度时本机出形）也用这里的 GPT Image 四视图当概念图
+    if provider != "tripo" and not (provider == "hunyuan" and spec.raw.get("reference_mode") == "bounds_only"):
+        raise PipelineError(f"{asset_id}: registry entry is not a Tripo (or bounds-only Hunyuan) asset")
     return spec
 
 

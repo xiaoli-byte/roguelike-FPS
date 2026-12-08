@@ -38,6 +38,31 @@ import torch  # noqa: E402
 from PIL import Image  # noqa: E402
 
 
+def key_holes(img: Image.Image, tol: float = 22.0, min_share: float = 0.0015) -> Image.Image:
+    """key_flat_background 只抠和图边连通的底色；被物件围起来的底色（辘轳和两根立柱之间、门洞里）会被当成实体，出形时长成一面薄墙。
+    这里再把和底色几乎一样、成片（≥ 全图 0.15%）的封闭区域也抠掉"""
+    from scipy import ndimage
+
+    a = np.asarray(img.convert("RGBA")).copy()
+    opaque = a[..., 3] > 0
+    if not opaque.any() or opaque.all():
+        return img
+    rgb = a[..., :3].astype(np.float64)
+    # 四视图的底是平整的中性浅灰（#CDCDCD–#D6D6D6）：几乎无彩、亮度 185–235。注册好的视图透明处 RGB 是 0，没法拿它估底色，直接按这个特征找
+    neutral = (rgb.max(-1) - rgb.min(-1) < 7) & (rgb.mean(-1) > 185) & (rgb.mean(-1) < 235) & opaque
+    lab, n = ndimage.label(neutral)
+    if n == 0:
+        return img
+    idx = np.arange(1, n + 1)
+    sizes = ndimage.sum(np.ones_like(lab), lab, index=idx)
+    lum = rgb.mean(-1)
+    std = np.sqrt(np.maximum(ndimage.mean(lum ** 2, lab, idx) - ndimage.mean(lum, lab, idx) ** 2, 0))
+    # 成片（≥ 全图 0.15%）而且平（亮度起伏 < 4，石头、灰泥都有明暗，不会被当成底）
+    keep = idx[(sizes >= min_share * lab.size) & (std < 4)]
+    a[np.isin(lab, keep), 3] = 0
+    return Image.fromarray(a, "RGBA")
+
+
 def clean(mesh):
     """去浮块、清退化面（官方的 FloaterRemover / DegenerateFaceRemover 经临时文件转 pymeshlab，Windows 上临时文件开着就不能再打开，跑不了）：
     连通块里面数不到最大那块 2% 的丢掉，再去掉退化面、合并重复顶点"""
@@ -54,6 +79,8 @@ def clean(mesh):
 
 
 def main() -> None:
+    # 被 assetctl 当子进程调时标准输出不是控制台（Windows 默认 GBK），打印带中文许可证的 JSON 会报编码错
+    sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("image")
     ap.add_argument("out")
@@ -70,9 +97,16 @@ def main() -> None:
 
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    img = key_flat_background(Image.open(a.image))
+    src = Image.open(a.image)
+    # 抠底色：先按图边连通抠（lib.imaging），再抠被围起来的成片底色。底色取原图四边的中位数
+    img = key_flat_background(src)
+    img = key_holes(img)
     rgba = out.with_name(out.stem + "_input.png")
     img.save(rgba)
+    # Omni 读图用 cv2.imread，路径里有中文（项目在「枪火重生」下）就读成 None：另存一份到纯英文的临时目录给它读
+    import tempfile
+    feed = Path(tempfile.gettempdir()) / f"omni_input_{os.getpid()}.png"
+    img.save(feed)
 
     t0 = time.time()
     pipe = Hunyuan3DOmniSiTFlowMatchingPipeline.from_pretrained(str(OMNI / "weights"), variant=None if a.no_ema else "ema")
@@ -83,7 +117,7 @@ def main() -> None:
         b = b / b.max()
         bbox = torch.from_numpy(b).view(1, 1, 3).to(pipe.device).to(pipe.dtype)
     res = pipe(
-        image=str(rgba), bbox=bbox, num_inference_steps=a.steps, octree_resolution=a.octree, mc_level=0,
+        image=str(feed), bbox=bbox, num_inference_steps=a.steps, octree_resolution=a.octree, mc_level=0,
         guidance_scale=a.guidance, generator=torch.Generator("cuda").manual_seed(a.seed),
     )
     mesh = clean(res["shapes"][0][0])

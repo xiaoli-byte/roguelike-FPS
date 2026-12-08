@@ -60,6 +60,17 @@ def key_flat_background(im: Image.Image, tol: float = 28.0) -> Image.Image:
             continue
         seen[y, x] = True
         q.extend(((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)))
+    # 被物件围起来的底色（辘轳和两根立柱之间、门洞、拱券里）和图边不连通，上面的漫水填充抠不到，出形时会长成一面薄墙、投影时涂成底色。
+    # 再把和底色一样（同一个容差）、成片（≥ 全图 0.15%）、平整（亮度起伏 < 4：石头、灰泥有明暗，不会误抠）的封闭区域也抠掉（2026-12-08）
+    from scipy import ndimage
+
+    lab, n = ndimage.label(near & ~seen)
+    if n:
+        idx = np.arange(1, n + 1)
+        lum = rgb.mean(-1).astype(np.float64)
+        sizes = ndimage.sum(np.ones_like(lab), lab, index=idx)
+        std = np.sqrt(np.maximum(ndimage.mean(lum ** 2, lab, idx) - ndimage.mean(lum, lab, idx) ** 2, 0))
+        seen |= np.isin(lab, idx[(sizes >= 0.0015 * h * w) & (std < 4)])
     a[..., 3] = np.where(seen, 0, 255).astype(np.uint8)
     return Image.fromarray(a, "RGBA")
 

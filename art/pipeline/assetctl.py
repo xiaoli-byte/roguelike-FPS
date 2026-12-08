@@ -9,7 +9,7 @@
     python art/pipeline/assetctl.py emid     <资产ID>              # 可选：发光分区（自发光遮罩，运行时按实例着色）
     python art/pipeline/assetctl.py approve  <资产ID> <concept|review> --by <审核人> [--note ...]
     python art/pipeline/assetctl.py reject   <资产ID> <concept|review> --by <审核人> --note <原因>
-    python art/pipeline/assetctl.py highpoly <资产ID> [--seed N] [--mode single|multiview]
+    python art/pipeline/assetctl.py highpoly <资产ID> [--seed N] [--mode single|multiview|omni]
     python art/pipeline/assetctl.py build    <资产ID>              # 对齐 / 减面 / UV / 烘焙 / 蒙皮 / LOD / 导出
     python art/pipeline/assetctl.py validate <资产ID>
     python art/pipeline/assetctl.py review   <资产ID>              # 渲染审核图
@@ -147,7 +147,7 @@ def main() -> int:
     p = sub.add_parser("highpoly")
     p.add_argument("asset")
     p.add_argument("--seed", type=int)
-    p.add_argument("--mode", choices=["single", "multiview"], help="默认取登记表 highpoly_mode，再缺省为 single")
+    p.add_argument("--mode", choices=["single", "multiview", "omni"], help="默认取登记表 highpoly_mode，再缺省为 single；omni = 本机 Hunyuan3D-Omni（不走 ComfyUI）")
     p.set_defaults(fn=stage_runner("highpoly"))
 
     for name in ("build", "validate", "review", "publish"):

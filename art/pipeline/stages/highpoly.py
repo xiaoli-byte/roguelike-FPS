@@ -3,6 +3,8 @@
 - single（默认）：Hunyuan3D 2.1，从配准后的正面概念图生成，细节最好，但深度只能猜。
 - multiview：Hunyuan3D 2mv，四个配准后的概念视图一起作条件，深度由侧视图约束；前后很厚或很薄、
   宽裙摆 / 披风这类单视图容易猜错深度的资产用它（登记表 `highpoly_mode = "multiview"` 或命令行 `--mode multiview`）。
+- omni（2026-12-08 起推荐）：本机 Hunyuan3D-Omni（继承 2.1、多了包围盒控制），正面概念图 + 登记表 reference_dimensions 当包围盒，
+  比例由包围盒定死、不用猜深度。不走 ComfyUI，调 art/pipeline/hunyuan/omni_shape.py（Omni 自己的 venv，pipeline.toml [omni]）。
 高模是「雕刻稿」的角色：只提供形状，后续在 Blender 里对齐、减面、烘焙法线与 AO。
 输出不进 git（.gitignore），asset.json 里记录了可复现它的全部参数。
 """
@@ -11,6 +13,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import time
 
 from PIL import Image
@@ -20,14 +23,43 @@ from lib.config import CFG, ROOT, AssetSpec
 from lib.state import AssetState
 
 
+def run_omni(spec: AssetSpec, st: AssetState, cn: dict, seed: int | None) -> None:
+    """Hunyuan3D-Omni：正面概念图 + 包围盒（登记表 reference_dimensions）→ 白模"""
+    o = CFG.section("omni")
+    seed = seed or o["seed"]
+    ver = st.next_version("highpoly")
+    out = spec.stage_dir("highpoly")
+    stem = f"HP_{spec.id}_v{ver:03d}"
+    front = st.file(cn, f"CN_{spec.id}_v{cn['version']:03d}_front.png")
+    glb = out / f"{stem}.glb"
+    w, h, d = spec.raw["reference_dimensions"]
+    cmd = [o["python"], str(ROOT / "art/pipeline/hunyuan/omni_shape.py"), str(front), str(glb), "--bbox", str(w), str(h), str(d),
+           "--steps", str(o["steps"]), "--octree", str(o["octree"]), "--guidance", str(o["guidance"]), "--seed", str(seed)]
+    print(f"→ Hunyuan3D-Omni（{o['steps']} 步，体素 {o['octree']}，包围盒 {w:g} × {h:g} × {d:g}，种子 {seed}）…", flush=True)
+    t0 = time.time()
+    subprocess.run(cmd, check=True)
+    dt = time.time() - t0
+    info = json.loads(glb.with_suffix(".json").read_text(encoding="utf-8"))
+    inp = glb.with_name(glb.stem + "_input.png")
+    st.add_version("highpoly", {
+        "version": ver, "from_concept": cn["version"], "mode": "omni", "tool": "Hunyuan3D-Omni（本机，包围盒控制）", "checkpoint": info["generator"],
+        "license": info["license"], "seed": seed, "steps": o["steps"], "octree_resolution": o["octree"], "guidance": o["guidance"],
+        "bbox": [w, h, d], "faces": info["faces"], "seconds": round(dt, 1), "vram_gb": info["vram_gb"], "size_mb": round(glb.stat().st_size / 1e6, 1),
+    }, [p for p in (inp, glb, glb.with_suffix(".json")) if p.exists()])
+    print(f"✔ 高模 v{ver:03d}：{glb.relative_to(ROOT)}（{dt:.0f} 秒，{info['faces']} 面）")
+
+
 def run(spec: AssetSpec, a) -> None:
     st = AssetState(spec)
     cn = st.require("concept")
+    mode = getattr(a, "mode", None) or spec.raw.get("highpoly_mode", "single")
+    if mode == "omni":
+        run_omni(spec, st, cn, getattr(a, "seed", None))
+        return
     p = CFG.section("highpoly")
     seed = getattr(a, "seed", None) or p["seed"]
     stats = comfy.ping()
 
-    mode = getattr(a, "mode", None) or spec.raw.get("highpoly_mode", "single")
     ver = st.next_version("highpoly")
     out = spec.stage_dir("highpoly")
     stem = f"HP_{spec.id}_v{ver:03d}"

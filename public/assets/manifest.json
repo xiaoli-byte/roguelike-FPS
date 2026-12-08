@@ -15372,7 +15372,47 @@
       "source_task": null,
       "hiUrl": "assets/characters/SK_Boss_Zhulong@hi.glb",
       "hiBytes": 3327536
+    },
+    "SM_Prop_DesertKarezShaft": {
+      "url": "assets/props/SM_Prop_DesertKarezShaft.glb",
+      "kind": "static",
+      "class": "prop",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.karezShaft"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -1.3363040685653687,
+          0.003318609669804573,
+          -1.2552000284194946
+        ],
+        "max": [
+          1.2610969543457031,
+          2.2088868618011475,
+          1.2589051723480225
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 2,
+        "highpoly": 3,
+        "build": 3
+      },
+      "sha256": "134d72a80af2a3bf4b940ab429e8a84163e27ef9324d0c06ff11600503bea760",
+      "bytes": 181208,
+      "published": "2026-12-08 16:32:17",
+      "generator": {
+        "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+        "mode": "omni",
+        "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)"
+      },
+      "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发"
     }
   },
-  "updated": "2026-12-07 21:22:25"
+  "updated": "2026-12-08 16:32:17"
 }

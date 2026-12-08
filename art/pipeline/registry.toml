@@ -5393,6 +5393,24 @@ keep_glow = "none"
 material = { roughness = 0.9, metallic = 0.0 }
 brief = """A small market well pavilion: four faded-vermilion round timber posts on a square stone plinth carry a grey-tiled hip roof with upturned corners, chunky ridge and simple green-and-vermilion painted beams under the eaves. Under the roof, in the middle of the plinth, a round well head of grey stone blocks with a wooden windlass and a rope. The pavilion is open on all four sides. All four views nearly the same: about 0.85 times as wide as tall. Chunky simplified shapes, no tiny ornaments."""
 
+[assets.SM_Prop_DesertKarezShaft]
+display = "坎儿井竖井口（第一章房间链「坎儿井」：渠边一溜竖井——夯土堆起的井口、木框、辘轳）"
+kind = "static"
+class = "prop"
+# Tripo 没额度（2026-12-08）：GPT Image 四视图当概念图（tripo_assets.py concept），本机 Hunyuan3D-Omni 出形（包围盒 = reference_dimensions），
+# build 阶段按四视图投影上色（bl_build.py）
+source_provider = "hunyuan"
+highpoly_mode = "omni"
+style_theme = "silkroad"
+blockout = { source = "scene", id = "desert.silkroad.karezShaft" }
+reference_mode = "bounds_only"
+reference_dimensions = [2.6, 2.3, 2.6]
+lod_tris = [9000]
+architecture_role = "prop"
+keep_glow = "none"
+material = { roughness = 0.92, metallic = 0.0 }
+brief = """A vertical access shaft of a karez (the underground irrigation canals of the Silk Road oases): a low round mound of pale sand-yellow rammed earth and gravel, about knee high and as wide as the whole asset, with a square well mouth in the middle of its flat top framed by four thick weathered grey-brown timber beams. Over the opening stands a simple wooden windlass: two chunky upright posts with a horizontal log drum between them, a coil of rope on the drum and a leather bucket hanging into the shaft. A few loose stones and a small rolled reed mat lean against the mound. Chunky simplified shapes, no tiny details. All four views nearly the same: about 1.1 times as wide as tall."""
+
 [assets.SM_Tripo_DesertCliffNiches]
 display = "佛龛崖壁段（1-A 千佛崖崖面：照概念图 ③ 的砂岩崖壁段（三个拱形佛龛、壁画残迹；替换光板的崖壁段 SM_Env_DesertCliff，尺寸相同））"
 kind = "static"
