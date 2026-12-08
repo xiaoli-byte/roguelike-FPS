@@ -6,6 +6,8 @@
  *   · 海市：壳顶一座小城（挂在上壳骨头上，跟着开合），壳缝里一直冒蜃气；「海市」招浮起的假楼、「幻影」招的假蚌由这里养着、到点散掉。
  *     幻影 = 克隆的蚌（同一套骨骼网格，材质半透明、不投影子），跟真的一起开合、一起吐泡；子弹从它身上穿过去。
  *   · 盐湖：泉水进关时就是干的（world/UnityWater 按 ch1Boss 抽到的首领处理），这里再保一次；倒下以后泉水复涌（「盐湖里又有了水」）。
+ *   · 盐柱：湖心外围 17–21 m 立五根（../SaltPillars，和烛龙同一套），挡人、挡子弹、挡珠光——空旷盐湖上躲珠光的掩体；
+ *     在幻影的落点圈（≤ 15 m）外面，不挡幻影换位。泉水复涌时盐柱化进水里。
  */
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -17,6 +19,7 @@ import { stageHooks } from '../framework/StageHooks';
 import type { BossIntroScript } from '../intro/BossIntroScript';
 import { LordBrain } from '../lords/LordBrain';
 import { MirageCity, MirageVapour, type MirageLayout } from '../ShenMirage';
+import { SaltPillars } from '../SaltPillars';
 import { ShenDef } from './ShenDef';
 import { shenIntro } from './ShenIntro';
 import { createShenMove } from './ShenMoves';
@@ -114,6 +117,7 @@ export class Shen extends LordBrain {
   private sparkAt = 0;
   private deathY0 = 0;
   private refilled = false;
+  private salt: SaltPillars | null = null;
 
   constructor(ctx: GameContext, opts: SpawnOptions) {
     const def = new ShenDef();
@@ -191,7 +195,22 @@ export class Shen extends LordBrain {
       host.add(vap.points);
       this.seamVapour = vap;
     }
+    this.buildSalt();
     this.model.visible = true;
+  }
+
+  /** 湖心外围的五根盐柱：朝人进场那一侧两根（离得近、先躲得到）、两侧各一根、背后一根 */
+  private buildSalt(): void {
+    if (this.salt) return;
+    const c = this.anchorPos, pl = this.ctx.player.position;
+    const out = Math.atan2(pl.x - c.x, pl.z - c.z);
+    const ground = (x: number, z: number): number => {
+      const g = this.ctx.world.groundHeight(x, z, c.y + 6, 0);
+      return Number.isFinite(g) && g < c.y + 4 ? g : c.y;
+    };
+    const layout: [number, number, number, number][] = [[-0.42, 17.5, 7.4, 1.7], [0.48, 19, 6.6, 1.5], [-1.65, 20, 8.2, 1.9], [1.7, 18, 7, 1.6], [Math.PI + 0.25, 21, 8.6, 2]];
+    const specs = layout.map(([da, r, h, w]) => ({ x: c.x + Math.sin(out + da) * r, z: c.z + Math.cos(out + da) * r, h, w, rot: out + da }));
+    this.salt = new SaltPillars(this.ctx, specs, ground, 'shen_salt');
   }
 
   /** 合上时的模型空间点 p → 建模姿势（上壳张开 24°）里的位置和朝向，写到 obj 上 */
@@ -517,6 +536,7 @@ export class Shen extends LordBrain {
     this.clearFakes();
     this.dispelIllusions();
     this.refilled = false;
+    this.salt?.removeColliders();
   }
 
   /** 海市散：壳张到最大、珠暗下去、海市化掉；2 s 起整只往盐里沉 1.5 m；1.5 s 起泉水复涌 */
@@ -526,6 +546,11 @@ export class Shen extends LordBrain {
     if (!this.refilled && t > 1.5) {
       this.refilled = true;
       stageHooks.water?.springTo(1, 5, null);
+    }
+    // 泉水漫上来，盐柱一点点化进水里
+    if (this.salt) {
+      this.salt.sink = 9.5 * smooth((t - 2) / 5);
+      this.salt.update();
     }
     if (t < 3 && this.ctx.rng.next() < dt * 10) this.ctx.fx.burst(this.seamPoint(_a), ShenPalette.Vapour, 6, 3, 1.4, 0.5, -0.3);
     if (t > 5.6 && this.model.visible) this.model.visible = false;
@@ -543,6 +568,8 @@ export class Shen extends LordBrain {
     this.crown = null;
     this.seamVapour?.dispose();
     this.seamVapour = null;
+    this.salt?.dispose();
+    this.salt = null;
   }
 }
 

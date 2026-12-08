@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import type { GameContext } from '../../../core/types';
 import type { StaticBox } from '../../../world/Collision';
 import { rayCapsuleEnter } from '../../../combat/HitZone';
+import { SaltPillars } from '../SaltPillars';
 import { ZhulongPalette } from './ZhulongPlans';
 
 const RINGS = 220;
@@ -85,6 +86,7 @@ export class ZhulongBody {
   private readonly finCount: number;
   private readonly boxes: StaticBox[] = [];
   private readonly pillars: THREE.Object3D[] = [];
+  private salt: SaltPillars | null = null;
   private readonly pillarY0: number[] = [];
   private readonly ownGeos: THREE.BufferGeometry[] = [];
   private readonly ownMats: THREE.Material[] = [];
@@ -155,11 +157,7 @@ export class ZhulongBody {
     const stone = new THREE.MeshStandardMaterial({ color: ZhulongPalette.Pillar, roughness: 0.92, flatShading: true });
     const band = new THREE.MeshStandardMaterial({ color: 0x6f9c86, roughness: 0.85, flatShading: true });
     const red = new THREE.MeshStandardMaterial({ color: 0xb04432, roughness: 0.85, flatShading: true });
-    // 盐柱：底部沾着沙（暖黄）往上褪成雪白（顶点色），背光面自己透一点亮（盐是半透的）
-    const salt = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.38, metalness: 0, flatShading: true, emissive: new THREE.Color(0x3a3630) });
-    const shard = new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.25, flatShading: true, emissive: new THREE.Color(0x4a4640), transparent: true, opacity: 0.92 });
-    this.ownMats.push(shard);
-    this.ownMats.push(stone, band, red, salt);
+    this.ownMats.push(stone, band, red);
     // 湖心石柱：八棱、下粗上细，顶上一块方帽，中段一圈青绿壁画带、上下两道朱红线
     const H = 12;
     const col = new THREE.Group();
@@ -182,62 +180,19 @@ export class ZhulongBody {
     this.pillars.push(col);
     this.pillarY0.push(C.y);
     this.boxes.push(this.ctx.world.addFromBottom(C.x, C.y - 0.5, C.z, pillarR * 2, H + 1.4, pillarR * 2, 'zhulong_pillar'));
-    // 四根盐柱：场边一圈（半径 19–23 m，在尾扫够不着的地方），躲日光用
-    for (let k = 0; k < 4; k++) {
-      const a = facingOut + (k - 1.5) * 0.85;
-      const r = 19 + (k % 2) * 3;
-      const x = C.x + Math.sin(a) * r, z = C.z + Math.cos(a) * r, gy = this.ground(x, z);
-      const h = 7 + (k % 3) * 1.2, w = 1.6 + (k % 2) * 0.4;
-      const g = new THREE.CylinderGeometry(w * 0.7, w, h, 6, 3);
-      const pos = g.getAttribute('position');
-      for (let i = 0; i < pos.count; i++) {
-        // 盐柱不规整：每一圈点往外鼓一点、扭一点
-        const y = pos.getY(i);
-        const j = Math.sin(y * 1.7 + k) * 0.12 + Math.sin(i * 2.3) * 0.06;
-        pos.setX(i, pos.getX(i) * (1 + j));
-        pos.setZ(i, pos.getZ(i) * (1 - j));
-      }
-      g.computeVertexNormals();
-      const vc = new Float32Array(pos.count * 3);
-      const sand = new THREE.Color(0xd8bf94), white = new THREE.Color(0xf7f5ef), cc = new THREE.Color();
-      for (let i = 0; i < pos.count; i++) {
-        const t = Math.min(1, Math.max(0, (pos.getY(i) + h / 2) / (h * 0.45)));
-        cc.copy(sand).lerp(white, t * t * (3 - 2 * t));
-        vc[i * 3] = cc.r; vc[i * 3 + 1] = cc.g; vc[i * 3 + 2] = cc.b;
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(vc, 3));
-      this.ownGeos.push(g);
-      const mesh = new THREE.Mesh(g, salt);
-      mesh.position.set(x, gy + h / 2 - 0.3, z);
-      mesh.rotation.y = a;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
-      this.pillars.push(mesh);
-      this.pillarY0.push(mesh.position.y);
-      this.boxes.push(this.ctx.world.addFromBottom(x, gy - 0.3, z, w * 1.5, h, w * 1.5, 'zhulong_salt'));
-      // 柱脚一圈盐晶（斜插在地上的长八面体）
-      for (let s = 0; s < 6; s++) {
-        const sa = a + s * 1.05 + k, sr = w * (0.9 + (s % 3) * 0.25), sh = 0.7 + ((s * 7 + k * 3) % 5) * 0.28;
-        const sg = new THREE.OctahedronGeometry(1, 0);
-        sg.scale(0.22 + (s % 2) * 0.08, sh, 0.22);
-        this.ownGeos.push(sg);
-        const sm = new THREE.Mesh(sg, shard);
-        const sx = x + Math.sin(sa) * sr, sz = z + Math.cos(sa) * sr;
-        sm.position.set(sx, this.ground(sx, sz) + sh * 0.35, sz);
-        sm.rotation.set(Math.sin(sa) * 0.45, sa, Math.cos(sa) * 0.45);
-        sm.castShadow = true;
-        this.group.add(sm);
-        this.pillars.push(sm);
-        this.pillarY0.push(sm.position.y);
-      }
-    }
+    // 四根盐柱：场边一圈（半径 19–22 m，在尾扫够不着的地方），躲日光用（SaltPillars，蜃的场地也用它）
+    const specs = [0, 1, 2, 3].map((k) => {
+      const a = facingOut + (k - 1.5) * 0.85, r = 19 + (k % 2) * 3;
+      return { x: C.x + Math.sin(a) * r, z: C.z + Math.cos(a) * r, h: 7 + (k % 3) * 1.2, w: 1.6 + (k % 2) * 0.4, rot: a };
+    });
+    this.salt = new SaltPillars(this.ctx, specs, (x, z) => this.ground(x, z), 'zhulong_salt');
   }
 
-  /** 撤掉石柱的碰撞（倒下以后柱子往盐里沉） */
+  /** 撤掉石柱、盐柱的碰撞（倒下以后柱子往盐里沉） */
   removeColliders(): void {
     for (const b of this.boxes) this.ctx.world.remove(b);
     this.boxes.length = 0;
+    this.salt?.removeColliders();
   }
 
   // ───────────── 身子的中心线 ─────────────
@@ -283,7 +238,8 @@ export class ZhulongBody {
     if (!this.group.visible && (mapsSettled >= 3 || this.time > 1.5)) this.group.visible = true;
     this.mat.emissiveIntensity = 1.8 * this.glow * this.glowBoost;
     this.finMat.emissiveIntensity = 0.6 * this.glow * this.glowBoost;
-    for (const [i, p] of this.pillars.entries()) if (i > 0 || this.sink > 0) p.position.y = this.pillarY0[i] - this.sink * (i === 0 ? 1.3 : 1);
+    for (const [i, p] of this.pillars.entries()) if (this.sink > 0) p.position.y = this.pillarY0[i] - this.sink * 1.3;
+    if (this.salt && this.salt.sink !== this.sink) { this.salt.sink = this.sink; this.salt.update(); }
     this.rebuild();
   }
 
@@ -413,6 +369,8 @@ export class ZhulongBody {
 
   dispose(): void {
     this.removeColliders();
+    this.salt?.dispose();
+    this.salt = null;
     this.group.removeFromParent();
     for (const g of this.ownGeos) g.dispose();
     for (const m of this.ownMats) m.dispose();
