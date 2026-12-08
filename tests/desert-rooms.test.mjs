@@ -26,6 +26,7 @@ const { RECIPES, generateStage } = await import('../src/world/desert/rooms/gener
 const { dressWhitebox } = await import('../src/world/desert/whitebox/dress.ts');
 const { buildStage } = await import('../src/world/desert/rooms/build.ts');
 const { roomPlay, vaultPlan } = await import('../src/world/desert/rooms/play.ts');
+const { ROOM_ELITE_POOLS } = await import('../src/world/desert/rooms/elites.ts');
 const { roomsEnabled, setRoomsSeed, stageSeed } = await import('../src/world/desert/rooms/active.ts');
 const { CRACK_KINDS, CRACKS_PER_STAGE, crackKinds } = await import('../src/world/desert/rooms/types.ts');
 const { compileWhitebox } = await import('../src/world/desert/redo/compile.ts');
@@ -182,16 +183,23 @@ test('追贡：限时、只有一只贡鸵、不出小怪', () => {
 });
 
 test('地窟的挑战三选一，按种子定', () => {
-  const kinds = new Set();
+  const kinds = new Set(), tombs = new Set();
   for (let s = 1; s <= 40; s++) {
     const p = vaultPlan('1-1', s);
     kinds.add(p.kind);
     assert.ok(p.waves.length >= 2 && p.brief && p.title);
     for (const w of p.waves) for (const x of w) assert.ok(ROSTER.has(x.enemy));
     if (p.kind === 'urns') assert.ok(p.seconds >= 30);
-    if (p.kind === 'guardian') assert.ok(p.waves.at(-1).some(x => x.elite), '守陵最后一波要有精英');
+    if (p.kind === 'guardian') {
+      // 守陵最后一波：棺台上起来一只地窟精英池里的精英（天生精英，不挂词缀）
+      const bier = p.waves.at(-1).filter(x => x.bier);
+      assert.equal(bier.length, 1, '守陵最后一波从棺台上起一只');
+      assert.ok(ROOM_ELITE_POOLS.crypt.includes(bier[0].enemy), `棺台上的是地窟精英池里的（${bier[0].enemy}）`);
+      tombs.add(bier[0].enemy);
+    }
   }
   assert.deepEqual([...kinds].sort(), ['guardian', 'lamps', 'urns']);
+  assert.deepEqual([...tombs].sort(), [...ROOM_ELITE_POOLS.crypt].sort(), '40 个种子里地窟精英池的每一只都抽得到');
 });
 
 test('每局的种子：同一局里每张图不一样，换一局也不一样', () => {

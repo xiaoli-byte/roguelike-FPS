@@ -767,14 +767,27 @@ class VaultChallenge {
     const pts = [...this.site.spawns].sort((a, b) => b.distanceTo(player) - a.distanceTo(player));
     let i = 0;
     for (const e of list) for (let c = 0; c < e.count; c++) {
-      const base = pts[i++ % Math.max(1, Math.min(pts.length, 3))] ?? this.site.center;
-      const p = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 3));
-      if (!inPoly(p, this.site.outline) || this.nearWall(p, 1.6)) p.copy(base);
+      let p: THREE.Vector3;
+      if (e.bier) {
+        // 棺台上起来的那只：站在棺台正中、往入口那边挪半步（面朝进来的人）
+        p = this.site.chest.clone().lerp(this.site.enter, 0.12);
+      } else {
+        const base = pts[i++ % Math.max(1, Math.min(pts.length, 3))] ?? this.site.center;
+        p = base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0, (Math.random() - 0.5) * 3));
+        if (!inPoly(p, this.site.outline) || this.nearWall(p, 1.6)) p.copy(base);
+      }
       p.y = this.site.ground([p.x, p.z]);
-      ctx.fx?.groundWarning?.(p, e.elite ? 2.2 : 1.3, 0.9, e.elite ? 0xff5a2a : 0xffb040);
-      this.at(0.9 + c * 0.12, () => {
+      const big = e.elite || e.bier;
+      ctx.fx?.groundWarning?.(p, big ? (e.bier ? 3.2 : 2.2) : 1.3, e.bier ? 1.6 : 0.9, big ? 0xff5a2a : 0xffb040);
+      if (e.bier) {
+        // 棺台裂开：金尘、一圈震波、石屑
+        ctx.fx?.ring?.(_v.copy(p).setY(p.y + 0.1), 6, 0xffc860, 1.2);
+        ctx.fx?.burst?.(_v.copy(p).setY(p.y + 0.6), 0xffd27a, 30, 5, 1.1, 0.25, -1);
+        ctx.audio?.play?.('boss_slam', { position: p, volume: 0.6, pitch: 0.7 });
+      }
+      this.at((e.bier ? 1.6 : 0.9) + c * 0.12, () => {
         if (this.over) return;
-        ctx.fx?.spawnEffect?.(p, e.elite ? 0xff5a2a : 0xffb040);
+        ctx.fx?.spawnEffect?.(p, big ? 0xff5a2a : 0xffb040);
         const m = ctx.enemies.spawn(e.enemy, { position: p.clone(), elite: e.elite, affix: e.affix || undefined, level: ctx.run?.difficulty });
         if (m) this.mobs.push(m);
       });

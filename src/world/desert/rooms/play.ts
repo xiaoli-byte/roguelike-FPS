@@ -144,7 +144,7 @@ export interface VaultPlan {
   /** 进去时的一句话（规则） */
   brief: string;
   /** 几波小怪（每波：怪 id → 只数），打完一波出下一波 */
-  waves: { enemy: string; count: number; elite?: boolean; affix?: string }[][];
+  waves: { enemy: string; count: number; elite?: boolean; affix?: string; bier?: boolean }[][];
   /** 限时（秒）；0 = 不限时 */
   seconds: number;
   /** 追贡：那只宝怪的 id */
@@ -177,12 +177,14 @@ export function vaultPlan(id: string, seed: number, kind?: VaultKind): VaultPlan
     waves: [[{ enemy: 'jerboa_blade', count: 3 }, { enemy: 'sand_wraith', count: 1 }], [{ enemy: 'scorpion_archer', count: 2 }, { enemy: 'fire_rat', count: 2 }], [{ enemy: 'tomb_beast', count: 1 }, { enemy: 'jerboa_blade', count: 2 }]],
     seconds: 0,
   };
+  // 最后一波：棺台上起来一只「墓里的东西」（elites.ts 的地窟精英池，按种子抽；天生精英，不挂词缀），bier = 从棺台上现身
+  const tomb = pickRoomElite('crypt', r) ?? 'tomb_beast';
   return {
     kind, title: '守陵', brief: '打退守陵的两拨，棺台上的东西才会起来',
     waves: [
       [{ enemy: 'jerboa_blade', count: 4 }, { enemy: 'scorpion_archer', count: 1 }],
       [{ enemy: 'sand_wraith', count: 2 }, { enemy: 'fire_rat', count: 2 + stage }],
-      [{ enemy: 'tomb_beast', count: 1, elite: true, affix: stage > 0 ? 'shielded' : '' }, { enemy: 'jerboa_blade', count: 2 }],
+      [{ enemy: tomb, count: 1, bier: true, ...(tomb === 'tomb_beast' ? { elite: true } : {}) }, { enemy: 'jerboa_blade', count: 1 + Math.min(1, stage) }],
     ],
     seconds: 0,
   };
