@@ -18,6 +18,7 @@ import { MARGIN, boundaryUrl, compileWhitebox, redoLight, type CompiledMap, type
 import { REDO_MAPS } from './maps';
 import { roomsFx } from '../rooms/config';
 import { roomsParts } from '../rooms/runtime';
+import { roomsMapImage } from '../rooms/mapImage';
 import { onRoomsSeed } from '../rooms/active';
 import type { VolumeOverrides } from '../../../render/UrpVolume';
 import { patchDesertDocument } from '../document';
@@ -214,8 +215,12 @@ export function redoArt(id: string): DesertMapArt | null {
       const fallback = (built?.missing ?? []).flatMap(name => fallbackColliders(c, name));
       if (built?.missing.length) console.warn(`[desert/redo] ${id} 这些新件还没做好，先用白盒体块的碰撞：${built.missing.join('、')}`);
       Object.assign(doc, fresh, { colliders: [...fresh.colliders, ...pieceColliders, ...fallback] });
-      // 旧场景的小地图是旧版面，不能留
+      // 旧场景的小地图是旧版面，不能留；房间链按这一局的布局现画一张（房间轮廓、房名、主线、裂缝）
       delete doc.map;
+      if (spec.rooms) {
+        const m = roomsMapImage(spec.rooms);
+        doc.map = { url: m.url, area: m.area };
+      }
     },
     mechanisms() {
       const c = compiled.get(id);

@@ -27,6 +27,7 @@ const { dressWhitebox } = await import('../src/world/desert/whitebox/dress.ts');
 const { buildStage } = await import('../src/world/desert/rooms/build.ts');
 const { roomPlay, vaultPlan } = await import('../src/world/desert/rooms/play.ts');
 const { ROOM_ELITE_POOLS } = await import('../src/world/desert/rooms/elites.ts');
+const { roomsMapImage } = await import('../src/world/desert/rooms/mapImage.ts');
 const { roomsEnabled, setRoomsSeed, stageSeed } = await import('../src/world/desert/rooms/active.ts');
 const { CRACK_KINDS, CRACKS_PER_STAGE, crackKinds } = await import('../src/world/desert/rooms/types.ts');
 const { compileWhitebox } = await import('../src/world/desert/redo/compile.ts');
@@ -180,6 +181,20 @@ test('追贡：限时、只有一只贡鸵、不出小怪', () => {
     assert.ok(p.title && p.brief);
   }
   for (const k of CRACK_KINDS) assert.equal(vaultPlan('1-1', 3, k).kind, k);
+});
+
+test('全图底图按这一局的布局现画：主线上每间房都在图里、带房名，裂缝标出来，挑战房不画', () => {
+  for (const id of Object.keys(RECIPES)) {
+    const L = buildStage(id, 7).spec.rooms, m = roomsMapImage(L);
+    assert.ok(m.url.startsWith('data:image/svg+xml'), `${id} 底图不是 SVG`);
+    const [x0, x1, z0, z1] = m.area;
+    for (const r of L.rooms.filter(q => q.kind !== 'vault')) {
+      for (const p of r.outline) assert.ok(p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1, `${id} ${r.name} 出了底图范围`);
+      assert.ok(m.svg.includes(`>${r.name}<`), `${id} 底图上没有「${r.name}」`);
+    }
+    for (const r of L.rooms.filter(q => q.kind === 'vault')) assert.ok(!m.svg.includes(`>${r.name}<`), `${id} 挑战房不该画在主线底图上`);
+    assert.equal((m.svg.match(/fill="#ffcf5a"/g) ?? []).length, L.cracks.length, `${id} 裂缝没标全`);
+  }
 });
 
 test('地窟的挑战三选一，按种子定', () => {
