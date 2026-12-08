@@ -1,0 +1,93 @@
+{
+  "steps": {
+    "导入清理": 8.4,
+    "对齐": 0.8,
+    "低模与 UV": 18.6,
+    "投影着色": 42.7,
+    "烘焙": 4.4,
+    "LOD": 0.0,
+    "导出": 0.4
+  },
+  "highpoly": {
+    "faces_raw": 1903080,
+    "faces": 592314,
+    "verts": 592312,
+    "loose_parts": 1,
+    "kept_parts": 1,
+    "remesh_voxel_m": 0.00499,
+    "texture_source": "concept projection"
+  },
+  "align": {
+    "yaw_deg": 0,
+    "iou": 0.959,
+    "iou_per_view": {
+      "front": 0.972,
+      "left": 0.94,
+      "back": 0.97,
+      "right": 0.945
+    },
+    "height_m": 1.8245,
+    "blockout_height_m": 1.85
+  },
+  "uv": {
+    "smart_islands": 426,
+    "charts": 97,
+    "fallback_charts": 3,
+    "flipped_faces": 0,
+    "flipped_ratio": 0.0,
+    "method": "smart",
+    "density_smart": 0.2423,
+    "density_merged": 0.2342
+  },
+  "projection": {
+    "uncovered_ratio": 0.3961
+  },
+  "bake_device": "OPTIX",
+  "textures": {
+    "T_Prop_DesertTombLamp_BC": {
+      "size": 512,
+      "colorspace": "sRGB"
+    },
+    "T_Prop_DesertTombLamp_N": {
+      "size": 512,
+      "colorspace": "Non-Color"
+    },
+    "T_Prop_DesertTombLamp_ORM": {
+      "size": 512,
+      "colorspace": "Non-Color"
+    }
+  },
+  "lods": [
+    {
+      "name": "SM_Prop_DesertTombLamp_LOD0",
+      "tris": 9000,
+      "verts": 4498,
+      "uv_min": [
+        0.0038988376036286354,
+        0.0038569557946175337
+      ],
+      "uv_max": [
+        0.9962771534919739,
+        0.9962770938873291
+      ],
+      "uv_utilization": 0.561,
+      "bbox_min": [
+        -0.5679,
+        -0.5808,
+        0.0001
+      ],
+      "bbox_max": [
+        0.5685,
+        0.5819,
+        1.8256
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Prop_DesertTombLamp/04_export/SM_Prop_DesertTombLamp_v001.glb",
+    "bytes": 168544
+  },
+  "blend": "art/source/props/SM_Prop_DesertTombLamp/03_work/SM_Prop_DesertTombLamp_v001.blend",
+  "total_seconds": 75.3,
+  "_seconds": 78.0
+}

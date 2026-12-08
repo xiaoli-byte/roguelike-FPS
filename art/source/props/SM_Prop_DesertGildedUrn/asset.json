@@ -1,0 +1,1650 @@
+{
+  "id": "SM_Prop_DesertGildedUrn",
+  "display": "鎏金瓮（第一章金色裂缝后的挑战房「破瓮」：限时打碎的墓中金瓮）",
+  "kind": "static",
+  "class": "prop",
+  "stages": {
+    "blockout": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:41:08",
+          "files": {
+            "BO_SM_Prop_DesertGildedUrn_v001.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertGildedUrn_v001.json",
+              "sha256": "dc90906150a921ab392d2d409ed39623bc48b1cfa1dc8cd5e0a33e1afab3fffd"
+            },
+            "BO_SM_Prop_DesertGildedUrn_v001_views.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertGildedUrn_v001_views.json",
+              "sha256": "98d3c763fcd8d3218c3284dbec3d238f8d38bc9a6dbfcebef24c5ed70c5ecca7"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.gildedUrn"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -0.475,
+              0.0,
+              -0.475
+            ],
+            "max": [
+              0.475,
+              1.3,
+              0.475
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:06:17",
+          "files": {
+            "BO_SM_Prop_DesertGildedUrn_v002.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertGildedUrn_v002.json",
+              "sha256": "11a4962f326a760f33492e60fba66ef018b5d5aa7a940ad22a8adb6ca8ce6ccf"
+            },
+            "BO_SM_Prop_DesertGildedUrn_v002_views.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertGildedUrn_v002_views.json",
+              "sha256": "1f27e1c31e9502eb5ab2b6fe6d08f48d352e492a6a42f995d9ded7a95ca5e0ea"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.gildedUrn"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -0.525,
+              0.0,
+              -0.525
+            ],
+            "max": [
+              0.525,
+              1.3,
+              0.525
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:30:28",
+          "files": {
+            "BO_SM_Prop_DesertGildedUrn_v003.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertGildedUrn_v003.json",
+              "sha256": "4cb9f19369225ec7fef7961dfd479571525470932fd1bd857692f185f4da0e9e"
+            },
+            "BO_SM_Prop_DesertGildedUrn_v003_views.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertGildedUrn_v003_views.json",
+              "sha256": "8b5544a02ddb5fb7f145cd7cebfebb584975d19daa46d66a38fc75df9eb1a537"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.gildedUrn"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -0.515,
+              0.0,
+              -0.515
+            ],
+            "max": [
+              0.515,
+              1.3,
+              0.515
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 7,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:41:46",
+          "files": {
+            "CN_SM_Prop_DesertGildedUrn_v001_source.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v001_source.png",
+              "sha256": "5ed61d847cf186ca4b1f31979ddc35ee31b996bf5c099c3ae8a3a64c10fb2b42"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v001_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v001_front.png",
+              "sha256": "175b9d1688d5074770a2ad605653e8ce03371391ac4e6e71e11c70281c9f7893"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v001_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v001_left.png",
+              "sha256": "d13f4fd20002d48905ef6784abd16d76070242f67c24000532eb8db8511057ac"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v001_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v001_back.png",
+              "sha256": "83b385f29fcd54f2522ee5a1624a0fcd5643d7777ac3d42596dbddcc8fff2dfb"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v001_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v001_right.png",
+              "sha256": "df214de7e3088e2681567a857c472c94cff10ae87a6028775d1a3967f0b2ce85"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v001_sheet.png",
+              "sha256": "5581f3755a085daf7159731fff6956a6bc9da102dddd2c61f23d0780f6c39a39"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v001_prompt.txt",
+              "sha256": "ccdf0672d794c58099bd99e39b950784f753c45cefae07d260665c425b8ee858"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v001_registration.json": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v001_registration.json",
+              "sha256": "919a389353399e0a2fa962d95ae6ec7fcbee372fb36cb0eaa77e7c528fddc646"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.5-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.5-sunburst",
+            "size": "2048x1024",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 533,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 533
+              },
+              "output_tokens": 1180,
+              "output_tokens_details": {
+                "image_tokens": 1180,
+                "text_tokens": 0
+              },
+              "total_tokens": 1713
+            },
+            "request_id": "req_f7caf453755240fd92cc866ba645d8a6",
+            "seconds": 22.3
+          },
+          "prompt": "Stylized hand-painted 3D game environment art for a fast first-person roguelite shooter, matching the\nreadable at a glance (art/README.md §11: never name other commercial games): bold chunky silhouettes, broad clean faceted planes, two or three dominant\ncolour blocks, soft painted gradients and a few restrained edge accents. East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion. Matte stone,\nwood and cloth, restrained highlights on metal, sparse painted wear. No photorealism, micro-grain, dense tiny cracks,\nelaborate miniature carvings, harsh specular highlights or baked cast shadows. Even neutral lighting.\n\nAsset (0.95m wide x 1.3m tall x 0.95m deep): A squat gilded bronze storage jar from a Silk Road tomb treasury: a round bulging belly, a short wide neck with a thick rolled lip, and a domed lid topped by a fat lotus-bud knob. Two small ring handles hang from beast-mask mounts on the shoulders. One raised band of simple cloud scrolls around the shoulder and a plain thick foot ring. Bright polished gold over bronze, with a few patches of dark green verdigris near the foot. Chunky simplified shapes, no tiny details. All four views nearly the same apart from the handles: about 0.75 times as wide as tall.\n\nOutput: one orthographic model turnaround sheet for 3D reconstruction. Exactly four separate complete views\nof the SAME object in one row, left to right:\n1. FRONT view: the object's front faces the viewer.\n2. LEFT side view: the object turned 90 degrees so its front points to the LEFT edge of the image (camera at the\n   object's right-hand side).\n3. BACK view: the object's back faces the viewer.\n4. RIGHT side view: the object turned 90 degrees so its front points to the RIGHT edge of the image.\nSame scale and same ground line in all four, each centred in its quarter with generous empty margin, never touching or\noverlapping; the whole object fits inside its quarter, nothing cropped.\nPlain flat light neutral grey background (#D6D6D6). No floor, no ground shadow, no text, no labels, no frames, no\nperspective.",
+          "source_sha256": "5ed61d847cf186ca4b1f31979ddc35ee31b996bf5c099c3ae8a3a64c10fb2b42",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 1.037419419194753,
+              "offset": [
+                26,
+                199
+              ],
+              "size": [
+                459,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 1.037419419194753,
+              "offset": [
+                30,
+                199
+              ],
+              "size": [
+                452,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 1.035701837374894,
+              "offset": [
+                29,
+                199
+              ],
+              "size": [
+                454,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 1.037419419194753,
+              "offset": [
+                27,
+                199
+              ],
+              "size": [
+                458,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（四视图朝向一致、内容完整）",
+            "note": "",
+            "time": "2026-12-08 21:42:03"
+          }
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 21:50:55",
+          "files": {
+            "CN_SM_Prop_DesertGildedUrn_v002_source.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v002_source.png",
+              "sha256": "410b14b2d5d57103a1e55f602fafd65591fd60cee0fc7e43613b72e52de3c0e1"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v002_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v002_front.png",
+              "sha256": "5e5810836cf737fecffb329c047f50696b3e6c02dc0a6fd77b6bb03c94cd8088"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v002_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v002_left.png",
+              "sha256": "edb9971f93c968883529a05b7b5d2ac6ba87b70e65804f3c1fe633f1e301e840"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v002_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v002_back.png",
+              "sha256": "e27a7b73e48640dd435afe12e111fa26825641ab47f0c42e31b62ca7a8d1560c"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v002_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v002_right.png",
+              "sha256": "ec1a14507a764d3482643f8aea22f2641f96b8fa3fb0270672f775f613b08ee9"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v002_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v002_sheet.png",
+              "sha256": "8f130df6cb613e0b1fb194f7a26fe65c378af2373c34b4c6b26ed1f47dda1e59"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v002_prompt.txt": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v002_prompt.txt",
+              "sha256": "1a30ed603615b78fb1e57b3105b4eaf70bb61500cf0a0ec2ac5a55f93179036e"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v002_registration.json": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v002_registration.json",
+              "sha256": "25787628b94b2bd6a4749d9d9c8b14bb13f11f4a753e004d24a8caa7bb7f17b2"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.5-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.5-sunburst",
+            "size": "2048x1024",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 555,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 555
+              },
+              "output_tokens": 1180,
+              "output_tokens_details": {
+                "image_tokens": 1180,
+                "text_tokens": 0
+              },
+              "total_tokens": 1735
+            },
+            "request_id": "req_f2370e519f5847a5a5d8e46afa50e311",
+            "seconds": 23.5
+          },
+          "prompt": "Stylized hand-painted 3D game environment art for a fast first-person roguelite shooter, matching the\nreadable at a glance (art/README.md §11: never name other commercial games): bold chunky silhouettes, broad clean faceted planes, two or three dominant\ncolour blocks, soft painted gradients and a few restrained edge accents. East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion. Matte stone,\nwood and cloth, restrained highlights on metal, sparse painted wear. No photorealism, micro-grain, dense tiny cracks,\nelaborate miniature carvings, harsh specular highlights or baked cast shadows. Even neutral lighting.\n\nAsset (0.95m wide x 1.3m tall x 0.95m deep): A squat gilded bronze storage jar from a Silk Road tomb treasury: a round bulging belly, a short wide neck with a thick rolled lip, and a domed lid topped by a fat lotus-bud knob. Two small beast-mask lugs are cast in low relief flat against the shoulders, solid and flush with the body: no rings, nothing hanging, no holes or gaps anywhere. One raised band of simple cloud scrolls around the shoulder and a plain thick foot ring. Bright polished gold over bronze, with a few patches of dark green verdigris near the foot. Chunky simplified shapes, no tiny details. All four views nearly the same apart from the handles: about 0.75 times as wide as tall.\n\nOutput: one orthographic model turnaround sheet for 3D reconstruction. Exactly four separate complete views\nof the SAME object in one row, left to right:\n1. FRONT view: the object's front faces the viewer.\n2. LEFT side view: the object turned 90 degrees so its front points to the LEFT edge of the image (camera at the\n   object's right-hand side).\n3. BACK view: the object's back faces the viewer.\n4. RIGHT side view: the object turned 90 degrees so its front points to the RIGHT edge of the image.\nSame scale and same ground line in all four, each centred in its quarter with generous empty margin, never touching or\noverlapping; the whole object fits inside its quarter, nothing cropped.\nPlain flat light neutral grey background (#D6D6D6). No floor, no ground shadow, no text, no labels, no frames, no\nperspective.",
+          "source_sha256": "410b14b2d5d57103a1e55f602fafd65591fd60cee0fc7e43613b72e52de3c0e1",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 1.004115424999095,
+              "offset": [
+                26,
+                199
+              ],
+              "size": [
+                459,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.9961208754370001,
+              "offset": [
+                40,
+                199
+              ],
+              "size": [
+                431,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 1.004115424999095,
+              "offset": [
+                20,
+                199
+              ],
+              "size": [
+                471,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.9961208754370001,
+              "offset": [
+                42,
+                199
+              ],
+              "size": [
+                428,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（v002：吊环换成贴身兽首耳，不镂空）",
+            "note": "",
+            "time": "2026-12-08 21:51:15"
+          }
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 21:58:03",
+          "files": {
+            "CN_SM_Prop_DesertGildedUrn_v003_source.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v003_source.png",
+              "sha256": "c48ddaf8b125204b1d1f068e309c8415a3b9806e83198da80428ddeb3dc949ba"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v003_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v003_front.png",
+              "sha256": "01d62deab08552e9c4363dfba6b4727613455a905b6f00dcfbfd6eeac30232ef"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v003_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v003_left.png",
+              "sha256": "6a6480a10cc7ef7b056155a720c5033b17e2e3f3ab319c238e0bf230e9bbeff3"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v003_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v003_back.png",
+              "sha256": "d8cb06db3c4b3b8d3b2dda81d3927896abea0e4ffb65e0581b5319fce561e8f4"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v003_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v003_right.png",
+              "sha256": "007f48ca2f30d46677bcbd1cdadec6d40fd74ec5eb1fa03a09029562e52f832c"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v003_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v003_sheet.png",
+              "sha256": "0fe52fcdb2b472a86dd481bcfbd55e5a5cb8ae0fa1e65c19c9dea52e3b9fae3a"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v003_prompt.txt": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v003_prompt.txt",
+              "sha256": "90fe91bea9249911202ad419178f5a30635b9a8ae786642a332e76e1179e1eab"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v003_registration.json": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v003_registration.json",
+              "sha256": "70386ff337e5be363fcd5bf016c7c92351ca79fbafad7147070ef060e8c2d080"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.5-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.5-sunburst",
+            "size": "2048x1024",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 562,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 562
+              },
+              "output_tokens": 1180,
+              "output_tokens_details": {
+                "image_tokens": 1180,
+                "text_tokens": 0
+              },
+              "total_tokens": 1742
+            },
+            "request_id": "req_98e1b903d2a4432884e890ec6349f797",
+            "seconds": 21.9
+          },
+          "prompt": "Stylized hand-painted 3D game environment art for a fast first-person roguelite shooter, matching the\nreadable at a glance (art/README.md §11: never name other commercial games): bold chunky silhouettes, broad clean faceted planes, two or three dominant\ncolour blocks, soft painted gradients and a few restrained edge accents. East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion. Matte stone,\nwood and cloth, restrained highlights on metal, sparse painted wear. No photorealism, micro-grain, dense tiny cracks,\nelaborate miniature carvings, harsh specular highlights or baked cast shadows. Even neutral lighting.\n\nAsset (0.95m wide x 1.3m tall x 0.95m deep): A squat gilded bronze storage jar from a Silk Road tomb treasury: a round bulging belly, a short wide neck with a thick rolled lip, and a domed lid topped by a fat lotus-bud knob. No handles, no lugs, no masks and nothing sticking out from the sides: a perfectly round, rotationally symmetric jar. The only decoration is shallow relief flat on the surface: one band of simple cloud scrolls around the shoulder and one band of broad lotus petals around the lower belly, plus a plain thick foot ring. Bright polished gold over bronze, with a few patches of dark green verdigris near the foot. Chunky simplified shapes, no tiny details. All four views identical: about 0.75 times as wide as tall.\n\nOutput: one orthographic model turnaround sheet for 3D reconstruction. Exactly four separate complete views\nof the SAME object in one row, left to right:\n1. FRONT view: the object's front faces the viewer.\n2. LEFT side view: the object turned 90 degrees so its front points to the LEFT edge of the image (camera at the\n   object's right-hand side).\n3. BACK view: the object's back faces the viewer.\n4. RIGHT side view: the object turned 90 degrees so its front points to the RIGHT edge of the image.\nSame scale and same ground line in all four, each centred in its quarter with generous empty margin, never touching or\noverlapping; the whole object fits inside its quarter, nothing cropped.\nPlain flat light neutral grey background (#D6D6D6). No floor, no ground shadow, no text, no labels, no frames, no\nperspective.",
+          "source_sha256": "c48ddaf8b125204b1d1f068e309c8415a3b9806e83198da80428ddeb3dc949ba",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 1.0513679155872875,
+              "offset": [
+                9,
+                199
+              ],
+              "size": [
+                494,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 1.0531378952431583,
+              "offset": [
+                15,
+                199
+              ],
+              "size": [
+                482,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 1.0513679155872875,
+              "offset": [
+                10,
+                199
+              ],
+              "size": [
+                491,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 1.0513679155872875,
+              "offset": [
+                14,
+                199
+              ],
+              "size": [
+                483,
+                626
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（v003：回转对称，只有贴面浅浮雕）",
+            "note": "",
+            "time": "2026-12-08 21:58:13"
+          }
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:06:47",
+          "files": {
+            "CN_SM_Prop_DesertGildedUrn_v004_source.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v004_source.png",
+              "sha256": "0cc1797791aac19fad2118add90753d4491af13b32da8934b683aac98b149106"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v004_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v004_front.png",
+              "sha256": "776b8a3497dc0bf66ffa90a69f9ef2dd0fb260c30ca9423affab3772024b6fe1"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v004_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v004_left.png",
+              "sha256": "aa67452740e0f04e9d54a7a20a72a8eb0ffd4a32d447c650c328a1f97f4da744"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v004_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v004_back.png",
+              "sha256": "8ce29aa68a88978f56ba3dce6652f6d92bb71a44df369f58dee3c11d7f02162a"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v004_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v004_right.png",
+              "sha256": "da757892134d1f8cec9d0fbb355f2399ea389fb38bc4af4b6875190f5622103f"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v004_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v004_sheet.png",
+              "sha256": "b7034d805581548f101d464cb624e830f25adc421b203e0ce69fd514b4b37839"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v004_prompt.txt": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v004_prompt.txt",
+              "sha256": "0228277b18bc3191251572d3f72e0501f042a7b8421059d07255af9950d6d5cc"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v004_registration.json": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v004_registration.json",
+              "sha256": "c9a719ccbefd6edc81158ad7f8baf29473cd0f0b0d96216f1536d639c88bc1c0"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "gpt-image-2.5-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.5-sunburst",
+            "size": "2048x1024",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 581,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 581
+              },
+              "output_tokens": 1180,
+              "output_tokens_details": {
+                "image_tokens": 1180,
+                "text_tokens": 0
+              },
+              "total_tokens": 1761
+            },
+            "request_id": "req_29bd3f9a4ff9444abf3b4d2a9ca0a8b0",
+            "seconds": 22.4
+          },
+          "prompt": "Stylized hand-painted 3D game environment art for a fast first-person roguelite shooter, matching the\nreadable at a glance (art/README.md §11: never name other commercial games): bold chunky silhouettes, broad clean faceted planes, two or three dominant\ncolour blocks, soft painted gradients and a few restrained edge accents. East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion. Matte stone,\nwood and cloth, restrained highlights on metal, sparse painted wear. No photorealism, micro-grain, dense tiny cracks,\nelaborate miniature carvings, harsh specular highlights or baked cast shadows. Even neutral lighting.\n\nAsset (1.05m wide x 1.3m tall x 1.05m deep): A squat gilded bronze storage jar from a Silk Road tomb treasury: a round bulging belly, a short wide neck with a thick rolled lip, and a domed lid topped by a smooth round pearl-shaped knob. No handles, no lugs, no masks and nothing sticking out from the sides: a perfectly round, rotationally symmetric jar like turned metal. The only decoration is horizontal: two thick raised ribs around the shoulder, one raised rib around the widest part of the belly, a few fine incised rings between them, and a plain thick foot ring. No figurative patterns, no clouds, no petals, no vertical lines. Bright polished gold over bronze, with a few patches of dark green verdigris near the foot. Chunky simplified shapes, no tiny details. All four views identical: about 0.8 times as wide as tall.\n\nOutput: one orthographic model turnaround sheet for 3D reconstruction. Exactly four separate complete views\nof the SAME object in one row, left to right:\n1. FRONT view: the object's front faces the viewer.\n2. LEFT side view: the object turned 90 degrees so its front points to the LEFT edge of the image (camera at the\n   object's right-hand side).\n3. BACK view: the object's back faces the viewer.\n4. RIGHT side view: the object turned 90 degrees so its front points to the RIGHT edge of the image.\nSame scale and same ground line in all four, each centred in its quarter with generous empty margin, never touching or\noverlapping; the whole object fits inside its quarter, nothing cropped.\nPlain flat light neutral grey background (#D6D6D6). No floor, no ground shadow, no text, no labels, no frames, no\nperspective.",
+          "source_sha256": "0cc1797791aac19fad2118add90753d4491af13b32da8934b683aac98b149106",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 0.9691547852017517,
+              "offset": [
+                28,
+                229
+              ],
+              "size": [
+                456,
+                566
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 0.9691547852017517,
+              "offset": [
+                34,
+                229
+              ],
+              "size": [
+                444,
+                566
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 0.9691547852017517,
+              "offset": [
+                28,
+                229
+              ],
+              "size": [
+                456,
+                566
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 0.9691547852017517,
+              "offset": [
+                28,
+                229
+              ],
+              "size": [
+                455,
+                566
+              ],
+              "physical_height_m": 1.3,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（v004：只有水平箍棱，四面一致）",
+            "note": "",
+            "time": "2026-12-08 22:06:58"
+          }
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:30:28",
+          "files": {
+            "CN_SM_Prop_DesertGildedUrn_v005_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v005_front.png",
+              "sha256": "4d630c0b73ee8328424b77f051fb7d0ea30371fb92abd6720364aadf9791b125"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v005_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v005_left.png",
+              "sha256": "12324c80ec60633a2ec0a7d7b5e2172a9fef4a90aa684db86211233ae1bfbbc0"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v005_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v005_back.png",
+              "sha256": "e1b3c9179e073bfbec85491ea3426bf711f72bbd089b9a8acc23438bb3bb219e"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v005_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v005_right.png",
+              "sha256": "c7a8b7b91890557d4c88deae5efa6b6af63b12070619958f84d4b8615e1c8eeb"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v005_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v005_sheet.png",
+              "sha256": "d9ed2065d29fadda6681f5b1833aaafefa944eaad51313be13924f15a0800aa7"
+            }
+          },
+          "from_blockout": 3,
+          "generator": "Blender procedural render",
+          "recipe": "gilded_urn",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 6,
+          "created": "2026-12-08 22:31:16",
+          "files": {
+            "CN_SM_Prop_DesertGildedUrn_v006_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v006_front.png",
+              "sha256": "c16f35a0eb833c14f27413a717380b910627dfbb54322f6da3d899ea58c0f32e"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v006_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v006_left.png",
+              "sha256": "3f1fc2b40e052efbd425f3b188761232b3b8e5ab771199bc825e97e69daaf03a"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v006_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v006_back.png",
+              "sha256": "de9f3f837ec8c7e81a801c6cf2f2d91045db031a924c7fb93875ca27130675df"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v006_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v006_right.png",
+              "sha256": "3f4f4586d16b7cc88a70b957459d6d9c630621037e6198f9788061beabdd6516"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v006_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v006_sheet.png",
+              "sha256": "b28aa3d85bfbe36c239fc0d107cc570e99dec8c634b795cb006efce43809c4f4"
+            }
+          },
+          "from_blockout": 3,
+          "generator": "Blender procedural render",
+          "recipe": "gilded_urn",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 7,
+          "created": "2026-12-08 22:37:04",
+          "files": {
+            "CN_SM_Prop_DesertGildedUrn_v007_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v007_front.png",
+              "sha256": "145fc55788b0153b9bd16c35012b9ea2984212b4d4349097198a07d9f4aac421"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v007_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v007_left.png",
+              "sha256": "a76c586d7285e0230805d141abec2725d47607eab9096c8ba4c9f02b7cee789a"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v007_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v007_back.png",
+              "sha256": "483d982c68c0ebf60fa8864ca833adb43d1431e65f2e560a28ec933c7e57ec66"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v007_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v007_right.png",
+              "sha256": "0decf194b9cf49406c9880cde7f398f09c4aafeb0ad0d84007beb2c3bc9bebd0"
+            },
+            "CN_SM_Prop_DesertGildedUrn_v007_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertGildedUrn_v007_sheet.png",
+              "sha256": "17478721d9342e32b5198a522fb2d8851fca8953e209d7e68d350ba9495cdf3a"
+            }
+          },
+          "from_blockout": 3,
+          "generator": "Blender procedural render",
+          "recipe": "gilded_urn",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 8,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:46:38",
+          "files": {
+            "HP_SM_Prop_DesertGildedUrn_v001_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v001_input.png",
+              "sha256": "175b9d1688d5074770a2ad605653e8ce03371391ac4e6e71e11c70281c9f7893"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v001.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v001.glb",
+              "sha256": "54ffa996bd46c93effbee6f9bcad0cae7c291d0d2b6a1df29bcd0bac6eb29702"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v001.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v001.json",
+              "sha256": "a34f0417d3abd113c15477f532458d4e72ba6a8d725c464b22859deb46c16d27"
+            }
+          },
+          "from_concept": 1,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            0.95,
+            1.3,
+            0.95
+          ],
+          "faces": 1504194,
+          "seconds": 272.7,
+          "vram_gb": 7.9,
+          "size_mb": 27.1
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 21:54:45",
+          "files": {
+            "HP_SM_Prop_DesertGildedUrn_v002_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v002_input.png",
+              "sha256": "5e5810836cf737fecffb329c047f50696b3e6c02dc0a6fd77b6bb03c94cd8088"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v002.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v002.glb",
+              "sha256": "537be32b99b29163fe66b8611217eb428feb5e72c31b941b2a51650df0c36277"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v002.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v002.json",
+              "sha256": "25cba44ea566fe94875a4cde560504e5ad52d4e4cdef61d3bc73903f8f1911fa"
+            }
+          },
+          "from_concept": 2,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            0.95,
+            1.3,
+            0.95
+          ],
+          "faces": 1540369,
+          "seconds": 208.3,
+          "vram_gb": 7.9,
+          "size_mb": 27.7
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:02:35",
+          "files": {
+            "HP_SM_Prop_DesertGildedUrn_v003_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v003_input.png",
+              "sha256": "01d62deab08552e9c4363dfba6b4727613455a905b6f00dcfbfd6eeac30232ef"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v003.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v003.glb",
+              "sha256": "841237296c106d9bcb5ab3548dd1cefd4528d37f78e8b045341ebc878e53b8ca"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v003.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v003.json",
+              "sha256": "773a2b5d5be6b4554855d24fec059e002e28a355100e74e669e13a892bfc768e"
+            }
+          },
+          "from_concept": 3,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            0.95,
+            1.3,
+            0.95
+          ],
+          "faces": 1535395,
+          "seconds": 259.9,
+          "vram_gb": 7.9,
+          "size_mb": 27.6
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:11:20",
+          "files": {
+            "HP_SM_Prop_DesertGildedUrn_v004_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v004_input.png",
+              "sha256": "776b8a3497dc0bf66ffa90a69f9ef2dd0fb260c30ca9423affab3772024b6fe1"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v004.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v004.glb",
+              "sha256": "d9db25603a475e93bf42fd96919c5c65c9a5332553465591b785c36a92a5a733"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v004.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v004.json",
+              "sha256": "6037d5fba18385aa47d280918662ecd89d81845e2f248110d24d00581ae4d9ba"
+            }
+          },
+          "from_concept": 4,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            1.05,
+            1.3,
+            1.05
+          ],
+          "faces": 1843752,
+          "seconds": 260.7,
+          "vram_gb": 7.9,
+          "size_mb": 33.2
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:30:16",
+          "files": {
+            "HP_SM_Prop_DesertGildedUrn_v005_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v005_input.png",
+              "sha256": "776b8a3497dc0bf66ffa90a69f9ef2dd0fb260c30ca9423affab3772024b6fe1"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v005.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v005.glb",
+              "sha256": "b6464a6cc9f4571eddcd755658c1cad07bbfcfffafe6109f5695f311ed5946db"
+            },
+            "HP_SM_Prop_DesertGildedUrn_v005.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v005.json",
+              "sha256": "38dc06f27bd7f548a2258a5bcd2ed9bb5f9166f0a4f8212f75af7bdd284206f8"
+            }
+          },
+          "from_concept": 4,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 7,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            1.05,
+            1.3,
+            1.05
+          ],
+          "faces": 2083082,
+          "seconds": 248.7,
+          "vram_gb": 7.9,
+          "size_mb": 37.5
+        },
+        {
+          "version": 6,
+          "created": "2026-12-08 22:30:28",
+          "files": {
+            "HP_SM_Prop_DesertGildedUrn_v006.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v006.glb",
+              "sha256": "02a5a3e01ff55e8add06f10605132b3f9f3de47ec733fe284c128de2e27e97d4"
+            }
+          },
+          "from_concept": 5,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "gilded_urn@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 7200,
+          "source_sha256": "02a5a3e01ff55e8add06f10605132b3f9f3de47ec733fe284c128de2e27e97d4"
+        },
+        {
+          "version": 7,
+          "created": "2026-12-08 22:31:16",
+          "files": {
+            "HP_SM_Prop_DesertGildedUrn_v007.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v007.glb",
+              "sha256": "0e19a4f1b31855a6d3e1e5eba262d683433ddacf8f2ca53cb582e371a5974f7a"
+            }
+          },
+          "from_concept": 6,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "gilded_urn@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 7200,
+          "source_sha256": "0e19a4f1b31855a6d3e1e5eba262d683433ddacf8f2ca53cb582e371a5974f7a"
+        },
+        {
+          "version": 8,
+          "created": "2026-12-08 22:37:04",
+          "files": {
+            "HP_SM_Prop_DesertGildedUrn_v008.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertGildedUrn_v008.glb",
+              "sha256": "2768c922d831e3d23ec5c28d7759d9b0afc07cff5fd3e7634994d39d644e139c"
+            }
+          },
+          "from_concept": 7,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "gilded_urn@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 7200,
+          "source_sha256": "2768c922d831e3d23ec5c28d7759d9b0afc07cff5fd3e7634994d39d644e139c"
+        }
+      ]
+    },
+    "build": {
+      "current": 8,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:47:38",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v001.blend": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v001.blend",
+              "sha256": "e15c2097aa81dc8ac6e42a92bb3f669fdb66ef43d00a2740d1032efb94033dfe"
+            },
+            "SM_Prop_DesertGildedUrn_v001.glb": {
+              "path": "04_export/SM_Prop_DesertGildedUrn_v001.glb",
+              "sha256": "fd0a55eac6076484b0b8e25b015b82986522cb6adac92b5e3dcbd8b37b594040"
+            },
+            "SM_Prop_DesertGildedUrn_v001_metrics.json": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v001_metrics.json",
+              "sha256": "237cc1874191b3ab0cc2da23cc4e862b8ca4bfa7f29159c34e35352800ed05b9"
+            },
+            "T_Prop_DesertGildedUrn_BC.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertGildedUrn_BC.png",
+              "sha256": "99bbc489827fabc958660887fe7bc6dbaacbbf704510c67470abd63b445d5fb0"
+            },
+            "T_Prop_DesertGildedUrn_N.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertGildedUrn_N.png",
+              "sha256": "c03f3fc8480de65228fa90dff7b2b716c139b109a56a8b4870f361dbee644041"
+            },
+            "T_Prop_DesertGildedUrn_ORM.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertGildedUrn_ORM.png",
+              "sha256": "a82d8fea651ae59f87c1537f133cf25a2495a4b2cd973a5e84fca85152b2c99f"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.92,
+          "uncovered_ratio": 0.1737,
+          "lods": [
+            {
+              "tris": 8998,
+              "verts": 4500
+            }
+          ],
+          "export_kb": 164.5,
+          "seconds": 49.8,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 21:55:44",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v002.blend": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v002.blend",
+              "sha256": "3a61fe7063af34419bd9d3a093ef64cddc971426b1f68bed174673a2e3ddb437"
+            },
+            "SM_Prop_DesertGildedUrn_v002.glb": {
+              "path": "04_export/SM_Prop_DesertGildedUrn_v002.glb",
+              "sha256": "3c7aa081ec900bf5e2c3eab64aa01bac32faed744bcefa7ad0b6622e2c8cf3b4"
+            },
+            "SM_Prop_DesertGildedUrn_v002_metrics.json": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v002_metrics.json",
+              "sha256": "6db88b1ca95e363f83cab929aa1eb0bff52817d91753fdcdf210c41c97fb97d4"
+            },
+            "T_Prop_DesertGildedUrn_BC.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertGildedUrn_BC.png",
+              "sha256": "1b7540929b16bc9f368b649c523518d405a28239e64f38d111e86b64e7cd2d93"
+            },
+            "T_Prop_DesertGildedUrn_N.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertGildedUrn_N.png",
+              "sha256": "1c48258e880a89cf64d6b55815cbfa4bdeb731f53f4e81518f4622a3c526d5c8"
+            },
+            "T_Prop_DesertGildedUrn_ORM.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertGildedUrn_ORM.png",
+              "sha256": "a788d361043901e77a39384d93e55d91e9037fc902a7512a9e7ca99487360c87"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 2,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.931,
+          "uncovered_ratio": 0.1689,
+          "lods": [
+            {
+              "tris": 9000,
+              "verts": 4502
+            }
+          ],
+          "export_kb": 143.2,
+          "seconds": 57.3,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:04:09",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v003.blend": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v003.blend",
+              "sha256": "d3f4d78db5050af90c6a7ec1887933307357124947f4a93823e0d41d165d2a4c"
+            },
+            "SM_Prop_DesertGildedUrn_v003.glb": {
+              "path": "04_export/SM_Prop_DesertGildedUrn_v003.glb",
+              "sha256": "29fa00a2d943c9c29d638aed3e3d637244f678d02f9eee54deb7458e79f5fa31"
+            },
+            "SM_Prop_DesertGildedUrn_v003_metrics.json": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v003_metrics.json",
+              "sha256": "e1c1d23567ae752eb43ebdc0c08d5accbaa7554e8bc5d1227c743f1d1a3048e8"
+            },
+            "T_Prop_DesertGildedUrn_BC.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertGildedUrn_BC.png",
+              "sha256": "0224342158c9aa34561670b0ec8740d93b56b1e3f816ac0144165a748d521b38"
+            },
+            "T_Prop_DesertGildedUrn_N.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertGildedUrn_N.png",
+              "sha256": "ed088450f5c158b46b51f3900fb03a1b53cfeb878f65716473b4c482c53f1b52"
+            },
+            "T_Prop_DesertGildedUrn_ORM.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertGildedUrn_ORM.png",
+              "sha256": "88c6f721f8702b434be5caff8feb1f9765ce6e6110501f40c6fe9a142ef89a65"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 3,
+            "highpoly": 3,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.947,
+          "uncovered_ratio": 0.1146,
+          "lods": [
+            {
+              "tris": 9000,
+              "verts": 4502
+            }
+          ],
+          "export_kb": 114.5,
+          "seconds": 92.4,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:13:45",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v004.blend": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v004.blend",
+              "sha256": "dde8b8dcdbaa71737007231a33950d0a32f5656cb3d3915421d2ba520b7f8d12"
+            },
+            "SM_Prop_DesertGildedUrn_v004.glb": {
+              "path": "04_export/SM_Prop_DesertGildedUrn_v004.glb",
+              "sha256": "1ac3577e4e9b5145deb6d36f694be03926f00c10457f2aacbc7c02eb8b1cc099"
+            },
+            "SM_Prop_DesertGildedUrn_v004_metrics.json": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v004_metrics.json",
+              "sha256": "e8fe52705e0c10f2cb3627c004365e319d0e00a81a3b711a7c263920ca9f6f2e"
+            },
+            "T_Prop_DesertGildedUrn_BC.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertGildedUrn_BC.png",
+              "sha256": "a7eccc6642408e8e71ef71ef31b56e8bd58cbbd945ab4ef80ec9e87ad0e48177"
+            },
+            "T_Prop_DesertGildedUrn_N.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertGildedUrn_N.png",
+              "sha256": "ef6bf044a4db421a265824b89ad726f3c1036fd9095f97e0f0c195dcd451ea40"
+            },
+            "T_Prop_DesertGildedUrn_ORM.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertGildedUrn_ORM.png",
+              "sha256": "d7d8ab895f01b9ca37217551af265240c58fc45cd40603be3921b85f12b48dec"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 4,
+            "highpoly": 4,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.841,
+          "uncovered_ratio": 0.2319,
+          "lods": [
+            {
+              "tris": 9000,
+              "verts": 4502
+            }
+          ],
+          "export_kb": 151.4,
+          "seconds": 144.3,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:18:59",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v005.blend": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v005.blend",
+              "sha256": "2ac2c837ed263d28589ea6a0b5240111e7e203411e68eddaf718638ca831b680"
+            },
+            "SM_Prop_DesertGildedUrn_v005.glb": {
+              "path": "04_export/SM_Prop_DesertGildedUrn_v005.glb",
+              "sha256": "1ac3577e4e9b5145deb6d36f694be03926f00c10457f2aacbc7c02eb8b1cc099"
+            },
+            "SM_Prop_DesertGildedUrn_v005_metrics.json": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v005_metrics.json",
+              "sha256": "6c41e167178dbe8a6785710c6105516bb74ec18b2f38c749683d2d49a4f4acbd"
+            },
+            "T_Prop_DesertGildedUrn_BC.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertGildedUrn_BC.png",
+              "sha256": "a7eccc6642408e8e71ef71ef31b56e8bd58cbbd945ab4ef80ec9e87ad0e48177"
+            },
+            "T_Prop_DesertGildedUrn_N.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertGildedUrn_N.png",
+              "sha256": "ef6bf044a4db421a265824b89ad726f3c1036fd9095f97e0f0c195dcd451ea40"
+            },
+            "T_Prop_DesertGildedUrn_ORM.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertGildedUrn_ORM.png",
+              "sha256": "d7d8ab895f01b9ca37217551af265240c58fc45cd40603be3921b85f12b48dec"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 4,
+            "highpoly": 4,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.841,
+          "uncovered_ratio": 0.2319,
+          "lods": [
+            {
+              "tris": 9000,
+              "verts": 4502
+            }
+          ],
+          "export_kb": 151.4,
+          "seconds": 147.4,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 6,
+          "created": "2026-12-08 22:30:28",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v006.blend": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v006.blend",
+              "sha256": "2fdcafced4a90f0487f7b229e89ae20a141725b93f7f0ace01c1c8a5122aab3d"
+            },
+            "SM_Prop_DesertGildedUrn_v006.glb": {
+              "path": "04_export/SM_Prop_DesertGildedUrn_v006.glb",
+              "sha256": "02a5a3e01ff55e8add06f10605132b3f9f3de47ec733fe284c128de2e27e97d4"
+            },
+            "SM_Prop_DesertGildedUrn_v006_metrics.json": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v006_metrics.json",
+              "sha256": "42dfab8c336efde8111649d544051adfeb42e5644a58270c99dafae35c09bec6"
+            },
+            "T_Prop_DesertGildedUrn_BC.png": {
+              "path": "03_work/textures_v006/T_Prop_DesertGildedUrn_BC.png",
+              "sha256": "412c649ac1ffd30c8108311f52ab5d7b236616ed07ecda8e06d5a44d0ffef306"
+            },
+            "T_Prop_DesertGildedUrn_N.png": {
+              "path": "03_work/textures_v006/T_Prop_DesertGildedUrn_N.png",
+              "sha256": "bffffac5cdd7e07d61f49381cb2e4bc2cb7e0ccd4c11e753bc46d8b8ee56adba"
+            },
+            "T_Prop_DesertGildedUrn_ORM.png": {
+              "path": "03_work/textures_v006/T_Prop_DesertGildedUrn_ORM.png",
+              "sha256": "aeea32e317719a0c1b2b48e1cbf9b6bf49e49511fe76bfcd7b64496e676646ce"
+            }
+          },
+          "from": {
+            "blockout": 3,
+            "concept": 5,
+            "highpoly": 6,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "gilded_urn",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 7200,
+              "verts": 3602
+            }
+          ],
+          "export_kb": 171.1,
+          "seconds": 21.7,
+          "bake_device": "none (numpy painted)"
+        },
+        {
+          "version": 7,
+          "created": "2026-12-08 22:31:16",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v007.blend": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v007.blend",
+              "sha256": "342d18bcabd414eb79f60f5b271bff5e43785d81aa2b4ae0caa4c78b923768ed"
+            },
+            "SM_Prop_DesertGildedUrn_v007.glb": {
+              "path": "04_export/SM_Prop_DesertGildedUrn_v007.glb",
+              "sha256": "0e19a4f1b31855a6d3e1e5eba262d683433ddacf8f2ca53cb582e371a5974f7a"
+            },
+            "SM_Prop_DesertGildedUrn_v007_metrics.json": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v007_metrics.json",
+              "sha256": "e50e7355fbbfff50cb5b7a31a25192d46b57f605f6b442368c993c47122b23df"
+            },
+            "T_Prop_DesertGildedUrn_BC.png": {
+              "path": "03_work/textures_v007/T_Prop_DesertGildedUrn_BC.png",
+              "sha256": "fbf21f0712cb9a10bd4a1bd4ebe409a5fa5c5b1f602e321ce5b06daa59a60c53"
+            },
+            "T_Prop_DesertGildedUrn_N.png": {
+              "path": "03_work/textures_v007/T_Prop_DesertGildedUrn_N.png",
+              "sha256": "39280074f2093d9592b8950a7b9ae1eff2832b9c4acaeb3649834c116a1fb33e"
+            },
+            "T_Prop_DesertGildedUrn_ORM.png": {
+              "path": "03_work/textures_v007/T_Prop_DesertGildedUrn_ORM.png",
+              "sha256": "f1747cddff88bc0a07a93aa608c87ad50252197bf74a2a68c20ee3c8827a7ae4"
+            }
+          },
+          "from": {
+            "blockout": 3,
+            "concept": 6,
+            "highpoly": 7,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "gilded_urn",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 7200,
+              "verts": 3602
+            }
+          ],
+          "export_kb": 152.4,
+          "seconds": 18.1,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 8,
+          "created": "2026-12-08 22:37:04",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v008.blend": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v008.blend",
+              "sha256": "ab207b2c238dff587319a38ea92846b7fb59229e4016b889dec08f11fffeda7a"
+            },
+            "SM_Prop_DesertGildedUrn_v008.glb": {
+              "path": "04_export/SM_Prop_DesertGildedUrn_v008.glb",
+              "sha256": "2768c922d831e3d23ec5c28d7759d9b0afc07cff5fd3e7634994d39d644e139c"
+            },
+            "SM_Prop_DesertGildedUrn_v008_metrics.json": {
+              "path": "03_work/SM_Prop_DesertGildedUrn_v008_metrics.json",
+              "sha256": "e8250eef964a1718394d7ccdf1f7629a1cb2120e7e3c4ccf5bb31bb395b3b5f8"
+            },
+            "T_Prop_DesertGildedUrn_BC.png": {
+              "path": "03_work/textures_v008/T_Prop_DesertGildedUrn_BC.png",
+              "sha256": "3b23a062f5c94991737f67e9025b5f1331b9e69098c6f32886d452f1124d1fdd"
+            },
+            "T_Prop_DesertGildedUrn_N.png": {
+              "path": "03_work/textures_v008/T_Prop_DesertGildedUrn_N.png",
+              "sha256": "39280074f2093d9592b8950a7b9ae1eff2832b9c4acaeb3649834c116a1fb33e"
+            },
+            "T_Prop_DesertGildedUrn_ORM.png": {
+              "path": "03_work/textures_v008/T_Prop_DesertGildedUrn_ORM.png",
+              "sha256": "f1747cddff88bc0a07a93aa608c87ad50252197bf74a2a68c20ee3c8827a7ae4"
+            }
+          },
+          "from": {
+            "blockout": 3,
+            "concept": 7,
+            "highpoly": 8,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "gilded_urn",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 7200,
+              "verts": 3602
+            }
+          ],
+          "export_kb": 151.4,
+          "seconds": 19.0,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 7,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:47:38",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v001_validation_v001.json": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v001_validation_v001.json",
+              "sha256": "d0112bc0c720458d75db1840faf33502b65584280450726ae80868e5a8d20038"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 21:55:45",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v002_validation_v002.json": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v002_validation_v002.json",
+              "sha256": "855f98d83e5ab062e21ed23bf4ae1adea1cbbfd6a78a0638c2c8e361fdf4a11e"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:04:10",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v003_validation_v003.json": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v003_validation_v003.json",
+              "sha256": "ac32ef8709ca2c0021653b7993afc98319693ba3834c449e9d75053a8c1724b5"
+            }
+          },
+          "from_build": 3,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:13:46",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v004_validation_v004.json": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v004_validation_v004.json",
+              "sha256": "b423c28c41d737810c0b0f9b1510f5618079eeab9c62a9f698a60b3a2f850628"
+            }
+          },
+          "from_build": 4,
+          "errors": 0,
+          "warnings": 2,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:19:00",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v005_validation_v005.json": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v005_validation_v005.json",
+              "sha256": "b423c28c41d737810c0b0f9b1510f5618079eeab9c62a9f698a60b3a2f850628"
+            }
+          },
+          "from_build": 5,
+          "errors": 0,
+          "warnings": 2,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 6,
+          "created": "2026-12-08 22:31:52",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v007_validation_v006.json": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v007_validation_v006.json",
+              "sha256": "1c3c7ee4a86fed19c4a7cb7e3f4d3ec8a97cd1be32e15777c5e7af61ebba0360"
+            }
+          },
+          "from_build": 7,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 7,
+          "created": "2026-12-08 22:37:31",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v008_validation_v007.json": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v008_validation_v007.json",
+              "sha256": "a311c83a209b7e300e84faf5da278fbfa0bc8acbfba0ff47ebeee3570e3a2a02"
+            }
+          },
+          "from_build": 8,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 7,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:47:47",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v001_review_v001.png": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v001_review_v001.png",
+              "sha256": "511cc4b169ede2249ccc50509136ff5bff38acc327953ac251462efcb63fcfee"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（瓮身、双兽首环、云纹带、莲苞钮完整，四面配色一致）",
+            "note": "",
+            "time": "2026-12-08 21:48:06"
+          }
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 21:55:54",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v002_review_v002.png": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v002_review_v002.png",
+              "sha256": "8612d18284a555ad33f3729fc67c528e49b05b21f634f1744547e5c5cfd88bee"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:04:21",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v003_review_v003.png": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v003_review_v003.png",
+              "sha256": "dc329b0cef71dfe4c3984cbceee4a47d58a05b31246b0ed4b0b4ebc9c324ca75"
+            }
+          },
+          "from_build": 3,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:13:59",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v004_review_v004.png": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v004_review_v004.png",
+              "sha256": "bd37c606d1839616a0a182e73cc13d3aff39438da687a7608bd74c9185766455"
+            }
+          },
+          "from_build": 4,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:19:10",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v005_review_v005.png": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v005_review_v005.png",
+              "sha256": "35c0dcf39a39a2264b0892dddefc7224a729bbf1e5fe90792df8572899a9b7ad"
+            }
+          },
+          "from_build": 5,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 6,
+          "created": "2026-12-08 22:32:00",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v007_review_v006.png": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v007_review_v006.png",
+              "sha256": "638cb1b9542f248543f4122dbf28eb507979428a98403198f22863a86e22ff56"
+            }
+          },
+          "from_build": 7,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（程序化 v007：回转体，三道箍、圆珠盖钮，铜绿只在瓮脚；五个角度没有叠影和接缝）",
+            "note": "",
+            "time": "2026-12-08 22:34:28"
+          }
+        },
+        {
+          "version": 7,
+          "created": "2026-12-08 22:37:40",
+          "files": {
+            "SM_Prop_DesertGildedUrn_v008_review_v007.png": {
+              "path": "05_review/SM_Prop_DesertGildedUrn_v008_review_v007.png",
+              "sha256": "5858a64f0cd2a629b8ae3430d741e2ba9147e0f09eaf6d5fb014c7d4c35936ec"
+            }
+          },
+          "from_build": 8,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（程序化 v008：烘了天光明暗，游戏里不再是一块平的橘黄；五个角度没有叠影和接缝）",
+            "note": "",
+            "time": "2026-12-08 22:38:08"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:48:06",
+          "files": {
+            "SM_Prop_DesertGildedUrn.glb": {
+              "path": "@root/public/assets/props/SM_Prop_DesertGildedUrn.glb",
+              "sha256": "fd0a55eac6076484b0b8e25b015b82986522cb6adac92b5e3dcbd8b37b594040"
+            }
+          },
+          "from_build": 1,
+          "url": "assets/props/SM_Prop_DesertGildedUrn.glb"
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:34:28",
+          "files": {
+            "SM_Prop_DesertGildedUrn.glb": {
+              "path": "@root/public/assets/props/SM_Prop_DesertGildedUrn.glb",
+              "sha256": "0e19a4f1b31855a6d3e1e5eba262d683433ddacf8f2ca53cb582e371a5974f7a"
+            }
+          },
+          "from_build": 7,
+          "url": "assets/props/SM_Prop_DesertGildedUrn.glb"
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:38:08",
+          "files": {
+            "SM_Prop_DesertGildedUrn.glb": {
+              "path": "@root/public/assets/props/SM_Prop_DesertGildedUrn.glb",
+              "sha256": "2768c922d831e3d23ec5c28d7759d9b0afc07cff5fd3e7634994d39d644e139c"
+            }
+          },
+          "from_build": 8,
+          "url": "assets/props/SM_Prop_DesertGildedUrn.glb"
+        }
+      ]
+    }
+  }
+}

@@ -5411,6 +5411,54 @@ keep_glow = "none"
 material = { roughness = 0.92, metallic = 0.0 }
 brief = """A vertical access shaft of a karez (the underground irrigation canals of the Silk Road oases): a low round mound of pale sand-yellow rammed earth and gravel, about knee high and as wide as the whole asset, with a square well mouth in the middle of its flat top framed by four thick weathered grey-brown timber beams. Over the opening stands a simple wooden windlass: two chunky upright posts with a horizontal log drum between them, a coil of rope on the drum and a leather bucket hanging into the shaft. A few loose stones and a small rolled reed mat lean against the mound. Chunky simplified shapes, no tiny details. All four views nearly the same: about 1.1 times as wide as tall."""
 
+[assets.SM_Prop_DesertGildedUrn]
+display = "鎏金瓮（第一章金色裂缝后的挑战房「破瓮」：限时打碎的墓中金瓮）"
+kind = "static"
+class = "prop"
+# 2026-12-08：取代 runtime.ts 里车削出来的占位瓮。GPT Image 四视图当概念图，本机 Hunyuan3D-Omni 出形，四视图投影上色
+# v001 两侧画的是悬空吊环：环建出来和图上的位置对不上，投影上色把环的影子画到了瓮身上（用户：「有穿帮」）。v002 起只要贴身的浮雕兽首耳，不镂空、不悬挂
+# v002 的兽首耳还是穿帮：侧面凸出的东西 Omni 只从正面剪影猜形，建出来的鼓包和侧视图画的兽首对不上，投影出圈状重影。v003 起瓮身完全回转对称，只留贴面的浅浮雕（云纹带、莲瓣带）
+# v003 的莲瓣在 45° 叠影：四张图里花瓣的方位角不一致，两张投影一混就成双。v004 起纹饰只要水平的箍、棱、细线（各个方向看都一样，怎么混都对得上）
+source_provider = "blender"
+# 2026-12-08 v005 起改成 Blender 程序化（art/pipeline/blender/bl_proc_vault.py gilded_urn）：回转体按配方车出来，贴图按 UV 直接画，没有多视图投影就没有叠影
+style_theme = "silkroad"
+blockout = { source = "scene", id = "desert.silkroad.gildedUrn" }
+reference_mode = "bounds_only"
+reference_dimensions = [1.03, 1.3, 1.03]
+lod_tris = [9000]
+architecture_role = "prop"
+keep_glow = "none"
+material = { roughness = 0.45, metallic = 0.7 }
+brief = """A squat gilded bronze storage jar from a Silk Road tomb treasury: a round bulging belly, a short wide neck with a thick rolled lip, and a domed lid topped by a smooth round pearl-shaped knob. No handles, no lugs, no masks and nothing sticking out from the sides: a perfectly round, rotationally symmetric jar like turned metal. The only decoration is horizontal: two thick raised ribs around the shoulder, one raised rib around the widest part of the belly, a few fine incised rings between them, and a plain thick foot ring. No figurative patterns, no clouds, no petals, no vertical lines. Bright polished gold over bronze, with a few patches of dark green verdigris near the foot. Chunky simplified shapes, no tiny details. All four views identical: about 0.8 times as wide as tall."""
+
+[assets.SM_Prop_DesertGildedUrn.proc]
+script = "bl_proc_vault.py"
+recipe = "gilded_urn"
+seed = 1
+
+[assets.SM_Prop_DesertTombLamp]
+display = "长明灯（第一章金色裂缝后的挑战房「点灯」：按顺序打亮的四盏灯台）"
+kind = "static"
+class = "prop"
+# 2026-12-08：取代 runtime.ts 里两节圆柱的占位灯台。火苗是游戏里的特效（亮 / 灭 / 示范三种状态），模型里不画火
+# v001 莲瓣碗、莲瓣带在侧面和 45° 叠影（四张图花瓣方位对不齐）。v002 起只有方台座、八角柱、圆碗和水平线脚
+source_provider = "blender"
+# 2026-12-08 v003 起改成 Blender 程序化（bl_proc_vault.py tomb_lamp）：方台座、八角柱是棱柱，碗是回转体；v002 的 Omni 柱子建成近方形、投上去的八角棱线成双，碗沿也歪
+style_theme = "silkroad"
+blockout = { source = "scene", id = "desert.silkroad.tombLamp" }
+reference_mode = "bounds_only"
+reference_dimensions = [1.14, 1.84, 1.14]
+lod_tris = [9000]
+architecture_role = "prop"
+keep_glow = "none"
+material = { roughness = 0.85, metallic = 0.15 }
+brief = """An ever-burning lamp stand from a Dunhuang-style tomb: a heavy square sandstone plinth with chamfered edges, a short thick octagonal column with a few plain horizontal moulded rings near its foot and top, and on top a wide shallow round dark bronze oil bowl with a smooth outside, two raised horizontal rings and a thick rolled rim. No petals, no carved patterns, no vertical decoration: only horizontal mouldings, so it looks the same from every side. The bowl is empty: no flame, no fire, no smoke. Pale grey-ochre sandstone, dark bronze bowl with worn golden edges. Chunky simplified shapes, no tiny details. All four views nearly the same: about 0.6 times as wide as tall."""
+
+[assets.SM_Prop_DesertTombLamp.proc]
+script = "bl_proc_vault.py"
+recipe = "tomb_lamp"
+seed = 1
+
 [assets.SM_Tripo_DesertCliffNiches]
 display = "佛龛崖壁段（1-A 千佛崖崖面：照概念图 ③ 的砂岩崖壁段（三个拱形佛龛、壁画残迹；替换光板的崖壁段 SM_Env_DesertCliff，尺寸相同））"
 kind = "static"

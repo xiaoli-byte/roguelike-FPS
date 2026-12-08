@@ -1,0 +1,1153 @@
+{
+  "id": "SM_Prop_DesertTombLamp",
+  "display": "长明灯（第一章金色裂缝后的挑战房「点灯」：按顺序打亮的四盏灯台）",
+  "kind": "static",
+  "class": "prop",
+  "stages": {
+    "blockout": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:41:09",
+          "files": {
+            "BO_SM_Prop_DesertTombLamp_v001.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertTombLamp_v001.json",
+              "sha256": "cfdbfef7b60308e22374d96e9ec724629cd6ada22f5f4315d41ce1754ebc163e"
+            },
+            "BO_SM_Prop_DesertTombLamp_v001_views.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertTombLamp_v001_views.json",
+              "sha256": "cbea04cb82317608dda9090d15d77a6d2186e8c75c5f214fdf4bc4ebf7b13e1e"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.tombLamp"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -0.575,
+              0.0,
+              -0.575
+            ],
+            "max": [
+              0.575,
+              1.85,
+              0.575
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:31:44",
+          "files": {
+            "BO_SM_Prop_DesertTombLamp_v002.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertTombLamp_v002.json",
+              "sha256": "b562c683e95c78410e5d62c407236415f2ef403bb37585d6a2ceeb75d6c1c865"
+            },
+            "BO_SM_Prop_DesertTombLamp_v002_views.json": {
+              "path": "00_blockout/BO_SM_Prop_DesertTombLamp_v002_views.json",
+              "sha256": "07d953dd9adc590196c64da37c72b6aa0fb0a04029a39819f0b3974e13ceabb2"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.silkroad.tombLamp"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -0.57,
+              0.0,
+              -0.57
+            ],
+            "max": [
+              0.57,
+              1.84,
+              0.57
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 6,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:41:46",
+          "files": {
+            "CN_SM_Prop_DesertTombLamp_v001_source.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v001_source.png",
+              "sha256": "a5e46e2df10d791945cdca958833a5e54ae61a84f6bdbe9ed1f091b4873e446c"
+            },
+            "CN_SM_Prop_DesertTombLamp_v001_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v001_front.png",
+              "sha256": "0fd502d34eb2941c0a1c81f34a3bb51529c65fc9e29df4ec0bc20c04fe27e0dc"
+            },
+            "CN_SM_Prop_DesertTombLamp_v001_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v001_left.png",
+              "sha256": "c52375ce555db77b8a75d7a3adcc5d4432a8a3d0f0cf31bc451c18d655ec3cf0"
+            },
+            "CN_SM_Prop_DesertTombLamp_v001_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v001_back.png",
+              "sha256": "48032fc247546c079d730a2619dcad88dd4def750396fe7f4f028a478bae9d1d"
+            },
+            "CN_SM_Prop_DesertTombLamp_v001_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v001_right.png",
+              "sha256": "5990f80c8b2b5f48825309ebfac96fba520eb0c37356137b636d3d14ec59e6fa"
+            },
+            "CN_SM_Prop_DesertTombLamp_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v001_sheet.png",
+              "sha256": "579ce257f4d6a632b8b471cfa95ee613bfef2f494a47bc1ad1d56be91038a468"
+            },
+            "CN_SM_Prop_DesertTombLamp_v001_prompt.txt": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v001_prompt.txt",
+              "sha256": "65866dfd8cf5de02db98dafc9fad4c3efa51d82058b8f91df2659a54ce884aec"
+            },
+            "CN_SM_Prop_DesertTombLamp_v001_registration.json": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v001_registration.json",
+              "sha256": "ca258d9e998d524ea7692c1a473513503f99aa07cb4c27a5cf866fd40729aff4"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.5-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.5-sunburst",
+            "size": "2048x1024",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 525,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 525
+              },
+              "output_tokens": 1180,
+              "output_tokens_details": {
+                "image_tokens": 1180,
+                "text_tokens": 0
+              },
+              "total_tokens": 1705
+            },
+            "request_id": "req_8d593c33a05c4da3b96e3da058a14442",
+            "seconds": 22.0
+          },
+          "prompt": "Stylized hand-painted 3D game environment art for a fast first-person roguelite shooter, matching the\nreadable at a glance (art/README.md §11: never name other commercial games): bold chunky silhouettes, broad clean faceted planes, two or three dominant\ncolour blocks, soft painted gradients and a few restrained edge accents. East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion. Matte stone,\nwood and cloth, restrained highlights on metal, sparse painted wear. No photorealism, micro-grain, dense tiny cracks,\nelaborate miniature carvings, harsh specular highlights or baked cast shadows. Even neutral lighting.\n\nAsset (1.15m wide x 1.85m tall x 1.15m deep): An ever-burning lamp stand from a Dunhuang-style tomb: a heavy square sandstone plinth with chamfered edges, a short thick octagonal column with one carved band of upturned lotus petals, and on top a wide shallow dark bronze oil bowl shaped like an open lotus flower with a thick raised rim. The bowl is empty: no flame, no fire, no smoke. Pale grey-ochre sandstone, dark bronze bowl with worn golden edges. Chunky simplified shapes, no tiny details. All four views nearly the same: about 0.6 times as wide as tall.\n\nOutput: one orthographic model turnaround sheet for 3D reconstruction. Exactly four separate complete views\nof the SAME object in one row, left to right:\n1. FRONT view: the object's front faces the viewer.\n2. LEFT side view: the object turned 90 degrees so its front points to the LEFT edge of the image (camera at the\n   object's right-hand side).\n3. BACK view: the object's back faces the viewer.\n4. RIGHT side view: the object turned 90 degrees so its front points to the RIGHT edge of the image.\nSame scale and same ground line in all four, each centred in its quarter with generous empty margin, never touching or\noverlapping; the whole object fits inside its quarter, nothing cropped.\nPlain flat light neutral grey background (#D6D6D6). No floor, no ground shadow, no text, no labels, no frames, no\nperspective.",
+          "source_sha256": "a5e46e2df10d791945cdca958833a5e54ae61a84f6bdbe9ed1f091b4873e446c",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 1.104209799861974,
+              "offset": [
+                19,
+                144
+              ],
+              "size": [
+                474,
+                735
+              ],
+              "physical_height_m": 1.85,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 1.104209799861974,
+              "offset": [
+                24,
+                144
+              ],
+              "size": [
+                463,
+                735
+              ],
+              "physical_height_m": 1.85,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 1.104209799861974,
+              "offset": [
+                19,
+                144
+              ],
+              "size": [
+                474,
+                735
+              ],
+              "physical_height_m": 1.85,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 1.1058702657264279,
+              "offset": [
+                24,
+                144
+              ],
+              "size": [
+                463,
+                735
+              ],
+              "physical_height_m": 1.85,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（四视图朝向一致、内容完整）",
+            "note": "",
+            "time": "2026-12-08 21:42:04"
+          }
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:08:01",
+          "files": {
+            "CN_SM_Prop_DesertTombLamp_v002_source.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v002_source.png",
+              "sha256": "124f10f217705a0b3f68bc9cf78403036ea55651101d6b3d5dff43dee2fe1d15"
+            },
+            "CN_SM_Prop_DesertTombLamp_v002_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v002_front.png",
+              "sha256": "a0e64bce9a74cd1f94891a9559e7eb38df0a5525d241e27bfcb9287bea86d2ff"
+            },
+            "CN_SM_Prop_DesertTombLamp_v002_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v002_left.png",
+              "sha256": "c655a69fc10f2c8511567ec95e991709d4f3132d89379754101a783b2e9b0720"
+            },
+            "CN_SM_Prop_DesertTombLamp_v002_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v002_back.png",
+              "sha256": "557191689833625e39e55e8344935b2c0d45332cbcf0fc0b9c4b51a785367036"
+            },
+            "CN_SM_Prop_DesertTombLamp_v002_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v002_right.png",
+              "sha256": "c7bc667b59687347adfbfe3c9da96007e8cd4f65c0281f54933b78c71a8863cb"
+            },
+            "CN_SM_Prop_DesertTombLamp_v002_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v002_sheet.png",
+              "sha256": "43f84b787f44aab6e7df5b0eb25c3bf837e73ba3a049e3dbda758d2be82bd306"
+            },
+            "CN_SM_Prop_DesertTombLamp_v002_prompt.txt": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v002_prompt.txt",
+              "sha256": "da45517071ffdcddeed390c8c3ccdad52febc70e24980a0d98e2a4c6cf29fa96"
+            },
+            "CN_SM_Prop_DesertTombLamp_v002_registration.json": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v002_registration.json",
+              "sha256": "961622435015ab638929e1478d8c0881694222cd69b8f661eae548ceabef274c"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "gpt-image-2.5-sunburst",
+          "generation": {
+            "provider": "openai",
+            "endpoint": "images/generations",
+            "model": "gpt-image-2.5-sunburst",
+            "size": "2048x1024",
+            "quality": "high",
+            "background": "opaque",
+            "usage": {
+              "input_tokens": 558,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 558
+              },
+              "output_tokens": 1180,
+              "output_tokens_details": {
+                "image_tokens": 1180,
+                "text_tokens": 0
+              },
+              "total_tokens": 1738
+            },
+            "request_id": "req_a375aa2600e3460f90f15e22cd482dfe",
+            "seconds": 22.5
+          },
+          "prompt": "Stylized hand-painted 3D game environment art for a fast first-person roguelite shooter, matching the\nreadable at a glance (art/README.md §11: never name other commercial games): bold chunky silhouettes, broad clean faceted planes, two or three dominant\ncolour blocks, soft painted gradients and a few restrained edge accents. East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion. Matte stone,\nwood and cloth, restrained highlights on metal, sparse painted wear. No photorealism, micro-grain, dense tiny cracks,\nelaborate miniature carvings, harsh specular highlights or baked cast shadows. Even neutral lighting.\n\nAsset (1.15m wide x 1.85m tall x 1.15m deep): An ever-burning lamp stand from a Dunhuang-style tomb: a heavy square sandstone plinth with chamfered edges, a short thick octagonal column with a few plain horizontal moulded rings near its foot and top, and on top a wide shallow round dark bronze oil bowl with a smooth outside, two raised horizontal rings and a thick rolled rim. No petals, no carved patterns, no vertical decoration: only horizontal mouldings, so it looks the same from every side. The bowl is empty: no flame, no fire, no smoke. Pale grey-ochre sandstone, dark bronze bowl with worn golden edges. Chunky simplified shapes, no tiny details. All four views nearly the same: about 0.6 times as wide as tall.\n\nOutput: one orthographic model turnaround sheet for 3D reconstruction. Exactly four separate complete views\nof the SAME object in one row, left to right:\n1. FRONT view: the object's front faces the viewer.\n2. LEFT side view: the object turned 90 degrees so its front points to the LEFT edge of the image (camera at the\n   object's right-hand side).\n3. BACK view: the object's back faces the viewer.\n4. RIGHT side view: the object turned 90 degrees so its front points to the RIGHT edge of the image.\nSame scale and same ground line in all four, each centred in its quarter with generous empty margin, never touching or\noverlapping; the whole object fits inside its quarter, nothing cropped.\nPlain flat light neutral grey background (#D6D6D6). No floor, no ground shadow, no text, no labels, no frames, no\nperspective.",
+          "source_sha256": "124f10f217705a0b3f68bc9cf78403036ea55651101d6b3d5dff43dee2fe1d15",
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "tripo",
+          "registration_version": 1,
+          "registration": {
+            "front": {
+              "scale": 1.0505767524401066,
+              "offset": [
+                45,
+                144
+              ],
+              "size": [
+                421,
+                735
+              ],
+              "physical_height_m": 1.85,
+              "method": "uniform_height_and_center"
+            },
+            "left": {
+              "scale": 1.0505767524401066,
+              "offset": [
+                43,
+                144
+              ],
+              "size": [
+                425,
+                735
+              ],
+              "physical_height_m": 1.85,
+              "method": "uniform_height_and_center"
+            },
+            "back": {
+              "scale": 1.0505767524401066,
+              "offset": [
+                44,
+                144
+              ],
+              "size": [
+                423,
+                735
+              ],
+              "physical_height_m": 1.85,
+              "method": "uniform_height_and_center"
+            },
+            "right": {
+              "scale": 1.0505767524401066,
+              "offset": [
+                44,
+                144
+              ],
+              "size": [
+                423,
+                735
+              ],
+              "physical_height_m": 1.85,
+              "method": "uniform_height_and_center"
+            }
+          },
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（v002：只有水平线脚，四面一致）",
+            "note": "",
+            "time": "2026-12-08 22:08:13"
+          }
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:31:45",
+          "files": {
+            "CN_SM_Prop_DesertTombLamp_v003_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v003_front.png",
+              "sha256": "65f053f6441db4db46819cab931c7287c803cd8c130371cf9a94f38575a34dd4"
+            },
+            "CN_SM_Prop_DesertTombLamp_v003_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v003_left.png",
+              "sha256": "38b2f421f399dc837c80c4621a9becc223eef308a0f978488001f2b928cfe915"
+            },
+            "CN_SM_Prop_DesertTombLamp_v003_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v003_back.png",
+              "sha256": "44d266b7c63a130114a8e00dd1a51fec3609761e0414e85fe1d9b7f8d47d29f2"
+            },
+            "CN_SM_Prop_DesertTombLamp_v003_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v003_right.png",
+              "sha256": "ac78e08759a1a92664d94f0bcedd9ee6daa25a31d883fa19199250d3be0f34d8"
+            },
+            "CN_SM_Prop_DesertTombLamp_v003_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v003_sheet.png",
+              "sha256": "1063fe6e2656e36eea191e2cb0427a33725c4871cea33425baab67f85e4e330a"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "tomb_lamp",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:32:53",
+          "files": {
+            "CN_SM_Prop_DesertTombLamp_v004_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v004_front.png",
+              "sha256": "5cf06285f2e1651dbfc7d82c82a7dac6cf035787d36f2b454a83221d1d066b37"
+            },
+            "CN_SM_Prop_DesertTombLamp_v004_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v004_left.png",
+              "sha256": "6797d7e12f482b822241ee1a49e281616297d3445833bfdf2d76c367ee36c8e4"
+            },
+            "CN_SM_Prop_DesertTombLamp_v004_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v004_back.png",
+              "sha256": "b7b6fee69d5d7ef21eb74409ad0502fcd5e1eb64d42694d69640d6aa3b3b493f"
+            },
+            "CN_SM_Prop_DesertTombLamp_v004_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v004_right.png",
+              "sha256": "0e453e8ef2036bbfcf4d82b5d561b36ff099a7919ed79ea16928b1e6c78a3fdc"
+            },
+            "CN_SM_Prop_DesertTombLamp_v004_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v004_sheet.png",
+              "sha256": "f0fe6d029d4388dbc0ae096237189425ddd0f00d5c12e1abb62b39a0d4d073f3"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "tomb_lamp",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:34:00",
+          "files": {
+            "CN_SM_Prop_DesertTombLamp_v005_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v005_front.png",
+              "sha256": "e33e2f2d40ad705cd5cd230c7a1e3be2310855d15739cb1bc92c20a72049c97b"
+            },
+            "CN_SM_Prop_DesertTombLamp_v005_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v005_left.png",
+              "sha256": "514ae8f29b6ee0e479829b77b0b0544003093bc379c281ffe62335a7558218f3"
+            },
+            "CN_SM_Prop_DesertTombLamp_v005_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v005_back.png",
+              "sha256": "070a6dd9b3eb7be7d4581d151ee79dabf4107e15e2f464ee27b84044202482cb"
+            },
+            "CN_SM_Prop_DesertTombLamp_v005_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v005_right.png",
+              "sha256": "fd41fcd5780f60ff382e5136786392750798fef25b1cb5fd980e1f10c964e09d"
+            },
+            "CN_SM_Prop_DesertTombLamp_v005_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v005_sheet.png",
+              "sha256": "daab349300cd25428c0e5029a8df9ddacbf1d1baab62c8d5713682e0135ecede"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "tomb_lamp",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 6,
+          "created": "2026-12-08 22:37:25",
+          "files": {
+            "CN_SM_Prop_DesertTombLamp_v006_front.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v006_front.png",
+              "sha256": "bb9bcdbe3143b1016bb838d90339dec69ad1b1410b41e9cbcd6d33d18fe8e56a"
+            },
+            "CN_SM_Prop_DesertTombLamp_v006_left.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v006_left.png",
+              "sha256": "358d1f80e1bda887eabc5453cf7b0ceb535d1b8ca441c57b58dc9d39523ce268"
+            },
+            "CN_SM_Prop_DesertTombLamp_v006_back.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v006_back.png",
+              "sha256": "1aef24b63606a477db4a321105b87ce8a254c306f3c4c242919375249de4156c"
+            },
+            "CN_SM_Prop_DesertTombLamp_v006_right.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v006_right.png",
+              "sha256": "f15709d83a45c2967e0e71dd320556f5d4de72e5186d1cc23db2e95761f7674b"
+            },
+            "CN_SM_Prop_DesertTombLamp_v006_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_DesertTombLamp_v006_sheet.png",
+              "sha256": "6e667fa760828acb5c8d2761eefc2fbcd392185f0896b302f8e118c589f43007"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "tomb_lamp",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 6,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:50:07",
+          "files": {
+            "HP_SM_Prop_DesertTombLamp_v001_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v001_input.png",
+              "sha256": "0fd502d34eb2941c0a1c81f34a3bb51529c65fc9e29df4ec0bc20c04fe27e0dc"
+            },
+            "HP_SM_Prop_DesertTombLamp_v001.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v001.glb",
+              "sha256": "4ba94ff226250121a00d62a276458e6db12dbcd2727e8b8292b1a8bc6a604bf4"
+            },
+            "HP_SM_Prop_DesertTombLamp_v001.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v001.json",
+              "sha256": "1f0db2027aea044a4bd29f6f9d0b49f4eb861862b719b47852b077adbad018eb"
+            }
+          },
+          "from_concept": 1,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            1.15,
+            1.85,
+            1.15
+          ],
+          "faces": 1905600,
+          "seconds": 208.2,
+          "vram_gb": 7.9,
+          "size_mb": 34.3
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:23:32",
+          "files": {
+            "HP_SM_Prop_DesertTombLamp_v002_input.png": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v002_input.png",
+              "sha256": "a0e64bce9a74cd1f94891a9559e7eb38df0a5525d241e27bfcb9287bea86d2ff"
+            },
+            "HP_SM_Prop_DesertTombLamp_v002.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v002.glb",
+              "sha256": "ad9ef1b958fd0974a755a18457d550db46c5844283431bd585a9a013f233faad"
+            },
+            "HP_SM_Prop_DesertTombLamp_v002.json": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v002.json",
+              "sha256": "76bfeea8a174f5bebc02f3480d39386bd44a3ee7d6252f1fffb7ef41a87af6b3"
+            }
+          },
+          "from_concept": 2,
+          "mode": "omni",
+          "tool": "Hunyuan3D-Omni（本机，包围盒控制）",
+          "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)",
+          "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发",
+          "seed": 20261208,
+          "steps": 50,
+          "octree_resolution": 512,
+          "guidance": 4.5,
+          "bbox": [
+            1.15,
+            1.85,
+            1.15
+          ],
+          "faces": 2109226,
+          "seconds": 256.4,
+          "vram_gb": 7.9,
+          "size_mb": 38.0
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:31:45",
+          "files": {
+            "HP_SM_Prop_DesertTombLamp_v003.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v003.glb",
+              "sha256": "9d0a447f5e585bd6787bffebb907ec7f94542023a16b588d9b59718307844da4"
+            }
+          },
+          "from_concept": 3,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "tomb_lamp@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 3960,
+          "source_sha256": "9d0a447f5e585bd6787bffebb907ec7f94542023a16b588d9b59718307844da4"
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:32:53",
+          "files": {
+            "HP_SM_Prop_DesertTombLamp_v004.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v004.glb",
+              "sha256": "0bf2956f3a2d82a59f39ecb6a7ccfdb7074c1663fe2d6e324c8a01c8a91a780a"
+            }
+          },
+          "from_concept": 4,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "tomb_lamp@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 3960,
+          "source_sha256": "0bf2956f3a2d82a59f39ecb6a7ccfdb7074c1663fe2d6e324c8a01c8a91a780a"
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:34:00",
+          "files": {
+            "HP_SM_Prop_DesertTombLamp_v005.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v005.glb",
+              "sha256": "0c15b2a6758ecc43c2a338d5ddc4998d23c96d5386a26afd857e615f2cd2a3ef"
+            }
+          },
+          "from_concept": 5,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "tomb_lamp@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 3960,
+          "source_sha256": "0c15b2a6758ecc43c2a338d5ddc4998d23c96d5386a26afd857e615f2cd2a3ef"
+        },
+        {
+          "version": 6,
+          "created": "2026-12-08 22:37:25",
+          "files": {
+            "HP_SM_Prop_DesertTombLamp_v006.glb": {
+              "path": "02_highpoly/HP_SM_Prop_DesertTombLamp_v006.glb",
+              "sha256": "dcb9c1f9cd06e5a3bd5197d1806ce674046d37f2aed2fc22a2949d440d14f238"
+            }
+          },
+          "from_concept": 6,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "tomb_lamp@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)",
+          "faces": 3960,
+          "source_sha256": "dcb9c1f9cd06e5a3bd5197d1806ce674046d37f2aed2fc22a2949d440d14f238"
+        }
+      ]
+    },
+    "build": {
+      "current": 6,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:51:27",
+          "files": {
+            "SM_Prop_DesertTombLamp_v001.blend": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v001.blend",
+              "sha256": "73feb708e2bc9943a6b7499499fd3845697f4f69d08c51859506171886e23afa"
+            },
+            "SM_Prop_DesertTombLamp_v001.glb": {
+              "path": "04_export/SM_Prop_DesertTombLamp_v001.glb",
+              "sha256": "f9bd805c1aa86ac8e2c3ed8d0195bd12561d595e07e3397fb5a5ff110f006860"
+            },
+            "SM_Prop_DesertTombLamp_v001_metrics.json": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v001_metrics.json",
+              "sha256": "b4861f760268dc77b631689069d8df837bc692aa86fa078ae2ca0fb0355388ca"
+            },
+            "T_Prop_DesertTombLamp_BC.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertTombLamp_BC.png",
+              "sha256": "c02a3f77414ac98aa8500026eb43303b298f3f697175bae3e94bef7ead97b8cb"
+            },
+            "T_Prop_DesertTombLamp_N.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertTombLamp_N.png",
+              "sha256": "5d0de7a38e693ea116b3f667da8624a3e8a195fa4801ace5d1a5167290eaec4d"
+            },
+            "T_Prop_DesertTombLamp_ORM.png": {
+              "path": "03_work/textures_v001/T_Prop_DesertTombLamp_ORM.png",
+              "sha256": "6f1101cb3c948dd620663f70c81edbc29162519f5cfc92dda5979e8fbe9cfd37"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.959,
+          "uncovered_ratio": 0.3961,
+          "lods": [
+            {
+              "tris": 9000,
+              "verts": 4498
+            }
+          ],
+          "export_kb": 164.6,
+          "seconds": 78.0,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:25:50",
+          "files": {
+            "SM_Prop_DesertTombLamp_v002.blend": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v002.blend",
+              "sha256": "28d77301009ece53bbebecdda63b83e0421a55f1aacb6e81047ed8d148a04629"
+            },
+            "SM_Prop_DesertTombLamp_v002.glb": {
+              "path": "04_export/SM_Prop_DesertTombLamp_v002.glb",
+              "sha256": "9ad1a9ac349fe1d802eddeb93b1ffa6f5dcd42baaa49044248fa78e14841eac0"
+            },
+            "SM_Prop_DesertTombLamp_v002_metrics.json": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v002_metrics.json",
+              "sha256": "35fc5b6813c0c38207da872a7569a381d8a6fe2b799edc498d5e8334dd384d1d"
+            },
+            "T_Prop_DesertTombLamp_BC.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertTombLamp_BC.png",
+              "sha256": "8ba2a289dbd936fcbc8359735b5e1c641dabaa0594b521ca95f7860e37f06882"
+            },
+            "T_Prop_DesertTombLamp_N.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertTombLamp_N.png",
+              "sha256": "ca3d877b8e9863012201f94b107873440952abfc3a7622fbcad28fde261da16a"
+            },
+            "T_Prop_DesertTombLamp_ORM.png": {
+              "path": "03_work/textures_v002/T_Prop_DesertTombLamp_ORM.png",
+              "sha256": "0a6add65f4bf2f24c30be7c29864cdc21f662c7db38209615c05df07d63ab9e5"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 2,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 0.874,
+          "uncovered_ratio": 0.5151,
+          "lods": [
+            {
+              "tris": 9000,
+              "verts": 4470
+            }
+          ],
+          "export_kb": 126.4,
+          "seconds": 136.1,
+          "bake_device": "OPTIX",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:31:45",
+          "files": {
+            "SM_Prop_DesertTombLamp_v003.blend": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v003.blend",
+              "sha256": "5c19cb88cb2e40bc7eca68159017ed3a875d452d2c3bb0d7661d7a5ae85a8fde"
+            },
+            "SM_Prop_DesertTombLamp_v003.glb": {
+              "path": "04_export/SM_Prop_DesertTombLamp_v003.glb",
+              "sha256": "9d0a447f5e585bd6787bffebb907ec7f94542023a16b588d9b59718307844da4"
+            },
+            "SM_Prop_DesertTombLamp_v003_metrics.json": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v003_metrics.json",
+              "sha256": "c37bc20a7c323720aab68f9f230c33b090279e10a016ec1861d14ffbfc9f56a6"
+            },
+            "T_Prop_DesertTombLamp_BC.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertTombLamp_BC.png",
+              "sha256": "ba03f3e598a143725e56b7a19ae9bfaf2c16d52a5c4ef3b81fef9b9fe4d8cd44"
+            },
+            "T_Prop_DesertTombLamp_N.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertTombLamp_N.png",
+              "sha256": "097506b96a230e694edb8937459bf3c458081c31cb902c6cf8b168b57ccb4eda"
+            },
+            "T_Prop_DesertTombLamp_ORM.png": {
+              "path": "03_work/textures_v003/T_Prop_DesertTombLamp_ORM.png",
+              "sha256": "7599e1d076f09076691177114b5ec6553461770d9848d266da8be02b52f15121"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 3,
+            "highpoly": 3,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "tomb_lamp",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 3960,
+              "verts": 1986
+            }
+          ],
+          "export_kb": 102.6,
+          "seconds": 18.0,
+          "bake_device": "none (numpy painted)"
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:32:53",
+          "files": {
+            "SM_Prop_DesertTombLamp_v004.blend": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v004.blend",
+              "sha256": "b4c9aaf3ac58b652b92030566080ca7f3948df769afc7c7e96a3cad31f4b696f"
+            },
+            "SM_Prop_DesertTombLamp_v004.glb": {
+              "path": "04_export/SM_Prop_DesertTombLamp_v004.glb",
+              "sha256": "0bf2956f3a2d82a59f39ecb6a7ccfdb7074c1663fe2d6e324c8a01c8a91a780a"
+            },
+            "SM_Prop_DesertTombLamp_v004_metrics.json": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v004_metrics.json",
+              "sha256": "7d85741a9d66a2e7a6357831ad38b499120b445a7db4ad6b1fbb951900ef10fc"
+            },
+            "T_Prop_DesertTombLamp_BC.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertTombLamp_BC.png",
+              "sha256": "82b51b16cf12544cab6f811bea32731706380e4e6a7e21aa7852eefcbf4e9122"
+            },
+            "T_Prop_DesertTombLamp_N.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertTombLamp_N.png",
+              "sha256": "9e67f796de05df4dd7d35136d4b4611d2e75097da98fbef2aadfdce191391d93"
+            },
+            "T_Prop_DesertTombLamp_ORM.png": {
+              "path": "03_work/textures_v004/T_Prop_DesertTombLamp_ORM.png",
+              "sha256": "9bc337f83cb34cce92fc0c37b5403f5b553f7764877aadd4239f5fd017df10a0"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 4,
+            "highpoly": 4,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "tomb_lamp",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 3960,
+              "verts": 1986
+            }
+          ],
+          "export_kb": 94.5,
+          "seconds": 18.2,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:34:00",
+          "files": {
+            "SM_Prop_DesertTombLamp_v005.blend": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v005.blend",
+              "sha256": "a30ef9a881eb9dc05b25a39f18ecb30469f54932f8652ef4e176144449c60c1a"
+            },
+            "SM_Prop_DesertTombLamp_v005.glb": {
+              "path": "04_export/SM_Prop_DesertTombLamp_v005.glb",
+              "sha256": "0c15b2a6758ecc43c2a338d5ddc4998d23c96d5386a26afd857e615f2cd2a3ef"
+            },
+            "SM_Prop_DesertTombLamp_v005_metrics.json": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v005_metrics.json",
+              "sha256": "450faead3a38adeeb3eb13a347b9756d89055e9eef3b12a3b420f63a38a950d7"
+            },
+            "T_Prop_DesertTombLamp_BC.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertTombLamp_BC.png",
+              "sha256": "1ddc07abe0ba5ea3a09c656cd68a5634a333ecbb3567303b988fd847e845a962"
+            },
+            "T_Prop_DesertTombLamp_N.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertTombLamp_N.png",
+              "sha256": "9e67f796de05df4dd7d35136d4b4611d2e75097da98fbef2aadfdce191391d93"
+            },
+            "T_Prop_DesertTombLamp_ORM.png": {
+              "path": "03_work/textures_v005/T_Prop_DesertTombLamp_ORM.png",
+              "sha256": "810638961dcdf6fc3503c2bd503b20c4c945c87a56e0c1ae8b6cf23e97ad2e21"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 5,
+            "highpoly": 5,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "tomb_lamp",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 3960,
+              "verts": 1986
+            }
+          ],
+          "export_kb": 92.0,
+          "seconds": 18.0,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 6,
+          "created": "2026-12-08 22:37:25",
+          "files": {
+            "SM_Prop_DesertTombLamp_v006.blend": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v006.blend",
+              "sha256": "e84521a2d99b96153d41d5dd26d1c21b6e30d6a1905cb652fe78f0cdd58f8711"
+            },
+            "SM_Prop_DesertTombLamp_v006.glb": {
+              "path": "04_export/SM_Prop_DesertTombLamp_v006.glb",
+              "sha256": "dcb9c1f9cd06e5a3bd5197d1806ce674046d37f2aed2fc22a2949d440d14f238"
+            },
+            "SM_Prop_DesertTombLamp_v006_metrics.json": {
+              "path": "03_work/SM_Prop_DesertTombLamp_v006_metrics.json",
+              "sha256": "fb7fb057278643abdffc7668c28b09ccdd0ee16c885b29160f23bd32120a291a"
+            },
+            "T_Prop_DesertTombLamp_BC.png": {
+              "path": "03_work/textures_v006/T_Prop_DesertTombLamp_BC.png",
+              "sha256": "3275579870704bbc7eb06c66f680e1813dd8576e95acc234fb8cdde2b321f307"
+            },
+            "T_Prop_DesertTombLamp_N.png": {
+              "path": "03_work/textures_v006/T_Prop_DesertTombLamp_N.png",
+              "sha256": "9e67f796de05df4dd7d35136d4b4611d2e75097da98fbef2aadfdce191391d93"
+            },
+            "T_Prop_DesertTombLamp_ORM.png": {
+              "path": "03_work/textures_v006/T_Prop_DesertTombLamp_ORM.png",
+              "sha256": "810638961dcdf6fc3503c2bd503b20c4c945c87a56e0c1ae8b6cf23e97ad2e21"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 6,
+            "highpoly": 6,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "tomb_lamp",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 3960,
+              "verts": 1986
+            }
+          ],
+          "export_kb": 91.7,
+          "seconds": 19.8,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 5,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:51:28",
+          "files": {
+            "SM_Prop_DesertTombLamp_v001_validation_v001.json": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v001_validation_v001.json",
+              "sha256": "90be9a693e9306c7fad7c6d70319b18d50c72f3dd328c2eaa3db8dc078632b1a"
+            }
+          },
+          "from_build": 1,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:25:51",
+          "files": {
+            "SM_Prop_DesertTombLamp_v002_validation_v002.json": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v002_validation_v002.json",
+              "sha256": "32e9c49385efbc3c81e592570581ad8c650eae13595729e7ad1899b1dba65b5a"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 2,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:33:09",
+          "files": {
+            "SM_Prop_DesertTombLamp_v004_validation_v003.json": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v004_validation_v003.json",
+              "sha256": "c9100188fadb8e680f5a22259fd9db548c3226b08e04011a9ff9dccc6680c824"
+            }
+          },
+          "from_build": 4,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:34:01",
+          "files": {
+            "SM_Prop_DesertTombLamp_v005_validation_v004.json": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v005_validation_v004.json",
+              "sha256": "f6e5d3b9f1989b26ae9282878175a30133e885042675bb716db001d56adac5f1"
+            }
+          },
+          "from_build": 5,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:37:41",
+          "files": {
+            "SM_Prop_DesertTombLamp_v006_validation_v005.json": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v006_validation_v005.json",
+              "sha256": "f6e5d3b9f1989b26ae9282878175a30133e885042675bb716db001d56adac5f1"
+            }
+          },
+          "from_build": 6,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 5,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:51:34",
+          "files": {
+            "SM_Prop_DesertTombLamp_v001_review_v001.png": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v001_review_v001.png",
+              "sha256": "2313354e3cb16806f96c9f050c893f78b3ff0d5ea6df74090988b39df333b954"
+            }
+          },
+          "from_build": 1,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（台座、八角柱、莲瓣带、莲瓣碗完整；游戏里平视和俯视都看过，碗底几块深色像积的灯烟，台座顶面是平的石色）",
+            "note": "",
+            "time": "2026-12-08 21:52:50"
+          }
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:26:02",
+          "files": {
+            "SM_Prop_DesertTombLamp_v002_review_v002.png": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v002_review_v002.png",
+              "sha256": "74902b6aa0e6abf36e5ccd0388db88973f4c0d48694a8a4c4ea270922aae3260"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:33:15",
+          "files": {
+            "SM_Prop_DesertTombLamp_v004_review_v003.png": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v004_review_v003.png",
+              "sha256": "9eb81972877c18af422e815ec09830223f6bdcbb80199995952a6b764ca7b8dc"
+            }
+          },
+          "from_build": 4,
+          "deformation": {},
+          "auto_flags": []
+        },
+        {
+          "version": 4,
+          "created": "2026-12-08 22:34:08",
+          "files": {
+            "SM_Prop_DesertTombLamp_v005_review_v004.png": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v005_review_v004.png",
+              "sha256": "87b8439b5b2566e96db91785d637919a9babb5caedfd6fd9a5cf15c69464041f"
+            }
+          },
+          "from_build": 5,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（程序化 v005：方台座、八角柱、铜碗；石纹不拉丝，五个角度没有叠影和接缝）",
+            "note": "",
+            "time": "2026-12-08 22:34:29"
+          }
+        },
+        {
+          "version": 5,
+          "created": "2026-12-08 22:37:51",
+          "files": {
+            "SM_Prop_DesertTombLamp_v006_review_v005.png": {
+              "path": "05_review/SM_Prop_DesertTombLamp_v006_review_v005.png",
+              "sha256": "e95f477a915e131aca4897791083f7f4e75ca942e45aab49433c4bde78e34519"
+            }
+          },
+          "from_build": 6,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（程序化 v006：烘了天光明暗；五个角度没有叠影和接缝）",
+            "note": "",
+            "time": "2026-12-08 22:38:09"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 3,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-08 21:52:50",
+          "files": {
+            "SM_Prop_DesertTombLamp.glb": {
+              "path": "@root/public/assets/props/SM_Prop_DesertTombLamp.glb",
+              "sha256": "f9bd805c1aa86ac8e2c3ed8d0195bd12561d595e07e3397fb5a5ff110f006860"
+            }
+          },
+          "from_build": 1,
+          "url": "assets/props/SM_Prop_DesertTombLamp.glb"
+        },
+        {
+          "version": 2,
+          "created": "2026-12-08 22:34:29",
+          "files": {
+            "SM_Prop_DesertTombLamp.glb": {
+              "path": "@root/public/assets/props/SM_Prop_DesertTombLamp.glb",
+              "sha256": "0c15b2a6758ecc43c2a338d5ddc4998d23c96d5386a26afd857e615f2cd2a3ef"
+            }
+          },
+          "from_build": 5,
+          "url": "assets/props/SM_Prop_DesertTombLamp.glb"
+        },
+        {
+          "version": 3,
+          "created": "2026-12-08 22:38:09",
+          "files": {
+            "SM_Prop_DesertTombLamp.glb": {
+              "path": "@root/public/assets/props/SM_Prop_DesertTombLamp.glb",
+              "sha256": "dcb9c1f9cd06e5a3bd5197d1806ce674046d37f2aed2fc22a2949d440d14f238"
+            }
+          },
+          "from_build": 6,
+          "url": "assets/props/SM_Prop_DesertTombLamp.glb"
+        }
+      ]
+    }
+  }
+}

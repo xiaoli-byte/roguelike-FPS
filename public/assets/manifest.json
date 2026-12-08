@@ -15412,7 +15412,87 @@
         "checkpoint": "Hunyuan3D-Omni (tencent/Hunyuan3D-Omni, EMA)"
       },
       "license": "Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发"
+    },
+    "SM_Prop_DesertGildedUrn": {
+      "url": "assets/props/SM_Prop_DesertGildedUrn.glb",
+      "kind": "static",
+      "class": "prop",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.gildedUrn"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.5159320831298828,
+          0,
+          -0.5159320831298828
+        ],
+        "max": [
+          0.5159320831298828,
+          1.2999999523162842,
+          0.5159320831298828
+        ]
+      },
+      "version": {
+        "blockout": 3,
+        "concept": 7,
+        "highpoly": 8,
+        "build": 8
+      },
+      "sha256": "2768c922d831e3d23ec5c28d7759d9b0afc07cff5fd3e7634994d39d644e139c",
+      "bytes": 155052,
+      "published": "2026-12-08 22:38:08",
+      "generator": {
+        "tool": "Blender 5.2 bpy",
+        "mode": "procedural",
+        "checkpoint": "gilded_urn@1"
+      },
+      "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)"
+    },
+    "SM_Prop_DesertTombLamp": {
+      "url": "assets/props/SM_Prop_DesertTombLamp.glb",
+      "kind": "static",
+      "class": "prop",
+      "bind": {
+        "source": "scene",
+        "id": "desert.silkroad.tombLamp"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.5699999928474426,
+          0,
+          -0.5699999928474426
+        ],
+        "max": [
+          0.5699999928474426,
+          1.840000033378601,
+          0.5699999928474426
+        ]
+      },
+      "version": {
+        "blockout": 2,
+        "concept": 6,
+        "highpoly": 6,
+        "build": 6
+      },
+      "sha256": "dcb9c1f9cd06e5a3bd5197d1806ce674046d37f2aed2fc22a2949d440d14f238",
+      "bytes": 93948,
+      "published": "2026-12-08 22:38:09",
+      "generator": {
+        "tool": "Blender 5.2 bpy",
+        "mode": "procedural",
+        "checkpoint": "tomb_lamp@1"
+      },
+      "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)"
     }
   },
-  "updated": "2026-12-08 16:32:17"
+  "updated": "2026-12-08 22:38:09"
 }

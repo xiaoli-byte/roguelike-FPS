@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "assetId": "SM_Prop_DesertGildedUrn",
+  "source": {
+    "kind": "scene",
+    "id": "desert.silkroad.gildedUrn"
+  },
+  "reference_mode": "bounds_only",
+  "bounds": {
+    "min": [
+      -0.475,
+      0.0,
+      -0.475
+    ],
+    "max": [
+      0.475,
+      1.3,
+      0.475
+    ]
+  },
+  "joints": [],
+  "note": "Numeric size/pivot reference only. No blockout mesh; the artistic shape must come from local Hunyuan3D."
+}

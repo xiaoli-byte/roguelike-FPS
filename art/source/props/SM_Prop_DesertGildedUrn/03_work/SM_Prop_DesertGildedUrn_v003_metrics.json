@@ -1,0 +1,93 @@
+{
+  "steps": {
+    "导入清理": 9.2,
+    "对齐": 1.8,
+    "低模与 UV": 20.7,
+    "投影着色": 47.0,
+    "烘焙": 6.9,
+    "LOD": 0.0,
+    "导出": 1.3
+  },
+  "highpoly": {
+    "faces_raw": 1532760,
+    "faces": 477588,
+    "verts": 477590,
+    "loose_parts": 1,
+    "kept_parts": 1,
+    "remesh_voxel_m": 0.005,
+    "texture_source": "concept projection"
+  },
+  "align": {
+    "yaw_deg": 0,
+    "iou": 0.947,
+    "iou_per_view": {
+      "front": 0.934,
+      "left": 0.962,
+      "back": 0.938,
+      "right": 0.961
+    },
+    "height_m": 1.3142,
+    "blockout_height_m": 1.3
+  },
+  "uv": {
+    "smart_islands": 232,
+    "charts": 25,
+    "fallback_charts": 0,
+    "flipped_faces": 0,
+    "flipped_ratio": 0.0,
+    "method": "merged",
+    "density_smart": 0.3768,
+    "density_merged": 0.3822
+  },
+  "projection": {
+    "uncovered_ratio": 0.1146
+  },
+  "bake_device": "OPTIX",
+  "textures": {
+    "T_Prop_DesertGildedUrn_BC": {
+      "size": 512,
+      "colorspace": "sRGB"
+    },
+    "T_Prop_DesertGildedUrn_N": {
+      "size": 512,
+      "colorspace": "Non-Color"
+    },
+    "T_Prop_DesertGildedUrn_ORM": {
+      "size": 512,
+      "colorspace": "Non-Color"
+    }
+  },
+  "lods": [
+    {
+      "name": "SM_Prop_DesertGildedUrn_LOD0",
+      "tris": 9000,
+      "verts": 4502,
+      "uv_min": [
+        0.0015652196016162634,
+        0.0018607922829687595
+      ],
+      "uv_max": [
+        0.9984576106071472,
+        0.9984576106071472
+      ],
+      "uv_utilization": 0.52,
+      "bbox_min": [
+        -0.4727,
+        -0.488,
+        0.0
+      ],
+      "bbox_max": [
+        0.4724,
+        0.4879,
+        1.3165
+      ]
+    }
+  ],
+  "export": {
+    "path": "art/source/props/SM_Prop_DesertGildedUrn/04_export/SM_Prop_DesertGildedUrn_v003.glb",
+    "bytes": 117220
+  },
+  "blend": "art/source/props/SM_Prop_DesertGildedUrn/03_work/SM_Prop_DesertGildedUrn_v003.blend",
+  "total_seconds": 87.0,
+  "_seconds": 92.4
+}

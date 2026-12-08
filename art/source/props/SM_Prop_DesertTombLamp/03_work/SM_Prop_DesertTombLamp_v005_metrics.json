@@ -1,0 +1,58 @@
+{
+  "alpha_coverage": 1.0,
+  "dims_m": [
+    1.14,
+    1.14,
+    1.84
+  ],
+  "reference_dimensions": [
+    1.14,
+    1.84,
+    1.14
+  ],
+  "lods": [
+    {
+      "name": "SM_Prop_DesertTombLamp_LOD0",
+      "tris": 3960,
+      "verts": 1986,
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_utilization": 0.803,
+      "bbox_min": [
+        -0.57,
+        -0.57,
+        0.0
+      ],
+      "bbox_max": [
+        0.57,
+        0.57,
+        1.84
+      ]
+    }
+  ],
+  "export": {
+    "bytes": 94160
+  },
+  "align": {
+    "iou": 1.0,
+    "iou_per_view": {
+      "front": 1.0,
+      "left": 1.0,
+      "back": 1.0,
+      "right": 1.0
+    },
+    "method": "procedural (no fit)"
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "procedural painted atlas"
+  },
+  "bake_device": "none (numpy painted)",
+  "_seconds": 18.0
+}

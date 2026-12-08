@@ -603,6 +603,7 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
     challenge = new VaultChallenge(ctx, root, plan, {
       spawns: crack.mobs.map(v3),
       center: new THREE.Vector3(room.center[0], ground(room.center), room.center[1]), chest: chestAt, enter: enterAt, outline: room.outline, ground, seed: layout.seed,
+      environment: b.document.environment,
     }, win => {
       state = 'done';
       veil.set(false);
@@ -686,6 +687,55 @@ interface VaultSite {
   outline: readonly V2[];
   ground(p: V2): number;
   seed: number;
+  /** 风格化材质用的场景环境（瓮、灯换成现成件时按同一套光照） */
+  environment?: Parameters<typeof createStylizedLit>[1];
+}
+
+/**
+ * 挑战房的现成件（2026-12-08：鎏金瓮、长明灯，Blender 程序化配方 art/pipeline/blender/bl_proc_vault.py）。整局每件只读一次、各处共用网格和材质；
+ * 读到之前（或读失败）先用程序化的占位，读到再换上。glow = 自发光颜色（乘贴图）：金瓮在暗窟里要自己亮一点
+ */
+const VAULT_PROPS: Record<'urn' | 'lamp', { id: string; glow: readonly [number, number, number] | null }> = {
+  urn: { id: 'SM_Prop_DesertGildedUrn', glow: [0.2, 0.13, 0.03] },
+  lamp: { id: 'SM_Prop_DesertTombLamp', glow: null },
+};
+const vaultPropCache = new Map<string, Promise<THREE.Object3D | null>>();
+function vaultProp(which: keyof typeof VAULT_PROPS, environment: VaultSite['environment']): Promise<THREE.Object3D | null> {
+  const { id, glow } = VAULT_PROPS[which];
+  const cached = vaultPropCache.get(id);
+  if (cached) return cached;
+  const p = (async (): Promise<THREE.Object3D | null> => {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([
+      import('three/examples/jsm/loaders/GLTFLoader.js'),
+      import('three/examples/jsm/loaders/DRACOLoader.js'),
+    ]);
+    const draco = new DRACOLoader();
+    try {
+      const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(`${import.meta.env.BASE_URL}assets/props/${id}.glb`);
+      gltf.scene.traverse(o => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = mesh.receiveShadow = true;
+        const m = mesh.material as THREE.MeshStandardMaterial;
+        // 同 compile 出来的场景件：PBR 参数反推风格化材质（底色读 _BaseColor；有法线贴图的按金属 1、粗糙度折算）
+        const proxy = m.clone(), srgb = m.color.clone().convertLinearToSRGB();
+        if (glow) proxy.emissiveMap = m.map;
+        proxy.userData = {
+          unityFloats: m.normalMap ? { _Metallic: 1, _Roughness: Math.min(1, m.roughness / 0.86) } : { _Metallic: m.metalness, _Roughness: m.roughness },
+          unityColors: { _BaseColor: [srgb.r, srgb.g, srgb.b, 1], ...(glow ? { _EmissionColor: [glow[0], glow[1], glow[2], 1] } : {}) },
+        };
+        mesh.material = createStylizedLit(proxy, environment);
+      });
+      return gltf.scene;
+    } catch (e) {
+      console.warn(`[rooms] ${id} 载入失败，挑战房留用程序化占位`, e);
+      return null;
+    } finally {
+      draco.dispose();
+    }
+  })();
+  vaultPropCache.set(id, p);
+  return p;
 }
 
 interface Target { mesh: THREE.Object3D; box: unknown; at: THREE.Vector3; alive: boolean; glow?: THREE.Mesh; lit?: boolean }
@@ -813,6 +863,16 @@ class VaultChallenge {
     glow.rotation.x = -Math.PI / 2;
     this.group.add(mesh, glow);
     const t: Target = { mesh, box: null, at: p.clone(), alive: true, glow };
+    const yaw = Math.atan2(this.site.center.x - p.x, this.site.center.z - p.z);
+    void vaultProp('urn', this.site.environment).then(src => {
+      if (!src || this.over || !t.alive) return;
+      const model = src.clone();
+      model.position.copy(p);
+      model.rotation.y = yaw;
+      this.group.add(model);
+      mesh.removeFromParent();
+      t.mesh = model;
+    });
     const world = this.ctx.world as unknown as WorldLike;
     const box = world.addBox?.(p.x - 0.55, p.y, p.z - 0.55, p.x + 0.55, p.y + 1.3, p.z + 0.55, 'room-urn', false);
     if (box) { box.onHit = () => this.breakUrn(t); t.box = box; }
@@ -851,6 +911,16 @@ class VaultChallenge {
     g.add(base, bowl, flame);
     g.position.copy(p);
     this.group.add(g);
+    // 只转模型、不转整组：火苗在 update 里直接抄镜头的朝向（本地 = 世界），组一转火苗就不朝镜头了
+    const yaw = Math.atan2(this.site.center.x - p.x, this.site.center.z - p.z);
+    void vaultProp('lamp', this.site.environment).then(src => {
+      if (!src || this.over) return;
+      base.removeFromParent();
+      bowl.removeFromParent();
+      const model = src.clone();
+      model.rotation.y = yaw;
+      g.add(model);
+    });
     const t: Target = { mesh: g, box: null, at: p.clone(), alive: true, glow: flame, lit: false };
     const world = this.ctx.world as unknown as WorldLike, idx = this.targets.length;
     const box = world.addBox?.(p.x - 0.6, p.y, p.z - 0.6, p.x + 0.6, p.y + 2.6, p.z + 0.6, 'room-lamp', false);

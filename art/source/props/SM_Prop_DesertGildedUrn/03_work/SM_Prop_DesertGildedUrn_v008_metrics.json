@@ -1,0 +1,58 @@
+{
+  "alpha_coverage": 1.0,
+  "dims_m": [
+    1.032,
+    1.032,
+    1.3
+  ],
+  "reference_dimensions": [
+    1.03,
+    1.3,
+    1.03
+  ],
+  "lods": [
+    {
+      "name": "SM_Prop_DesertGildedUrn_LOD0",
+      "tris": 7200,
+      "verts": 3602,
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_utilization": 0.918,
+      "bbox_min": [
+        -0.5159,
+        -0.5159,
+        0.0
+      ],
+      "bbox_max": [
+        0.5159,
+        0.5159,
+        1.3
+      ]
+    }
+  ],
+  "export": {
+    "bytes": 155052
+  },
+  "align": {
+    "iou": 1.0,
+    "iou_per_view": {
+      "front": 1.0,
+      "left": 1.0,
+      "back": 1.0,
+      "right": 1.0
+    },
+    "method": "procedural (no fit)"
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "procedural painted atlas"
+  },
+  "bake_device": "none (numpy painted)",
+  "_seconds": 19.0
+}
