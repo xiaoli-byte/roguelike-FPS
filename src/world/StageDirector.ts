@@ -899,12 +899,27 @@ export class StageDirector implements IStageDirector {
     }
   }
 
+  /** 天生精英登场：「精英 · 这间房」横幅、顶部血条（死了血条自己收起）、低吼、震屏 */
+  private presentElite(e: IEnemy): void {
+    const ctx = this.ctx;
+    const where = this.activeWhiteboxFight?.label;
+    ctx.ui.banner(e.displayName || e.def.name, where ? `精英 · ${where}` : '精英', 2.8);
+    ctx.ui.setBoss(e);
+    ctx.audio.play('boss_roar', { position: e.position, volume: 0.55, pitch: 1.25 });
+    ctx.fx.shake(0.35, 0.4);
+  }
+
   private onEnemySpawned(e: IEnemy): void {
     if (!this.stage) return;
     this.lastProgress = this.t;
     // 据点加量摊薄 / 驻守点减半（Unity EncounterSite.RewardFactor）
     CombatDirector.applySiteReward(e, unityFightRewardFactor(this.activeWhiteboxFight));
-    if (!e.isBoss) return;
+    if (!e.isBoss) {
+      // 天生精英（第一章的肥遗、颙、九色鹿、铁甲将军、载乐驼：定义里 rank = 'elite'）登场：名号横幅 + 顶部血条 + 一声吼 + 震一下——
+      // 精英战是一关的高潮，和首领战一样要有个「它来了」的时刻（首领在场时不抢首领的血条）
+      if (e.def.rank === 'elite' && this.bosses.length === 0) this.presentElite(e);
+      return;
+    }
     if (this.bosses.includes(e)) return;
     this.bosses.push(e);
     // 名号横幅与血条由关卡导演负责（Boss 登场结束时只补一条弱点提示）；吼叫与震屏由 Boss 自己的登场演出负责
