@@ -14,6 +14,7 @@ import { registerLords } from './lords';
 import { Matriarch, MATRIARCH_DEF } from './Matriarch';
 import { Qilin, QILIN_DEF } from './Qilin';
 import { Shen, SHEN_DEF } from './shen/Shen';
+import { Zhulong, ZHULONG_DEF } from './zhulong/Zhulong';
 import { QILIN_LOCK_DEF, QilinLock } from './QilinLock';
 import { Warlord, WARLORD_DEF } from './Warlord';
 
@@ -22,6 +23,8 @@ export function registerBosses(): void {
   registerEnemy(HANBA_DEF, (ctx, opts) => new Hanba(ctx, opts));
   // 第一章关底三选一（world/desert/ch1Boss.ts）：蜃（海市主，干涸的月牙泉盐湖里的巨蚌）
   registerEnemy(SHEN_DEF, (ctx, opts) => new Shen(ctx, opts));
+  // 烛龙（人面蛇身，盘在干涸的月牙泉湖心的石柱上；睁眼为昼、闭眼为夜）
+  registerEnemy(ZHULONG_DEF, (ctx, opts) => new Zhulong(ctx, opts));
   registerEnemy(MATRIARCH_DEF, (ctx, opts) => new Matriarch(ctx, opts));
   registerEnemy(WARLORD_DEF, (ctx, opts) => new Warlord(ctx, opts));
   registerEnemy(CRYSTAL_DEF, (ctx, opts) => new IceCrystal(ctx, opts));

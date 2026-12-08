@@ -1,0 +1,311 @@
+{
+ "doc": "烛龙的头颈（第一章关底三选一，docs/ch1-elites-bosses.md「首领 · 烛龙」）：《大荒北经》「人面蛇身而赤……其瞑乃晦，其视乃明」。Tripo 没额度（2026-12-07），本机 Hunyuan3D 2mv 出形、bl_proj_texture.py 四视图投影上色。模型空间 front = -Y，生物左侧 = +X，up = +Z；设计高 5 m。base = 金箍和脖子根（接程序化的身子），脖子两节，head = 脸、鳞兜、鳍、八字胡，辫子和脖子前面长在一起、跟着脖子走，eyes = 两只眼（刚性 + 发光壳：睁眼是白昼）。",
+ "source": "art/source/characters/SK_Boss_Zhulong/00_source/SK_Boss_Zhulong_proj.glb",
+ "generator": {
+  "tool": "Hunyuan3D 2mv (local ComfyUI) shape + four-view projection texture (art/pipeline/blender/bl_proj_texture.py) + semantic rig",
+  "mode": "hunyuan_native"
+ },
+ "license": "Tencent Hunyuan 3D 2.0 Community License：不得在欧盟 / 英国 / 韩国境内使用或分发（形状）；贴图由项目四视图投影",
+ "height_m": 5.0,
+ "weights": "segments",
+ "bones": {
+  "root": {
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    0.3
+   ],
+   "parent": null,
+   "deform": false
+  },
+  "hips": {
+   "head": [
+    0,
+    0,
+    0.6
+   ],
+   "tail": [
+    0,
+    0,
+    1.0
+   ],
+   "parent": "root",
+   "deform": false
+  },
+  "base": {
+   "head": [
+    0,
+    0.05,
+    0.0
+   ],
+   "tail": [
+    0,
+    0.05,
+    1.2
+   ],
+   "parent": "hips"
+  },
+  "neck_1": {
+   "head": [
+    0,
+    0.05,
+    1.2
+   ],
+   "tail": [
+    0,
+    0.05,
+    2.3
+   ],
+   "parent": "base"
+  },
+  "neck_2": {
+   "head": [
+    0,
+    0.05,
+    2.3
+   ],
+   "tail": [
+    0,
+    0.0,
+    3.3
+   ],
+   "parent": "neck_1"
+  },
+  "head": {
+   "head": [
+    0,
+    0.0,
+    3.3
+   ],
+   "tail": [
+    0,
+    -0.9,
+    4.3
+   ],
+   "parent": "neck_2"
+  },
+  "eyes": {
+   "head": [
+    0,
+    -1.07,
+    4.09
+   ],
+   "tail": [
+    0,
+    -1.37,
+    4.09
+   ],
+   "parent": "head"
+  }
+ },
+ "limits": [
+  {
+   "bones": [
+    "eyes"
+   ],
+   "box": [
+    [
+     90,
+     90,
+     90
+    ],
+    [
+     91,
+     91,
+     91
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "base"
+   ],
+   "box": [
+    [
+     -1.2,
+     -1.6,
+     -0.1
+    ],
+    [
+     1.2,
+     1.6,
+     1.3
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "neck_1",
+    "neck_2"
+   ],
+   "box": [
+    [
+     -1.2,
+     -1.6,
+     1.05
+    ],
+    [
+     1.2,
+     1.6,
+     3.5
+    ]
+   ]
+  },
+  {
+   "bones": [
+    "head"
+   ],
+   "box": [
+    [
+     -1.2,
+     -1.6,
+     2.75
+    ],
+    [
+     1.2,
+     1.6,
+     9
+    ]
+   ]
+  }
+ ],
+ "soft_limits": [
+  {
+   "bones": [
+    "neck_1",
+    "neck_2"
+   ],
+   "to": "base",
+   "box": [
+    [
+     -2,
+     -2,
+     1.05
+    ],
+    [
+     2,
+     2,
+     9
+    ]
+   ],
+   "soft": [
+    0,
+    0,
+    0.2
+   ]
+  },
+  {
+   "bones": [
+    "head"
+   ],
+   "to": "neck_2",
+   "box": [
+    [
+     -2,
+     -2,
+     3.1
+    ],
+    [
+     2,
+     2,
+     9
+    ]
+   ],
+   "soft": [
+    0,
+    0,
+    0.25
+   ]
+  }
+ ],
+ "rigid": [
+  {
+   "bone": "head",
+   "box": [
+    [
+     0.3,
+     -1.6,
+     2.9
+    ],
+    [
+     0.95,
+     -0.55,
+     3.75
+    ]
+   ]
+  },
+  {
+   "bone": "head",
+   "box": [
+    [
+     -0.95,
+     -1.6,
+     2.9
+    ],
+    [
+     -0.3,
+     -0.55,
+     3.75
+    ]
+   ]
+  },
+  {
+   "bone": "head",
+   "box": [
+    [
+     -0.3,
+     -1.6,
+     3.3
+    ],
+    [
+     0.3,
+     -0.55,
+     3.75
+    ]
+   ]
+  },
+  {
+   "bone": "eyes",
+   "sphere": [
+    [
+     0.28,
+     -1.12,
+     4.09
+    ],
+    0.17
+   ],
+   "blend": 0.2
+  },
+  {
+   "bone": "eyes",
+   "sphere": [
+    [
+     -0.28,
+     -1.12,
+     4.09
+    ],
+    0.17
+   ],
+   "blend": 0.2
+  }
+ ],
+ "glow_shell": {
+  "Eyes": "eyes"
+ },
+ "repack_uv": false,
+ "provider_pbr": false,
+ "bake_normal": false,
+ "paint_shading": {
+  "cavity_distance": 0.04,
+  "cavity": 0.4,
+  "ao": 0.25,
+  "saturation": 1,
+  "contrast": 1.04,
+  "keep_brightness": false
+ }
+}

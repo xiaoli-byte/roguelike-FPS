@@ -1,0 +1,74 @@
+{
+ "asset": "SK_Boss_Zhulong",
+ "glb": "SK_Boss_Zhulong_native_v002.glb",
+ "height_m": 5.0,
+ "bones": 7,
+ "flag": 1.8,
+ "dominant_verts": {
+  "base": 17139,
+  "neck_1": 17153,
+  "neck_2": 22191,
+  "head": 33354,
+  "eyes": 668
+ },
+ "poses": {
+  "look": {
+   "p99": 1.322,
+   "max": 36.45,
+   "p99_len": 1.404,
+   "flag_area": 0.01303,
+   "over_flag": 0.00756,
+   "moved_edges": 145437,
+   "images": [
+    "rom_look_front.png",
+    "rom_look_side.png",
+    "rom_look_threeq.png"
+   ]
+  },
+  "breath": {
+   "p99": 1.364,
+   "max": 26.22,
+   "p99_len": 1.543,
+   "flag_area": 0.01316,
+   "over_flag": 0.00766,
+   "moved_edges": 165127,
+   "images": [
+    "rom_breath_front.png",
+    "rom_breath_side.png",
+    "rom_breath_threeq.png"
+   ]
+  },
+  "roar": {
+   "p99": 1.708,
+   "max": 41.09,
+   "p99_len": 1.723,
+   "flag_area": 0.01433,
+   "over_flag": 0.00914,
+   "moved_edges": 165398,
+   "images": [
+    "rom_roar_front.png",
+    "rom_roar_side.png",
+    "rom_roar_threeq.png"
+   ]
+  },
+  "sway": {
+   "p99": 1.1,
+   "max": 9.09,
+   "p99_len": 1.137,
+   "flag_area": 0.00289,
+   "over_flag": 0.00168,
+   "moved_edges": 159212,
+   "images": [
+    "rom_sway_front.png",
+    "rom_sway_side.png",
+    "rom_sway_threeq.png"
+   ]
+  }
+ },
+ "weight_map": [
+  "weights_front.png",
+  "weights_side.png",
+  "weights_back.png",
+  "weights_threeq.png"
+ ]
+}

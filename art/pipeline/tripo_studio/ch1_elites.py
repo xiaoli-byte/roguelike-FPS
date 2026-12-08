@@ -169,6 +169,22 @@ ELITES: dict[str, dict[str, str]] = {
 - HINGE: at the back, one thick old-gold hinge knuckle like a fat horizontal cylinder joining the two halves.
 - INSIDE: the inside of the upper shell is smooth pearly pink-cream nacre. The lower half holds a thick pale pink-cream fleshy mantle with a fat wavy frilled edge lying along the inside of the lower lip, and in the middle of the mantle sits ONE huge perfectly round pearl as big as a man, flat golden-white.""",
     },
+    # 烛龙的头颈：Tripo 没额度了（2026-12-07 insufficient_balance），走本机 Hunyuan3D 2mv 出形 + 四视图投影上色；
+    # 一行四视图，头颈立在金箍底座上、脸朝正前方（概念图 SK_Boss_ZhulongHead 当参考）
+    "SK_Boss_Zhulong": {
+        "pose": "POSE: the head-and-neck piece stands perfectly upright on its flat gold-ring base, the face looking STRAIGHT AHEAD (not turned), the braided beard hanging straight down the front of the neck. Exactly the same pose in all four views; in the side views the face points to the image edge named for that view.",
+        "subject": """ONLY THE HEAD AND NECK of "Zhulong", the Torch Dragon of the Classic of Mountains and Seas, as one solid sculpture-like piece about 5 m tall.
+- THE NECK: a thick scarlet serpent's neck as tall as the head is long, rising straight up, cut off FLAT at the bottom and wrapped there in one wide old-gold ring band painted with a blue-green cloud scroll (this flat base stands on the ground). Glossy scarlet-red scales on the back and sides, a column of wide cream-gold belly plates down the front.
+- THE HEAD: a huge calm ancient HUMAN FACE like a giant cave-temple statue — broad forehead, high cheekbones, a straight nose, closed lips; long straight eyes with heavy lids, HALF OPEN, the visible part of each eye a flat inlaid golden-white area with a crisp edge; a THICK moustache of red scale-strands curving down past the mouth; a long THICK braided beard of red scales hanging straight down the front of the neck, ending in an old-gold bead.
+- The face is framed by a hood of big scarlet scales over the top, sides and back of the head; a crest of five short THICK crimson fins runs from the top of the head down the back of the neck.""",
+    },
+    # 烛龙的身子：一段笔直立着的身子，只拿来展开成贴图（游戏里是程序化的管子，背鳍另做几何）。正面 = 背（红鳞），背面 = 腹（金白腹甲）
+    "SK_Boss_ZhulongBody": {
+        "pose": "REFERENCE POSE — ONE long straight piece of a colossal serpent's body standing perfectly vertical like a temple column, about 8 m tall and 1.6 m thick, the same thickness from top to bottom, both ends cut off flat. The FRONT view shows its scarlet scaled back; the BACK view shows its cream-gold belly; in the side view facing LEFT the scaled back is toward the left edge and the belly toward the right edge, and the other side view is its mirror image.",
+        "subject": """one piece of the body of "Zhulong", the Torch Dragon. There is NO head, NO tail, NO fins, NO crest on this piece.
+- SCALES: the back and sides are covered in big glossy scarlet-red scales shaped like overlapping roof tiles with bright orange painted edge highlights; the belly side is a column of wide cream-gold belly plates with tan edges running the whole length.
+- ORNAMENT: four wide old-gold ring bands spaced evenly along the body, each painted with a blue-green cloud scroll; nothing else.""",
+    },
 }
 
 
@@ -243,17 +259,27 @@ CONCEPTS: dict[str, str] = {
 - THE EYES are the light of the world: long straight eyes, the heavy lids half open, and through the gap they blaze golden-white like the noon sun, casting light rays forward.
 - THE BODY: as thick as a temple column, glossy scarlet-red scales, a darker crimson ridge of short thick fins down the back, cream-gold belly plates, old-gold ring bands every few metres; no legs, no horns, no wings.
 - PERSONALITY: vast, slow and indifferent — when it opens its eyes it is day, when it closes them it is night.""",
+    # 烛龙的头颈：Tripo 多视图建模被套餐拒了（2026-12-07），头颈走单图建模——这一张就是建模的输入：只画头和一截脖子（身子游戏里程序化），
+    # 正面略偏、看得到脸和脖子的侧面；脸是石窟大像那种静穆的人脸，眼睛的光画成平镶的金白色块（游戏里走发光壳）
+    "SK_Boss_ZhulongHead": """ONLY THE HEAD AND NECK of "Zhulong", the Torch Dragon of the Classic of Mountains and Seas, as one solid sculpture-like piece standing upright on its cut base.
+- THE NECK: a thick scarlet serpent's neck about as tall as the head is long, rising straight up from the bottom, cut off FLAT at the bottom and wrapped there in one wide old-gold ring band (this flat gold-banded base stands on the ground). Glossy scarlet-red scales on the back and sides, a column of wide cream-gold belly plates down the front.
+- THE HEAD: a huge calm ancient HUMAN FACE like a giant cave-temple statue — broad forehead, high cheekbones, a straight nose, closed lips; long straight eyes with heavy lids, HALF OPEN, the visible part of each eye a flat inlaid golden-white area with a crisp edge (no glow haze); a long thin moustache of red scale-strands curving down past the mouth; a long THICK braided beard of red scales hanging down the front of the neck, ending in an old-gold bead above the gold ring.
+- The face is framed by a hood of scarlet scales over the top and sides of the head; a crest of five short THICK crimson fins runs from the top of the head down the back of the neck.
+- No body, no coil, no pillar, no ground, no smoke, no light rays. Three-quarter front view, the face turned slightly to the left.""",
 }
 
 
-def concept(asset: str, variant: int) -> None:
+def concept(asset: str, variant: int, refs: list[Path] | None = None) -> None:
     _env()
     from lib import openai_image
 
     prompt = CONCEPT.format(subject=CONCEPTS[asset])
     raw = HERE / "sheets_raw"
     raw.mkdir(exist_ok=True)
-    data, info = openai_image.generate(prompt, model="gpt-image-2.6-sunburst", size="1536x1024", quality="high", background="opaque")
+    if refs:
+        data, info = openai_image.edit(prompt, refs, model="gpt-image-2.6-sunburst", size="1536x1024", quality="high", background="opaque")
+    else:
+        data, info = openai_image.generate(prompt, model="gpt-image-2.6-sunburst", size="1536x1024", quality="high", background="opaque")
     dst = raw / f"{asset}_concept_v{variant}.png"
     dst.write_bytes(data)
     (raw / f"{asset}_concept_v{variant}.txt").write_text(prompt, encoding="utf-8")
@@ -329,6 +355,6 @@ if __name__ == "__main__":
     elif cmd == "check":
         check(asset)
     elif cmd == "concept":
-        concept(asset, int(sys.argv[3]) if len(sys.argv) > 3 else 1)
+        concept(asset, int(sys.argv[3]) if len(sys.argv) > 3 else 1, [Path(p) for p in sys.argv[4:]])
     else:
         raise SystemExit(__doc__)

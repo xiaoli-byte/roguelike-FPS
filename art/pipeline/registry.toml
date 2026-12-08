@@ -5710,3 +5710,27 @@ at the back; inside, pearly pink nacre, a pink frilled mantle and one huge golde
 closed = { shell_top = [0.42, 0, 0] }
 wide = { shell_top = [-0.3, 0, 0] }
 pearl_up = { pearl = [0, 0.6, 0], shell_top = [-0.2, 0, 0] }
+
+[assets.SK_Boss_Zhulong]
+# 第一章首领 · 烛龙的头颈（docs/ch1-elites-bosses.md「首领」）：人面赤蛇，睁眼天亮、闭眼天黑。四视图 art/pipeline/tripo_studio/ch1_elites.py（SK_Boss_Zhulong）。
+# Tripo 没额度（2026-12-07 insufficient_balance）：本机 Hunyuan3D 2mv 出形（ComfyUI）、art/pipeline/blender/bl_proj_texture.py 四视图投影上色，
+# 骨骼配置 creature_rigs/SK_Boss_Zhulong.json 由 gen_zhulong_rig.py 生成。身子是游戏里程序化的管子（src/enemies/bosses/zhulong/）
+source_provider = "hunyuan"
+display = "烛龙"
+kind = "skeletal"
+class = "boss"
+blockout = { source = "enemy", id = "boss_zhulong" }
+material = { roughness = 0.6, metallic = 0.0 }
+keep_glow = "all"
+brief = """
+"Zhulong", the Torch Dragon: the head and neck of a colossal scarlet serpent with a calm ancient human face like a cave-temple statue, half-open
+eyes that blaze golden-white, a red-scale moustache and a long braided beard hanging down the front of the neck, a hood of scarlet scales,
+a crest of crimson fins down the back of the neck, cream-gold belly plates and an old-gold ring band painted with a cloud scroll at the cut base.
+"""
+
+# 烛龙（头颈）的动作姿势（art/tools/review_creature_rom.py 用）
+[assets.SK_Boss_Zhulong.rom]
+look = { neck_2 = [0, 0.15, 0], head = [0.15, 0.15, 0] }
+breath = { neck_1 = [0.15, 0, 0], neck_2 = [0.2, 0, 0], head = [0.15, 0, 0] }
+roar = { neck_1 = [-0.15, 0, 0], neck_2 = [-0.15, 0, 0], head = [-0.25, 0, 0] }
+sway = { neck_1 = [0, 0, 0.12], neck_2 = [0, 0, 0.12] }

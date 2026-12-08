@@ -26,8 +26,8 @@ const _hit = { distance: 0, point: new THREE.Vector3(), normal: new THREE.Vector
 export const ENV_FLOOR = 0.3;
 
 /** 主光倍率 → 环境倍率：压暗时按 ENV_FLOOR 到 1 插值，亮过原亮度（复燃强光）时环境不跟着亮 */
-export function envAt(dim: number): number {
-  return dim >= 1 ? 1 : ENV_FLOOR + (1 - ENV_FLOOR) * Math.min(1, Math.max(0, dim));
+export function envAt(dim: number, floor = ENV_FLOOR): number {
+  return dim >= 1 ? 1 : floor + (1 - floor) * Math.min(1, Math.max(0, dim));
 }
 
 export function elevationOf(toSun: THREE.Vector3): number {
@@ -73,6 +73,8 @@ export class HanbaSunDriver {
   private flashBack = -1;
   private flashHold = 0;
   env = 1;
+  /** 压到最暗时环境亮度留几成（缺省 ENV_FLOOR；烛龙的黑夜压得更低） */
+  envFloor = ENV_FLOOR;
   drives = 0;
   private cancelTask: (() => void) | null = null;
 
@@ -200,7 +202,7 @@ export class HanbaSunDriver {
 
   private apply(): void {
     this.light.intensity = this.originalIntensity * this.dim;
-    const k = envAt(this.dim);
+    const k = envAt(this.dim, this.envFloor);
     if (Math.abs(k - this.env) < 1e-3) return;
     this.env = k;
     for (const a of this.ambients) a.light.intensity = a.intensity * k;

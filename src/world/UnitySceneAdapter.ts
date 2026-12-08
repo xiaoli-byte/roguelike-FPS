@@ -24,12 +24,12 @@ const entryPlacement = (role: number): EnemyPlacement | undefined => {
 };
 const BOSS_IDS: Readonly<Record<string, string>> = {
   boss_hanba: 'boss_hanba', boss_kunpeng: 'boss_kunpeng', boss_warlord: 'boss_warlord', boss_qilin: 'boss_qilin',
-  boss_kui: 'boss_kui', boss_feilian: 'boss_feilian', boss_huashe: 'boss_huashe', boss_shen: 'boss_shen',
+  boss_kui: 'boss_kui', boss_feilian: 'boss_feilian', boss_huashe: 'boss_huashe', boss_shen: 'boss_shen', boss_zhulong: 'boss_zhulong',
 };
 /** 首领战在行旅图 / 遭遇提示里的名字（首领定义里的 name 去掉副标题；这里不 import 首领模块，免得关卡载入拖进首领的全部依赖） */
 const BOSS_LABELS: Readonly<Record<string, string>> = {
   boss_hanba: '旱魃', boss_kunpeng: '鲲鹏', boss_warlord: '熔心魔将', boss_qilin: '火麒麟',
-  boss_kui: '夔', boss_feilian: '飞廉', boss_huashe: '化蛇', boss_shen: '蜃',
+  boss_kui: '夔', boss_feilian: '飞廉', boss_huashe: '化蛇', boss_shen: '蜃', boss_zhulong: '烛龙',
 };
 const bossLabel = (id: string) => BOSS_LABELS[id] ?? id;
 

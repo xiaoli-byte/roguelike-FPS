@@ -1,0 +1,209 @@
+{
+  "asset": "SK_Boss_Zhulong",
+  "version": 1,
+  "glb": "art/source/characters/SK_Boss_Zhulong/04_export/SK_Boss_Zhulong_native_v001.glb",
+  "metrics": {
+    "steps": {
+      "导入与单位": 0.6,
+      "自定义骨架：9 根骨骼（热扩散权重，77289 个顶点未覆盖）": 0.8,
+      "贴图（BC + AO/ORM）": 10.5,
+      "LOD0 120000 面（不减面）与蒙皮上限": 0.6,
+      "发光壳 SK_Boss_Zhulong_GlowShell1_Eyes 799 面": 0.2,
+      "导出 1772 KB": 3.2
+    },
+    "source": {
+      "verts": 77289,
+      "tris": 120000,
+      "scale": 0.9999998035875637
+    },
+    "regions": {
+      "heat_unweighted_verts": 77289,
+      "weights": "segments",
+      "soft_limits_moved": [
+        655.6,
+        3156.2
+      ],
+      "head_verts": 4771,
+      "eyes_verts": 255,
+      "fallback_verts": 0,
+      "per_bone": {
+        "base": 13971,
+        "neck_1": 11966,
+        "neck_2": 16422,
+        "head": 27363,
+        "beard_1": 1798,
+        "beard_2": 2346,
+        "eyes": 519
+      }
+    },
+    "bones": [
+      "base",
+      "beard_1",
+      "beard_2",
+      "eyes",
+      "head",
+      "hips",
+      "neck_1",
+      "neck_2",
+      "root"
+    ],
+    "paint_shading": {
+      "cavity_mean": 0.646,
+      "shade_mean": 0.788
+    },
+    "textures": {
+      "size": 2048,
+      "ao_mean": 0.623,
+      "provider_pbr": [],
+      "roughness_mean": 0.6,
+      "metal_frac": 0.0
+    },
+    "skin": {
+      "per_lod": {
+        "SK_Boss_Zhulong_LOD0": {
+          "max_influences": 4,
+          "unweighted_verts": 0
+        }
+      }
+    },
+    "lods": [
+      {
+        "name": "SK_Boss_Zhulong_LOD0",
+        "tris": 120000,
+        "uv_min": [
+          0.003182541113346815,
+          0.003182530403137207
+        ],
+        "uv_max": [
+          0.995631217956543,
+          0.9968174695968628
+        ]
+      }
+    ],
+    "glow_shells": {
+      "SK_Boss_Zhulong_GlowShell1_Eyes": {
+        "group": "eyes",
+        "tris": 799
+      }
+    },
+    "glb_kb": 1772,
+    "_seconds": 19.8
+  },
+  "checks": [
+    [
+      "pass",
+      "file size",
+      "1772 KB / 6000 KB"
+    ],
+    [
+      "pass",
+      "extensions",
+      "required ['EXT_texture_webp', 'KHR_draco_mesh_compression']"
+    ],
+    [
+      "pass",
+      "LOD count",
+      "['SK_Boss_Zhulong_LOD0']"
+    ],
+    [
+      "note",
+      "LOD0 tris",
+      "120000 (class reference 30000)"
+    ],
+    [
+      "pass",
+      "LOD0 skinned",
+      "node.skin"
+    ],
+    [
+      "pass",
+      "height",
+      "5.000 m (design 5.0 m)"
+    ],
+    [
+      "pass",
+      "feet on ground",
+      "min y=0.0000"
+    ],
+    [
+      "pass",
+      "material count",
+      "['M_Boss_Zhulong_Eyes_Glow', 'M_Boss_Zhulong']"
+    ],
+    [
+      "pass",
+      "base colour texture",
+      ""
+    ],
+    [
+      "pass",
+      "ORM texture",
+      "AO / roughness / metallic"
+    ],
+    [
+      "pass",
+      "glow shell GlowShell1_Eyes",
+      "799 tris on 'eyes'"
+    ],
+    [
+      "pass",
+      "texture T_Boss_Zhulong_BC",
+      "2048x2048 webp"
+    ],
+    [
+      "pass",
+      "texture T_Boss_Zhulong_ORM",
+      "2048x2048 webp"
+    ],
+    [
+      "pass",
+      "one skin",
+      "1 skins"
+    ],
+    [
+      "pass",
+      "semantic joints",
+      "9 joints, missing []"
+    ],
+    [
+      "pass",
+      "SK_Boss_Zhulong_LOD0 influences",
+      "max 4"
+    ],
+    [
+      "pass",
+      "SK_Boss_Zhulong_LOD0 unweighted",
+      "0"
+    ],
+    [
+      "pass",
+      "SK_Boss_Zhulong_LOD0 UV range",
+      "[0.003, 0.003]..[0.996, 0.997]"
+    ],
+    [
+      "pass",
+      "region heat_unweighted",
+      "77289 verts"
+    ],
+    [
+      "pass",
+      "region head",
+      "4771 verts"
+    ],
+    [
+      "pass",
+      "region eyes",
+      "255 verts"
+    ],
+    [
+      "pass",
+      "unweighted source verts",
+      "0 verts copied their nearest weighted neighbour"
+    ],
+    [
+      "note",
+      "normal map",
+      "not baked: the provider mesh carries its form in geometry"
+    ]
+  ]
+}

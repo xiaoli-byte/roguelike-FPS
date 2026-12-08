@@ -15328,7 +15328,51 @@
       "source_task": null,
       "hiUrl": "assets/characters/SK_Boss_Shen@hi.glb",
       "hiBytes": 3358764
+    },
+    "SK_Boss_Zhulong": {
+      "url": "assets/characters/SK_Boss_Zhulong.glb",
+      "kind": "skeletal",
+      "class": "boss",
+      "bind": {
+        "source": "enemy",
+        "id": "boss_zhulong"
+      },
+      "keepGlow": "all",
+      "lodDistance": [
+        0
+      ],
+      "skeleton": {
+        "mode": "native",
+        "convention": "creature",
+        "joints": 7
+      },
+      "bounds": {
+        "min": [
+          -0.9975031614303589,
+          0,
+          -1.3827661275863647
+        ],
+        "max": [
+          0.9975031018257141,
+          5,
+          1.3827661275863647
+        ]
+      },
+      "version": {
+        "native_build": 3
+      },
+      "sha256": "f8203b2b59cde41e733de26f48bed33c103e081fe93241663b4a1ccb015c4afa",
+      "bytes": 1812672,
+      "published": "2026-12-07 21:22:25",
+      "generator": {
+        "tool": "Hunyuan3D 2mv (local ComfyUI) shape + four-view projection texture (art/pipeline/blender/bl_proj_texture.py) + semantic rig",
+        "mode": "hunyuan_native"
+      },
+      "license": "Tencent Hunyuan 3D 2.0 Community License：不得在欧盟 / 英国 / 韩国境内使用或分发（形状）；贴图由项目四视图投影",
+      "source_task": null,
+      "hiUrl": "assets/characters/SK_Boss_Zhulong@hi.glb",
+      "hiBytes": 3327536
     }
   },
-  "updated": "2026-12-07 20:41:15"
+  "updated": "2026-12-07 21:22:25"
 }

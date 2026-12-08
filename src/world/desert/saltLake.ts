@@ -9,6 +9,14 @@ import type { StageWaterBody } from '../../enemies/bosses/framework/StageHooks';
 
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color();
 
+/** 正铺着的盐壳材质（烛龙闭眼天黑时把托底的自发光压下去：黑夜里只看得见发光的东西） */
+const liveMats = new Set<THREE.MeshStandardMaterial>();
+
+/** 盐壳托底自发光的倍率（1 = 平常，0 = 天黑） */
+export function setSaltLakeGlow(k: number): void {
+  for (const m of liveMats) m.emissiveIntensity = Math.max(0, k);
+}
+
 function plateGeometry(): THREE.BufferGeometry {
   // 六边形：中心一个点、外圈六个点；外圈略往下压、颜色发灰（龟裂的缝）
   const pos: number[] = [0, 0.02, 0], col: number[] = [1, 1, 1];
@@ -65,6 +73,7 @@ export function buildSaltLake(ctx: GameContext, bodies: readonly StageWaterBody[
     const geo = plateGeometry();
     // 盐是白的：背光、在阴影里也偏白（加一点自发光托底，不然天光一照发青、像一摊摊积水）
     const mat = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0x5e574c, vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    liveMats.add(mat);
     const mesh = new THREE.InstancedMesh(geo, mat, plates.length);
     for (const [i, m] of plates.entries()) {
       mesh.setMatrixAt(i, m);
@@ -88,6 +97,9 @@ export function buildSaltLake(ctx: GameContext, bodies: readonly StageWaterBody[
   return () => {
     for (const o of objs) o.removeFromParent();
     for (const g of geos) g.dispose();
-    for (const m of mats) m.dispose();
+    for (const m of mats) {
+      liveMats.delete(m as THREE.MeshStandardMaterial);
+      m.dispose();
+    }
   };
 }

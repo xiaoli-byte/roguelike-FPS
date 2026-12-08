@@ -32,6 +32,9 @@ test('网址 ch1boss 钉死一只；关卡标题里的首领名跟着换', () =>
     assert.equal(boss.ch1BossFor(), 'boss_shen');
     assert.equal(boss.stageTitleFor('1-4', '鸣沙山月牙泉 · 旱魃'), '鸣沙山月牙泉 · 蜃');
     assert.equal(boss.stageTitleFor('1-3', '沉沙古城'), '沉沙古城');
+    globalThis.location = { search: '?ch1boss=zhulong' };
+    assert.equal(boss.ch1BossFor(), 'boss_zhulong');
+    assert.equal(boss.stageTitleFor('1-4', '鸣沙山月牙泉 · 旱魃'), '鸣沙山月牙泉 · 烛龙');
     globalThis.location = { search: '?ch1boss=hanba' };
     assert.equal(boss.stageTitleFor('1-4', '鸣沙山月牙泉 · 旱魃'), '鸣沙山月牙泉 · 旱魃');
     globalThis.location = { search: '?ch1boss=nope' };
