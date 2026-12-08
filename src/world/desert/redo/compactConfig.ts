@@ -46,5 +46,8 @@ export function mapFx(fx: RedoFx | undefined, m: CompactMapper): RedoFx | undefi
     drift: fx.drift?.map(d => ({ ...d, center: pt(d.center), ...(d.size ? { size: [d.size[0] * m.k, d.size[1] * m.k] as V2 } : {}) })),
     banners: fx.banners?.map(b => ({ ...b, at: b.at.length === 2 ? pt(b.at) : p3(b.at) })),
     motes: fx.motes?.map(mt => ({ ...mt, center: p3(mt.center) })),
+    // 鸟在 80 m 外的高处：只换算水平位置，高度不动
+    birds: fx.birds?.map(b => { const c = pt([b.center[0], b.center[2]]); return { ...b, center: [c[0], b.center[1], c[1]] as [number, number, number] }; }),
+    driftOptions: fx.driftOptions && { ...fx.driftOptions, avoid: fx.driftOptions.avoid?.map(a => { const c = pt([a.x, a.z]); return { x: c[0], z: c[1], r: a.r * m.k }; }) },
   };
 }

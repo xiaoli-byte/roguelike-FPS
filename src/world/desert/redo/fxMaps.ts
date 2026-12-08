@@ -157,6 +157,13 @@ export const REDO_FX: Record<string, RedoFx> = {
     ],
     leaves: 0xa9b54a,
     motes: [{ center: [160, 2.6, 157], size: [16, 4, 10], count: 120 }],
+    // 2026-12-09 氛围打磨（概念图出生、泉心两个机位天上都有一小群鸟）：月泉阁后面、碗沿外的高空一群，离泉心 100 m 外，不进交战视线
+    birds: [{ center: [250, 105, 215], radius: 55, count: 7 }],
+    // 碗沿内坡上两股尘卷风，慢慢游（从出生台和泉心都看得见），离首领场远
+    devils: [{ path: [[268, 60]], wander: 18, height: 26 }, { path: [[48, 250]], wander: 16, height: 22, phase: 0.5 }],
+    // 碗底沙地顺风淡淡的流沙；首领场（泉心一圈）不画
+    drift: [{ center: [160, 150], size: [270, 240], opacity: 0.2 }],
+    driftOptions: { avoid: [{ x: 160, z: 132, r: 34 }], margin: 14 },
   },
   '1-A': {
     // 地面散布（照概念图近景）：砾石滩上一丛丛枯草和碎石、古道两道车辙 + 压暗的砾石路肩
