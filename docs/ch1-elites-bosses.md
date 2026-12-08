@@ -305,8 +305,10 @@
 1. **概念图**：`python art/pipeline/tripo_studio/ch1_elites.py concept <资产>`（提示词在脚本的 `CONCEPTS` 里）。看形象立不立得住。
 2. **四视图**：`ch1_elites.py sheet|split|check <资产>`（带概念图当参考；中性站姿、只画建得出来的实体件）。逐张核对朝向。
    小装饰（草、流苏）别画进四视图，面数会被它们吃掉，进游戏再加。
-3. **建模**：Tripo MCP 多视图。智能网格（Nexus-v2.0）现在三角面上限 2.5 万，不够项目下限；用 HD v3.5（`face_limit` 12 万、4K 去光贴图）。
-   HD 出的是一整张连通的网格，叠在一起的甲片会长在一块，切口要按截面一圈一圈选。
+3. **建模**：2026-12-08 起先用本机 **Hunyuan3D-Omni**（`art/pipeline/hunyuan/omni_shape.py`；用户：「生成模型用最新的 hunyuan3D」「tripo 额度用完了，用 hunyuan3D 来先生成」）。
+   Omni 是本机能跑的最新一代 Hunyuan3D（2025-09，继承 2.1；2026 年的 Buffalo 1.0 / WorldClaw 只有论文、3.x 只在腾讯云）。一张正面图出白模，`--bbox 宽 高 深` 按四视图量出的尺寸定死比例
+   （烛龙头颈试跑：填 2 : 5 : 2.8，出来 0.77 : 2.00 : 1.14；70 万面、生成 99 s、显存 7.7 GB）。上色走四视图投影（`art/pipeline/blender/bl_proj_texture.py`），再进骨骼管线。
+   Tripo（多视图 HD v3.5）额度用完、多视图功能套餐不含，额度恢复以后还能用：智能网格三角面上限 2.5 万不够，用 HD（`face_limit` 12 万）；HD 出的是一整张连通的网格，叠在一起的甲片会长在一块，切口要按截面一圈一圈选。
 4. **硬身体切成刚性块**（甲壳、陶、石头）：`art/pipeline/tripo_studio/bl_golem_segments.py` 按
    `art/pipeline/creature_rigs/segments/<资产>.json` 在关节处切开、封口，每一节整块跟一根骨头。
    Tripo MCP 下来的 GLB 导入后正面朝 +X，这一步顺手转到管线要的 -Y。

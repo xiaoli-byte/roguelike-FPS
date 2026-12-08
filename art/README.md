@@ -36,7 +36,7 @@
 |---|---|---|
 | 白模导出 | `src/dev/artExport.ts`（游戏 `?debug`） | 本地浏览器 |
 | 概念设计 | OpenAI `gpt-image-2.5-sunburst`（`/v1/images/edits`，白模作参考图） | 云端 API |
-| 高模 | Hunyuan3D 2.1（ComfyUI 原生节点，`hunyuan_3d_v2.1.safetensors`） | 本地 GPU |
+| 高模 | Hunyuan3D 2.1（ComfyUI 原生节点，`hunyuan_3d_v2.1.safetensors`）；生物 / 首领 2026-12-08 起用 **Hunyuan3D-Omni**（`art/pipeline/hunyuan/omni_shape.py`，单图 + 包围盒控制比例，装在 `C:/Users/admin/Hunyuan3D-Omni`） | 本地 GPU |
 | 游戏化 / 审核图 | Blender 5.2 无头模式（Cycles OptiX 烘焙、EEVEE 渲染） | 本地 GPU |
 | 校验 / 发布 | Python 3.11（Pillow、numpy） | 本地 |
 
@@ -277,6 +277,7 @@ src/assets/                引擎侧：AssetLibrary（加载清单）、SkinnedB
 ## 11. 许可与合规
 
 - **Hunyuan3D 2.1 / 2mv**（Tencent Hunyuan 3D 2.1 / 2.0 Community License；2mv 权重来自 `tencent/Hunyuan3D-2mv` 的 `hunyuan3d-dit-v2-mv/model.fp16.safetensors`）：产出**不得在欧盟、英国、韩国境内使用或分发**；商业发行前请完整阅读许可证全文。
+- **Hunyuan3D-Omni**（Tencent Hunyuan 3D Omni Community License；`tencent/Hunyuan3D-Omni` 的 EMA 权重）：同样**不得在欧盟、英国、韩国境内使用或分发**，清单 `license` 写「Tencent Hunyuan 3D Omni Community License：不得在欧盟 / 英国 / 韩国境内使用或分发」（门禁认「Hunyuan」和地区限制）。
   清单里每条资产都带许可说明；面向这些地区发行前须替换为其他方式制作的资产。
 - **发布门禁**（`tests/asset-licenses.test.mjs`，在 `npm test` 里）：清单每条都要有 `license`，且落在已登记的类别里（Tripo / 项目原创 / Hunyuan / 第三方游戏）；
   Hunyuan 的许可文本必须写明地区限制；不可再分发的资产只能是测试里白名单登记过的。2026-11-25 统计：Tripo 209、Hunyuan 123（受地区限制）、项目原创 12、第三方 6。
