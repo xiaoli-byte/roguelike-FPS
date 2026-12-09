@@ -174,6 +174,8 @@ export function redoFx(b: DesertBuild, spec: WhiteboxSpec, fx: RedoFx | undefine
       wind: spec.wind,
       // 据点场地中心密度减半：交战区不要满地碎东西
       calm: spec.strongholds.map(s => ({ x: s.at[0], z: s.at[1], r: (s.r ?? 24) * 0.45 })),
+      // 地窟（盖了顶的石室）里不长草、不画按太阳倒的草石影子（2026-12-09 走查：三张图的地窟地上都长着地面上那种枯草丛）
+      indoor,
       low: b.low,
       reeds: fx.ground.reeds && spec.water?.length ? {
         density: fx.ground.reeds.density, scale: fx.ground.reeds.scale,

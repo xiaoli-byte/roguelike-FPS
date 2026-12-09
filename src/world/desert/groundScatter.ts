@@ -48,6 +48,11 @@ export interface GroundScatterOptions {
   /** 这些圆里密度减半（据点场地中心：交战区不要满地碎东西） */
   calm?: { x: number; z: number; r: number }[];
   /**
+   * 盖了顶的室内（房间链的地窟，[x, z] 多边形）：不长枯草、灌丛、芦苇，碎石照撒（洞顶掉下来的碎渣），
+   * 草石的贴地影子不画（影子是按太阳方向倒的，洞里没有太阳）
+   */
+  indoor?: [number, number][][];
+  /**
    * 聚散（2026-11-30，level-art.md「聚散有致：物件成簇摆，簇间留空，不均匀撒点」）：0 = 均匀撒（原来的样子），1 = 一片密一片空。
    * 草、碎石、石块簇、灌丛各用一张低频噪声（尺度不同、互相错开），密度乘 0.12–2.2。缺省 0.85
    */
@@ -86,6 +91,21 @@ export interface GroundScatterOptions {
 
 const TILE = 96;
 const AMBIENT = 0.42;
+/**
+ * 碎石的自发光只给草的一半：自发光不管有没有被挡住都一样亮，阴影里的石头会比旁边背光的地面还亮，
+ * 读成一块块浅色的东西（2026-12-09 走查：近处的大石块像没上材质的占位）
+ */
+const PEBBLE_AMBIENT = AMBIENT * 0.5;
+
+/** 点在多边形（[x, z] 顶点）里 */
+function insidePoly(poly: readonly (readonly [number, number])[], x: number, z: number): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) hit = !hit;
+  }
+  return hit;
+}
 
 function rng(seed: number): () => number {
   let s = seed >>> 0;
@@ -195,14 +215,21 @@ function pebbleGeometry(seed: number): THREE.BufferGeometry {
   const g = base.toNonIndexed();
   base.dispose();
   g.computeVertexNormals();
-  const cols = new Float32Array(g.getAttribute('position').count * 3).fill(1);
+  // 顶点色按面朝向（平面着色，一个面三个顶点同一个法线）：朝天的面 0.86、侧面往下渐暗到 0.5——
+  // 原来全是 1，一块大石头被太阳照着就是一张平涂的浅色卡片，在阴影里又靠自发光亮成一块浅蓝灰（2026-12-09 走查）
+  const nrm = g.getAttribute('normal');
+  const cols = new Float32Array(nrm.count * 3);
+  for (let i = 0; i < nrm.count; i++) {
+    const t = Math.min(1, Math.max(0, (nrm.getY(i) + 0.2) / 1.1));
+    cols.fill(0.5 + 0.36 * t * t * (3 - 2 * t), i * 3, i * 3 + 3);
+  }
   g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   return g;
 }
 
-/** 标准材质 + 自发光补环境光 + 离镜头远了缩没 + （草）随风摆 */
-function scatterMaterial(uniforms: Record<string, THREE.IUniform>, fade: [number, number], sway: boolean): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, emissive: new THREE.Color(AMBIENT, AMBIENT, AMBIENT) });
+/** 标准材质 + 自发光补环境光（ambient，缺省 AMBIENT）+ 离镜头远了缩没 + （草）随风摆 */
+function scatterMaterial(uniforms: Record<string, THREE.IUniform>, fade: [number, number], sway: boolean, ambient = AMBIENT): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, emissive: new THREE.Color(ambient, ambient, ambient) });
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -303,6 +330,11 @@ export class GroundScatter implements DesertPart {
       return t;
     };
     const calmAt = (x: number, z: number): number => (o.calm ?? []).some(c => Math.hypot(x - c.x, z - c.z) < c.r) ? 0.5 : 1;
+    const rooms = (o.indoor ?? []).map(poly => {
+      const xs = poly.map(q => q[0]), zs = poly.map(q => q[1]);
+      return { poly, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+    });
+    const indoorAt = (x: number, z: number): boolean => rooms.some(k => x >= k.x0 && x <= k.x1 && z >= k.z0 && z <= k.z1 && insidePoly(k.poly, x, z));
     // 聚散：低频噪声把密度拉成一片密、一片空（两层：大片 + 小簇）
     const clumpK = o.clump ?? 0.85;
     const clumpAt = (x: number, z: number, scale: number, seed: number): number => {
@@ -343,7 +375,7 @@ export class GroundScatter implements DesertPart {
     const cotSun = o.shadows ? 1 / Math.tan(Math.max(8, o.shadows.elevation) * Math.PI / 180) : 0;
     /** 记一道影子：h = 东西有多高（m），w = 多宽 */
     const shade = (x: number, y: number, z: number, h: number, w: number): void => {
-      if (!o.shadows || o.low) return;
+      if (!o.shadows || o.low || indoorAt(x, z)) return;
       const key = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
       let list = shades.get(key);
       if (!list) shades.set(key, list = []);
@@ -375,6 +407,7 @@ export class GroundScatter implements DesertPart {
         const y = surface.height(px, pz);
         if (!Number.isFinite(y) || !slopeOk(px, pz, y)) continue;
         if (out === 'grass') {
+          if (indoorAt(px, pz)) continue;
           const t = r();
           const c: Rgb = [root[0] + (tip[0] - root[0]) * t * 0.3, root[1] + (tip[1] - root[1]) * t * 0.3, root[2] + (tip[2] - root[2]) * t * 0.3];
           // 实例色 = 梢色的 0.85–1.1（几何里已经带了根暗梢亮）
@@ -424,14 +457,14 @@ export class GroundScatter implements DesertPart {
         const px = x + r() * 0.7, pz = z + r() * 0.7;
         if (!surface.kind(px, pz)) continue;
         const y = surface.height(px, pz);
-        if (!Number.isFinite(y) || y < lo || y > hi || r() > reeds.density * 0.49 * thin) continue;
+        if (!Number.isFinite(y) || y < lo || y > hi || r() > reeds.density * 0.49 * thin || indoorAt(px, pz)) continue;
         const k = 0.85 + r() * 0.3;
         tileOf(px, pz).grass.push({ x: px, y: y - 0.05, z: pz, s: rs * (0.75 + r() * 0.5), yaw: r() * Math.PI * 2, tilt: 0, c: [rc[0] * k, rc[1] * k, rc[2] * k] });
       }
     }
 
     const tuft = tuftGeometry(), pebble = pebbleGeometry(5);
-    const grassMat = scatterMaterial(this.uniforms, [55, 75], true), pebbleMat = scatterMaterial(this.uniforms, [70, 92], false);
+    const grassMat = scatterMaterial(this.uniforms, [55, 75], true), pebbleMat = scatterMaterial(this.uniforms, [70, 92], false, PEBBLE_AMBIENT);
     this.owned.push(tuft, pebble, grassMat, pebbleMat);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
     const build = (list: Inst[], geo: THREE.BufferGeometry, mat: THREE.Material, name: string, flat = 1): void => {
@@ -475,7 +508,7 @@ export class GroundScatter implements DesertPart {
         const p = ((shrub.density[kind] ?? 0) * clumpAt(px, pz, 21, 101 + (o.shrubs ?? []).indexOf(shrub) * 7) + (road < shoulder.width + 1.5 ? shrub.shoulder ?? 0 : 0) + nearAt(px, pz) * (shrub.skirt ?? 0)) * 16 * thin * calmAt(px, pz);
         if (p <= 0 || r() > p) continue;
         const y = surface.height(px, pz);
-        if (!Number.isFinite(y) || !slopeOk(px, pz, y)) continue;
+        if (!Number.isFinite(y) || !slopeOk(px, pz, y) || indoorAt(px, pz)) continue;
         const s = s0 + r() * (s1 - s0);
         list.push({ x: px, y: y - 0.05, z: pz, s, yaw: r() * Math.PI * 2, tilt: 0, c: [1, 1, 1] });
         shade(px, y + 0.02, pz, (shrub.height ?? 0.6) * s, (shrub.height ?? 0.6) * s * 1.5);

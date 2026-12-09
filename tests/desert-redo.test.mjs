@@ -125,3 +125,44 @@ test('地面散布：数量按密度、车辙带朝上', () => {
   }
   s.dispose();
 });
+
+// 2026-12-09 走查：房间链的地窟（盖了顶的石室）地上长着地面上那种枯草丛；近处的大石块是一张平涂的浅色卡片、阴影里亮成浅蓝灰
+test('地面散布：室内不长草、不画太阳影子，碎石照撒；碎石按面朝向上明暗、自发光比草低', () => {
+  const surface = { height: () => 0, kind: () => 'gravel' };
+  const room = [[20, 20], [80, 20], [80, 80], [20, 80]];
+  const s = new GroundScatter(surface, {
+    bounds: [0, 0, 100, 100], roads: [], wind: [1, 0], grass: { gravel: 0.2 }, pebbles: { gravel: 0.3 }, stones: { gravel: 1 }, seed: 9, clump: 0,
+    shadows: { dir: [1, 0], elevation: 20 }, indoor: [room],
+  });
+  const m4 = new THREE.Matrix4(), v = new THREE.Vector3();
+  const count = (prefix) => {
+    let inside = 0, outside = 0;
+    s.group.traverse(o => {
+      if (!o.isInstancedMesh || !o.name.startsWith(prefix)) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m4); v.setFromMatrixPosition(m4);
+        // 影子片的中心往影子方向偏了半截：离墙 3 m 以内不算
+        if (v.x > 23 && v.x < 77 && v.z > 23 && v.z < 77) inside++;
+        else if (v.x < 17 || v.x > 83 || v.z < 17 || v.z > 83) outside++;
+      }
+    });
+    return { inside, outside };
+  };
+  const grass = count('DesertGroundScatter.grass'), pebbles = count('DesertGroundScatter.pebbles'), shades = count('DesertGroundScatter.shades');
+  assert.equal(grass.inside, 0, '室内长了草');
+  assert.ok(grass.outside > 500, `室外草 ${grass.outside}`);
+  assert.ok(pebbles.inside > 400, `室内碎石 ${pebbles.inside}`);
+  assert.equal(shades.inside, 0, '室内画了太阳影子');
+  assert.ok(shades.outside > 300, `室外影子 ${shades.outside}`);
+  let pebble, tuft;
+  s.group.traverse(o => { if (o.isInstancedMesh && o.name.startsWith('DesertGroundScatter.pebbles')) pebble = o; if (o.isInstancedMesh && o.name.startsWith('DesertGroundScatter.grass')) tuft = o; });
+  const n = pebble.geometry.getAttribute('normal'), c = pebble.geometry.getAttribute('color');
+  let top = 0, bottom = 1;
+  for (let i = 0; i < n.count; i++) {
+    if (n.getY(i) > 0.8) top = Math.max(top, c.getX(i));
+    if (n.getY(i) < -0.3) bottom = Math.min(bottom, c.getX(i));
+  }
+  assert.ok(top > 0.8 && bottom < 0.6, `朝天的面 ${top}、朝下的面 ${bottom}`);
+  assert.ok(pebble.material.emissive.r < tuft.material.emissive.r * 0.6, '碎石的自发光该比草低');
+  s.dispose();
+});
