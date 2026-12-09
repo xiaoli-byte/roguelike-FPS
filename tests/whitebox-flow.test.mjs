@@ -71,6 +71,7 @@ const directorUrl = await ts('../src/world/StageDirector.ts', {
   './unityAtmosphereDressing': moduleUrl(`import * as THREE from '${threeUrl}'; export class UnityAtmosphereDressing {group=new THREE.Group();update(){}dispose(){this.group.removeFromParent();}}`),
   // 第一章美术重建层（src/world/desert/）：测试里不改文档
   './desert': moduleUrl(`export const desertArt = () => null; export const patchDesertDocument = doc => doc; export const prepareDesertArt = async () => {}; export const desertDocument = () => null;`),
+  './desert/rooms/active': moduleUrl(`export const roomChallengeActive = () => false;`),
   './plateau/stage/document': moduleUrl(`export const plateauDocument = () => null;`),
   './UnityLevelLibrary': moduleUrl('export const UnityLevelLibrary={scene:()=>null}; export function unityHeights(){return new Float32Array();} export function unityPoint(){return {};} export async function prepareUnityScene(){}'),
 });

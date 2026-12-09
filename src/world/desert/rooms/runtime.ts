@@ -4,6 +4,7 @@ import { addIndoorVolume, createStylizedLit, indoorAt, removeIndoorVolume } from
 import type { DesertBuild, DesertPart } from '../spec';
 import type { WbTerrain } from '../whitebox/terrain';
 import type { V2, WhiteboxSpec } from '../whitebox/types';
+import { beginRoomChallenge } from './active';
 import { ChaseChallenge } from './chase';
 import type { RoomsLayout } from './generate';
 import { vaultPlan, type VaultPlan } from './play';
@@ -572,8 +573,11 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
   }
 
   let challenge: VaultChallenge | ChaseChallenge | null = null;
+  // 挑战进行中关卡导演不刷游荡怪（active.ts）
+  let endBusy: (() => void) | null = null;
   function enter(): void {
     state = 'running';
+    endBusy = beginRoomChallenge();
     item.enabled = false;
     veil.set(true, true);
     // 面朝棺台（玩家的朝向约定：yaw 0 面朝 −Z，前方 = (−sin yaw, −cos yaw)）
@@ -585,6 +589,7 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
     if (plan.kind === 'chase' && crack.track && crack.runner && crack.escape) {
       challenge = new ChaseChallenge(ctx, plan, { track: crack.track.map(v3), runner: v3(crack.runner), escape: v3(crack.escape) }, (killed, jars) => {
         state = 'done';
+        endBusy?.();
         veil.set(false);
         if (killed) {
           // 整驮贡品：岩台上一箱兵器、旁边一卷秘卷，再洒一把钱
@@ -606,6 +611,7 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
       environment: b.document.environment,
     }, win => {
       state = 'done';
+      endBusy?.();
       veil.set(false);
       if (win) {
         ctx.loot?.spawnChest?.(chestAt.clone(), 'scroll');
@@ -679,6 +685,7 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
     },
     dispose(): void {
       challenge?.dispose();
+      endBusy?.();
       if (plugBox) world.remove?.(plugBox);
       for (const d of debris) d.mesh.removeFromParent();
       for (const f of disposers.reverse()) f();

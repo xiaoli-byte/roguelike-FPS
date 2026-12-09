@@ -30,6 +30,7 @@ import { chooseLevelLayout } from './LevelLayout';
 import { UnitySceneView } from './UnitySceneView';
 import { UnityAtmosphereDressing } from './unityAtmosphereDressing';
 import { desertArt, desertDocument, patchDesertDocument, prepareDesertArt } from './desert';
+import { roomChallengeActive } from './desert/rooms/active';
 import { plateauDocument } from './plateau/stage/document';
 import { UnityLevelLibrary, prepareUnityScene, unityHeights, unityPoint, type UnitySceneDocument } from './UnityLevelLibrary';
 
@@ -309,7 +310,8 @@ export class StageDirector implements IStageDirector {
       : usesAuthoredLayout() && !procedural ? generateWhitebox(stage, { redesign: usesRedesignLayout(stage.theme) }) : generateLevel(rng, stage, { adventure: AssetLibrary.enabled });
     if (unityDocument) {
       this.director = new CombatDirector(ctx, unityDocument, stage, {
-        siteActive: () => this.activeWhiteboxFight !== null, completed: () => this.cleared,
+        // 房间链的地窟 / 天井挑战也算交战中：不刷游荡怪
+        siteActive: () => this.activeWhiteboxFight !== null || roomChallengeActive(), completed: () => this.cleared,
       }, layout?.allEncounters);
       // 开打用的编制（加量、升精英、小队词缀）。升精英要敌人定义（Unity EnemyRoster.Get）：借战斗导演手里那份查询（缺省 enemies/Registry.getEnemyDef），
       // StageDirector 不另引敌人登记表（测试按模块名打桩；桩里的 CombatDirector 没有 defOf 就不升精英）；随机流按 Unity "encounter:" + 场地名，由 LevelLayout 给这一关的具名流

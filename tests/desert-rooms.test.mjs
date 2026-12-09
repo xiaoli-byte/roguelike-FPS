@@ -28,7 +28,7 @@ const { buildStage } = await import('../src/world/desert/rooms/build.ts');
 const { roomPlay, vaultPlan } = await import('../src/world/desert/rooms/play.ts');
 const { ROOM_ELITE_POOLS } = await import('../src/world/desert/rooms/elites.ts');
 const { roomsMapImage } = await import('../src/world/desert/rooms/mapImage.ts');
-const { roomsEnabled, setRoomsSeed, stageSeed } = await import('../src/world/desert/rooms/active.ts');
+const { roomsEnabled, setRoomsSeed, stageSeed, beginRoomChallenge, roomChallengeActive } = await import('../src/world/desert/rooms/active.ts');
 const { CRACK_KINDS, CRACKS_PER_STAGE, crackKinds } = await import('../src/world/desert/rooms/types.ts');
 const { compileWhitebox } = await import('../src/world/desert/redo/compile.ts');
 const { PLAY } = await import('../src/world/desert/redo/play.ts');
@@ -237,3 +237,15 @@ function pointIn(p, poly) {
   }
   return inside;
 }
+
+test('地窟 / 天井挑战进行中算交战：关卡导演据此停游荡怪；结束或离关交回，多交无害', () => {
+  assert.equal(roomChallengeActive(), false);
+  const a = beginRoomChallenge(), b = beginRoomChallenge();
+  assert.equal(roomChallengeActive(), true);
+  a(); a();
+  assert.equal(roomChallengeActive(), true, '同一场交两次只算一次');
+  b();
+  assert.equal(roomChallengeActive(), false);
+  const src = readFileSync(new URL('../src/world/StageDirector.ts', import.meta.url), 'utf8');
+  assert.match(src, /siteActive: \(\) => .*roomChallengeActive\(\)/, '关卡导演的 siteActive 要读挑战状态');
+});

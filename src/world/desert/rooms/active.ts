@@ -51,3 +51,24 @@ export function setRoomsSeed(next: number): void {
 export function onRoomsSeed(f: () => void): void {
   listeners.add(f);
 }
+
+/**
+ * 正在打的地窟 / 天井挑战数（runtime.ts 进挑战时领一张、结束或离关时交回）。关卡导演据此把游荡怪停掉，跟据点交战中一样：
+ * 不停的话，打完的房间入场点离地窟口只有二三十米，刷出来的游荡怪会顺着夹道走进地窟搅局（2026-12-09 发布检查）
+ */
+let challenges = 0;
+
+/** 开始一场挑战；返回的函数结束它（多调无害） */
+export function beginRoomChallenge(): () => void {
+  challenges++;
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    challenges = Math.max(0, challenges - 1);
+  };
+}
+
+export function roomChallengeActive(): boolean {
+  return challenges > 0;
+}
