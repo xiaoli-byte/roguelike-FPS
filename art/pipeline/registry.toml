@@ -5805,3 +5805,48 @@ look = { neck_2 = [0, 0.15, 0], head = [0.15, 0.15, 0] }
 breath = { neck_1 = [0.15, 0, 0], neck_2 = [0.2, 0, 0], head = [0.15, 0, 0] }
 roar = { neck_1 = [-0.15, 0, 0], neck_2 = [-0.15, 0, 0], head = [-0.25, 0, 0] }
 sway = { neck_1 = [0, 0, 0.12], neck_2 = [0, 0, 0.12] }
+
+[assets.SM_Prop_SaltLakePillar]
+display = "盐柱（第一章盐湖首领场：蜃、烛龙共用的场边掩体）"
+kind = "static"
+class = "tripo_architecture"
+# 2026-12-09 发布检查：取代 SaltPillars.ts 里带顶点色的六棱柱（远看像没贴图的灰盒子）。Blender 程序化（bl_proc_saltlake.py salt_pillar）：
+# 一层层盐壳挑檐、肩上一簇盐晶、柱脚沙裙和一圈斜插的盐晶；标称 8 m 高、底半径 1.8 m，游戏里按每根的高、宽缩放
+source_provider = "blender"
+style_theme = "silkroad"
+blockout = { source = "scene", id = "desert.saltlake.saltPillar" }
+reference_mode = "bounds_only"
+reference_dimensions = [5.89, 9.02, 6.08]
+lod_tris = [6000]
+architecture_role = "prop"
+keep_glow = "none"
+material = { roughness = 0.55, metallic = 0.0 }
+brief = """A natural salt pillar standing in a dried-up salt lake: a lumpy hexagonal column built up in stacked crusty ledges, crowned with a cluster of hexagonal salt crystals, sand-stained at the foot and fading to white above, with a low sand skirt and leaning crystals around its base."""
+
+[assets.SM_Prop_SaltLakePillar.proc]
+script = "bl_proc_saltlake.py"
+recipe = "salt_pillar"
+seed = 1
+
+[assets.SM_Prop_ZhulongPillar]
+display = "湖心石柱（第一章首领烛龙盘着的八棱砂岩柱）"
+kind = "static"
+class = "tripo_architecture"
+# 2026-12-09 发布检查：取代 ZhulongBody.ts 里几节纯色圆柱叠的占位柱。Blender 程序化（bl_proc_saltlake.py zhulong_pillar）：
+# 烛龙绕柱盘 1.3 圈，柱身照原尺寸（八棱，角半径 2.484 → 2.116 m / 12 m）；两级台座、砂岩层理、风蚀下段、仰莲浅浮雕、
+# 青绿地如意卷云壁画带（5.35–7.45 m）夹两道朱红线脚、覆盆和方帽
+source_provider = "blender"
+style_theme = "silkroad"
+blockout = { source = "scene", id = "desert.saltlake.zhulongPillar" }
+reference_mode = "bounds_only"
+reference_dimensions = [6.37, 13.25, 6.37]
+lod_tris = [3000]
+architecture_role = "prop"
+keep_glow = "none"
+material = { roughness = 0.9, metallic = 0.0 }
+brief = """A 13-metre octagonal sandstone column in a dried salt lake, the perch of a giant serpent: a stepped octagonal plinth, a slightly tapering shaft with horizontal sandstone strata and a wind-scoured foot, a carved band of upturned lotus petals low down, a raised Dunhuang mural band of cream and blue cloud scrolls on blue-green between two vermilion mouldings, and an octagonal abacus with a square cap on top."""
+
+[assets.SM_Prop_ZhulongPillar.proc]
+script = "bl_proc_saltlake.py"
+recipe = "zhulong_pillar"
+seed = 1

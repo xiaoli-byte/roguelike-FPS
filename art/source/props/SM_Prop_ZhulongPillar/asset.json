@@ -1,0 +1,332 @@
+{
+  "id": "SM_Prop_ZhulongPillar",
+  "display": "湖心石柱（第一章首领烛龙盘着的八棱砂岩柱）",
+  "kind": "static",
+  "class": "tripo_architecture",
+  "stages": {
+    "blockout": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:21:13",
+          "files": {
+            "BO_SM_Prop_ZhulongPillar_v001.json": {
+              "path": "00_blockout/BO_SM_Prop_ZhulongPillar_v001.json",
+              "sha256": "894b996f723e1c3ff5c96fbf99cf79b25d37c6740fddf95935b4388c789b99ca"
+            },
+            "BO_SM_Prop_ZhulongPillar_v001_views.json": {
+              "path": "00_blockout/BO_SM_Prop_ZhulongPillar_v001_views.json",
+              "sha256": "afa887f2ceefc7db0834b773fda2964f8fed18c6d56dff26374e2c7f56238260"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.saltlake.zhulongPillar"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -3.185,
+              0.0,
+              -3.185
+            ],
+            "max": [
+              3.185,
+              13.25,
+              3.185
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:21:13",
+          "files": {
+            "CN_SM_Prop_ZhulongPillar_v001_front.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v001_front.png",
+              "sha256": "d0d9eba041d4558bdd518884cb45eeb21d8dc73ab9ee92aabf895b7a5bc812b3"
+            },
+            "CN_SM_Prop_ZhulongPillar_v001_left.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v001_left.png",
+              "sha256": "ae8f1dacb0984a09be967e8375cf70c371c7449ec21a1f2b2d11af2dcb8a79ae"
+            },
+            "CN_SM_Prop_ZhulongPillar_v001_back.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v001_back.png",
+              "sha256": "17b4a19242b7962ccf2d524bc39007427104622dd4d5bbb60b82ea946545b1e9"
+            },
+            "CN_SM_Prop_ZhulongPillar_v001_right.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v001_right.png",
+              "sha256": "c8bbe50ca4db7e4aabc75e93da5037a5fdd7871a231a643c68b941cea9d50b6d"
+            },
+            "CN_SM_Prop_ZhulongPillar_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v001_sheet.png",
+              "sha256": "fc3c29e3c54a63da214996b3dc4f7b2210be7aca559f174e43972c33599647ca"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "Blender procedural render",
+          "recipe": "zhulong_pillar",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:22:25",
+          "files": {
+            "CN_SM_Prop_ZhulongPillar_v002_front.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v002_front.png",
+              "sha256": "f78887ea20817c57bcfe2eb4769e3dd834dd513f9b2955028f9f1c9f903f11fc"
+            },
+            "CN_SM_Prop_ZhulongPillar_v002_left.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v002_left.png",
+              "sha256": "a492aab3ceeaffde6038c31cd0b5b1bda21bc10d6c468b49dfda96ccba630fcd"
+            },
+            "CN_SM_Prop_ZhulongPillar_v002_back.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v002_back.png",
+              "sha256": "4ec739405c69e82e45b78a29a24f16bae081f75186740cdb0d6360d059cc56d0"
+            },
+            "CN_SM_Prop_ZhulongPillar_v002_right.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v002_right.png",
+              "sha256": "fff2c85887fc354bdf986364dcda7d02ff2a2061c5e68e0776e5ad2b3542f1e7"
+            },
+            "CN_SM_Prop_ZhulongPillar_v002_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_ZhulongPillar_v002_sheet.png",
+              "sha256": "4e48484191cd802b6ec0d65d213934b853a23881687691e348b39eb0d670db19"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "Blender procedural render",
+          "recipe": "zhulong_pillar",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:21:13",
+          "files": {
+            "HP_SM_Prop_ZhulongPillar_v001.glb": {
+              "path": "02_highpoly/HP_SM_Prop_ZhulongPillar_v001.glb",
+              "sha256": "1068eedb61131a8d769cb0c76ab1307a4d868dbc8dbad07317543ccbd208d4e9"
+            }
+          },
+          "from_concept": 1,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "zhulong_pillar@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)",
+          "faces": 392,
+          "source_sha256": "1068eedb61131a8d769cb0c76ab1307a4d868dbc8dbad07317543ccbd208d4e9"
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:22:25",
+          "files": {
+            "HP_SM_Prop_ZhulongPillar_v002.glb": {
+              "path": "02_highpoly/HP_SM_Prop_ZhulongPillar_v002.glb",
+              "sha256": "88401bed0d1a8737a7973c5f7f5a50779af182c172c41eba322a02e1b041b039"
+            }
+          },
+          "from_concept": 2,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "zhulong_pillar@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)",
+          "faces": 392,
+          "source_sha256": "88401bed0d1a8737a7973c5f7f5a50779af182c172c41eba322a02e1b041b039"
+        }
+      ]
+    },
+    "build": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:21:13",
+          "files": {
+            "SM_Prop_ZhulongPillar_v001.blend": {
+              "path": "03_work/SM_Prop_ZhulongPillar_v001.blend",
+              "sha256": "2096fe616120f420d6560d921dbd1f15428bc31942048920bde44a7a4dacfa97"
+            },
+            "SM_Prop_ZhulongPillar_v001.glb": {
+              "path": "04_export/SM_Prop_ZhulongPillar_v001.glb",
+              "sha256": "1068eedb61131a8d769cb0c76ab1307a4d868dbc8dbad07317543ccbd208d4e9"
+            },
+            "SM_Prop_ZhulongPillar_v001_metrics.json": {
+              "path": "03_work/SM_Prop_ZhulongPillar_v001_metrics.json",
+              "sha256": "58d55ea8245adabe2f805b1d44ad6b6cd85deb70758af5056e90ff86a410a737"
+            },
+            "T_Prop_ZhulongPillar_BC.png": {
+              "path": "03_work/textures_v001/T_Prop_ZhulongPillar_BC.png",
+              "sha256": "c931e84249569757ce6c042cebbb99899d918ab0c0392dc65b9da1964697c075"
+            },
+            "T_Prop_ZhulongPillar_N.png": {
+              "path": "03_work/textures_v001/T_Prop_ZhulongPillar_N.png",
+              "sha256": "a10c3d2086f742e37bc6058a38bd6606de9c9aaec5987a303c4945127cc24a1a"
+            },
+            "T_Prop_ZhulongPillar_ORM.png": {
+              "path": "03_work/textures_v001/T_Prop_ZhulongPillar_ORM.png",
+              "sha256": "f93aad26e5ca8b7625a13d148354d1298765b4cc1bb87a41a2f95aa096caba6f"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "zhulong_pillar",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 392,
+              "verts": 214
+            }
+          ],
+          "export_kb": 185.3,
+          "seconds": 25.2,
+          "bake_device": "none (numpy painted)"
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:22:25",
+          "files": {
+            "SM_Prop_ZhulongPillar_v002.blend": {
+              "path": "03_work/SM_Prop_ZhulongPillar_v002.blend",
+              "sha256": "64a5641bb951fa41fc090a6b12db86fd074ce9a69619076541140622685407d4"
+            },
+            "SM_Prop_ZhulongPillar_v002.glb": {
+              "path": "04_export/SM_Prop_ZhulongPillar_v002.glb",
+              "sha256": "88401bed0d1a8737a7973c5f7f5a50779af182c172c41eba322a02e1b041b039"
+            },
+            "SM_Prop_ZhulongPillar_v002_metrics.json": {
+              "path": "03_work/SM_Prop_ZhulongPillar_v002_metrics.json",
+              "sha256": "400f0ddc6d1ef3f9f7d1f6c7c279ae53749559a6890bf75e4b6e5dd8b3079270"
+            },
+            "T_Prop_ZhulongPillar_BC.png": {
+              "path": "03_work/textures_v002/T_Prop_ZhulongPillar_BC.png",
+              "sha256": "2afa9e3259c1a4717e19e76cbe8738905c2333d5e2638cbb2eac47e02f5f3ada"
+            },
+            "T_Prop_ZhulongPillar_N.png": {
+              "path": "03_work/textures_v002/T_Prop_ZhulongPillar_N.png",
+              "sha256": "6ffb6cc3ed924edc58ce091102efbabc5cc08625be94513edaec23718b1c2048"
+            },
+            "T_Prop_ZhulongPillar_ORM.png": {
+              "path": "03_work/textures_v002/T_Prop_ZhulongPillar_ORM.png",
+              "sha256": "60384db0ba916a8cebe4b8742943efd7f6d1909e132793eeda4e18f0ef23498c"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 2,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "zhulong_pillar",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 392,
+              "verts": 214
+            }
+          ],
+          "export_kb": 179.4,
+          "seconds": 23.2,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:25:21",
+          "files": {
+            "SM_Prop_ZhulongPillar_v002_validation_v001.json": {
+              "path": "05_review/SM_Prop_ZhulongPillar_v002_validation_v001.json",
+              "sha256": "b8e3f7b9ffcf859f2ee38e2a03feb07ba8bcf38f859c2f4c6fd6767272cc4ec5"
+            }
+          },
+          "from_build": 2,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:25:29",
+          "files": {
+            "SM_Prop_ZhulongPillar_v002_review_v001.png": {
+              "path": "05_review/SM_Prop_ZhulongPillar_v002_review_v001.png",
+              "sha256": "b7b0c6f61c8213dd9f3df9a5bbbda4d96c818fad1b2108923b3d647e2a21250e"
+            }
+          },
+          "from_build": 2,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（v002：砂岩层理、卷云壁画带、朱红线脚）",
+            "note": "",
+            "time": "2026-12-09 22:25:51"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 1,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:25:52",
+          "files": {
+            "SM_Prop_ZhulongPillar.glb": {
+              "path": "@root/public/assets/props/SM_Prop_ZhulongPillar.glb",
+              "sha256": "88401bed0d1a8737a7973c5f7f5a50779af182c172c41eba322a02e1b041b039"
+            }
+          },
+          "from_build": 2,
+          "url": "assets/props/SM_Prop_ZhulongPillar.glb"
+        }
+      ]
+    }
+  }
+}

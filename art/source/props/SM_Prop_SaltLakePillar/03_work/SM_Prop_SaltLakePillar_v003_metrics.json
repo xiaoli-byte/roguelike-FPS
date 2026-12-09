@@ -1,0 +1,58 @@
+{
+  "alpha_coverage": 1.0,
+  "dims_m": [
+    5.888,
+    6.078,
+    9.017
+  ],
+  "reference_dimensions": [
+    5.89,
+    9.02,
+    6.08
+  ],
+  "lods": [
+    {
+      "name": "SM_Prop_SaltLakePillar_LOD0",
+      "tris": 1236,
+      "verts": 648,
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_utilization": 0.861,
+      "bbox_min": [
+        -2.9438,
+        -3.0392,
+        0.0
+      ],
+      "bbox_max": [
+        2.9438,
+        3.0392,
+        9.0174
+      ]
+    }
+  ],
+  "export": {
+    "bytes": 305784
+  },
+  "align": {
+    "iou": 1.0,
+    "iou_per_view": {
+      "front": 1.0,
+      "left": 1.0,
+      "back": 1.0,
+      "right": 1.0
+    },
+    "method": "procedural (no fit)"
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "procedural painted atlas"
+  },
+  "bake_device": "none (numpy painted)",
+  "_seconds": 24.2
+}

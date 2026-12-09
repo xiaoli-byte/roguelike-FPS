@@ -7,6 +7,11 @@
 import * as THREE from 'three';
 import type { GameContext } from '../../core/types';
 import type { StaticBox } from '../../world/Collision';
+import { loadStylizedProp } from '../../world/stylizedProp';
+
+/** 盐柱模型（art/pipeline/blender/bl_proc_saltlake.py salt_pillar）：标称柱身高 8 m、底半径 1.85 m，按每根的 h / w 缩放 */
+const MODEL_ID = 'SM_Prop_SaltLakePillar';
+const MODEL_H = 8, MODEL_R = 1.85;
 
 export interface SaltPillarSpec {
   x: number;
@@ -25,6 +30,9 @@ export class SaltPillars {
   private readonly boxes: StaticBox[] = [];
   private readonly geos: THREE.BufferGeometry[] = [];
   private readonly mats: THREE.Material[] = [];
+  /** 程序化占位（读到模型以后藏起来） */
+  private readonly placeholders: THREE.Object3D[] = [];
+  private dead = false;
 
   /** ground(x, z) = 那一点的地面高度；tag = 碰撞盒的标签 */
   constructor(private readonly ctx: GameContext, specs: readonly SaltPillarSpec[], ground: (x: number, z: number) => number, tag: string) {
@@ -58,6 +66,7 @@ export class SaltPillars {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.add(mesh);
+      this.placeholders.push(mesh);
       this.boxes.push(ctx.world.addFromBottom(s.x, gy - 0.3, s.z, s.w * 1.5, s.h, s.w * 1.5, tag));
       // 柱脚一圈盐晶（斜插在地上的长八面体）
       for (let i = 0; i < 6; i++) {
@@ -71,9 +80,23 @@ export class SaltPillars {
         sm.rotation.set(Math.sin(sa) * 0.45, sa, Math.cos(sa) * 0.45);
         sm.castShadow = true;
         this.add(sm);
+        this.placeholders.push(sm);
       }
     });
     ctx.stageGroup.add(this.group);
+    // 正式模型（2026-12-09 发布检查：占位的六棱柱远看像没贴图的灰盒子）：读到就换上，读不到留用占位
+    void loadStylizedProp(MODEL_ID).then((tpl) => {
+      if (!tpl || this.dead) return;
+      for (const s of specs) {
+        const m = tpl.clone();
+        m.scale.set(s.w / MODEL_R, s.h / MODEL_H, s.w / MODEL_R);
+        m.rotation.y = s.rot;
+        m.position.set(s.x, ground(s.x, s.z) - 0.3 - this.sink, s.z);
+        this.group.add(m);
+        this.parts.push({ obj: m, y0: m.position.y + this.sink });
+      }
+      for (const o of this.placeholders) o.visible = false;
+    });
   }
 
   private add(o: THREE.Object3D): void {
@@ -93,6 +116,7 @@ export class SaltPillars {
   }
 
   dispose(): void {
+    this.dead = true;
     this.removeColliders();
     this.group.removeFromParent();
     for (const g of this.geos) g.dispose();

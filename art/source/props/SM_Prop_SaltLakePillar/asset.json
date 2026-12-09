@@ -1,0 +1,621 @@
+{
+  "id": "SM_Prop_SaltLakePillar",
+  "display": "盐柱（第一章盐湖首领场：蜃、烛龙共用的场边掩体）",
+  "kind": "static",
+  "class": "tripo_architecture",
+  "stages": {
+    "blockout": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:22:58",
+          "files": {
+            "BO_SM_Prop_SaltLakePillar_v001.json": {
+              "path": "00_blockout/BO_SM_Prop_SaltLakePillar_v001.json",
+              "sha256": "ef6f36f3d0be9f77e9fb441ad5e68e25d9f3a9f5f17ff58a27349471c6717bc9"
+            },
+            "BO_SM_Prop_SaltLakePillar_v001_views.json": {
+              "path": "00_blockout/BO_SM_Prop_SaltLakePillar_v001_views.json",
+              "sha256": "ff2637986a7801a73676f89e81d64cf4454c68a250250d7f3aeeaaefe98961c4"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.saltlake.saltPillar"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -3.01,
+              0.0,
+              -3.005
+            ],
+            "max": [
+              3.01,
+              9.19,
+              3.005
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:24:16",
+          "files": {
+            "BO_SM_Prop_SaltLakePillar_v002.json": {
+              "path": "00_blockout/BO_SM_Prop_SaltLakePillar_v002.json",
+              "sha256": "847b813e88d1b0f0bc5655799cd617969ae80b5179356eaae2caa5aebc272f36"
+            },
+            "BO_SM_Prop_SaltLakePillar_v002_views.json": {
+              "path": "00_blockout/BO_SM_Prop_SaltLakePillar_v002_views.json",
+              "sha256": "8d7eab1599f3110611536a2bcfbf4bccec4ae7a8f4b1f623f2863d9a3baeddce"
+            }
+          },
+          "source": {
+            "kind": "scene",
+            "id": "desert.saltlake.saltPillar"
+          },
+          "joints": 0,
+          "bounds": {
+            "min": [
+              -2.945,
+              0.0,
+              -3.04
+            ],
+            "max": [
+              2.945,
+              9.02,
+              3.04
+            ]
+          },
+          "reference_mode": "bounds_only",
+          "geometry_created": false
+        }
+      ]
+    },
+    "concept": {
+      "current": 4,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:22:58",
+          "files": {
+            "CN_SM_Prop_SaltLakePillar_v001_front.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v001_front.png",
+              "sha256": "61c395b4a0224ef4f6413791c9f4b3d0148401feaa3cee2585efe73ed04e9a87"
+            },
+            "CN_SM_Prop_SaltLakePillar_v001_left.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v001_left.png",
+              "sha256": "454ea6ca9dec4f7cda74623167923a11a2c71eb6d51d8a82a3e0de45c5258dbf"
+            },
+            "CN_SM_Prop_SaltLakePillar_v001_back.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v001_back.png",
+              "sha256": "a5c03438cbb2ecd5ed7ebf603cb750bf8006aed518b57b3496fd83356c2f5dde"
+            },
+            "CN_SM_Prop_SaltLakePillar_v001_right.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v001_right.png",
+              "sha256": "5be96ed4397341d8f24d386b364d612c42795b12f3f275a998da9a5c7b2d558d"
+            },
+            "CN_SM_Prop_SaltLakePillar_v001_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v001_sheet.png",
+              "sha256": "37c1a34cf46db50307f269b85e3fe964ce54c37cd12d2aaf1a4a4ee72bedcd32"
+            }
+          },
+          "from_blockout": 1,
+          "generator": "Blender procedural render",
+          "recipe": "salt_pillar",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:24:17",
+          "files": {
+            "CN_SM_Prop_SaltLakePillar_v002_front.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v002_front.png",
+              "sha256": "b87074b0dcdd43a074a0ac52bb37be264774ec09d29874b5d0317e672edcf79c"
+            },
+            "CN_SM_Prop_SaltLakePillar_v002_left.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v002_left.png",
+              "sha256": "da081a9c858010f6d5c66b41acf748184aa90cf58e5625dcddfc2f07e5ab0e97"
+            },
+            "CN_SM_Prop_SaltLakePillar_v002_back.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v002_back.png",
+              "sha256": "a0a2d52f6d2d5b854c96721fad796031a4f23dfb47a376db7b3918e059052bec"
+            },
+            "CN_SM_Prop_SaltLakePillar_v002_right.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v002_right.png",
+              "sha256": "f6eedfcdf60f49d92c3cd3f1ffad204b92fb34ba1d5f6f23b33bcee3b080a8d2"
+            },
+            "CN_SM_Prop_SaltLakePillar_v002_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v002_sheet.png",
+              "sha256": "c0ece942f0ee56e3b3957cfbdb33119a72a36137532ffcf98a74feb3c783c879"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "salt_pillar",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 3,
+          "created": "2026-12-09 22:25:11",
+          "files": {
+            "CN_SM_Prop_SaltLakePillar_v003_front.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v003_front.png",
+              "sha256": "617677db08596a00f181bf1c7511580a91d73236cc8d21d1ad28c2b9ccabbfe3"
+            },
+            "CN_SM_Prop_SaltLakePillar_v003_left.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v003_left.png",
+              "sha256": "1cfc02edc17b63faef4a3fef59789a02316789829b75a2cd0be0c8d57ca9802d"
+            },
+            "CN_SM_Prop_SaltLakePillar_v003_back.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v003_back.png",
+              "sha256": "55899cf195f0b0df1b8106087b6b1fdd31b8fd9737e8ccf660ed71e4e55acd01"
+            },
+            "CN_SM_Prop_SaltLakePillar_v003_right.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v003_right.png",
+              "sha256": "504f83d64438208fbe970fa3d365a85e91dcfa116a431628d23d7e632274cafb"
+            },
+            "CN_SM_Prop_SaltLakePillar_v003_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v003_sheet.png",
+              "sha256": "0230ce62ccec8691d4eb3cfb5b8e113808e57d155f95e0ce71fa246b26333133"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "salt_pillar",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        },
+        {
+          "version": 4,
+          "created": "2026-12-09 22:28:50",
+          "files": {
+            "CN_SM_Prop_SaltLakePillar_v004_front.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v004_front.png",
+              "sha256": "b0cfbfcbf2e44c6a24f875b21401482443fbb32531ca57508f0d71915effd5c0"
+            },
+            "CN_SM_Prop_SaltLakePillar_v004_left.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v004_left.png",
+              "sha256": "5d5953dc8c96f9fc02020933ac39b569c6ed5c792427b19f3ce5e19e0c82570d"
+            },
+            "CN_SM_Prop_SaltLakePillar_v004_back.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v004_back.png",
+              "sha256": "65f56dc9dd155533ca1da46f63f797e0165686bb7918fb91118dfc7a6d1f2db9"
+            },
+            "CN_SM_Prop_SaltLakePillar_v004_right.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v004_right.png",
+              "sha256": "11ecb5b275e648e47af9304b3b561d2e7e4aad085491141c0e4f17623d10e537"
+            },
+            "CN_SM_Prop_SaltLakePillar_v004_sheet.png": {
+              "path": "01_concept/CN_SM_Prop_SaltLakePillar_v004_sheet.png",
+              "sha256": "96e6ce8e3d1577eee28f070d8ddee92ff1410fc6a3c770c03890232167978a96"
+            }
+          },
+          "from_blockout": 2,
+          "generator": "Blender procedural render",
+          "recipe": "salt_pillar",
+          "seed": 1,
+          "reference_mode": "bounds_only",
+          "highpoly_mode": "procedural",
+          "registration": {
+            "method": "rendered in the reference cameras"
+          }
+        }
+      ]
+    },
+    "highpoly": {
+      "current": 4,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:22:58",
+          "files": {
+            "HP_SM_Prop_SaltLakePillar_v001.glb": {
+              "path": "02_highpoly/HP_SM_Prop_SaltLakePillar_v001.glb",
+              "sha256": "97fe9350ac38d4589c59643d7176cd2a265457f1f0ad750714e87035c5fedb2e"
+            }
+          },
+          "from_concept": 1,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "salt_pillar@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)",
+          "faces": 900,
+          "source_sha256": "97fe9350ac38d4589c59643d7176cd2a265457f1f0ad750714e87035c5fedb2e"
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:24:17",
+          "files": {
+            "HP_SM_Prop_SaltLakePillar_v002.glb": {
+              "path": "02_highpoly/HP_SM_Prop_SaltLakePillar_v002.glb",
+              "sha256": "3b45cac366e70f0a01587b36e601d3eaa8037bcfcee615f6ccca3f1e37ee0236"
+            }
+          },
+          "from_concept": 2,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "salt_pillar@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)",
+          "faces": 1376,
+          "source_sha256": "3b45cac366e70f0a01587b36e601d3eaa8037bcfcee615f6ccca3f1e37ee0236"
+        },
+        {
+          "version": 3,
+          "created": "2026-12-09 22:25:11",
+          "files": {
+            "HP_SM_Prop_SaltLakePillar_v003.glb": {
+              "path": "02_highpoly/HP_SM_Prop_SaltLakePillar_v003.glb",
+              "sha256": "10da048dd283e588bec37d11207d9b581d0dd70b9aae42abe9111a13f5ed7e83"
+            }
+          },
+          "from_concept": 3,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "salt_pillar@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)",
+          "faces": 1236,
+          "source_sha256": "10da048dd283e588bec37d11207d9b581d0dd70b9aae42abe9111a13f5ed7e83"
+        },
+        {
+          "version": 4,
+          "created": "2026-12-09 22:28:50",
+          "files": {
+            "HP_SM_Prop_SaltLakePillar_v004.glb": {
+              "path": "02_highpoly/HP_SM_Prop_SaltLakePillar_v004.glb",
+              "sha256": "a499a5e108ba05d773ea1165105688a9818c1a9b091571ec4af263208ca9f344"
+            }
+          },
+          "from_concept": 4,
+          "mode": "procedural",
+          "tool": "Blender 5.2 bpy",
+          "checkpoint": "salt_pillar@1",
+          "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)",
+          "faces": 1236,
+          "source_sha256": "a499a5e108ba05d773ea1165105688a9818c1a9b091571ec4af263208ca9f344"
+        }
+      ]
+    },
+    "build": {
+      "current": 4,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:22:58",
+          "files": {
+            "SM_Prop_SaltLakePillar_v001.blend": {
+              "path": "03_work/SM_Prop_SaltLakePillar_v001.blend",
+              "sha256": "1e9a8fc9a34caa63f72a2d1d1a218501f8a082e2cc9807fb6d9140c53804451e"
+            },
+            "SM_Prop_SaltLakePillar_v001.glb": {
+              "path": "04_export/SM_Prop_SaltLakePillar_v001.glb",
+              "sha256": "97fe9350ac38d4589c59643d7176cd2a265457f1f0ad750714e87035c5fedb2e"
+            },
+            "SM_Prop_SaltLakePillar_v001_metrics.json": {
+              "path": "03_work/SM_Prop_SaltLakePillar_v001_metrics.json",
+              "sha256": "4bf531c8ea27c774eee2f39375100bbfffbcb51cedfb965443fa7d0570cda1a8"
+            },
+            "T_Prop_SaltLakePillar_BC.png": {
+              "path": "03_work/textures_v001/T_Prop_SaltLakePillar_BC.png",
+              "sha256": "2be6c3d0e60f22f2b3be467419ffe61c8d2badbf539c0f097f910ecf5ef7fd87"
+            },
+            "T_Prop_SaltLakePillar_N.png": {
+              "path": "03_work/textures_v001/T_Prop_SaltLakePillar_N.png",
+              "sha256": "9bd9fb14a285291febe74c1d3b4798bf3e5dcdc9d7fc7b72df1beeb2bde5c175"
+            },
+            "T_Prop_SaltLakePillar_ORM.png": {
+              "path": "03_work/textures_v001/T_Prop_SaltLakePillar_ORM.png",
+              "sha256": "bff25bd7489ac2f404d6552769321a15273f5c019549e71a9544a6307c14a771"
+            }
+          },
+          "from": {
+            "blockout": 1,
+            "concept": 1,
+            "highpoly": 1,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "salt_pillar",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 900,
+              "verts": 476
+            }
+          ],
+          "export_kb": 279.0,
+          "seconds": 22.1,
+          "bake_device": "none (numpy painted)"
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:24:17",
+          "files": {
+            "SM_Prop_SaltLakePillar_v002.blend": {
+              "path": "03_work/SM_Prop_SaltLakePillar_v002.blend",
+              "sha256": "3288323732a8b63cfa012552b2d3ab9ad245cacaf33a1625852204b7e081ddab"
+            },
+            "SM_Prop_SaltLakePillar_v002.glb": {
+              "path": "04_export/SM_Prop_SaltLakePillar_v002.glb",
+              "sha256": "3b45cac366e70f0a01587b36e601d3eaa8037bcfcee615f6ccca3f1e37ee0236"
+            },
+            "SM_Prop_SaltLakePillar_v002_metrics.json": {
+              "path": "03_work/SM_Prop_SaltLakePillar_v002_metrics.json",
+              "sha256": "d6cf67862fe29b7465d7fba5a772119ca5c924593df5637a8abaa78d86422bb3"
+            },
+            "T_Prop_SaltLakePillar_BC.png": {
+              "path": "03_work/textures_v002/T_Prop_SaltLakePillar_BC.png",
+              "sha256": "020b780046053977dabca1c42928cacad2dd33e3ed9723e963d2fa1d40e307ed"
+            },
+            "T_Prop_SaltLakePillar_N.png": {
+              "path": "03_work/textures_v002/T_Prop_SaltLakePillar_N.png",
+              "sha256": "61aad04c017c2cf307d9439fb5b141dfbf7e7e9c26f6ab2671b37447f4e232cd"
+            },
+            "T_Prop_SaltLakePillar_ORM.png": {
+              "path": "03_work/textures_v002/T_Prop_SaltLakePillar_ORM.png",
+              "sha256": "918f364899a3922b8574acdfcc8d7b6ecfb444a23ef1cdb7916f250b17cb0dbb"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 2,
+            "highpoly": 2,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "salt_pillar",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 1376,
+              "verts": 718
+            }
+          ],
+          "export_kb": 303.0,
+          "seconds": 23.8,
+          "bake_device": "none (numpy painted)"
+        },
+        {
+          "version": 3,
+          "created": "2026-12-09 22:25:11",
+          "files": {
+            "SM_Prop_SaltLakePillar_v003.blend": {
+              "path": "03_work/SM_Prop_SaltLakePillar_v003.blend",
+              "sha256": "166e6c3282354fa90b7578872fe06a1f63aae326cff440e270f77f1827b220e3"
+            },
+            "SM_Prop_SaltLakePillar_v003.glb": {
+              "path": "04_export/SM_Prop_SaltLakePillar_v003.glb",
+              "sha256": "10da048dd283e588bec37d11207d9b581d0dd70b9aae42abe9111a13f5ed7e83"
+            },
+            "SM_Prop_SaltLakePillar_v003_metrics.json": {
+              "path": "03_work/SM_Prop_SaltLakePillar_v003_metrics.json",
+              "sha256": "5984dd113e3b1fcc1f053d46a1e6f4b8af773d64d185fc48562af7b2b6443c54"
+            },
+            "T_Prop_SaltLakePillar_BC.png": {
+              "path": "03_work/textures_v003/T_Prop_SaltLakePillar_BC.png",
+              "sha256": "3793eeda1022c2b895b81877482f479989674611c33fdba923fb7ff412fa73a5"
+            },
+            "T_Prop_SaltLakePillar_N.png": {
+              "path": "03_work/textures_v003/T_Prop_SaltLakePillar_N.png",
+              "sha256": "d7ee346fa7e72e70a569fbb62c2b41dcbb335c055c15ccc8c9f14c9044a1eca4"
+            },
+            "T_Prop_SaltLakePillar_ORM.png": {
+              "path": "03_work/textures_v003/T_Prop_SaltLakePillar_ORM.png",
+              "sha256": "5c41b30f5122011f84a3d8215db4d0f5101444a2efdb1add2085a5095e20920a"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 3,
+            "highpoly": 3,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "salt_pillar",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 1236,
+              "verts": 648
+            }
+          ],
+          "export_kb": 298.6,
+          "seconds": 24.2,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
+        },
+        {
+          "version": 4,
+          "created": "2026-12-09 22:28:50",
+          "files": {
+            "SM_Prop_SaltLakePillar_v004.blend": {
+              "path": "03_work/SM_Prop_SaltLakePillar_v004.blend",
+              "sha256": "c7543b9b7b5e69844f915326011c8c655a79d392628af048fe8cd98135388672"
+            },
+            "SM_Prop_SaltLakePillar_v004.glb": {
+              "path": "04_export/SM_Prop_SaltLakePillar_v004.glb",
+              "sha256": "a499a5e108ba05d773ea1165105688a9818c1a9b091571ec4af263208ca9f344"
+            },
+            "SM_Prop_SaltLakePillar_v004_metrics.json": {
+              "path": "03_work/SM_Prop_SaltLakePillar_v004_metrics.json",
+              "sha256": "fdcdee7a666b36b9f0304136422a780f5a23178e4dfa1fbdace9f1905572690e"
+            },
+            "T_Prop_SaltLakePillar_BC.png": {
+              "path": "03_work/textures_v004/T_Prop_SaltLakePillar_BC.png",
+              "sha256": "56fe3a7054a3e4769375d4bb6e9feb2f531ca001693cb268b96d0904adec4850"
+            },
+            "T_Prop_SaltLakePillar_N.png": {
+              "path": "03_work/textures_v004/T_Prop_SaltLakePillar_N.png",
+              "sha256": "d7ee346fa7e72e70a569fbb62c2b41dcbb335c055c15ccc8c9f14c9044a1eca4"
+            },
+            "T_Prop_SaltLakePillar_ORM.png": {
+              "path": "03_work/textures_v004/T_Prop_SaltLakePillar_ORM.png",
+              "sha256": "5c41b30f5122011f84a3d8215db4d0f5101444a2efdb1add2085a5095e20920a"
+            }
+          },
+          "from": {
+            "blockout": 2,
+            "concept": 4,
+            "highpoly": 4,
+            "matid": null,
+            "emid": null
+          },
+          "align_iou": 1.0,
+          "uncovered_ratio": 0.0,
+          "procedural": {
+            "recipe": "salt_pillar",
+            "seed": 1
+          },
+          "lods": [
+            {
+              "tris": 1236,
+              "verts": 648
+            }
+          ],
+          "export_kb": 305.0,
+          "seconds": 21.0,
+          "bake_device": "none (numpy painted)",
+          "quality_status": "passed",
+          "quality_errors": []
+        }
+      ]
+    },
+    "validate": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:25:30",
+          "files": {
+            "SM_Prop_SaltLakePillar_v003_validation_v001.json": {
+              "path": "05_review/SM_Prop_SaltLakePillar_v003_validation_v001.json",
+              "sha256": "22eadefe099352fc802756c377c3bc12db031d9491f2d7102555160e65f33f5b"
+            }
+          },
+          "from_build": 3,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:28:51",
+          "files": {
+            "SM_Prop_SaltLakePillar_v004_validation_v002.json": {
+              "path": "05_review/SM_Prop_SaltLakePillar_v004_validation_v002.json",
+              "sha256": "26f92ea08e140509e3a2ca8dffc07d5826e54b90182924614764b2177a8c0c05"
+            }
+          },
+          "from_build": 4,
+          "errors": 0,
+          "warnings": 0,
+          "waived": [],
+          "passed": true
+        }
+      ]
+    },
+    "review": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:25:38",
+          "files": {
+            "SM_Prop_SaltLakePillar_v003_review_v001.png": {
+              "path": "05_review/SM_Prop_SaltLakePillar_v003_review_v001.png",
+              "sha256": "7c2d2968f4f6732da315a8cce91910de43bf646b8af10f5e7090e3fe02e92d8a"
+            }
+          },
+          "from_build": 3,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（v003：有机轮廓、盐壳颗粒、沙渍渗痕）",
+            "note": "",
+            "time": "2026-12-09 22:25:51"
+          }
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:28:59",
+          "files": {
+            "SM_Prop_SaltLakePillar_v004_review_v002.png": {
+              "path": "05_review/SM_Prop_SaltLakePillar_v004_review_v002.png",
+              "sha256": "f0ba909ae75454d0a4989f2231acbad574d9db09552cefa3b62c02fdd99e51f2"
+            }
+          },
+          "from_build": 4,
+          "deformation": {},
+          "auto_flags": [],
+          "review": {
+            "verdict": "approved",
+            "by": "Claude（v004：主体压到暖米白，和暖光场景相融）",
+            "note": "",
+            "time": "2026-12-09 22:29:00"
+          }
+        }
+      ]
+    },
+    "publish": {
+      "current": 2,
+      "versions": [
+        {
+          "version": 1,
+          "created": "2026-12-09 22:25:53",
+          "files": {
+            "SM_Prop_SaltLakePillar.glb": {
+              "path": "@root/public/assets/props/SM_Prop_SaltLakePillar.glb",
+              "sha256": "10da048dd283e588bec37d11207d9b581d0dd70b9aae42abe9111a13f5ed7e83"
+            }
+          },
+          "from_build": 3,
+          "url": "assets/props/SM_Prop_SaltLakePillar.glb"
+        },
+        {
+          "version": 2,
+          "created": "2026-12-09 22:29:01",
+          "files": {
+            "SM_Prop_SaltLakePillar.glb": {
+              "path": "@root/public/assets/props/SM_Prop_SaltLakePillar.glb",
+              "sha256": "a499a5e108ba05d773ea1165105688a9818c1a9b091571ec4af263208ca9f344"
+            }
+          },
+          "from_build": 4,
+          "url": "assets/props/SM_Prop_SaltLakePillar.glb"
+        }
+      ]
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { addIndoorVolume, createStylizedLit, indoorAt, removeIndoorVolume } from
 import type { DesertBuild, DesertPart } from '../spec';
 import type { WbTerrain } from '../whitebox/terrain';
 import type { V2, WhiteboxSpec } from '../whitebox/types';
+import { loadStylizedProp } from '../../stylizedProp';
 import { beginRoomChallenge } from './active';
 import { ChaseChallenge } from './chase';
 import type { RoomsLayout } from './generate';
@@ -877,43 +878,10 @@ const VAULT_PROPS: Record<'urn' | 'lamp', { id: string; glow: readonly [number, 
   urn: { id: 'SM_Prop_DesertGildedUrn', glow: [0.2, 0.13, 0.03] },
   lamp: { id: 'SM_Prop_DesertTombLamp', glow: null },
 };
-const vaultPropCache = new Map<string, Promise<THREE.Object3D | null>>();
+/** 读法、换风格化材质的规矩在 world/stylizedProp.ts（盐湖首领场的盐柱、石柱也用它） */
 function vaultProp(which: keyof typeof VAULT_PROPS, environment: VaultSite['environment']): Promise<THREE.Object3D | null> {
   const { id, glow } = VAULT_PROPS[which];
-  const cached = vaultPropCache.get(id);
-  if (cached) return cached;
-  const p = (async (): Promise<THREE.Object3D | null> => {
-    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([
-      import('three/examples/jsm/loaders/GLTFLoader.js'),
-      import('three/examples/jsm/loaders/DRACOLoader.js'),
-    ]);
-    const draco = new DRACOLoader();
-    try {
-      const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(`${import.meta.env.BASE_URL}assets/props/${id}.glb`);
-      gltf.scene.traverse(o => {
-        const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        mesh.castShadow = mesh.receiveShadow = true;
-        const m = mesh.material as THREE.MeshStandardMaterial;
-        // 同 compile 出来的场景件：PBR 参数反推风格化材质（底色读 _BaseColor；有法线贴图的按金属 1、粗糙度折算）
-        const proxy = m.clone(), srgb = m.color.clone().convertLinearToSRGB();
-        if (glow) proxy.emissiveMap = m.map;
-        proxy.userData = {
-          unityFloats: m.normalMap ? { _Metallic: 1, _Roughness: Math.min(1, m.roughness / 0.86) } : { _Metallic: m.metalness, _Roughness: m.roughness },
-          unityColors: { _BaseColor: [srgb.r, srgb.g, srgb.b, 1], ...(glow ? { _EmissionColor: [glow[0], glow[1], glow[2], 1] } : {}) },
-        };
-        mesh.material = createStylizedLit(proxy, environment);
-      });
-      return gltf.scene;
-    } catch (e) {
-      console.warn(`[rooms] ${id} 载入失败，挑战房留用程序化占位`, e);
-      return null;
-    } finally {
-      draco.dispose();
-    }
-  })();
-  vaultPropCache.set(id, p);
-  return p;
+  return loadStylizedProp(id, { environment, glow });
 }
 
 interface Target { mesh: THREE.Object3D; box: unknown; at: THREE.Vector3; alive: boolean; glow?: THREE.Mesh; lit?: boolean }

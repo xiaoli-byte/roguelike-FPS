@@ -12,6 +12,7 @@ import type { GameContext } from '../../../core/types';
 import type { StaticBox } from '../../../world/Collision';
 import { rayCapsuleEnter } from '../../../combat/HitZone';
 import { SaltPillars } from '../SaltPillars';
+import { loadStylizedProp } from '../../../world/stylizedProp';
 import { ZhulongPalette } from './ZhulongPlans';
 
 const RINGS = 220;
@@ -90,6 +91,7 @@ export class ZhulongBody {
   private readonly pillarY0: number[] = [];
   private readonly ownGeos: THREE.BufferGeometry[] = [];
   private readonly ownMats: THREE.Material[] = [];
+  private dead = false;
   private readonly C: THREE.Vector3;
   private readonly Rc: number;
   private readonly aS: number;
@@ -177,6 +179,15 @@ export class ZhulongBody {
     add(new THREE.CylinderGeometry(pillarR * 1.3, pillarR * 1.5, 0.8, 8), stone, 0.4);
     col.position.set(C.x, C.y, C.z);
     this.group.add(col);
+    // 正式模型（art/pipeline/blender/bl_proc_saltlake.py zhulong_pillar，柱身照上面的占位尺寸）：读到就换上、占位藏起来
+    // （2026-12-09 发布检查：几节纯色圆柱叠起来像白盒）。挂在同一个组里，倒下往盐里沉照旧
+    void loadStylizedProp('SM_Prop_ZhulongPillar').then((tpl) => {
+      if (!tpl || this.dead) return;
+      for (const ch of col.children) ch.visible = false;
+      const m = tpl.clone();
+      m.rotation.y = Math.PI / 8; // 八棱的朝向和占位的 CylinderGeometry 对上
+      col.add(m);
+    });
     this.pillars.push(col);
     this.pillarY0.push(C.y);
     this.boxes.push(this.ctx.world.addFromBottom(C.x, C.y - 0.5, C.z, pillarR * 2, H + 1.4, pillarR * 2, 'zhulong_pillar'));
@@ -368,6 +379,7 @@ export class ZhulongBody {
   }
 
   dispose(): void {
+    this.dead = true;
     this.removeColliders();
     this.salt?.dispose();
     this.salt = null;

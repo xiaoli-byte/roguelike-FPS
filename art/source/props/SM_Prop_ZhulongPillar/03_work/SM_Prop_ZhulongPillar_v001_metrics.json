@@ -1,0 +1,58 @@
+{
+  "alpha_coverage": 1.0,
+  "dims_m": [
+    6.375,
+    6.375,
+    13.25
+  ],
+  "reference_dimensions": [
+    6.37,
+    13.25,
+    6.37
+  ],
+  "lods": [
+    {
+      "name": "SM_Prop_ZhulongPillar_LOD0",
+      "tris": 392,
+      "verts": 214,
+      "uv_min": [
+        0.0,
+        0.0
+      ],
+      "uv_max": [
+        1.0,
+        1.0
+      ],
+      "uv_utilization": 0.726,
+      "bbox_min": [
+        -3.1874,
+        -3.1874,
+        0.0
+      ],
+      "bbox_max": [
+        3.1874,
+        3.1874,
+        13.25
+      ]
+    }
+  ],
+  "export": {
+    "bytes": 189708
+  },
+  "align": {
+    "iou": 1.0,
+    "iou_per_view": {
+      "front": 1.0,
+      "left": 1.0,
+      "back": 1.0,
+      "right": 1.0
+    },
+    "method": "procedural (no fit)"
+  },
+  "projection": {
+    "uncovered_ratio": 0.0,
+    "method": "procedural painted atlas"
+  },
+  "bake_device": "none (numpy painted)",
+  "_seconds": 25.2
+}

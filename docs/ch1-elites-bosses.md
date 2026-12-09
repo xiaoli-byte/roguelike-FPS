@@ -278,6 +278,7 @@
 [呼气为夏](art/concepts/ch1-elites/烛龙-实机-呼气为夏.jpg)、[尾扫](art/concepts/ch1-elites/烛龙-实机-尾扫.jpg)、[烛照](art/concepts/ch1-elites/烛龙-实机-烛照.jpg)、[长瞑](art/concepts/ch1-elites/烛龙-实机-长瞑.jpg)。
 
 - **场地**：1-4 的首领场，月牙泉进关时是干的盐湖（同蜃）。湖心一根八棱砂岩柱（12 m，青绿壁画带），场边四根盐柱（底部沾沙、往上褪白，柱脚一圈盐晶）——都有碰撞，挡人、挡子弹、挡日光。倒下以后泉眼复涌。
+  2026-12-09 发布检查：石柱和盐柱原来是代码里几节纯色圆柱 / 带顶点色的六棱柱，近看像白盒，换成 Blender 程序化模型（`art/pipeline/blender/bl_proc_saltlake.py`：`SM_Prop_ZhulongPillar` 砂岩层理、仰莲浅浮雕、青绿地如意卷云壁画带、朱红线脚、覆盆方帽，柱身照原尺寸、烛龙照样盘得上；`SM_Prop_SaltLakePillar` 疙疙瘩瘩的盐壳柱、肩上一簇盐晶、柱脚沙裙，按每根的高宽缩放，蜃的场地也用）。读法和地窟的金瓮、长明灯一样（`src/world/stylizedProp.ts`），读到之前、读不到时留用原来的占位，碰撞不变。审核图：[石柱](art/review/zhulong-pillar-v002.jpg)、[盐柱](art/review/salt-lake-pillar-v004.jpg)。
 - **模型**：头颈（`SK_Boss_Zhulong`）是本机 Hunyuan3D 2mv 按头颈四视图出的形，`bl_proj_texture.py` 把四张图正交投影烘成贴图（深度缓冲判可见），`gen_zhulong_rig.py` 生成骨骼（root / hips / base / neck_1 / neck_2 / head / eyes，胡子不单独绑骨，跟着头走）。
   许可：腾讯混元 3D 2.0 社区许可（不得在欧盟 / 英国 / 韩国境内使用或分发），写在 rig JSON 和清单里。
   身子是程序化的管子（`src/enemies/bosses/zhulong/ZhulongBody.ts`）：贴图是身子四视图绕圆柱展开的（`serpent_body_texture.py`：红鳞、金白腹甲、画卷云的金箍，另出金属度 / 粗糙度和金箍的自发光遮罩），

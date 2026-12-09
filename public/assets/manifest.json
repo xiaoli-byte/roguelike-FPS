@@ -15492,7 +15492,87 @@
         "checkpoint": "tomb_lamp@1"
       },
       "license": "project-original procedural model (art/pipeline/blender/bl_proc_vault.py)"
+    },
+    "SM_Prop_ZhulongPillar": {
+      "url": "assets/props/SM_Prop_ZhulongPillar.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.saltlake.zhulongPillar"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -3.1873843669891357,
+          0,
+          -3.1873843669891357
+        ],
+        "max": [
+          3.1873843669891357,
+          13.25,
+          3.1873843669891357
+        ]
+      },
+      "version": {
+        "blockout": 1,
+        "concept": 2,
+        "highpoly": 2,
+        "build": 2
+      },
+      "sha256": "88401bed0d1a8737a7973c5f7f5a50779af182c172c41eba322a02e1b041b039",
+      "bytes": 183708,
+      "published": "2026-12-09 22:25:52",
+      "generator": {
+        "tool": "Blender 5.2 bpy",
+        "mode": "procedural",
+        "checkpoint": "zhulong_pillar@1"
+      },
+      "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)"
+    },
+    "SM_Prop_SaltLakePillar": {
+      "url": "assets/props/SM_Prop_SaltLakePillar.glb",
+      "kind": "static",
+      "class": "tripo_architecture",
+      "bind": {
+        "source": "scene",
+        "id": "desert.saltlake.saltPillar"
+      },
+      "keepGlow": "none",
+      "lodDistance": [
+        0
+      ],
+      "bounds": {
+        "min": [
+          -2.94382381439209,
+          0,
+          -3.0391550064086914
+        ],
+        "max": [
+          2.94382381439209,
+          9.01742935180664,
+          3.0391550064086914
+        ]
+      },
+      "version": {
+        "blockout": 2,
+        "concept": 4,
+        "highpoly": 4,
+        "build": 4
+      },
+      "sha256": "a499a5e108ba05d773ea1165105688a9818c1a9b091571ec4af263208ca9f344",
+      "bytes": 312324,
+      "published": "2026-12-09 22:29:01",
+      "generator": {
+        "tool": "Blender 5.2 bpy",
+        "mode": "procedural",
+        "checkpoint": "salt_pillar@1"
+      },
+      "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)"
     }
   },
-  "updated": "2026-12-08 22:50:42"
+  "updated": "2026-12-09 22:29:01"
 }
