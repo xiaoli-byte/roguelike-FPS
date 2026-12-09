@@ -47,6 +47,14 @@ function pass(fragmentShader: string, uniforms: Record<string, THREE.IUniform>, 
   });
 }
 
+/** 高档 4× 只到这么多像素（约 2560×1440）；再大降到 2× */
+export const MSAA_4X_MAX_PIXELS = 2560 * 1440;
+
+/** 场景那一遍的 MSAA 采样数：中 / 低 2×，高 4×（画面超过 {@link MSAA_4X_MAX_PIXELS} 时 2×） */
+export function msaaSamples(quality: string, pixels: number): number {
+  return quality === 'high' && pixels <= MSAA_4X_MAX_PIXELS ? 4 : 2;
+}
+
 function target(w: number, h: number, options: THREE.RenderTargetOptions = {}): THREE.WebGLRenderTarget {
   return new THREE.WebGLRenderTarget(w, h, {
     type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false, generateMipmaps: false,
@@ -323,8 +331,9 @@ export class PostStack {
     const r = this.renderer;
     r.getDrawingBufferSize(this.size);
     const w = Math.max(1, Math.floor(this.size.x)), h = Math.max(1, Math.floor(this.size.y));
-    // Unity 的 MSAA：中 2×、高 4×（QualityProfile）
-    const samples = this.ctx.settings.quality === 'high' ? 4 : 2;
+    // Unity 的 MSAA：中 2×、高 4×（QualityProfile）。高档画面超过约 370 万像素（2560×1440 以上、或者高缩放比的屏）降到 2×：
+    // 像素越多 4× 越贵（2026-12-09 发布检查：2880×1620 的 1-4 上 4× → 2× 每帧省 18–26 ms，整个后处理才 29 ms），像素越密锯齿越不显
+    const samples = msaaSamples(this.ctx.settings.quality, w * h);
     if (!this.hdr || this.hdr.width !== w || this.hdr.height !== h || this.hdr.samples !== samples) {
       this.hdr?.dispose();
       const hdr = target(w, h, { depthBuffer: true, samples });
