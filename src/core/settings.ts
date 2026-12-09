@@ -32,3 +32,23 @@ export function saveSettings(s: Settings): void {
     console.error(e);
   }
 }
+
+/** 首次运行的自动画质判过没有（core/AutoQuality）；读不到存档当判过（不乱改画质） */
+export function autoQualityDone(): boolean {
+  try {
+    return settingsSection().autoQualityDone;
+  } catch {
+    return true;
+  }
+}
+
+/** 记下：自动画质判过了，以后不再动 */
+export function markAutoQualityDone(): void {
+  try {
+    const section = settingsSection();
+    section.autoQualityDone = true;
+    section.file?.saveSoon();
+  } catch (e) {
+    console.error(e);
+  }
+}

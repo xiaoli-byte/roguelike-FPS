@@ -167,6 +167,8 @@ export class SettingsSection implements SaveSection {
   file: SaveFile | null = null;
   /** 这一次是从老键导入的（测试 / 排查用） */
   importedLegacy = false;
+  /** 首次运行的自动画质判过了（core/AutoQuality；存档里 autoQuality: 1） */
+  autoQualityDone = false;
   private readonly listeners: ChangeListener[] = [];
 
   bind(file: SaveFile): void {
@@ -219,12 +221,13 @@ export class SettingsSection implements SaveSection {
       const v = this.get(d);
       if (Math.abs(v - d.defaultValue) > 1e-6) entries.push({ key: d.key, value: v });
     }
-    return { version: 1, entries };
+    return this.autoQualityDone ? { version: 1, entries, autoQuality: 1 } : { version: 1, entries };
   }
 
   restore(data: unknown): void {
     const s = this.settings as unknown as Record<string, unknown>;
     for (const d of GAME_SETTINGS) s[d.key] = settingFromNumber(d, d.defaultValue);
+    this.autoQualityDone = typeof data === 'object' && data !== null && (data as { autoQuality?: unknown }).autoQuality === 1;
     this.importedLegacy = false;
     if (data === null || data === undefined) {
       // 文件里还没有这一段：从老键导入一次

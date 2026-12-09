@@ -5,7 +5,8 @@ import { Input } from './Input';
 import { Rng } from './Rng';
 import { TaskRunner } from './Tasks';
 import { CollisionWorld } from '../world/Collision';
-import { loadSettings, saveSettings } from './settings';
+import { autoQualityDone, loadSettings, markAutoQualityDone, saveSettings } from './settings';
+import { AutoQuality } from './AutoQuality';
 import { FrameLimiter, targetFrameRate } from './GameSettings';
 import { TimePriority, arbiterFor, type TimeScaleArbiter, type TimeScaleHandle } from './TimeScaleArbiter';
 import { GameStateMachine } from './GameStateMachine';
@@ -74,6 +75,8 @@ export class Game implements IGame {
   readonly culler = new DistanceCuller();
   private readonly clearWatcher = new EncounterClearWatcher();
   private readonly frameLimiter = new FrameLimiter();
+  /** 首次运行的自动画质（core/AutoQuality；调试局不判，网址 autoquality=1 强开、=0 关） */
+  private readonly autoQuality: AutoQuality | null;
   private readonly pauseKey = { name: 'pause' };
   private readonly modalKey = { name: 'modal' };
   private deathSlowMo: TimeScaleHandle | null = null;
@@ -161,6 +164,20 @@ export class Game implements IGame {
         encounter: this.ctx.stage.exploration?.encounters?.find(e => e.phase === 'active')?.id ?? '',
         enemies: this.ctx.enemies.aliveCount(),
       })) : null;
+    const autoParam = new URLSearchParams(location.search).get('autoquality');
+    const QUALITY_NAME = { low: '低', medium: '中', high: '高' } as const;
+    this.autoQuality = autoParam === '0' || (this.debug && autoParam !== '1') ? null : new AutoQuality({
+      done: autoQualityDone,
+      markDone: markAutoQualityDone,
+      quality: () => this.ctx.settings.quality,
+      setQuality: (q) => {
+        this.ctx.settings.quality = q;
+        this.applySettings();
+        this.saveSettings();
+      },
+      frameCap: () => targetFrameRate(this.ctx.settings.frameCap),
+      lowered: (_from, to) => this.ctx.ui.toast(`画面有点卡，画质已自动调到「${QUALITY_NAME[to]}」——可在 设置 · 画面 里改回`, '#ffcf6a'),
+    });
     const c = this.ctx as unknown as Record<string, unknown>;
     // 先于各系统建：它的 stage:loaded 监听要排在特效 / 弹体的着色器预热之前（先切渲染状态，预热编的才是后处理用的变体）
     this.post = new PostStack(this.ctx);
@@ -254,9 +271,12 @@ export class Game implements IGame {
     // 帧率上限（设置「帧率上限」；不限 = 每个 rAF 都跑）
     if (!this.frameLimiter.shouldRun(t, targetFrameRate(this.ctx.settings.frameCap))) return;
     this.performanceMeter?.beginFrame(t);
-    const rawDt = Math.min(0.05, Math.max(0, (t - this.lastFrame) / 1000));
+    const gapMs = t - this.lastFrame;
+    const rawDt = Math.min(0.05, Math.max(0, gapMs / 1000));
     this.lastFrame = t;
     const ctx = this.ctx;
+    // 首次运行的自动画质：在关里玩着才量（菜单、过渡、暂停、页面切走不算）
+    this.autoQuality?.frame(gapMs, this.state === 'playing' && !document.hidden);
     // 时间：到期的申请先撤（按真实时间），顿帧 / 清场慢动作到点收回，再算这一帧的 dt
     this.hitStop.update();
     this.clearSlowMo.update();
