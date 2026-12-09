@@ -712,6 +712,11 @@ export interface IEnemyManager extends System {
   /** 当前所有敌人（包括正在播放死亡动画的，需检查 alive） */
   readonly list: readonly IEnemy[];
   spawn(defId: string, opts: SpawnOptions): IEnemy | null;
+  /**
+   * 进关预画用（Game.warmStage）：这几种敌人各造一只摆在 at——不进敌人列表、不更新、不发 enemy:spawned，构造时的音效静音；
+   * 返回收回它们的函数。造不出来的跳过
+   */
+  prewarmInstances?(ids: readonly string[], at: THREE.Vector3): () => void;
   aliveCount(): number;
   /** 最近的被射线命中的活着的敌人 */
   raycast(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number, exclude?: ReadonlySet<IEnemy>): EnemyRayHit | null;

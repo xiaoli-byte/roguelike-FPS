@@ -11,6 +11,7 @@ import { getEnemyEntry } from './Registry';
 import { attackDirector } from './AttackTokens';
 import { isAffixId, rollAffix } from './Affixes';
 import { BlobShadows } from './BlobShadows';
+import { SpawnWarm } from './SpawnWarm';
 
 const _c = new THREE.Vector3();
 const _delta = new THREE.Vector3();
@@ -48,9 +49,12 @@ export class EnemyManager implements IEnemyManager {
   private errorsLogged = 0;
   /** Ground discs stand in for enemy sun shadows (see BlobShadows). */
   private readonly blobs: BlobShadows;
+  /** 刷怪时的渲染预热：着色器后台编、贴图分帧传（首领现身不卡） */
+  private readonly warm: SpawnWarm;
 
   constructor(readonly ctx: GameContext) {
     this.blobs = new BlobShadows(ctx);
+    this.warm = new SpawnWarm(() => ctx.renderer, () => ctx.camera, () => ctx.scene);
     // 出手名额：持有者死了 / 被回收了，下一次申请时顺手收回（Unity AttackTokens.Prune）
     attackDirector.setLiveness((id) => this.enemies.some((e) => e.id === id && e.alive && !e.removed));
   }
@@ -97,6 +101,7 @@ export class EnemyManager implements IEnemyManager {
       e = entry.factory(this.ctx, o);
       e.init();
       this.blobs.adopt(e);
+      this.warm.add(e);
     } catch (err) {
       console.error(`[EnemyManager] 生成敌人 "${defId}" 失败`, err);
       return null;
@@ -106,7 +111,37 @@ export class EnemyManager implements IEnemyManager {
     return e;
   }
 
+  prewarmInstances(ids: readonly string[], at: THREE.Vector3): () => void {
+    const made: EnemyBase[] = [];
+    const audio = this.ctx.audio as unknown as { play: unknown };
+    const own = Object.prototype.hasOwnProperty.call(audio, 'play'), play = audio.play;
+    audio.play = () => undefined;
+    try {
+      for (const id of ids) {
+        const entry = getEnemyEntry(id);
+        if (!entry) continue;
+        try {
+          const e = entry.factory(this.ctx, { position: at.clone(), level: 1, elite: false });
+          e.init();
+          // 首领登场演出里藏着的那段（BossBrain.waitingForSpawn）是在 update 里藏的：这里不更新，整只照常画
+          e.root.visible = true;
+          made.push(e);
+        } catch (err) {
+          console.warn(`[EnemyManager] 预热实例 "${id}" 失败（不影响运行）`, err);
+        }
+      }
+    } finally {
+      if (own) audio.play = play;
+      else delete (audio as { play?: unknown }).play;
+    }
+    return () => {
+      for (const e of made) this.disposeEnemy(e);
+      made.length = 0;
+    };
+  }
+
   update(dt: number): void {
+    this.warm.update();
     const list = this.enemies;
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
@@ -131,6 +166,7 @@ export class EnemyManager implements IEnemyManager {
   }
 
   clear(): void {
+    this.warm.clear();
     for (const e of this.enemies) this.disposeEnemy(e);
     this.enemies.length = 0;
     this.blobs.update(this.enemies);

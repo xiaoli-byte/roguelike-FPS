@@ -30,6 +30,7 @@ import { parseDebugWeapons, type DebugWeaponSpec } from '../weapons/arsenal/Debu
 import { EnemyManager } from '../enemies/EnemyManager';
 import { registerStandardEnemies } from '../enemies';
 import { registerBosses } from '../enemies/bosses';
+import { getEnemyDef } from '../enemies/Registry';
 import { Combat } from '../combat/Combat';
 import { ProjectileSystem } from '../combat/Projectiles';
 import { UnityNavigation } from '../world/UnityNavigation';
@@ -43,6 +44,7 @@ import { UIManager } from '../ui/UI';
 import { PerformanceMeter } from '../dev/PerformanceMeter';
 import { PostStack } from '../render/PostStack';
 import { stageFilm } from '../render/stageFilm';
+import { warmDraw } from '../render/warmDraw';
 
 function placeholderRun(): RunState {
   const stage: StageNode = { chapter: 0, index: 0, type: 'combat', reward: 'none', theme: 'desert' };
@@ -718,9 +720,44 @@ export class Game implements IGame {
     // 快照先于 stage:loaded（Unity：Arrive 里 entry = CloneRun(run)，之后 Announce 才发 StageLoaded）
     this.writeEntrySnapshot();
     ctx.events.emit('stage:loaded', { stage: node });
+    // 各系统的 stage:loaded 预热（后处理切渲染状态、特效 / 弹体预编）之后，黑幕里把整关照实画一帧
+    this.warmStage();
     ctx.ui.banner(ctx.stage.arena?.theme.name ?? '', ctx.runPlan.stageLabel(node), 2.6);
     ctx.audio.setMusic(node.type === 'boss' ? 'boss' : node.type === 'shop' || node.type === 'treasure' ? 'calm' : 'combat');
     return true;
+  }
+
+  /**
+   * 进关预画（render/warmDraw）：黑幕里把场景连同本关的首领照游戏的渲染路径画一帧，再读一个像素等 GPU 画完——
+   * 第一次画到才现编的 D3D 着色器、首领的 4096² 贴图都在这里做掉，不留到走到某处、首领现身时卡一下。网址 warmdraw=0 关掉（对照用）。
+   * 首领用它自己的类造一只（实例材质的程序和真打时一样；画模型原材质编出来的变体用不上），画完就收回；普通敌人交给刷怪时的 SpawnWarm
+   */
+  private warmStage(): void {
+    if (new URLSearchParams(location.search).get('warmdraw') === '0') return;
+    const ctx = this.ctx;
+    // 没有真的渲染器（测试里的桩）就不画
+    if (typeof ctx.renderer?.getContext !== 'function' || typeof ctx.camera?.getWorldDirection !== 'function') return;
+    const bosses = new Set<string>();
+    const wasOff = this.culler.disabled;
+    this.culler.disabled = true;
+    let undo: (() => void) | null = null;
+    try {
+      for (const id of AssetLibrary.loadedIds?.() ?? []) {
+        const bind = AssetLibrary.get(id)?.entry.bind;
+        if (bind?.source === 'enemy' && !bind.attachment && getEnemyDef(bind.id)?.isBoss) bosses.add(bind.id);
+      }
+      const at = ctx.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(10).add(ctx.camera.position);
+      undo = bosses.size ? ctx.enemies.prewarmInstances?.([...bosses], at) ?? null : null;
+      const r = warmDraw({ scene: ctx.scene, draw: () => this.render() });
+      const gl = ctx.renderer.getContext();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      if (this.debug) console.info(`[Game] 进关预画：${r.unculled} 件临时不剔、首领 ${[...bosses].join(' / ') || '无'}，提交 ${r.ms.toFixed(0)} ms`);
+    } catch (err) {
+      console.warn('[Game] 进关预画失败（不影响运行）', err);
+    } finally {
+      undo?.();
+      this.culler.disabled = wasOff;
+    }
   }
 
   /** 清理关卡内的动态内容。full=true 时连常驻任务也清掉（新开一局 / 回菜单） */
