@@ -34,7 +34,7 @@ import { addReloadBreech } from './ReloadBreech';
 import { OriginalWeaponLibrary } from '../assets/OriginalWeaponLibrary';
 import { OriginalRecoil, OriginalWeaponView } from './OriginalWeaponView';
 import { addOutlines, viewmodelStyled } from '../render/ViewmodelStyle';
-import { disposeStyled, styledAnimate, styledPending } from './styled/StyledWeapons';
+import { disposeStyled, hasStyledModel, styledAnimate, styledPending } from './styled/StyledWeapons';
 
 export interface ViewmodelState {
   aimT: number;
@@ -516,6 +516,8 @@ export class Viewmodel {
   }
 
   private upgradeWhenSynced(entry: VmEntry, inst: WeaponInstance): void {
+    // 有新画风原创枪模的不用原作枪模（2026-12-09：冲锋枪、左轮换成了玉蝉、八卦转轮铳，原作的提取资产不可再分发）
+    if (hasStyledModel(inst.defId)) return;
     const pending = OriginalWeaponLibrary.get(inst.defId);
     if (!pending) return;
     void pending.then((asset) => {
@@ -648,7 +650,7 @@ export class Viewmodel {
     const base = new THREE.Color(ELEMENT_COLORS[inst.element]);
     const energyMat = new THREE.MeshBasicMaterial({ color: base.clone(), toneMapped: false });
     for (const m of gun.energy) m.material = energyMat;
-    const synced = OriginalWeaponLibrary.loaded(def.id);
+    const synced = hasStyledModel(def.id) ? null : OriginalWeaponLibrary.loaded(def.id);
     let original: OriginalWeaponView | null = null;
     if (synced?.gltf) {
       original = new OriginalWeaponView(synced, this.ctx.renderer, def.reloadTime);

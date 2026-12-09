@@ -12,15 +12,25 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Element, Rarity, SfxId } from '../../core/types';
+import type { Element, Rarity } from '../../core/types';
 import type { GunModel } from '../WeaponModels';
-import type { ViewmodelState } from '../Viewmodel';
 import { FlameJet } from './FlameJet';
 import { TESLA_ARC, TESLA_LAYOUT, TeslaArc } from './TeslaArc';
 import { setFireBirdModel, setGlaiveModel } from '../../combat/ProjectileVisuals';
+import {
+  backOut, blankStyled, clamp01, glowDimOf, maskDimOf, ownMaterial, pulse, ramp, rampIn, registerStyled, toonize, urlNumbers, wobble,
+  type StyledAnim,
+} from './styledKit';
+import { buildCicada, makeCicada } from './JadeCicada';
+import { buildBagua, makeBagua } from './BaguaRevolver';
+
+export { STYLED_EMISSIVE_GAIN, STYLED_VOLUME, disposeStyled, styledAnimate, type StyledSfx } from './styledKit';
 
 interface StyledSpec {
-  url: string;
+  /** GLB 枪模（Tripo 建的）；和 make 二选一 */
+  url?: string;
+  /** 程序化建的枪模：第一次要时同步建一份模板（几何体常驻、实例之间共享），不读文件 */
+  make?: () => THREE.Group;
   build: (scene: THREE.Group, rarity: Rarity, element: Element) => GunModel;
   /** 和枪模一起开始读的附属资源（例如朱雀吐息的火鸟弹体） */
   preload?: () => void;
@@ -30,146 +40,8 @@ interface StyledSpec {
 
 const loaded = new Map<string, THREE.Group>();
 
-/** 动画在动作节点上出声（Viewmodel 给，接到 ctx.audio） */
-export type StyledSfx = (id: SfxId, volume: number, pitch: number) => void;
-type StyledAnim = (s: Readonly<ViewmodelState>, dt: number, time: number, sfx?: StyledSfx) => void;
-/** 每个实例的活动件动画、独享材质与其他要释放的东西（特效几何体等），按 GunModel.root 记 */
-const extras = new WeakMap<THREE.Object3D, { anim: StyledAnim | null; mats: THREE.Material[]; cleanup: (() => void)[] }>();
-
-/** 第一人称每帧调一次：驱动新画风枪模的活动件（不是新画风枪模时什么都不做） */
-export function styledAnimate(gun: GunModel, s: Readonly<ViewmodelState>, dt: number, time: number, sfx?: StyledSfx): void {
-  extras.get(gun.root)?.anim?.(s, dt, time, sfx);
-}
-
-/** 模型移除时调：释放这个实例独享的卡通材质和特效（枪模几何体与贴图是共享的，不动） */
-export function disposeStyled(gun: GunModel): void {
-  const x = extras.get(gun.root);
-  if (!x) return;
-  for (const m of x.mats) m.dispose();
-  for (const f of x.cleanup) f();
-  extras.delete(gun.root);
-}
 const loading = new Map<string, Promise<void>>();
 
-/** 卡通光照的三阶明暗（暗 / 中 / 亮），最近邻取样，阶与阶之间是硬边；暗阶压得比较深，块面的明暗对比才出得来 */
-let gradient: THREE.DataTexture | null = null;
-function toonGradient(): THREE.DataTexture {
-  if (gradient) return gradient;
-  gradient = new THREE.DataTexture(new Uint8Array([70, 160, 255]), 3, 1, THREE.RedFormat);
-  gradient.minFilter = gradient.magFilter = THREE.NearestFilter;
-  gradient.generateMipmaps = false;
-  gradient.needsUpdate = true;
-  return gradient;
-}
-
-/** 自发光放大倍数：贴图里画的发光线要亮过泛光阈值，才有截图里那种光晕 */
-export const STYLED_EMISSIVE_GAIN = 2.4;
-
-/**
- * 体积感（11-29 用户：「现在看感觉会不会太扁平了」）：第一人称场景的半球天光很强，卡通材质的三阶明暗只作用在主光上，
- * 天光均匀铺上去，红色大面一片同色、看不出块面；场景主光又从右上来，玩家看的左侧面（美术重点）照不到。这里在光照算完后：
- * 环境光只留 ambient，补一盏左上前方的「补主光」（key，两档硬边：亮面 / 中间面 / 不加），朝下的面压到 under（甲片上亮下暗），
- * 轮廓边缘加一圈硬边的暖色亮边（rim × rimColor）。方向用相机空间：第一人称相机不转，就是世界方向。
- */
-export const STYLED_VOLUME = {
-  ambient: 0.5, under: 0.55, rim: 0.45, rimColor: [1, 0.75, 0.45] as [number, number, number],
-  key: 0.42, keyDir: [-0.55, 0.75, 0.35] as [number, number, number],
-} as const;
-
-/**
- * 火纹底色乘上的颜色（材质 userData.glowDim，白 = 原样）：Tripo 的底色贴图里火纹本身就画成亮橙、亮黄，自发光遮罩
- * （T_*_E）只盖住最亮的黄芯（朱雀：占贴图 0.3%，火纹一共 1.3%），只调暗自发光的话火纹还是亮的、看不出「火灭了」。
- * 着色器里按底色选出火纹（线性空间：偏橙黄的色相、高饱和、够亮——红羽色相不够，米色甲片饱和不够，葫芦不够亮），
- * 把它们的底色乘上这个颜色（空仓用，见 ZHUQUE_EMPTY.char）。阈值是照朱雀的贴图量的，新枪的贴图配色差得远要重新量
- */
-function glowDimOf(m: THREE.Material): { value: THREE.Color } {
-  return (m.userData.glowDim ??= { value: new THREE.Color(1, 1, 1) }) as { value: THREE.Color };
-}
-
-/**
- * 发光遮罩盖住的地方，底色再乘上这个颜色（材质 userData.maskDim，白 = 原样）。给遮罩把发光件整片盖住的枪用
- * （特斯拉的仪表盘 / 光带、月轮法器的符纹：底色贴图里它们本身就是亮青、亮蓝，只调暗自发光的话「没电」时还是亮的）。
- * 朱雀的遮罩只盖住火纹最亮的芯，所以它走上面按色相选的那一路
- */
-function maskDimOf(m: THREE.Material): { value: THREE.Color } {
-  return (m.userData.maskDim ??= { value: new THREE.Color(1, 1, 1) }) as { value: THREE.Color };
-}
-
-function addVolume(m: THREE.MeshToonMaterial, rimColor: readonly [number, number, number] = STYLED_VOLUME.rimColor): void {
-  const V = STYLED_VOLUME;
-  const glowDim = glowDimOf(m);
-  const maskDim = maskDimOf(m);
-  m.userData.styRim = rimColor;
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.uStyGlowDim = glowDim;
-    shader.uniforms.uStyMaskDim = maskDim;
-    shader.uniforms.uStyAmbient = { value: V.ambient };
-    shader.uniforms.uStyUnder = { value: V.under };
-    shader.uniforms.uStyRim = { value: new THREE.Color(rimColor[0], rimColor[1], rimColor[2]).multiplyScalar(V.rim) };
-    shader.uniforms.uStyKey = { value: V.key };
-    shader.uniforms.uStyKeyDir = { value: new THREE.Vector3(V.keyDir[0], V.keyDir[1], V.keyDir[2]).normalize() };
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uStyAmbient;\nuniform float uStyUnder;\nuniform vec3 uStyRim;\nuniform float uStyKey;\nuniform vec3 uStyKeyDir;\nuniform vec3 uStyGlowDim;\nuniform vec3 uStyMaskDim;\nvoid main() {')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        #ifdef USE_EMISSIVEMAP
-          diffuseColor.rgb *= mix(vec3(1.0), uStyMaskDim, clamp(max(emissiveColor.r, max(emissiveColor.g, emissiveColor.b)), 0.0, 1.0));
-        #endif`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        {
-          float styHue = (diffuseColor.g - diffuseColor.b) / max(diffuseColor.r - diffuseColor.b, 0.001);
-          float stySat = (diffuseColor.r - min(diffuseColor.g, diffuseColor.b)) / max(diffuseColor.r, 0.001);
-          float styFire = smoothstep(0.03, 0.09, styHue) * smoothstep(0.82, 0.92, stySat) * smoothstep(0.5, 0.7, diffuseColor.r);
-          diffuseColor.rgb *= mix(vec3(1.0), uStyGlowDim, styFire);
-        }`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.indirectDiffuse *= uStyAmbient;
-        float styShade = mix(uStyUnder, 1.0, smoothstep(-0.55, 0.35, normal.y));
-        reflectedLight.directDiffuse *= styShade;
-        reflectedLight.indirectDiffuse *= styShade;
-        float styKey = dot(normal, uStyKeyDir);
-        reflectedLight.directDiffuse += diffuseColor.rgb * uStyKey * (styKey > 0.45 ? 1.0 : (styKey > 0.05 ? 0.5 : 0.0));
-        float styRim = smoothstep(0.58, 0.66, 1.0 - abs(dot(normal, normalize(vViewPosition))));
-        reflectedLight.directDiffuse += diffuseColor.rgb * uStyRim * styRim;`);
-  };
-  m.customProgramCacheKey = () => 'styled-volume';
-}
-
-/**
- * 把 GLB 的标准材质换成卡通材质（保留底色贴图与自发光遮罩，加体积感）；每个实例一份，记进 owned 随模型释放。
- * rimColor = 轮廓亮边的颜色（缺省是朱雀的暖色；冷色的枪给冷色，暖边会把银和青染脏）
- */
-function toonize(root: THREE.Object3D, owned: THREE.Material[], rimColor?: readonly [number, number, number]): void {
-  const made = new Map<THREE.Material, THREE.MeshToonMaterial>();
-  root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    const src = mesh.material as THREE.MeshStandardMaterial;
-    let m = made.get(src);
-    if (!m) {
-      m = new THREE.MeshToonMaterial({
-        name: `${src.name}.toon`,
-        color: src.color,
-        map: src.map,
-        emissive: src.emissive,
-        emissiveMap: src.emissiveMap,
-        emissiveIntensity: (src.emissiveIntensity ?? 1) * STYLED_EMISSIVE_GAIN,
-        gradientMap: toonGradient(),
-        side: THREE.DoubleSide, // 活动件拆下来的接缝处看得到背面：画背面，别露空洞
-      });
-      addVolume(m, rimColor);
-      made.set(src, m);
-      owned.push(m);
-    }
-    mesh.material = m;
-  });
-}
-
-function blankStyled(root: THREE.Group, muzzle: THREE.Object3D): GunModel {
-  return {
-    root, muzzle, mag: null, cylinder: null, cylinderSteps: 6, spinner: null, pump: null,
-    bolt: null, stringHalves: null, stringTip: null, energy: [], leftHand: null, leftParent: null, artGlow: null, blade: null,
-  };
-}
 
 // ───────────────────────────── 朱雀步枪（朱雀吐息 flamer） ─────────────────────────────
 
@@ -295,17 +167,6 @@ export function zhuqueFireGlow(reloadP: number, empty: number): number {
   return reload + (Math.min(reload, ZHUQUE_EMPTY.dim) - reload) * Math.min(1, empty);
 }
 
-const clamp01 = (t: number): number => Math.min(1, Math.max(0, t));
-/** a → b 之间 0 → 1 的平滑过渡 */
-const ramp = (a: number, b: number, p: number): number => { const t = clamp01((p - a) / (b - a)); return t * t * (3 - 2 * t); };
-/** a → b 之间 0 → 1 的加速（甩出去） */
-const rampIn = (a: number, b: number, p: number): number => { const t = clamp01((p - a) / (b - a)); return t * t; };
-/** 0 → 1 → 0 的脉冲：a 起、peak 到顶、b 落回 */
-const pulse = (a: number, peak: number, b: number, p: number): number => (p < peak ? ramp(a, peak, p) : 1 - ramp(peak, b, p));
-/** 过冲到位（卡死那一下） */
-const backOut = (t: number): number => { const u = clamp01(t) - 1, c = 1.9; return 1 + (c + 1) * u * u * u + c * u * u; };
-/** 从 a 开始的衰减摆动（每单位进度 hz 个来回） */
-const wobble = (a: number, p: number, hz: number, decay: number): number => (p < a ? 0 : Math.sin((p - a) * hz * Math.PI * 2) * Math.exp(-(p - a) * decay));
 
 /** 换弹进度 p 时葫芦相对挂点的位移 / 转角与是否显示（p < 0 = 没在换弹） */
 function zhuqueGourdPose(p: number, out: { pos: THREE.Vector3; rot: THREE.Vector3; visible: boolean }): void {
@@ -338,12 +199,6 @@ function zhuqueGourdPose(p: number, out: { pos: THREE.Vector3; rot: THREE.Vector
   }
 }
 
-/** 网址覆盖（只在模块读入时套一次，写进上面的活对象） */
-function urlNumbers(key: string, min: number): number[] | null {
-  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get(key) : null;
-  const v = q?.split(',').map(Number);
-  return v && v.length >= min && v.every((n) => Number.isFinite(n)) ? v : null;
-}
 {
   const v = urlNumbers('zqview', 4);
   if (v) Object.assign(ZHUQUE_VIEW, { scale: v[0], shift: [v[1], v[2], v[3]], yaw: v[4] ?? 0, pitch: v[5] ?? 0, roll: v[6] ?? 0, width: v[7] ?? 1 });
@@ -473,7 +328,7 @@ function buildZhuque(src: THREE.Group, _rarity: Rarity, _element: Element): GunM
     jet.update(dt, fired || ignite);
     lastSince = s.sinceShot;
   };
-  extras.set(root, { anim, mats: owned, cleanup });
+  registerStyled(root, { anim, mats: owned, cleanup });
   return m;
 }
 
@@ -577,24 +432,6 @@ const COLD_RIM: readonly [number, number, number] = [0.7, 0.92, 1];
   if (a) Object.assign(TESLA_AIM, { shift: [a[0], a[1], a[2]], yaw: a[3], pitch: a[4] ?? 0, roll: a[5] ?? 0 });
 }
 
-/** 把一个节点下所有网格的材质换成独享的一份（按件调明暗用），记进 owned */
-function ownMaterial(node: THREE.Object3D, owned: THREE.Material[]): THREE.MeshToonMaterial | null {
-  let made: THREE.MeshToonMaterial | null = null;
-  node.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    if (!made) {
-      const src = mesh.material as THREE.MeshToonMaterial;
-      made = src.clone();
-      // 着色器里的调色量（glowDim / maskDim）要自己的一份：照原样拷回调的话，它闭包里拿的还是原材质的那几个
-      made.userData = {};
-      addVolume(made, src.userData.styRim as readonly [number, number, number] | undefined);
-      owned.push(made);
-    }
-    mesh.material = made;
-  });
-  return made;
-}
 
 function buildTesla(src: THREE.Group, _rarity: Rarity, _element: Element): GunModel {
   const root = new THREE.Group();
@@ -760,7 +597,7 @@ function buildTesla(src: THREE.Group, _rarity: Rarity, _element: Element): GunMo
     prevD = dT;
     prevP = p;
   };
-  extras.set(root, { anim, mats: owned, cleanup });
+  registerStyled(root, { anim, mats: owned, cleanup });
   return m;
 }
 
@@ -1036,7 +873,7 @@ function buildMoon(src: THREE.Group, _rarity: Rarity, _element: Element): GunMod
     prevD = dT;
     prevP = p;
   };
-  extras.set(root, { anim, mats: owned, cleanup });
+  registerStyled(root, { anim, mats: owned, cleanup });
   return m;
 }
 
@@ -1174,6 +1011,9 @@ const SPECS: Record<string, StyledSpec> = {
   flamer: { url: 'assets/weapons/SM_Weapon_ZhuqueRifle.glb', build: buildZhuque, preload: loadFireBird },
   arcchain: { url: 'assets/weapons/SM_Weapon_ThunderFork.glb', build: buildTesla },
   glaive: { url: 'assets/weapons/SM_Weapon_MoonRack.glb', build: buildMoon, onLoaded: shareMoonRing },
+  // 2026-12-09 狐、隼的初始武器：原来用的是《枪火重生》安装包里提取的枪模（不可再分发），换成程序化建的原创枪模（./JadeCicada、./BaguaRevolver）
+  smg: { make: makeCicada, build: buildCicada },
+  revolver: { make: makeBagua, build: buildBagua },
 };
 
 /** 这把枪有新画风模型（不管读没读完） */
@@ -1190,10 +1030,17 @@ function startLoad(defId: string): Promise<void> | null {
   const spec = SPECS[defId];
   spec?.preload?.();
   if (!spec || loaded.has(defId) || failed.has(defId)) return null;
+  if (spec.make) {
+    // 程序化枪模：当场建好，不用等
+    loaded.set(defId, spec.make());
+    return null;
+  }
+  const url = spec.url;
+  if (!url) return null;
   let p = loading.get(defId);
   if (!p) {
     const wait = STYLED_SLOW_MS > 0 ? new Promise<void>((resolve) => { setTimeout(resolve, STYLED_SLOW_MS); }) : Promise.resolve();
-    p = wait.then(() => new GLTFLoader().loadAsync(spec.url)).then((gltf) => {
+    p = wait.then(() => new GLTFLoader().loadAsync(url)).then((gltf) => {
       loaded.set(defId, gltf.scene);
       spec.onLoaded?.(gltf.scene);
     }).catch((err: unknown) => {
@@ -1222,12 +1069,9 @@ export function preloadStyledModels(ids: readonly string[] = Object.keys(SPECS))
 
 /** 新画风模型（读完了才有；没读完时顺便开始读并返回 null，调用方先用程序化枪模） */
 export function styledGunModel(defId: string, rarity: Rarity, element: Element): GunModel | null {
+  if (!loaded.has(defId)) startLoad(defId); // 程序化的枪模当场就建好了，GLB 的要等
   const scene = loaded.get(defId);
-  if (!scene) {
-    startLoad(defId);
-    return null;
-  }
-  return SPECS[defId].build(scene, rarity, element);
+  return scene ? SPECS[defId].build(scene, rarity, element) : null;
 }
 
 /** 网页打开后隔这么久（毫秒）开始在后台预读全部新画风枪模：让开局要用的英雄 / 界面资源先走 */

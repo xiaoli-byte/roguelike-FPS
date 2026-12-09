@@ -523,7 +523,7 @@ export function buildGunModel() { throw new Error('只测碎刃'); }`),
   '../assets/OriginalWeaponLibrary': data('export const OriginalWeaponLibrary = { get: () => null, loaded: () => null };'),
   './OriginalWeaponView': data('export class OriginalRecoil {} export class OriginalWeaponView {}'),
   '../render/ViewmodelStyle': data('export function addOutlines() { return 0; } export function viewmodelStyled() { return false; }'),
-  './styled/StyledWeapons': data('export function styledPending() { return null; } export function styledGunModel() { return null; } export function styledAnimate() {} export function disposeStyled() {}'),
+  './styled/StyledWeapons': data('export function styledPending() { return null; } export function styledGunModel() { return null; } export function styledAnimate() {} export function disposeStyled() {} export function hasStyledModel() { return false; }'),
 }));
 
 test('viewmodel → blade view: a hit stop granted in the same frame (time scale drops to 0.05 after dt was computed) still freezes the visual progress for 40 ms of real time', () => {

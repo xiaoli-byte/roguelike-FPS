@@ -386,7 +386,7 @@ const vmImports = {
   '../assets/OriginalWeaponLibrary': data('export const OriginalWeaponLibrary = { get: () => null, loaded: () => null };'),
   './OriginalWeaponView': data('export class OriginalRecoil {} export class OriginalWeaponView {}'),
   '../render/ViewmodelStyle': data('export function addOutlines() { return 0; } export function viewmodelStyled() { return false; }'),
-  './styled/StyledWeapons': data('export function styledPending() { return null; } export function styledGunModel() { return null; } export function styledAnimate() {} export function disposeStyled() {}'),
+  './styled/StyledWeapons': data('export function styledPending() { return null; } export function styledGunModel() { return null; } export function styledAnimate() {} export function disposeStyled() {} export function hasStyledModel() { return false; }'),
 };
 const VM = await import(await ts('../src/weapons/Viewmodel.ts', vmImports));
 /** 原作枪模（GunfireOriginal，不迁）预载好了的 Viewmodel：smg / revolver / railgun 走 OriginalWeaponView（桩），同 NATIVE_VIEWMODEL_WEAPONS */
@@ -867,7 +867,7 @@ test('a styled gun model that is still loading keeps the placeholder off screen,
   const VMS = await import(await ts('../src/weapons/Viewmodel.ts', {
     ...vmImports,
     './styled/StyledWeapons': data(`export function styledPending(id) { return globalThis.__styledPending?.(id) ?? null; }
-      export function styledGunModel() { return null; } export function disposeStyled() {}
+      export function styledGunModel() { return null; } export function disposeStyled() {} export function hasStyledModel() { return false; }
       export function styledAnimate(gun, s) { (globalThis.__styledLower ??= []).push(s.lowerT); }`),
   }));
   let release, loaded = false;

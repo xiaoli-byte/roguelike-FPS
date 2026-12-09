@@ -3,7 +3,7 @@
  * 滑块实时改 weapons/styled/StyledWeapons 里这把枪的腰射摆位（XXX_VIEW：大小 / 位置 / 转角）和开镜摆位（XXX_AIM），
  * 背景是 1-1 的游戏截图（带 HUD 和准星），侧栏放设计稿对照；调好后「复制参数」发回来写进代码。
  *
- *   /gun-tune.html?gun=arcchain|glaive&hero=bear|fox|falcon
+ *   /gun-tune.html?gun=arcchain|glaive|smg|revolver&hero=bear|fox|falcon
  *
  * 能看的状态：开镜、开火（按射速一发一发打）、空仓、播放换弹（按这把枪的换弹时长走完整套分镜）、播放拔枪。
  * 渲染借 Game 的渲染器、第一人称场景与灯光（和游戏里同一套卡通材质 + 描边），没有游戏里的泛光后处理。
@@ -19,6 +19,8 @@ import { WEAPON_HANDLING } from '../weapons/WeaponHandling';
 import { Viewmodel, createViewmodelState } from '../weapons/Viewmodel';
 import { AssetLibrary } from '../assets/AssetLibrary';
 import { MOON_AIM, MOON_VIEW, TESLA_AIM, TESLA_VIEW, styledPending } from '../weapons/styled/StyledWeapons';
+import { CICADA_AIM, CICADA_VIEW } from '../weapons/styled/JadeCicada';
+import { BAGUA_AIM, BAGUA_VIEW } from '../weapons/styled/BaguaRevolver';
 
 type Vec3 = [number, number, number];
 interface View { scale: number; shift: Vec3; yaw: number; pitch: number; roll: number }
@@ -43,6 +45,16 @@ const SPECS: Record<string, Spec> = {
     title: '回雪环刃（月轮法器）', view: MOON_VIEW, aim: MOON_AIM, names: ['MOON_VIEW', 'MOON_AIM'], query: ['mrview', 'mraim'],
     concept: '/docs/art/concepts/weapon-structures/回雪环刃-月轮法器.jpg',
     hint: '单手武器，只有右手。',
+  },
+  smg: {
+    title: '蜂鸣冲锋枪（玉蝉）', view: CICADA_VIEW, aim: CICADA_AIM, names: ['CICADA_VIEW', 'CICADA_AIM'], query: ['cdview', 'cdaim'],
+    concept: '/docs/art/concepts/weapon-structures/蜂鸣冲锋枪-玉蝉.jpg',
+    hint: '狐的初始武器。左手托蝉前足抱着的铜枝，蝉尾的蜜囊是弹匣（余弹看囊里的蜜）。',
+  },
+  revolver: {
+    title: '赤铜左轮（八卦转轮铳）', view: BAGUA_VIEW, aim: BAGUA_AIM, names: ['BAGUA_VIEW', 'BAGUA_AIM'], query: ['bgview', 'bgaim'],
+    concept: '/docs/art/review/jade-bagua/revolver-ingame.jpg',
+    hint: '隼的初始武器。八卦盘背朝镜头，最底下那一卦对着枪管；左手托在右拳下。',
   },
 };
 

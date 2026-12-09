@@ -23,7 +23,7 @@
 
 **发布物就是终点**：流程到 `assetctl publish`（`public/assets` + `manifest.json`）为止，网页版直接读发布的 GLB。2026-10-16 至 11-15 的 Unity 分支（往 `unity/` 导 FBX 的 `unity_export.py` 等）已随游戏迁回 Three.js 退役，见 git 历史。
 
-**原作武器（`public/assets/gunfire-original/`）已冻结**：Unity 时期从原生 Prefab 一次性导出的带双手蒙皮和 AnimationClip 的 GLB，加 16 份运动参数；导出器已退役，不再重导。网页主游戏为 6 把对应武器接入后坐弹簧，其中冲锋枪、左轮和灵炮使用原生双手与开火/换弹动画；其他 10 份运动文档仅供后续武器接入，不做首屏预加载。`original-weapon.html` 是 `build:labs` 的检视入口，空格开火、R 换弹、A 瞄准。GLB 里的手臂蒙皮不能直接用（右臂网格绑的是另一副比例的骨架、joints 顺序和网格对不上、`<枪>_Left` 是双持时左手那把枪的绑定）：`OriginalWeaponView` 加载时只留 `<枪>_Right` 这套双手持枪的骨架和动画，用左臂网格在上面重绑左右两条手臂，也不再左右镜像；GLB 本身不动（2026-12-08）。
+**原作武器（`public/assets/gunfire-original/`）已冻结**：Unity 时期从原生 Prefab 一次性导出的带双手蒙皮和 AnimationClip 的 GLB，加 16 份运动参数；导出器已退役，不再重导。网页主游戏为 6 把对应武器接入后坐弹簧，其中冲锋枪、左轮和灵炮使用原生双手与开火/换弹动画（2026-12-09 起冲锋枪、左轮换成原创枪模，见 `docs/art/weapon-structures.md` 第 7 节末尾，游戏不再读原作枪模）；其他 10 份运动文档仅供后续武器接入，不做首屏预加载。`original-weapon.html` 是 `build:labs` 的检视入口，空格开火、R 换弹、A 瞄准。GLB 里的手臂蒙皮不能直接用（右臂网格绑的是另一副比例的骨架、joints 顺序和网格对不上、`<枪>_Left` 是双持时左手那把枪的绑定）：`OriginalWeaponView` 加载时只留 `<枪>_Right` 这套双手持枪的骨架和动画，用左臂网格在上面重绑左右两条手臂，也不再左右镜像；GLB 本身不动（2026-12-08）。
 
 ```
 游戏白模 ──▶ 00 白模 ──▶ 01 概念设计 ──▶ 02 高模 ──▶ 03 游戏化 ──▶ 04 自动QA ──▶ 05 审核 ──▶ 06 发布
@@ -282,7 +282,7 @@ src/assets/                引擎侧：AssetLibrary（加载清单）、SkinnedB
 - **发布门禁**（`tests/asset-licenses.test.mjs`，在 `npm test` 里）：清单每条都要有 `license`，且落在已登记的类别里（Tripo / 项目原创 / Hunyuan / 第三方游戏）；
   Hunyuan 的许可文本必须写明地区限制；不可再分发的资产只能是测试里白名单登记过的。2026-11-25 统计：Tripo 209、Hunyuan 123（受地区限制）、项目原创 12、第三方 6。
   新的发布脚本写清单时一并写 `license`（2026-11-25 前 Tripo 生物、第一人称手臂、骨龙铳的 65 条漏写，已按生成方式补齐）。
-- **枪火提取武器**（`SK_Weapon_Gunfire*` 6 条与 `public/assets/gunfire-original/`）：从本机安装的游戏里提取，**不可再分发**。
+- **枪火提取武器**（`SK_Weapon_Gunfire*` 6 条与 `public/assets/gunfire-original/`）：从本机安装的游戏里提取，**不可再分发**。2026-12-09 起游戏里不再用（冲锋枪、左轮换成原创的程序化枪模：玉蝉、八卦转轮铳），只剩开发检视页用；发布构建由 `scripts/stripNonRedistributable.ts` 剔掉。
   2026-11-25 用户决定暂时保留（原型期主游戏的冲锋枪 / 左轮 / 灵炮等用它们的原生双手与动画），对外发布前必须换成自产资产。
 - **OpenAI 图像接口**：密钥只放 `art/pipeline/.env`（已忽略）或环境变量，不写进任何记录；每次调用的用量和请求号记录在 `asset.json`。
 - 美术风格描述不引用其他商业游戏的名字或角色，保证原创性。

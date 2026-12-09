@@ -100,4 +100,4 @@ class Library {
 }
 
 export const OriginalWeaponLibrary = new Library();
-void OriginalWeaponLibrary.preload();
+// 2026-12-09 起游戏里不再用原作枪模（冲锋枪、左轮换成了 weapons/styled 的原创枪模），不在读入时预读；只剩开发页（original-weapon.html、fp-grip.html）按需读

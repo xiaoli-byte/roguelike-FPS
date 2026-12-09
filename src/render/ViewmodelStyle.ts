@@ -59,9 +59,12 @@ function outlineMaterial(): THREE.MeshBasicMaterial {
   return m;
 }
 
-/** 这个网格要不要描：实体、受光、不透明、不是蒙皮、不是外壳本身 */
+/**
+ * 这个网格要不要描：实体、受光、不透明、不是蒙皮、不是外壳本身；网格自己标了 userData.noOutline 的不描
+ * （玉蝉的翅脉：一两毫米粗的细脉，屏幕上恒定 3 像素的轮廓线比脉本身还粗，整片翅膀会描成一张黑网）
+ */
 export function wantsOutline(mesh: THREE.Mesh): boolean {
-  if (!mesh.isMesh || mesh.name === HULL_NAME || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return false;
+  if (!mesh.isMesh || mesh.name === HULL_NAME || (mesh as THREE.SkinnedMesh).isSkinnedMesh || mesh.userData.noOutline) return false;
   const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
   return mats.every((m) => !!m && !m.transparent && m.blending === THREE.NormalBlending && !(m as THREE.MeshBasicMaterial).isMeshBasicMaterial);
 }
@@ -92,7 +95,7 @@ export function addOutlines(root: THREE.Object3D): number {
 export const VMSTYLE_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('vmstyle') === '1';
 
 /** 按新画风（《枪火重生》式描边）做的枪（weapons/styled 里有独立模型的） */
-export const VMSTYLE_WEAPONS: ReadonlySet<string> = new Set<string>(['flamer', 'arcchain', 'glaive']);
+export const VMSTYLE_WEAPONS: ReadonlySet<string> = new Set<string>(['flamer', 'arcchain', 'glaive', 'smg', 'revolver']);
 
 export function viewmodelStyled(defId: string): boolean {
   return VMSTYLE_ALL || VMSTYLE_WEAPONS.has(defId);

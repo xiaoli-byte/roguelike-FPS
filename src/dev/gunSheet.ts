@@ -6,6 +6,7 @@
  *   &weapons=arcchain,glaive                    只看几把
  *   &rarity=0-4                                 稀有度（影响能量件颜色）
  *   &art=0                                      只看程序化模型（不套美术 GLB）
+ *   &cell=600                                   每格放大（缺省 300 像素）
  *   &save=名字                                  把总览图交给本机保存服务（127.0.0.1:8799，开发检查用）
  *
  * 枪模约定：枪管朝 −Z、原点在右手握把顶部、单位米（WeaponModels.ts）。
@@ -35,7 +36,8 @@ const VIEWS: { dir: [number, number, number]; up: [number, number, number]; labe
 
 if (useArt) await Promise.all([AssetLibrary.preload(), AssetLibrary.preload('weapons')]).catch(() => undefined);
 
-const CELL = 300;
+/** 每格边长（像素）；网址 &cell=600 放大看细节 */
+const CELL = Math.max(120, Math.min(1200, Number(params.get('cell') ?? 300)));
 const canvas = document.createElement('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);

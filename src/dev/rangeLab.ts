@@ -287,4 +287,24 @@ for (const s of slots) spawnAt(s);
 loading.remove();
 side.hidden = false;
 requestAnimationFrame(frame);
-(window as unknown as { __range: unknown }).__range = { game, ctx, slots, stats, resetTargets };
+/**
+ * 逐帧核对（2026-12-09）：freeze() 停掉自动渲染（requestAnimationFrame 换成空函数），之后 step(n) 每次按 1/60 秒推一帧，
+ * shot(名字) 把这一帧的画布交给本机截图保存服务（127.0.0.1:8799，开发检查用）；fire(true / false) 按住 / 松开开火，reload() 按一下换弹
+ */
+const capture = {
+  t: performance.now(),
+  raf: null as null | typeof requestAnimationFrame,
+  freeze(): void { if (!capture.raf) { capture.raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = () => 0; } },
+  step(n = 1): void { const g = game as unknown as { frame: (t: number) => void }; for (let i = 0; i < n; i++) { capture.t += 1000 / 60; g.frame(capture.t); } },
+  async shot(name: string): Promise<boolean> {
+    const url = ctx.renderer.domElement.toDataURL('image/png');
+    const r = await fetch(`http://127.0.0.1:8799/save?name=${encodeURIComponent(name)}`, { method: 'POST', body: url }).catch(() => null);
+    return !!r?.ok;
+  },
+  fire(on: boolean): void {
+    const inp = ctx.input as unknown as { buttons: Set<number>; buttonsPressed: Set<number> };
+    if (on) { inp.buttons.add(0); inp.buttonsPressed.add(0); } else inp.buttons.delete(0);
+  },
+  reload(): void { (ctx.input as unknown as { keysPressed: Set<string> }).keysPressed.add('KeyR'); },
+};
+(window as unknown as { __range: unknown }).__range = { game, ctx, slots, stats, resetTargets, ...capture, capture };

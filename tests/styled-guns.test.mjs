@@ -198,9 +198,9 @@ test('预读新画风枪模：读不到（node 里没有网页地址）也兑现
   console.warn = (...a) => { warned.push(String(a[0])); };
   try {
     assert.equal(SW.hasStyledModel('arcchain'), true);
-    assert.equal(SW.hasStyledModel('smg'), false);
-    assert.equal(SW.styledPending('smg'), null, '没有新画风模型的枪：不用等');
-    await SW.preloadStyledModels(['arcchain', 'smg']); // 读取失败、没有模型的 id 都不让它拒绝
+    assert.equal(SW.hasStyledModel('beam'), false);
+    assert.equal(SW.styledPending('beam'), null, '没有新画风模型的枪：不用等');
+    await SW.preloadStyledModels(['arcchain', 'beam']); // 读取失败、没有模型的 id 都不让它拒绝
     assert.equal(warned.filter(w => w.includes('arcchain')).length, 1);
     // 失败之后：不再有要等的、不再发请求——第一人称压着枪等的那条才不会卡住
     assert.equal(SW.styledPending('arcchain'), null);
@@ -209,7 +209,7 @@ test('预读新画风枪模：读不到（node 里没有网页地址）也兑现
     assert.equal(warned.filter(w => w.includes('arcchain')).length, 1, '没有重读');
     // 不传 id = 全部
     await SW.preloadStyledModels();
-    for (const id of ['flamer', 'arcchain', 'glaive']) assert.equal(SW.styledPending(id), null, id);
+    for (const id of ['flamer', 'arcchain', 'glaive', 'smg', 'revolver']) assert.equal(SW.styledPending(id), null, id);
   } finally {
     console.warn = warn;
   }
