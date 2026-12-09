@@ -40,6 +40,12 @@ MUZZLE = Vector((0.0, 0.90, -0.05))
 WING_HINGE = Vector((0.03, 0.70, 0.11))       # 右翼转轴点（左翼取 x 负）：翼块内上缘靠前
 GOURD_HANG = Vector((0.0, 0.68, -0.035))      # 葫芦挂点：球顶（绳环下）
 TEX_SIZE = 2048
+# 网格用 Draco 压（2026-12-09：月轮法器 5.8 MB 里 3.8 MB 是没压的网格，网页打开后要在后台全读下来）。
+# 第一人称离相机近、贴图 2048：UV 给 14 位（全图 1/16384，约 1/8 个像素）、法线 12 位，比场景件的 12 / 10 位细一档，
+# 压完看不出差别；位置 14 位（0.95 米的枪约 0.06 毫米一档）。游戏里 StyledWeapons 的加载器挂了 DRACOLoader。
+DRACO = dict(export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+             export_draco_position_quantization=14, export_draco_normal_quantization=12,
+             export_draco_texcoord_quantization=14, export_draco_generic_quantization=12)
 GLOW_R, GLOW_G, GLOW_B = 0.92, 0.55, 0.42     # 自发光遮罩阈值（贴图 sRGB 值）
 # 眼部加立体（见文件头第 6 条）：第一人称腰射相机在 Blender 游戏帧里的位置（游戏里实测：ZHUQUE_VIEW 偏航 0.209 时，相机在枪的左后上方）
 EYE_VIEW = Vector((-0.518, 0.112, 0.271))
@@ -294,5 +300,5 @@ for o in bpy.context.scene.objects:
             o.data.attributes.remove(o.data.attributes[name])
     o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_apply=False,
-                          export_image_format="JPEG", export_jpeg_quality=90, export_yup=True)
+                          export_image_format="JPEG", export_jpeg_quality=90, export_yup=True, **DRACO)
 print("exported", dst)

@@ -148,6 +148,9 @@
 5. **建完先对比再往下走**：Blender 多角度渲染（各个面都要看，侧视对不代表后视对）和物件稿上下并排，差在哪逐项列。图在 `docs/art/review/arsenal-guns/`。
 6. **结构拆分**：`tripo_segment_model`（detailed）。拆件版每件重新展了 UV，只拿它给原模型的面贴标签（面心最近邻），再按标签切原模型（同朱雀）。特斯拉拆出约 100 件：三只电容、罐帽、铜线圈、拱管、上下导轨、D 形支架、握把、仪表指针、螺栓都是独立件；游戏里用到的活动件是三只电容、线圈、指针。月轮和冰晶在各自的模型里本来就不连着，按连通块分。
 7. **整理脚本**：`build_thunderfork.py`、`build_moonrack.py`（转到游戏坐标、原点放握把顶端、拆活动件、发光遮罩、导出 GLB 到 `public/assets/weapons/`）。Blender 不在 DLP 白名单里：脚本和输入图要先另存成明文再给它；Tripo 的模型用 curl 下载（落盘是明文）。
+   导出时网格用 Draco 压（2026-12-09 起，三个 `build_*.py` 的 `DRACO`：位置 14 位、法线 12 位、UV 14 位），贴图仍是 JPEG 90；游戏里 `StyledWeapons` 的加载器挂了 DRACOLoader。
+   压完月轮法器 5.8 → 2.5 MB、特斯拉 2.5 → 1.0 MB、朱雀步枪 1.4 → 0.65 MB，和压之前逐像素比对只差零星轮廓边缘像素。月轮、特斯拉是按本机 `02_highpoly/` 的原料重跑脚本导出的（月轮的设计稿用 `inputs/SM_Weapon_MoonRack/body.png`，贴图字节和压之前一模一样）；
+   朱雀步枪的原料在旧电脑上、本机没有，当时用 gltf-transform 只给现有 GLB 的网格加了 Draco（同样的量化位数，节点、贴图不动）。
 8. **进游戏**：`src/weapons/styled/StyledWeapons.ts` 的 `buildTesla` / `buildMoon`，摆位在 `TESLA_VIEW` / `MOON_VIEW`（网址 `?tfview=` / `?mrview=` 临时覆盖）。
 
 ### 两把枪现在的样子

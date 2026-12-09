@@ -27,6 +27,12 @@ RING_FILL = 0.72        # 月轮外径占两角尖间距的比例
 RING_DROP = 0.022       # 环心比角尖低多少（米）：悬在月牙的弧里，不是架在角尖上
 GAIN_MAX = 1.22         # 提亮的上限：对满到设计稿的亮度（1.45 倍）进游戏会过曝发白——卡通光照、补主光、亮边都还要往上加
 TEX_SIZE = 2048
+# 网格用 Draco 压（2026-12-09：月轮法器 5.8 MB 里 3.8 MB 是没压的网格，网页打开后要在后台全读下来）。
+# 第一人称离相机近、贴图 2048：UV 给 14 位（全图 1/16384，约 1/8 个像素）、法线 12 位，比场景件的 12 / 10 位细一档，
+# 压完看不出差别；位置 14 位（0.95 米的枪约 0.06 毫米一档）。游戏里 StyledWeapons 的加载器挂了 DRACOLoader。
+DRACO = dict(export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+             export_draco_position_quantization=14, export_draco_normal_quantization=12,
+             export_draco_texcoord_quantization=14, export_draco_generic_quantization=12)
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 body_src, ring_src, dst, concept = ARGS[:4]
@@ -206,6 +212,6 @@ bpy.data.images.remove(ref)
 for o in bpy.context.scene.objects:
     o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", use_selection=True, export_apply=False,
-                          export_image_format="JPEG", export_jpeg_quality=90, export_yup=True)
+                          export_image_format="JPEG", export_jpeg_quality=90, export_yup=True, **DRACO)
 tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.context.scene.objects if o.type == "MESH"}
 print("exported", dst, tris, "total", sum(tris.values()))

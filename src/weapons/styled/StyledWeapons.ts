@@ -11,7 +11,8 @@
  * 不往 GunModel 上加字段。
  */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Element, Rarity } from '../../core/types';
 import type { GunModel } from '../WeaponModels';
 import { FlameJet } from './FlameJet';
@@ -964,6 +965,23 @@ class MoonSnow {
   }
 }
 
+/**
+ * 读一个 GLB。枪模的网格是 Draco 压的（2026-12-09，art/pipeline/tripo_studio/build_*.py 导出时就压）。
+ * 同时在读的几个文件共用一套 Draco 解码线程，最后一个读完就释放；DRACOLoader.dispose 之后不能再用，下次读再新建。
+ * three r186 的 DRACOLoader 默认用 import.meta.url 定位解码器，Vite 会把它打进产物，不需要另外拷贝（同 AssetLibrary）。
+ */
+let draco: DRACOLoader | null = null;
+let dracoUsers = 0;
+function loadGlb(url: string): Promise<GLTF> {
+  draco ??= new DRACOLoader();
+  dracoUsers++;
+  return new GLTFLoader().setDRACOLoader(draco).loadAsync(url).finally(() => {
+    if (--dracoUsers > 0) return;
+    draco?.dispose();
+    draco = null;
+  });
+}
+
 // ───────────────────────────── 朱雀火鸟（朱雀吐息的弹体） ─────────────────────────────
 
 /** Tripo 建模的火鸟（art/pipeline/tripo_studio/build_zhuque_firebird.py：鸟喙 +Z、背 +Y、翼展 ±1） */
@@ -974,7 +992,7 @@ let fireBirdLoading = false;
 function loadFireBird(): void {
   if (fireBirdLoading) return;
   fireBirdLoading = true;
-  new GLTFLoader().loadAsync(FIREBIRD_URL).then((gltf) => {
+  loadGlb(FIREBIRD_URL).then((gltf) => {
     const meshes: THREE.Mesh[] = [];
     gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
     const mesh = meshes[0];
@@ -1040,7 +1058,7 @@ function startLoad(defId: string): Promise<void> | null {
   let p = loading.get(defId);
   if (!p) {
     const wait = STYLED_SLOW_MS > 0 ? new Promise<void>((resolve) => { setTimeout(resolve, STYLED_SLOW_MS); }) : Promise.resolve();
-    p = wait.then(() => new GLTFLoader().loadAsync(url)).then((gltf) => {
+    p = wait.then(() => loadGlb(url)).then((gltf) => {
       loaded.set(defId, gltf.scene);
       spec.onLoaded?.(gltf.scene);
     }).catch((err: unknown) => {
