@@ -24,7 +24,7 @@ export function sceneFlameMaterial(st: ThemeStyle): THREE.ShaderMaterial {
       uniform float uTime; uniform vec3 uWarm; uniform vec3 uHot;
       varying vec2 vFlameUv; varying float vFlamePhase;
       #include <fog_pars_fragment>
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float noise(vec2 p) {
         vec2 i=floor(p), f=fract(p), k=f*f*(3.0-2.0*f);
         return mix(mix(hash(i),hash(i+vec2(1.,0.)),k.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),k.x),k.y);

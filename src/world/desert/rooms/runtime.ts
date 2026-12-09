@@ -59,7 +59,8 @@ uniform float uTime, uAlpha, uPulse;
 uniform vec2 uSize;
 uniform vec3 uColor;
 varying vec2 vUv;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// 不用 sin 哈希：Windows 上 ANGLE/D3D 的编译器会把 dot(i + c, k) 拆开重排，相邻两格算同一个角点差一丁点、乘 43758 就成了两个数——噪声在格边断开、出硬边方块（2026-12-09 发布检查）
+float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);

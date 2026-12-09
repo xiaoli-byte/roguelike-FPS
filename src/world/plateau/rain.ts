@@ -93,7 +93,7 @@ uniform sampler2D uCoverTex;
 uniform vec4 uCoverXf;
 varying vec3 vWorld;
 ${COVER_GLSL}
-float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float hash(float n) { n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }
 void main() {
   if (vWorld.y < coverAt(vWorld.xz)) discard;
   vec2 rel = vWorld.xz - uCam.xz;
@@ -125,7 +125,7 @@ varying vec2 vUv;
 varying float vK;
 varying float vSeed;
 ${COVER_GLSL}
-float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash2(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 void main() {
   vUv = aCorner; vK = 1.0; vSeed = aSeed.y;
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

@@ -90,7 +90,7 @@ ${splat ? `    vec4 pw = vMat / max(1e-3, vMat.x + vMat.y + vMat.z + vMat.w);
 }
 
 const NOISE_GLSL = /* glsl */ `
-float pfHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pfHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float pfNoise(vec2 p) {
   vec2 i = floor(p); vec2 f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);

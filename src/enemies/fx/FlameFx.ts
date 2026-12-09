@@ -15,7 +15,7 @@ import { GroundDecal } from '../bosses/Visuals';
 export const FLAME_FX_TIME = { value: 0 };
 
 const NOISE = /* glsl */ `
-float ffHash(vec3 p) { return fract(sin(dot(p, vec3(17.1, 113.7, 51.3))) * 43758.5453); }
+float ffHash(vec3 p) { vec3 p3 = fract(p * 0.1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 float ffNoise(vec3 p) {
   vec3 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
