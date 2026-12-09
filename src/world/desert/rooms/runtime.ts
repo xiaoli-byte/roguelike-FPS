@@ -624,6 +624,9 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
   const lampLight = crack.roofed ? new THREE.PointLight(0xff9a48, 14, 26, 1.8) : null;
   const mood = crack.roofed ? cryptMood(ctx, spec, crack, room, ground, root, H + 0.2) : null;
   if (mood) disposers.push(() => mood.dispose());
+  // 挑战要用的现成件进关时就读：等进了地窟才读，头一下看见的是程序化占位、再「跳」成正式模型（2026-12-09 发布检查）
+  if (crack.kind === 'urns') void vaultProp('urn', b.document.environment);
+  if (crack.kind === 'lamps') void vaultProp('lamp', b.document.environment);
   if (lampLight) {
     lampLight.position.copy(mood ? mood.lightAt : _v.set(room.center[0], ground(room.center) + 3.4, room.center[1]));
     root.add(lampLight);
