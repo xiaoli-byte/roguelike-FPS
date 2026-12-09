@@ -137,6 +137,8 @@ const stubs = {
   '../world/desert/rooms/elites': stripTypeScriptTypes(await readFile(new URL('../src/world/desert/rooms/elites.ts', import.meta.url), 'utf8'), { mode: 'transform' }),
   // 第一章关底三选一（src/world/desert/ch1Boss.ts）：这里按旱魃（换成蜃的那条另测）
   '../world/desert/ch1Boss': "export function resolveStageBoss(m, b) { return b; }",
+  // 第一章本关实际会刷的敌人（要拼图、编文档）：这里不算，stageEnemyIds 的 ch1Enemies 参数另测
+  '../world/desert/rooms/stageEnemies': 'export async function ch1StageEnemies() { return null; }',
 };
 const stageText = await readFile(new URL('../src/assets/StageArt.ts', import.meta.url), 'utf8');
 assert.ok(!/unity|UnityLevelLibrary/i.test(stageText.replace(/\/\*\*[\s\S]*?\*\//g, '')), 'StageArt 的代码里不能依赖 Unity（2026-11-26 用户要求）');
@@ -172,6 +174,14 @@ test('第一章的图一并预载精英怪（只出现在房间链的遭遇编�
   assert.ok(!stageEnemyIds({ mapId: '2-1', chapter: 2, rosters, known, skip: plateau }).includes('scarab_general'), '别的章不读');
 });
 
+test('第一章算得出本关实际会刷的敌人时只读那几种精英（rooms/stageEnemies.ts），本章名册的小怪照读', () => {
+  const ch1Enemies = new Set(['jerboa_blade', 'band_camel', 'band_drummer', 'band_lutist', 'band_piper', 'band_clapper', 'scarab_general']);
+  const ids = stageEnemyIds({ mapId: '1-1', chapter: 1, rosters, known, skip: plateau, ch1Enemies });
+  for (const id of ['band_camel', 'band_drummer', 'scarab_general']) assert.ok(ids.includes(id), `本关抽到的：${id}`);
+  for (const id of ['nine_deer', 'yong', 'feiyi', 'tribute_ostrich']) assert.ok(!ids.includes(id), `没抽到的精英不读：${id}`);
+  for (const id of rosters.chapters['1'].filter((x) => known.has(x) && !plateau.has(x))) assert.ok(ids.includes(id), `本章名册（首领召的小怪）照读：${id}`);
+  assert.ok(stageEnemyIds({ mapId: '1-1', chapter: 1, rosters, known, skip: plateau, ch1Enemies: null }).includes('nine_deer'), '算不出（null）时整章精英池全读');
+});
 test('chapter 4 reads the lords through AssetLibrary but leaves plateau foes to their own loader', () => {
   const ids = stageEnemyIds({ mapId: '4-1', chapter: 4, rosters, known, skip: plateau });
   assert.deepEqual(ids, ['boss_feilian', 'boss_huashe', 'boss_kui']);

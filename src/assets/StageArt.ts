@@ -17,6 +17,7 @@ import { AssetLibrary } from './AssetLibrary';
 import { STAGE_ROSTERS } from './stageRosters';
 import { CH1_ELITE_IDS } from '../world/desert/rooms/elites';
 import { resolveStageBoss } from '../world/desert/ch1Boss';
+import { ch1StageEnemies } from '../world/desert/rooms/stageEnemies';
 
 export interface StageRosters {
   maps: Record<string, { chapter: number; enemies: string[]; bosses: string[] }>;
@@ -33,6 +34,8 @@ export function stageEnemyIds(o: {
   rosters: StageRosters;
   known: ReadonlySet<string>;
   skip: ReadonlySet<string>;
+  /** 第一章：这一局这张图实际会刷的敌人（rooms/stageEnemies.ts）；不给 = 整章精英池都算上 */
+  ch1Enemies?: ReadonlySet<string> | null;
 }): string[] {
   const map = o.rosters.maps[o.mapId];
   const enemies = new Set<string>([...(o.rosters.chapters[String(o.chapter)] ?? []), ...(map?.enemies ?? [])]);
@@ -41,8 +44,9 @@ export function stageEnemyIds(o: {
     ? map.bosses.map(b => resolveStageBoss(o.mapId, b))
     : Object.values(o.rosters.maps).filter(m => m.chapter === o.chapter).flatMap(m => m.bosses));
   const out = new Set<string>();
-  // 第一章的精英怪只出现在房间链的遭遇编制里（src/world/desert/rooms/play.ts），关卡数据里没有：进第一章的图时一并算上
-  if (o.chapter === 1) for (const id of CH1_ELITE_IDS) enemies.add(id);
+  // 第一章的精英怪只出现在房间链的遭遇编制里（src/world/desert/rooms/play.ts），关卡数据里没有：进第一章的图时一并算上——
+  // 算得出这一局这张图会刷哪几种就只读那几种（精英房抽到的一只、守陵抽到的一只…），算不出才整章精英池全读
+  if (o.chapter === 1) for (const id of o.ch1Enemies ?? CH1_ELITE_IDS) enemies.add(id);
   for (const id of enemies) if (!o.skip.has(id) && o.known.has(id)) out.add(id);
   for (const boss of bosses) {
     if (o.known.has(boss)) out.add(boss);
@@ -62,8 +66,10 @@ export async function prepareStageArt(stage: StageNode, weapons: readonly string
   if (!AssetLibrary.enabled) return [];
   const mapId = stageMapId(stage);
   await AssetLibrary.preload('core');
+  // 第一章：先把这张图按本局种子拼好（编好就缓存，进关时 StageDirector 直接取），看实际会刷哪些敌人
+  const ch1Enemies = stage.chapter === 0 ? await ch1StageEnemies(mapId).catch((err) => { console.warn('[assets] 第一章本关敌人算不出，整章精英都读', err); return null; }) : null;
   const ids = stageEnemyIds({
-    mapId, chapter: stage.chapter + 1, rosters: STAGE_ROSTERS,
+    mapId, chapter: stage.chapter + 1, rosters: STAGE_ROSTERS, ch1Enemies,
     known: new Set(AssetLibrary.knownBindIds('enemy')), skip: new Set<string>(PLATEAU_ENEMY_IDS),
   });
   // 武器：手上的、各英雄的初始武器（选英雄台一直摆着）留着；掉落 / 商店的用到时现读（WeaponModels.buildWorldModel）
