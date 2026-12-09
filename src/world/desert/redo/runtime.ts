@@ -391,7 +391,9 @@ async function terrainPart(doc: UnitySceneDocument, c: CompiledMap, group: THREE
   setStylizedEnvironment(doc.environment);
   const source = new THREE.Group();
   source.add(new THREE.Mesh(new THREE.BufferGeometry(), material));
-  const mesh = createUnityTerrainMesh(doc.heightfields[0], source);
+  // 可玩范围（外扩 24 m）照原样，走不到的外围沙山放稀（UnityTerrainMesh 的 TerrainDetail）
+  const bounds = doc.bounds;
+  const mesh = createUnityTerrainMesh(doc.heightfields[0], source, bounds ? { min: [bounds.min[0], bounds.min[2]], max: [bounds.max[0], bounds.max[2]] } : undefined);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
   group.add(mesh);
