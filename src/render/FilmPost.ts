@@ -12,6 +12,7 @@
  * 单项开关（网址）：bloom=0 lut=0 ae=0 grain=0 ca=0 vig=0；gputime=1 在 stats 里给场景 / 后期的 GPU 毫秒数。
  */
 import * as THREE from 'three';
+import { colorOnlyResolve, renderWithoutResolve } from './msaaResolve';
 import { buildFilmLut, LUT_SIZE, LOOK_PLATEAU, type FilmLook } from './FilmLut';
 
 export interface FilmSettings {
@@ -380,8 +381,12 @@ export class FilmPost {
     this.timer?.begin('scene');
     r.setRenderTarget(hdr);
     r.clear(true, true, true);
-    r.render(scene, camera);
-    if (view) { r.clearDepth(); r.render(view.scene, view.camera); }
+    // 接着要画枪模时，场景这一遍末尾不做多重采样解析，留给枪模那一遍（msaaResolve.ts）
+    if (view) {
+      renderWithoutResolve(r, hdr, () => r.render(scene, camera));
+      r.clearDepth();
+      r.render(view.scene, view.camera);
+    } else r.render(scene, camera);
     this.timer?.end();
 
     this.timer?.begin('post');
@@ -464,6 +469,7 @@ export class FilmPost {
       if (!this.hdr) {
         this.hdr = rt(w, h, { depthBuffer: true, samples: this.samples });
         this.hdr.texture.colorSpace = THREE.SRGBColorSpace;
+        colorOnlyResolve(this.hdr);
         // three 对 XR 目标和画布一样：按 renderer.toneMapping（这里是 None）和 texture.colorSpace（sRGB）出色
         (this.hdr as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
       } else this.hdr.setSize(w, h);

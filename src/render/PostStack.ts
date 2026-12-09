@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import type { GameContext } from '../core/types';
 import { arbiterFor, TimePriority } from '../enemies/bosses/framework/TimeScaleArbiter';
 import { GameplayVolumes } from './GameplayVolumes';
+import { colorOnlyResolve, renderWithoutResolve } from './msaaResolve';
 import { postScene } from './PostScene';
 import {
-  ALPHA_CLEAR_FRAGMENT, BLUR_H_FRAGMENT, BLUR_V_FRAGMENT, LUT_FRAGMENT, PASS_VERTEX, PREFILTER_FRAGMENT, UBER_FRAGMENT, UPSAMPLE_FRAGMENT,
+  BLUR_H_FRAGMENT, BLUR_V_FRAGMENT, LUT_FRAGMENT, PASS_VERTEX, PREFILTER_FRAGMENT, UBER_FRAGMENT, UPSAMPLE_FRAGMENT,
 } from './PostShaders';
 import { bakeLutLdr, gammaToLinear, luminance, LUT_SIZE, lutUniforms, type GradingInput } from './UrpColor';
 import { TONEMAP_NONE, type VolumeLayer, type VolumeParams } from './UrpVolume';
@@ -15,7 +16,8 @@ import { TONEMAP_NONE, type VolumeLayer, type VolumeParams } from './UrpVolume';
  *
  * 一帧（Game.render 调 render(camera, viewmodel)，返回 true = 这一帧画完了）：
  *   1. 世界 → hdr（半浮点 RGBA，MSAA 中 2× / 高 4×）。
- *   2. 枪模 viewScene → 同一张 hdr（先清深度；画之前一个全屏片把 alpha 清 0，之后 alpha = 枪模覆盖率）。
+ *   2. 枪模 viewScene → 同一张 hdr（先清深度、只开 alpha 通道清成 0，之后 alpha = 枪模覆盖率）。世界那一遍末尾不做
+ *      多重采样解析，留给这一遍；深度一直不解析（msaaResolve.ts）。
  *      同 Unity FirstPersonView：枪模和世界走同一遍后处理（泛光、色调映射、调色、暗角、色差都吃），不吃世界的阴影 / 雾 / 光柱。
  *      FirstPersonExposure（颜色 = 系数 × 颜色^伽马）在取样时按覆盖率补到枪模像素上。
  *   3. 泛光：URP Bloom.shader 的 Gaussian 金字塔（预滤波 → 横竖模糊下采样 → 散射混合上采样）。
@@ -127,7 +129,6 @@ export class PostStack {
   private readonly lutBuilder: THREE.ShaderMaterial;
   private readonly uber: THREE.ShaderMaterial;
   private readonly uberVm: THREE.ShaderMaterial;
-  private readonly alphaClear: THREE.Mesh;
   private readonly overlayScene = new THREE.Scene();
   private readonly proxies = new Map<THREE.Mesh, THREE.Mesh>();
   private engaged = false;
@@ -168,15 +169,6 @@ export class PostStack {
     });
     this.uber = pass(UBER_FRAGMENT, uberUniforms());
     this.uberVm = pass(UBER_FRAGMENT, uberUniforms(), { defines: { VM_PASS: 1 }, transparent: true, blending: THREE.NormalBlending });
-
-    // 画枪模之前的全屏片：颜色不动（ZERO, ONE），alpha 清 0（ZERO, ZERO）
-    this.alphaClear = new THREE.Mesh(geometry, pass(ALPHA_CLEAR_FRAGMENT, {}, {
-      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor,
-      blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor,
-    }));
-    this.alphaClear.name = 'PostStack.alphaClear';
-    this.alphaClear.frustumCulled = false;
-    this.alphaClear.renderOrder = -1e9;
 
     this.gameplay = new GameplayVolumes({
       hpFraction: () => {
@@ -237,20 +229,16 @@ export class PostStack {
     const hdr = this.ensureTargets();
     r.toneMapping = THREE.NoToneMapping;
 
-    // 1. 世界
+    // 1. 世界（接着要画枪模时，这一遍末尾不做多重采样解析，留给枪模那一遍，见 msaaResolve.ts）
     r.setRenderTarget(hdr);
     r.clear(true, true, false);
-    r.render(ctx.scene, camera);
+    if (viewmodel) renderWithoutResolve(r, hdr, () => r.render(ctx.scene, camera));
+    else r.render(ctx.scene, camera);
 
     // 2. 枪模（alpha = 覆盖率）
     if (viewmodel) {
-      ctx.viewScene.add(this.alphaClear);
-      r.clearDepth();
-      try {
-        r.render(ctx.viewScene, ctx.viewCamera);
-      } finally {
-        ctx.viewScene.remove(this.alphaClear);
-      }
+      this.clearAlphaAndDepth();
+      r.render(ctx.viewScene, ctx.viewCamera);
     }
     const fpe = p.FirstPersonExposure;
     this.fp.set(fpe.multiplier, fpe.gamma, viewmodel ? 1 : 0, 0);
@@ -286,12 +274,28 @@ export class PostStack {
     this.hdr?.dispose();
     this.lut.dispose();
     for (const t of [...this.mipDown, ...this.mipUp]) t.dispose();
-    for (const m of [this.prefilter, this.blurH, this.blurV, this.upsample, this.lutBuilder, this.uber, this.uberVm, this.alphaClear.material as THREE.Material]) m.dispose();
+    for (const m of [this.prefilter, this.blurH, this.blurV, this.upsample, this.lutBuilder, this.uber, this.uberVm]) m.dispose();
     this.quad.geometry.dispose();
     if (current === this) current = null;
   }
 
   // ───────────── 内部 ─────────────
+
+  /**
+   * 画枪模之前：深度清掉，alpha 清 0、颜色不动（之后 alpha = 枪模覆盖率）。只开 alpha 通道写入的一次清屏，
+   * 原来是一个混合成 (ZERO, ONE) / (ZERO, ZERO) 的全屏片——要读回多重采样的整张目标，2026-12-09 实测 Intel 核显
+   * 1536×1152 4× 上贵 0.16–0.37 ms。写遮罩直接设到 GL 上，three 缓存的那份没动，清完再对齐一次
+   */
+  private clearAlphaAndDepth(): void {
+    const r = this.renderer, gl = r.getContext();
+    const alpha = r.getClearAlpha();
+    gl.colorMask(false, false, false, true);
+    r.setClearAlpha(0);
+    r.clear(true, true, false);
+    r.setClearAlpha(alpha);
+    gl.colorMask(true, true, true, true);
+    r.state.buffers.color.setMask(true);
+  }
 
   /** stage:loaded：场景根下的 unity-scene-<id>（UnitySceneView）= 这一关是 Unity 场景，按它的 id 载入 Volume */
   private attachStage(): void {
@@ -341,6 +345,7 @@ export class PostStack {
       hdr.texture.colorSpace = THREE.SRGBColorSpace;
       (hdr as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
       hdr.texture.name = 'PostStack.hdr';
+      colorOnlyResolve(hdr);
       this.hdr = hdr;
       this.stats.samples = samples;
       this.stats.width = w;

@@ -265,10 +265,3 @@ void main() {
 	#endif
 }
 `;
-
-/** 画枪模之前把场景缓冲的 alpha 清成 0（颜色不动）：之后 alpha = 枪模覆盖率 */
-export const ALPHA_CLEAR_FRAGMENT = /* glsl */ `
-void main() {
-	gl_FragColor = vec4( 0.0 );
-}
-`;
