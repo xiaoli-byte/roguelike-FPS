@@ -501,8 +501,35 @@ uniform vec4 uSflTerrainB;   // x 坡度压暗, y 岩层三平面尺度（米）
 #endif
 varying vec3 vSflPos;
 varying vec3 vSflNormal;
+// 三平面取样：权重 0 的面不采——平地、缓坡只有顶面那一张（2026-12-09 发布检查：1-4 的地形铺满大半个画面，
+// 一个像素原来要采二十多次贴图，核显上地形一项占一帧的四成）。分支里隐式导数没有定义，导数在分支外算好、用 textureGrad 采。
+// 带扰动的那一路用没扰动的坐标算导数（扰动是低频的，选的 mip 一样）
 vec4 sflTri( sampler2D tex, const in vec2 px, const in vec2 py, const in vec2 pz, const in float size, const in vec3 tw ) {
-	return texture2D( tex, px / size ) * tw.x + texture2D( tex, py / size ) * tw.y + texture2D( tex, pz / size ) * tw.z;
+	vec2 ax = px / size, ay = py / size, az = pz / size;
+	vec2 axX = dFdx( ax ), axY = dFdy( ax ), ayX = dFdx( ay ), ayY = dFdy( ay ), azX = dFdx( az ), azY = dFdy( az );
+	vec4 c = vec4( 0.0 );
+	if ( tw.x > 0.0 ) c += textureGrad( tex, ax, axX, axY ) * tw.x;
+	if ( tw.y > 0.0 ) c += textureGrad( tex, ay, ayX, ayY ) * tw.y;
+	if ( tw.z > 0.0 ) c += textureGrad( tex, az, azX, azY ) * tw.z;
+	return c;
+}
+// 岩层：每个面先取扰动图、按扰动挪坐标再采；x、z 面的尺度是 scale.x，顶面是 scale.y
+vec4 sflTriWarp( sampler2D tex, sampler2D warp, const in vec2 px, const in vec2 py, const in vec2 pz, const in vec2 scale,
+		const in float warpScale, const in float warpAmt, const in vec3 tw ) {
+	vec2 ax = px / scale.x, ay = py / scale.y, az = pz / scale.x;
+	vec2 wx = px / warpScale, wy = py / warpScale, wz = pz / warpScale;
+	vec2 axX = dFdx( ax ), axY = dFdy( ax ), ayX = dFdx( ay ), ayY = dFdy( ay ), azX = dFdx( az ), azY = dFdy( az );
+	vec2 wxX = dFdx( wx ), wxY = dFdy( wx ), wyX = dFdx( wy ), wyY = dFdy( wy ), wzX = dFdx( wz ), wzY = dFdy( wz );
+	vec4 c = vec4( 0.0 );
+	if ( tw.x > 0.0 ) c += textureGrad( tex, ax + ( textureGrad( warp, wx, wxX, wxY ).rg - 0.5 ) * warpAmt, axX, axY ) * tw.x;
+	if ( tw.y > 0.0 ) c += textureGrad( tex, ay + ( textureGrad( warp, wy, wyX, wyY ).rg - 0.5 ) * warpAmt, ayX, ayY ) * tw.y;
+	if ( tw.z > 0.0 ) c += textureGrad( tex, az + ( textureGrad( warp, wz, wzX, wzY ).rg - 0.5 ) * warpAmt, azX, azY ) * tw.z;
+	return c;
+}
+// 转过、放大、错开的第二尺度：坐标 = rot · p / size + off
+vec4 sflTriRot( sampler2D tex, const in vec2 px, const in vec2 py, const in vec2 pz, const in mat2 rot, const in float size,
+		const in vec2 off, const in vec3 tw ) {
+	return sflTri( tex, rot * px + off * size, rot * py + off * size, rot * pz + off * size, size, tw );
 }
 `;
 
@@ -519,21 +546,17 @@ sflTw /= sflTw.x + sflTw.y + sflTw.z;
 vec2 sflWuv = sflP.xz;
 #ifdef SFL_STEEP_TRIPLANAR
 	vec2 sflPx = sflP.zy, sflPz = sflP.xy;
-	vec4 sflC0 = sflTri( uSflLayer0, sflPx, sflWuv, sflPz, uSflLayerTile.x, sflTw );
-	vec4 sflC1 = sflTri( uSflLayer1, sflPx, sflWuv, sflPz, uSflLayerTile.y, sflTw );
-	vec4 sflC2 = sflTri( uSflLayer2, sflPx, sflWuv, sflPz, uSflLayerTile.z, sflTw );
-	vec2 sflWx = texture2D( uSflWarp, sflPx / uSflWarpScale ).rg - 0.5;
-	vec2 sflWy = texture2D( uSflWarp, sflWuv / uSflWarpScale ).rg - 0.5;
-	vec2 sflWz = texture2D( uSflWarp, sflPz / uSflWarpScale ).rg - 0.5;
-	vec4 sflC3 = texture2D( uSflLayer3, sflPx / uSflTerrainB.y + sflWx * uSflTerrainB.z ) * sflTw.x
-		+ texture2D( uSflLayer3, sflWuv / uSflLayerTile.w + sflWy * uSflTerrainB.z ) * sflTw.y
-		+ texture2D( uSflLayer3, sflPz / uSflTerrainB.y + sflWz * uSflTerrainB.z ) * sflTw.z;
+	// 三平面的权重各减 2% 再归一（连续、不起缝）：坡度 35° 以内只剩顶面，侧面两张不采
+	vec3 sflTs = max( sflTw - 0.02, 0.0 );
+	sflTs /= sflTs.x + sflTs.y + sflTs.z;
+	vec4 sflC0 = sflTri( uSflLayer0, sflPx, sflWuv, sflPz, uSflLayerTile.x, sflTs );
+	vec4 sflC1 = sflTri( uSflLayer1, sflPx, sflWuv, sflPz, uSflLayerTile.y, sflTs );
+	vec4 sflC2 = sflTri( uSflLayer2, sflPx, sflWuv, sflPz, uSflLayerTile.z, sflTs );
+	vec4 sflC3 = sflTriWarp( uSflLayer3, uSflWarp, sflPx, sflWuv, sflPz, vec2( uSflTerrainB.y, uSflLayerTile.w ), uSflWarpScale, uSflTerrainB.z, sflTs );
 	// 第二个尺度：大 2.7 倍、转 17°、错开，按它的高度调明暗（平均高度取最小一级 mip）
 	mat2 sflRot = mat2( 0.956, 0.292, -0.292, 0.956 );
 	float sflBig = uSflTerrainB.y * 2.7;
-	vec4 sflB3 = texture2D( uSflLayer3, sflRot * sflPx / sflBig + vec2( 0.37, 0.11 ) ) * sflTw.x
-		+ texture2D( uSflLayer3, sflRot * sflWuv / sflBig + vec2( 0.37, 0.11 ) ) * sflTw.y
-		+ texture2D( uSflLayer3, sflRot * sflPz / sflBig + vec2( 0.37, 0.11 ) ) * sflTw.z;
+	vec4 sflB3 = sflTriRot( uSflLayer3, sflPx, sflWuv, sflPz, sflRot, sflBig, vec2( 0.37, 0.11 ), sflTs );
 	float sflMeanH = textureLod( uSflLayer3, vec2( 0.5 ), 12.0 ).a;
 	sflC3.rgb *= 1.0 + ( sflB3.a - sflMeanH ) * 2.0 * uSflTerrainB.w;
 	// 陡坡挂不住雪：退掉的份额给岩
@@ -557,8 +580,7 @@ vec4 sflB = max( sflHw - sflTop, 0.0 );
 sflB /= max( 1e-4, sflB.x + sflB.y + sflB.z + sflB.w );
 vec3 sflTerrain = sflC0.rgb * sflB.x + sflC1.rgb * sflB.y + sflC2.rgb * sflB.z + sflC3.rgb * sflB.w;
 #ifdef SFL_STEEP_TRIPLANAR
-	float sflMacro = texture2D( uSflMacro, sflPx / uSflTerrainA.z ).r * sflTw.x + texture2D( uSflMacro, sflWuv / uSflTerrainA.z ).r * sflTw.y
-		+ texture2D( uSflMacro, sflPz / uSflTerrainA.z ).r * sflTw.z;
+	float sflMacro = sflTri( uSflMacro, sflPx, sflWuv, sflPz, uSflTerrainA.z, sflTs ).r;
 #else
 	float sflMacro = texture2D( uSflMacro, sflWuv / uSflTerrainA.z ).r;
 #endif
