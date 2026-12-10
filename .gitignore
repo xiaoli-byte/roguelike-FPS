@@ -74,5 +74,6 @@ docs/art/review/ch4-combat/raw/
 # 界面字体的原字体（scripts/web/fonts.py 按钉死的地址下载，校验 SHA-256；不入库）
 art/fonts/_src/
 
-# 后三章房间链概念图的原始 PNG（定稿转 jpg 放 final/ 入库）
-docs/art/concepts/rooms-v3/raw/*.png
+# 后三章场景概念图的原始 PNG（定稿转 jpg 放 final/ 入库）
+docs/art/concepts/scenes-v4/raw/*.png
+docs/art/concepts/scenes-v4/raw/records/

@@ -1,5 +1,8 @@
 # 灵火破晓 · 剧情草案 v0.1（2026-11-06）
 
+> **2026-12-11：后三章的场景题材换了**（第二章北冥冻海、第三章鼎中不夜城、第四章雷泽夔鼓，见 [level-design/scenes-v4/](level-design/scenes-v4/README.md)）。主线因果、首领和怪物没有变；
+> 本稿第 5 节后三章的关名、每关一句、「账」和「守鼓人鼓楼」的落点还是旧的，待跟着改；第 0 节第 5 条的宗教约束在新题材下不再需要。
+>
 > 状态：草案。凡是和现有关卡、怪物、首领设计冲突的地方，以那些设计文档为准，本稿跟着改。
 > 依据：[DESIGN.md](../DESIGN.md)、[art/enemy-roster-v2.md](art/enemy-roster-v2.md)（四章背景与邪火配色）、[level-design/maps/](level-design/maps/)（每关一句话）、
 > [level-design/ch3-v2.md](level-design/ch3-v2.md) 3.2 叙事动线、[level-design/chuanzang-v1.md](level-design/chuanzang-v1.md)（第四章章节叙事、宗教元素约束）、
