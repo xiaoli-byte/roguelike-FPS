@@ -299,6 +299,13 @@ export class ProjectileSystem implements IProjectileSystem {
   private readonly dyingTrails: Trail[] = [];
   private live = 0;
   private floorY = 0;
+  /**
+   * 开放地形（Unity 导出图的高度场，ArenaInfo.openTerrain）：没有统一的地面，地面全靠真实的地形碰撞；
+   * 出界的下限用掉落线（killY）。floorY 只是一个参考高度，2-1 的是 47.6，而东岸台地的地面在 11 上下
+   */
+  private openTerrain = false;
+  private lowY = -8;
+  private highY = 90;
   private ward: ProjectileWard | null = null;
   /** addWard 加的挡弹区（Unity 可以同时有多个：碎刃屏障 + 各种护盾），和 setWard 的那一个一起判，取最先挡下的 */
   private readonly extraWards: ProjectileWard[] = [];
@@ -478,7 +485,11 @@ export class ProjectileSystem implements IProjectileSystem {
   // ───────────── 每帧 ─────────────
 
   update(dt: number): void {
-    this.floorY = this.ctx.stage.arena?.floorY ?? 0;
+    const arena = this.ctx.stage.arena;
+    this.floorY = arena?.floorY ?? 0;
+    this.openTerrain = !!arena?.openTerrain;
+    this.lowY = this.openTerrain ? Math.min(arena?.killY ?? this.floorY - 60, this.floorY - 8) : this.floorY - 8;
+    this.highY = Math.max(90, this.floorY + 60);
     const list = this.active;
     const n = list.length;
     for (let i = 0; i < n; i++) {
@@ -549,8 +560,10 @@ export class ProjectileSystem implements IProjectileSystem {
           _wallN.copy(wh.normal);
           _wallP.copy(wh.point);
         }
-        // 兜底：没有地面碰撞盒时按竞技场地面高度处理
-        if (solid && _dir.y < 0) {
+        // 兜底：没有地面碰撞盒时按竞技场地面高度处理。开放地形不用——那里 floorY 只是参考高度，常比脚下的地面高出几十米：
+        // 原来每一发往下打的弹体第一步就算「已经钻到地面以下」，在头顶几十米的 (x, floorY, z) 凭空炸掉（2026-12-10，
+        // 2-1 东岸台地四只猩猩贴身挥爪，朱雀吐息开 13 枪一滴血没掉）
+        if (solid && _dir.y < 0 && !this.openTerrain) {
           const above = _origin.y - (this.floorY + pad);
           const tf = Math.max(0, above / -_dir.y);
           if (tf <= remaining && tf < tWall) {
@@ -816,7 +829,7 @@ export class ProjectileSystem implements IProjectileSystem {
   }
 
   private inBounds(pos: THREE.Vector3): boolean {
-    if (pos.y < this.floorY - 8 || pos.y > 90) return false;
+    if (pos.y < this.lowY || pos.y > this.highY) return false;
     const a = this.ctx.stage.arena;
     if (!a) return Math.abs(pos.x) < 200 && Math.abs(pos.z) < 200;
     const m = 20;
