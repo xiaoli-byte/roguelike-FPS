@@ -643,3 +643,16 @@ test('残敌传送：停住 30 s 后传送打不着的；剩 1–2 只全传；�
   run([a, b, mk('fox_ice_wall', 30, { def: { coins: [0, 0], essence: 0 } })]);
   assert.deepEqual([a.position.x, b.position.x], [8, 8]);
 });
+
+test('召唤物（冰壁）出现 / 消失不算战斗进展：狐巫隔几秒召一面墙，残敌「30 s 没进展」原来永远等不到', () => {
+  const ctx = context();
+  const director = new StageDirector(ctx);
+  director.stage = { chapter: 1, index: 0, type: 'combat' };
+  director.t = 50; director.lastProgress = 10;
+  const wall = { alive: true, isBoss: false, def: { id: 'fox_ice_wall', coins: [0, 0], essence: 0 } };
+  const mob = { alive: true, isBoss: false, def: { id: 'xingxing', coins: [3, 5], essence: 1 } };
+  director.onEnemySpawned(wall); director.onEnemyKilled(wall);
+  assert.equal(director.lastProgress, 10);
+  director.onEnemyKilled(mob);
+  assert.equal(director.lastProgress, 50);
+});

@@ -947,7 +947,8 @@ export class StageDirector implements IStageDirector {
 
   private onEnemySpawned(e: IEnemy): void {
     if (!this.stage) return;
-    this.lastProgress = this.t;
+    // 召唤物（狐巫隔几秒召一面冰壁）的出现 / 消失不算战斗有进展：原来算，残敌「30 s 没进展」永远等不到（2026-12-10，2-1 冰柱林）
+    if (!summoned(e)) this.lastProgress = this.t;
     // 据点加量摊薄 / 驻守点减半（Unity EncounterSite.RewardFactor）
     CombatDirector.applySiteReward(e, unityFightRewardFactor(this.activeWhiteboxFight));
     if (!e.isBoss) {
@@ -967,7 +968,7 @@ export class StageDirector implements IStageDirector {
 
   private onEnemyKilled(e: IEnemy): void {
     if (!this.stage) return;
-    this.lastProgress = this.t;
+    if (!summoned(e)) this.lastProgress = this.t;
     if (!e.isBoss) return;
     this.bosses = this.bosses.filter((b) => b !== e && b.alive);
     const ctx = this.ctx;
