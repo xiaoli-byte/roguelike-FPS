@@ -66,6 +66,10 @@ const DISCOVERY_RADIUS = 5.5;
 const AUTHORED_CHEST_VISIBILITY = 18;
 
 const _v = new THREE.Vector3();
+const _w = new THREE.Vector3();
+const _path: THREE.Vector3[] = [];
+/** 召唤物（狐巫的冰壁这类不掉灵石、不给魂晶的）：不算残敌、不被传送 */
+const summoned = (e: IEnemy): boolean => e.def.essence === 0 && Array.isArray(e.def.coins) && e.def.coins[1] === 0;
 
 function insidePlanRoom(plan: WhiteboxPlan, roomId: string, position: { x: number; z: number }): boolean {
   const room = plan.rooms.find(r => r.id === roomId);
@@ -255,6 +259,8 @@ export class StageDirector implements IStageDirector {
   private freePending = false;
   private stuckTimer = 0;
   private lastProgress = 0;
+  /** 离开导航面的敌人从什么时候开始离开的（navGuard） */
+  private readonly offNavSince = new WeakMap<IEnemy, number>();
 
   constructor(readonly ctx: GameContext) {}
 
@@ -1081,6 +1087,39 @@ export class StageDirector implements IStageDirector {
    * 寻常的「顶墙」由敌人自己的卡死绕行（StandardEnemy.navigate）与 EnemyBase 的侧向直线检测处理，
    * 这里不再做瞬移式推挤（人群互相推挤时会被误判，表现为敌人原地闪现）。
    */
+  /**
+   * 导航面约束（Unity 导出图）：Unity 的敌人是 NavMeshAgent，离不开导航面；网页的敌人是带碰撞的刚体，会走 / 跳 / 被挤到导航面
+   * 覆盖不到的地方——2026-12-10 机器人实打：2-1 冰柱林五只猩猩和狐妖一只踩一只摞到导航面上方 8–17 m、追不过来也下不来；
+   * 2-2 玉京殿前两只青鸟钻进殿前台地底下 14 m 悬停。它们活着这一场就清不掉，后面的遭遇也全开不了。
+   * 地面怪离最近的导航面高出 5 m 以上或低 2.5 m 以上、飞的钻到导航面以下 2.5 m，连续 4 秒（跳扑、击飞、出场跳崖这些一下子的不算）
+   * 就放回那个导航点（飞的放在它上方悬停高度）。只管 Unity 导出的开放地形图——第一章的房间、白盒平地照旧，
+   * 肥遗这类钻沙的、首领、游荡的怪、看不见 / 打不着的（在钻地、在出场）都不管
+   */
+  private navGuard(): void {
+    const ctx = this.ctx, a = this.arena, doc = this.unityDocument;
+    if (!a?.openTerrain || !doc || (typeof doc.scene === 'string' && doc.scene.startsWith('Redo/'))) return;
+    const now = this.t;
+    for (const e of ctx.enemies.list) {
+      if (!e.alive || e.isBoss || e.ambient || e.untargetable || !e.root.visible) continue;
+      const p = e.position;
+      if (!Number.isFinite(p.x + p.y + p.z) || !ctx.nav.nearestWalkable(p, _w) || Math.hypot(_w.x - p.x, _w.z - p.z) > 12) {
+        this.offNavSince.delete(e);
+        continue;
+      }
+      const dy = p.y - _w.y;
+      const off = e.flying ? dy < -2.5 : dy > 5 || dy < -2.5;
+      if (!off) { this.offNavSince.delete(e); continue; }
+      const since = this.offNavSince.get(e);
+      if (since === undefined) { this.offNavSince.set(e, now); continue; }
+      if (now - since < 4) continue;
+      this.offNavSince.delete(e);
+      const lift = e.flying ? Math.max(2.5, (e as { hoverHeight?: number }).hoverHeight ?? 3) : 0.05;
+      e.position.set(_w.x, _w.y + lift, _w.z);
+      e.velocity.set(0, 0, 0);
+      ctx.fx.spawnEffect(e.position, e.def.color ?? 0xff4455);
+    }
+  }
+
   private antiStuck(): void {
     const ctx = this.ctx;
     const a = this.arena;
@@ -1089,11 +1128,12 @@ export class StageDirector implements IStageDirector {
     // 2-2 是 −1.9、殿前台地在 25）。高度只按掉落线判，拉回时用导航点的真实高度。原来按 floorY ± 判：2-2 的青鸟飞到 38 m
     // 就算「出界」，每 0.5 秒被拽回 floorY + 2.5 = 0.6 m——埋进殿前台地底下出不来，那一场永远清不掉（2026-12-10）
     const open = !!a.openTerrain;
+    this.navGuard();
     let alive = 0;
     for (const e of ctx.enemies.list) {
       if (!e.alive) continue;
-      // 游荡的怪（4-1 的穷奇）不算残敌、也不被传送到玩家身边；出界照样拉回
-      if (!e.ambient) alive++;
+      // 游荡的怪（4-1 的穷奇）、召唤物（狐巫的冰壁这类不掉东西的）不算残敌；出界照样拉回
+      if (!e.ambient && !summoned(e)) alive++;
       const p = e.position;
       const bad = !Number.isFinite(p.x + p.y + p.z)
         || p.x < a.minX - 0.5 || p.x > a.maxX + 0.5 || p.z < a.minZ - 0.5 || p.z > a.maxZ + 0.5
@@ -1116,16 +1156,22 @@ export class StageDirector implements IStageDirector {
       this.placeEnemy(e, _v, false);
     }
 
-    // 最后 <= 2 只敌人长时间没有进展：传送到玩家附近（首领战中不算——玩家正在打首领）
+    // 残敌（照 Unity EncounterSite.Unstick）：停住了（没有排队的、也不在等下一波的倒计时）又 30 s 没进展——最后 1–2 只全部传送到玩家附近；
+    // 剩得更多时只传送打不着的：导航上没有路通到玩家、或在 45 m 以外的（2026-12-10，2-1 冰柱林三只掉到低 13 m、和场地不连通的平台上，
+    // 第一波剩三只、第二波要等剩一只才来，原来要求「全刷完、只剩 ≤ 2 只」，这一场就成了死局）。首领战中不算——玩家正在打首领
     const w = this.encounterWaves ?? this.waves;
-    if (w && w.done && (!this.cleared || this.encounterWaves !== null) && alive > 0 && alive <= 2 && this.bosses.length === 0) {
+    if (w && w.stalled && (!this.cleared || this.encounterWaves !== null) && alive > 0 && this.bosses.length === 0) {
       const since = this.t - Math.max(this.lastProgress, w.lastActivity);
       if (since >= STRAGGLER_TIME) {
         this.lastProgress = this.t;
+        const few = alive <= 2;
         let moved = 0;
         for (const e of ctx.enemies.list) {
-          if (!e.alive || e.isBoss || e.ambient) continue;
-          if (!ctx.nav.randomWalkable(ctx.player.position, 6, 11, _v)) continue;
+          if (!e.alive || e.isBoss || e.ambient || summoned(e)) continue;
+          if (!few && !this.outOfReach(e)) continue;
+          // 落点离玩家至少 10 m（whiteboxRecoveryPoint 的规矩）：直接在 10–16 m 里取。原来取 6–11 m，大半落空，场景据点的备选又只有
+          // 场地中心一个点（玩家多半就站在那儿），残敌传送十有八九传不出去
+          if (!ctx.nav.randomWalkable(ctx.player.position, 10, 16, _v)) continue;
           if (!this.whiteboxRecoveryPoint(e, _v)) continue;
           this.placeEnemy(e, _v, true);
           moved++;
@@ -1141,6 +1187,14 @@ export class StageDirector implements IStageDirector {
       || pp.x < a.minX - 3 || pp.x > a.maxX + 3 || pp.z < a.minZ - 3 || pp.z > a.maxZ + 3)) {
       ctx.player.teleport(a.playerSpawn.clone(), a.playerYaw);
     }
+  }
+
+  /** 打不着：导航上没有路从它通到玩家，或者在 45 m 以外 */
+  private outOfReach(e: IEnemy): boolean {
+    const player = this.ctx.player.position;
+    if (e.position.distanceTo(player) > 45) return true;
+    _path.length = 0;
+    return !this.ctx.nav.findPath(e.position, player, _path);
   }
 
   /** Recovery teleports obey the same room boundary as arrivals in the blockout. */

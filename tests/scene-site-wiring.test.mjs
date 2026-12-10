@@ -570,3 +570,76 @@ test('防卡关：开放地形只按掉落线判高度、拉回时用导航点�
   const flat = make(false);
   assert.equal(flat.bird.position.y, -2 + 2.5, '白盒平地：高过 floorY + 40 照旧拉回 floorY');
 });
+
+// 2026-12-10：Unity 的敌人是 NavMeshAgent、离不开导航面；网页的是刚体，会摞到导航面上方（2-1 冰柱林）、钻到台地底下（2-2 玉京殿前）
+test('导航面约束：Unity 开放地形图上离开导航面 4 秒的放回导航点；第一章、打不着的、一下子离地的不管', () => {
+  const run = (scene, mutate = () => {}) => {
+    const ctx = context();
+    ctx.nav.nearestWalkable = (p, out) => { out.set(p.x + 1, 30, p.z); return true; };
+    ctx.fx.spawnEffect = () => {};
+    const director = new StageDirector(ctx);
+    director.arena = { minX: -100, maxX: 100, minZ: -100, maxZ: 100, floorY: 0, killY: -60, openTerrain: true,
+      center: new THREE.Vector3(), playerSpawn: new THREE.Vector3(), playerYaw: 0 };
+    director.unityDocument = { scene };
+    const mk = (id, y, flying, extra = {}) => ({ alive: true, flying, isBoss: false, def: { id, color: 0 }, root: { visible: true },
+      position: new THREE.Vector3(5, y, 5), velocity: new THREE.Vector3(1, 1, 1), hoverHeight: 6, ...extra });
+    const stacked = mk('xingxing', 45, false), buried = mk('qingniao', 1, true), perched = mk('qingniao', 40, true),
+      hidden = mk('feiyi', 10, false, { untargetable: true }), fine = mk('xingxing', 30.5, false);
+    ctx.enemies.list.push(stacked, buried, perched, hidden, fine);
+    mutate(ctx, director);
+    for (let t = 0; t <= 5; t += .5) { director.t = t; director.navGuard(); }
+    return { stacked, buried, perched, hidden, fine };
+  };
+  const u = run(undefined);
+  assert.deepEqual(u.stacked.position.toArray(), [6, 30.05, 5], '摞在导航面上方 15 m 的猩猩放回导航点');
+  assert.deepEqual(u.buried.position.toArray(), [6, 36, 5], '钻到导航面底下的青鸟放回导航点上方悬停高度');
+  assert.equal(u.perched.position.y, 40, '飞在导航面上方的不算');
+  assert.equal(u.hidden.position.y, 10, '打不着的（钻沙、出场）不管');
+  assert.equal(u.fine.position.y, 30.5, '贴着导航面的不动');
+  const ch1 = run('Redo/1-1');
+  assert.equal(ch1.stacked.position.y, 45, '第一章（网页原生的房间）不管');
+  // 一下子离地（跳扑、击飞）：3.5 秒内回到导航面就不放回
+  const brief = run(undefined, (ctx, director) => {
+    const nav = ctx.nav.nearestWalkable;
+    let calls = 0;
+    ctx.nav.nearestWalkable = (p, out) => { calls++; return nav(p, out); };
+    const orig = director.navGuard.bind(director);
+    director.navGuard = () => { if (director.t === 3.5) for (const e of ctx.enemies.list) if (e.def.id === 'xingxing') e.position.y = 30.2; orig(); };
+  });
+  assert.equal(brief.stacked.position.y, 30.2, '离地不满 4 秒又落回来：不动');
+});
+
+// 2026-12-10：2-1 冰柱林三只怪掉到低 13 m、和场地不连通的平台上；第一波剩三只、第二波要等剩一只才来——原来的残敌传送要求
+// 「全刷完、只剩 ≤ 2 只」，这一场成了死局。照 Unity EncounterSite.Unstick 改成「停住了（没有排队的、不在等下一波的倒计时）」；
+// 剩得多时只传送打不着的（导航上没路通到玩家、或在 45 m 外）；冰壁这类召唤物不算
+test('残敌传送：停住 30 s 后传送打不着的；剩 1–2 只全传；召唤物、游荡的怪不算', () => {
+  const run = (enemies, opts = {}) => {
+    const ctx = context();
+    ctx.fx.spawnEffect = () => {};
+    ctx.nav.randomWalkable = (center, _a, _b, out) => { out.set(center.x + 8, center.y, center.z); return true; };
+    ctx.nav.findPath = (from) => !from.unreachable;
+    const director = new StageDirector(ctx);
+    director.arena = { minX: -200, maxX: 200, minZ: -200, maxZ: 200, floorY: 0, killY: -60, openTerrain: true,
+      center: new THREE.Vector3(), playerSpawn: new THREE.Vector3(), playerYaw: 0 };
+    director.encounterWaves = { stalled: true, lastActivity: 0, done: false };
+    director.t = 40;
+    ctx.enemies.list.push(...enemies);
+    director.antiStuck();
+    return ctx;
+  };
+  const mk = (id, x, extra = {}) => { const position = new THREE.Vector3(x, 0, 0); if (extra.unreachable) position.unreachable = true;
+    return { alive: true, isBoss: false, flying: false, def: { id, color: 0, coins: [3, 5], essence: 1, ...(extra.def ?? {}) }, position, velocity: new THREE.Vector3(), root: { visible: true }, ...extra }; };
+  // 剩三只：一只走不到、一只 60 m 外、一只够得着；冰壁（召唤物）、穷奇（游荡）不动
+  const lost = mk('xingxing', 20, { unreachable: true }), far = mk('fox_witch', 60), near = mk('lantern_jelly', 15);
+  const wall = mk('fox_ice_wall', 30, { unreachable: true, def: { coins: [0, 0], essence: 0 } }), roamer = mk('qiongqi', 70, { ambient: true });
+  run([lost, far, near, wall, roamer]);
+  assert.equal(lost.position.x, 8, '导航上走不到的传送到玩家身边');
+  assert.equal(far.position.x, 8, '45 m 外的传送');
+  assert.equal(near.position.x, 15, '够得着的不动');
+  assert.equal(wall.position.x, 30, '冰壁（召唤物）不算残敌');
+  assert.equal(roamer.position.x, 70, '游荡的怪不动');
+  // 剩两只（不算冰壁）：照 Unity 全传
+  const a = mk('xingxing', 15), b = mk('xingxing', 16);
+  run([a, b, mk('fox_ice_wall', 30, { def: { coins: [0, 0], essence: 0 } })]);
+  assert.deepEqual([a.position.x, b.position.x], [8, 8]);
+});

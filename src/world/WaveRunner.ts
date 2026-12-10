@@ -202,6 +202,11 @@ export class WaveRunner {
   get done(): boolean { return this.allStarted && this.pending.length === 0; }
   /** Only failed station selection counts; scheduled arrivals and active warnings do not. */
   get waitingForSpace(): boolean { return this.pending.some(p => p.spaceBlocked); }
+  /**
+   * 停住了：没有排队待刷的，也不在给下一波倒计时——要么全刷完了，要么在等场上剩到 triggerRemaining 只才开下一波。
+   * 后一种碰上打不着的怪（掉进别的导航岛、卡在高处）就成了死局，防卡关按它判残敌（StageDirector.antiStuck）
+   */
+  get stalled(): boolean { return this.pending.length === 0 && (this.done || Number.isNaN(this.nextAt)); }
   cancel(): void {
     this.next = this.waves.length;
     for (const p of this.pending) p.cancelWarning?.();
