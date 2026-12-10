@@ -10,6 +10,7 @@
 | 看什么 | 图 |
 | --- | --- |
 | 每章一张总览：左边是全章剖面（五张图各在这件东西的哪个部位），右边是五张图的主视觉和这一章的故事 | [第二章 北冥冻海](final/ch2_overview.jpg)、[第三章 鼎中不夜城](final/ch3_overview.jpg)、[第四章 雷泽夔鼓](final/ch4_overview.jpg) |
+| **肉鸽地图骨架**（平面示意：槽位怎么排、哪间是定房、哪间是抽的、哪里分岔；程序画的，不是出图） | [第二章](final/ch2_plans.jpg)、[第三章](final/ch3_plans.jpg)、[第四章](final/ch4_plans.jpg)；单张 `final/plan_<图>.jpg` |
 | 每章八处小景 | [第二章](final/ch2_micro.jpg)、[第三章](final/ch3_micro.jpg)、[第四章](final/ch4_micro.jpg) |
 | 每张图一页：主视觉 + 三个区（首领图是「打的时候 / 打完」） | 第二章 [2-1](final/2-1.jpg) [2-2](final/2-2.jpg) [2-3](final/2-3.jpg) [2-A](final/2-A.jpg) [2-4](final/2-4.jpg)；第三章 [3-1](final/3-1.jpg) [3-2](final/3-2.jpg) [3-3](final/3-3.jpg) [3-A](final/3-A.jpg) [3-4](final/3-4.jpg)；第四章 [4-1](final/4-1.jpg) [4-2](final/4-2.jpg) [4-3](final/4-3.jpg) [4-A](final/4-A.jpg) [4-4](final/4-4.jpg) |
 | 全章剖面单张 | [第二章](final/ch2_world.jpg)、[第三章](final/ch3_world.jpg)、[第四章](final/ch4_world.jpg) |
@@ -31,6 +32,8 @@
 python docs/art/concepts/scenes-v4/tools/gen_concepts.py v1 all
 python docs/art/concepts/scenes-v4/tools/make_sheets.py v1 --pick 2-A=v3 4-1=v2 2-4z=v2 3-4z=v2 4-4z=v2
 ```
+
+平面图不出图，改 `tools/make_plans.py` 里的数据再跑一遍：`python docs/art/concepts/scenes-v4/tools/make_plans.py`。
 
 每张图自己的提示词在 `prompts/ch2.txt`、`ch3.txt`、`ch4.txt` 的「=== 名字 ===」块里。原始 PNG 在 `raw/`（不入库），出图记录在 `raw/records.json`。
 
