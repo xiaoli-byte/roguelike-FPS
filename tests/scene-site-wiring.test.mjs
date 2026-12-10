@@ -546,3 +546,27 @@ test('真图 2-1：可选又自动触发的据点走近就打、不建隐秘入�
     globalThis.__defaultDef = undefined;
   }
 });
+
+// 2026-12-10：防卡关（StageDirector.antiStuck）在开放地形上按 floorY 判高低、拉回时放在 floorY——2-2 的 floorY 是 −1.9、殿前台地在 25，
+// 青鸟飞到 38 m 就被当成「出界」，每 0.5 秒拽回 floorY + 2.5 = 0.6 m，埋进台地底下，那一场永远清不掉
+test('防卡关：开放地形只按掉落线判高度、拉回时用导航点的真实高度；白盒平地照旧按 floorY', () => {
+  const make = (open) => {
+    const ctx = context();
+    ctx.nav.nearestWalkable = (p, out) => { out.set(p.x, 25, p.z); return true; };
+    const director = new StageDirector(ctx);
+    director.arena = { minX: -100, maxX: 100, minZ: -100, maxZ: 100, floorY: -2, killY: -60, openTerrain: open || undefined,
+      center: new THREE.Vector3(), playerSpawn: new THREE.Vector3(), playerYaw: 0 };
+    const bird = { alive: true, flying: true, isBoss: false, def: { id: 'qingniao', color: 0 }, position: new THREE.Vector3(10, 45, 10), velocity: new THREE.Vector3() };
+    const lost = { alive: true, flying: false, isBoss: false, def: { id: 'xingxing', color: 0 }, position: new THREE.Vector3(150, 30, 10), velocity: new THREE.Vector3() };
+    const roamer = { alive: true, ambient: true, flying: false, isBoss: false, def: { id: 'qiongqi', color: 0 }, position: new THREE.Vector3(0, 20, 0), velocity: new THREE.Vector3() };
+    ctx.enemies.list.push(bird, lost, roamer);
+    director.antiStuck();
+    return { bird, lost };
+  };
+  const open = make(true);
+  assert.deepEqual(open.bird.position.toArray(), [10, 45, 10], '开放地形：飞到 45 m 的青鸟不算出界');
+  assert.equal(open.lost.position.x, 99, '出了水平边界的照样拉回');
+  assert.equal(open.lost.position.y, 25.05, '拉回到导航点的真实高度（不是 floorY）');
+  const flat = make(false);
+  assert.equal(flat.bird.position.y, -2 + 2.5, '白盒平地：高过 floorY + 40 照旧拉回 floorY');
+});

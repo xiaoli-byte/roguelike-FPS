@@ -1085,18 +1085,24 @@ export class StageDirector implements IStageDirector {
     const ctx = this.ctx;
     const a = this.arena;
     if (!a) return;
+    // 开放地形（Unity 导出图的高度场）：floorY 只是参考高度，和脚下的地面能差几十米（2-1 是 47.6、东岸台地地面在 11；
+    // 2-2 是 −1.9、殿前台地在 25）。高度只按掉落线判，拉回时用导航点的真实高度。原来按 floorY ± 判：2-2 的青鸟飞到 38 m
+    // 就算「出界」，每 0.5 秒被拽回 floorY + 2.5 = 0.6 m——埋进殿前台地底下出不来，那一场永远清不掉（2026-12-10）
+    const open = !!a.openTerrain;
     let alive = 0;
     for (const e of ctx.enemies.list) {
       if (!e.alive) continue;
-      alive++;
+      // 游荡的怪（4-1 的穷奇）不算残敌、也不被传送到玩家身边；出界照样拉回
+      if (!e.ambient) alive++;
       const p = e.position;
       const bad = !Number.isFinite(p.x + p.y + p.z)
         || p.x < a.minX - 0.5 || p.x > a.maxX + 0.5 || p.z < a.minZ - 0.5 || p.z > a.maxZ + 0.5
-        || (p.y < a.floorY - 3 && !(ctx.world.groundHeight(p.x, p.z, p.y + 1) > p.y - 3)) || p.y > a.floorY + 40;
+        || (open ? p.y < (a.killY ?? a.floorY - 25)
+          : (p.y < a.floorY - 3 && !(ctx.world.groundHeight(p.x, p.z, p.y + 1) > p.y - 3)) || p.y > a.floorY + 40);
       if (!bad) continue;
       _v.set(
         Number.isFinite(p.x) ? Math.min(a.maxX - 1, Math.max(a.minX + 1, p.x)) : a.center.x,
-        a.floorY,
+        open && Number.isFinite(p.y) && p.y > (a.killY ?? a.floorY - 25) ? p.y : a.floorY,
         Number.isFinite(p.z) ? Math.min(a.maxZ - 1, Math.max(a.minZ + 1, p.z)) : a.center.z,
       );
       ctx.nav.nearestWalkable(_v, _v);
@@ -1118,7 +1124,7 @@ export class StageDirector implements IStageDirector {
         this.lastProgress = this.t;
         let moved = 0;
         for (const e of ctx.enemies.list) {
-          if (!e.alive || e.isBoss) continue;
+          if (!e.alive || e.isBoss || e.ambient) continue;
           if (!ctx.nav.randomWalkable(ctx.player.position, 6, 11, _v)) continue;
           if (!this.whiteboxRecoveryPoint(e, _v)) continue;
           this.placeEnemy(e, _v, true);
@@ -1144,18 +1150,22 @@ export class StageDirector implements IStageDirector {
     // radius and height already carry the art scale and elite scale.
     const width = enemy.radius + .15, height = enemy.height + .1;
     const player = this.ctx.player.position;
-    const legal = (p: { x: number; z: number }) => (nearPlayer || Math.hypot(p.x - player.x, p.z - player.z) >= 10)
+    // 开放地形按点自己的高度查（导航点 / 场地中心候选点带着真实高度），不按 floorY
+    const open = !!this.arena!.openTerrain;
+    const yOf = (p: { x: number; z: number; y?: number }) => open && Number.isFinite(p.y) ? p.y! : this.arena!.floorY;
+    const legal = (p: { x: number; z: number; y?: number }) => (nearPlayer || Math.hypot(p.x - player.x, p.z - player.z) >= 10)
       && fight.contains(p, width) && this.ctx.nav.isWalkable(p.x, p.z)
-      && !this.ctx.world.overlapsBody(p.x, this.arena!.floorY, p.z, width, height);
+      && !this.ctx.world.overlapsBody(p.x, yOf(p), p.z, width, height);
     if (legal(preferred)) return true;
     const best = fight.points.filter(legal).sort((a, b) => Math.hypot(a.x - preferred.x, a.z - preferred.z)
       - Math.hypot(b.x - preferred.x, b.z - preferred.z))[0];
     if (!best) return false;
-    preferred.set(best.x, this.arena!.floorY, best.z); return true;
+    preferred.set(best.x, yOf(best), best.z); return true;
   }
 
   private placeEnemy(e: IEnemy, to: THREE.Vector3, fx: boolean): void {
-    const floor = this.arena?.floorY ?? 0;
+    // 开放地形：放在目标点（导航点）的真实高度上；白盒平地照旧放在 floorY
+    const floor = this.arena?.openTerrain && Number.isFinite(to.y) ? to.y : this.arena?.floorY ?? 0;
     e.position.set(to.x, floor + (e.flying ? 2.5 : 0.05), to.z);
     e.velocity.set(0, 0, 0);
     if (fx) {
