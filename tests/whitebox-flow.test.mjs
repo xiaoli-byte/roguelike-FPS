@@ -194,6 +194,44 @@ test('all 15 whitebox maps load real authored encounters and clear exactly once 
   t.diagnostic('Authored route populations (alternative warehouse counted once): ' + populations.join(' '));
 });
 
+// 2026-12-10：4-1 开局 3 秒刷出满图巡游的穷奇（mechanisms/Levels.ts 的 ZheduoLevel），它一活着，导演就既不开下一场、也不让正在打的清场。
+// 游荡的怪（SpawnOptions.ambient）不算进遭遇的存活数；没带标记的散兵照旧挡着
+test('游荡的怪（ambient）活着也照样开打、清场；没带标记的活怪照旧挡着', () => {
+  const plan = WHITEBOX_PLANS[0], node = nodeFor(plan);
+  const f = context(); f.director.load(node);
+  const fights = buildWhiteboxFights(generateWhitebox(node), node);
+  const first = fights.find(x => !x.optional);
+  const roamer = { id: 'roamer', alive: true, ambient: true, isBoss: false, displayName: '穷奇', position: new THREE.Vector3(9999, 0, 9999), velocity: new THREE.Vector3(), radius: 1, def: { id: 'qiongqi' } };
+  f.ctx.enemies.list.push(roamer);
+  f.advance(4);
+  enter(f, first); f.advance(5);
+  assert.ok(f.spawns.length > 0, '游荡的怪在场时遭遇照样刷怪');
+  for (const e of f.spawns) e.alive = false;
+  f.advance(first.final ? 5 : 2);
+  assert.equal(f.director.exploration.encounters.find(e => e.id === first.id).phase, 'cleared', '遭遇的怪死光就清场，不等游荡的怪');
+  assert.equal(roamer.alive, true);
+  f.director.unload();
+
+  const g = context(); g.director.load(node);
+  g.ctx.enemies.list.push({ ...roamer, ambient: false, position: roamer.position.clone() });
+  g.advance(4);
+  g.ctx.player.position.set(first.facing.x, 0, first.facing.z); g.advance(.5);
+  assert.equal(g.director.exploration.encounters.find(e => e.id === first.id).phase, 'undiscovered', '没带标记的活怪还在：不开下一场');
+  g.director.unload();
+});
+
+test('4-1 的穷奇按游荡的怪刷（EnemyManager 把 SpawnOptions.ambient 记到敌人身上）；波次推进和商店也不数它', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = (path) => readFile(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  assert.match(await src('world/mechanisms/Levels.ts'), /this\.roamer = ctx\.enemies\.spawn\(d\.roamerId, \{[^}]*ambient: true[^}]*\}\)/);
+  assert.match(await src('enemies/EnemyManager.ts'), /if \(opts\.ambient\) e\.ambient = true;/);
+  for (const path of ['world/WaveRunner.ts', 'progression/loot/Shop.ts', 'world/StageDirector.ts']) {
+    const text = await src(path);
+    assert.match(text, /function fightAlive\(/, path);
+    assert.ok(path === 'world/StageDirector.ts' ? !/aliveCount\(\) (===|>|<=|>=) /.test(text.replace('if (ctx.enemies.aliveCount() > 0) ctx.enemies.killAll();', '')) : !/aliveCount\(\) (===|>|<=|>=|\+)/.test(text), `${path} 还有直接拿 aliveCount 判断的地方`);
+  }
+});
+
 test('elite branches preserve authored population and every promoted body can arrive inside its room', () => {
   for (const plan of WHITEBOX_PLANS.filter(p => p.index < 5)) {
     const node = nodeFor(plan, 'elite'), L = generateWhitebox(node), fights = buildWhiteboxFights(L, node);

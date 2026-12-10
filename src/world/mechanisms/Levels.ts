@@ -528,7 +528,9 @@ export class ZheduoLevel {
     const at = new THREE.Vector3(...d.roamerRoute[0]);
     const snapped = new THREE.Vector3();
     if (ctx.nav.nearestWalkable(at, snapped) && snapped.distanceTo(at) <= 6) at.copy(snapped);
-    this.roamer = ctx.enemies.spawn(d.roamerId, { position: at, elite: true, level: ctx.run.difficulty });
+    // 游荡的怪：不算进遭遇的存活数。不带的话它一活着，整张图的遭遇都开不了打、打完的也清不了场（2026-12-10 实测：
+    // 开局 3 秒刷出来绕着刷出点转，人走到第一处营地什么都不发生，非得先满图找到这只三千多血的精英打死）
+    this.roamer = ctx.enemies.spawn(d.roamerId, { position: at, elite: true, level: ctx.run.difficulty, ambient: true });
     if (!this.roamer) console.warn(`[4-1] 刷不出穷奇（名册里没有 ${d.roamerId}？）`);
   }
 }

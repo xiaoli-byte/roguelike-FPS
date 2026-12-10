@@ -172,6 +172,9 @@ function fightSite(site: UnityEncounter, mirrored: boolean): SpawnSite {
     // 世界方向的偏移，不随场地旋转（LootDirector.OnSiteCleared：site.position + chestOffset；导出时已和位置一样翻过 x）
     chestOffset: { x: num(offset?.[0], 0), y: num(offset?.[1], 0), z: num(offset?.[2], 0) },
     roadside: !!site.roadside,
+    triggerRadius: Math.max(1, num(site.triggerRadius, num(site.arenaRadius, 16))),
+    requireSight: site.requireSight !== false,
+    autoTrigger: site.autoTrigger !== false,
   };
 }
 

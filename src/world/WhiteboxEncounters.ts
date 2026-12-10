@@ -93,6 +93,14 @@ export interface FightSite {
   reward: string;
   chestOffset: { x: number; y: number; z: number };
   roadside: boolean;
+  /**
+   * 触发（Unity EncounterSite.ShouldTrigger / SeesSite）：triggerRadius 用来算「走得够深就不看视线」（半径一半以内）；
+   * requireSight = false 的不看视线；autoTrigger = 走近自动开打。可选（optional）又自动触发的是路遇、兽群，
+   * 照 Unity 走近就打；不自动的（藏宝点守军）才藏在隐秘入口后面、调查了才开
+   */
+  triggerRadius: number;
+  requireSight: boolean;
+  autoTrigger: boolean;
 }
 
 export function whiteboxRoomContains(plan: WhiteboxPlan, roomId: string, point: P2, halfWidth = 0): boolean {

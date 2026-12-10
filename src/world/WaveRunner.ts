@@ -22,6 +22,18 @@ import { LAVA_SWIMMERS, acceptsMode, cueTime, enterSiteSpawn, spawnModeFor, spaw
 import type { SpawnMode } from './SpawnModes';
 import type { FightSite } from './WhiteboxEncounters';
 
+/**
+ * 算进遭遇的活怪数：游荡的怪（SpawnOptions.ambient，4-1 满图巡游的穷奇）不算——它活着不该挡住开打、清场、下一波和买东西。
+ * 测试桩没有 list 时退回 aliveCount
+ */
+function fightAlive(enemies: { readonly list?: readonly { alive: boolean; ambient?: boolean }[]; aliveCount?(): number } | undefined): number {
+  const list = enemies?.list;
+  if (!list) return enemies?.aliveCount?.() ?? 0;
+  let n = 0;
+  for (const e of list) if (e.alive && !e.ambient) n++;
+  return n;
+}
+
 const WARN_LEAD = .8;
 export const BOSS_LEAD = 1;
 const MIN_SPAWN_DIST = 10;
@@ -202,7 +214,7 @@ export class WaveRunner {
     if (this.next < this.waves.length) {
       if (Number.isNaN(this.nextAt) && this.pending.length === 0) {
         const w = this.waves[this.next];
-        if (ctx.enemies.aliveCount() <= Math.max(0, w.triggerRemaining ?? 0)) this.nextAt = t + Math.max(0, w.delay ?? 1.2);
+        if (fightAlive(ctx.enemies) <= Math.max(0, w.triggerRemaining ?? 0)) this.nextAt = t + Math.max(0, w.delay ?? 1.2);
       }
       if (t >= this.nextAt) this.startWave(t);
     }
@@ -215,8 +227,8 @@ export class WaveRunner {
       if (t < p.warnAt) continue;
       if (site) {
         // Unity EncounterSite.Tick:469-473：场上活着的 + 本场地正在预警的 ≥ max(1, maxAlive) 时这一只 0.25 s 后再试；已经在预警的不撤
-        if (!p.boss && !p.warned && ctx.enemies.aliveCount() + warning >= cap) { p.spaceBlocked = false; p.warnAt = t + RETRY_DELAY; p.at = p.warnAt + this.lead(p); continue; }
-      } else if (!p.boss && ctx.enemies.aliveCount() >= cap) { p.spaceBlocked = false; this.defer(p, t); continue; }
+        if (!p.boss && !p.warned && fightAlive(ctx.enemies) + warning >= cap) { p.spaceBlocked = false; p.warnAt = t + RETRY_DELAY; p.at = p.warnAt + this.lead(p); continue; }
+      } else if (!p.boss && fightAlive(ctx.enemies) >= cap) { p.spaceBlocked = false; this.defer(p, t); continue; }
       if (!p.warned) {
         if ((!p.boss || this.spawnRegion?.contains) && (!p.pos || !this.pointSafe(p.pos, p, t))) this.choose(p, t);
         if (!p.pos) { p.spaceBlocked = true; if (p.blockedSince < 0) p.blockedSince = t; this.defer(p, t); continue; }

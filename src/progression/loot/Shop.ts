@@ -11,6 +11,18 @@ import { weaponPrompt } from './weaponPrompt';
 import { buildShopLayout, SHOP_COUNTER_FRONT_DISTANCE } from './shopLayout';
 
 /**
+ * 算进遭遇的活怪数：游荡的怪（SpawnOptions.ambient，4-1 满图巡游的穷奇）不算——它活着不该挡住开打、清场、下一波和买东西。
+ * 测试桩没有 list 时退回 aliveCount
+ */
+function fightAlive(enemies: { readonly list?: readonly { alive: boolean; ambient?: boolean }[]; aliveCount?(): number } | undefined): number {
+  const list = enemies?.list;
+  if (!list) return enemies?.aliveCount?.() ?? 0;
+  let n = 0;
+  for (const e of list) if (e.alive && !e.ambient) n++;
+  return n;
+}
+
+/**
  * 商店：弧形排列的摊位（武器 ×2、秘卷 ×1–2、生命药剂、弹药箱）+ 居中的强化台。
  * 摊位上悬浮展示商品模型，头顶是 CanvasTexture 价格牌；按 F 购买。
  */
@@ -291,7 +303,7 @@ export class ShopManager {
       || ctx.game.state !== 'playing' || !ctx.player.alive) return;
     // Recovery is a priced repeatable service between fights. The boss preparation shop
     // stays standing during the fight, so retreating to it must not become a heal loop.
-    if ((ctx.enemies?.aliveCount() ?? 0) > 0) return this.deny('战斗中无法交易');
+    if (fightAlive(ctx.enemies) > 0) return this.deny('战斗中无法交易');
     const w = ctx.weapons;
     let price = s.price;
 

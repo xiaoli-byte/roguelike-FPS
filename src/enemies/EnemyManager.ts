@@ -106,6 +106,7 @@ export class EnemyManager implements IEnemyManager {
       console.error(`[EnemyManager] 生成敌人 "${defId}" 失败`, err);
       return null;
     }
+    if (opts.ambient) e.ambient = true;
     this.enemies.push(e);
     this.ctx.events.emit('enemy:spawned', { enemy: e });
     return e;

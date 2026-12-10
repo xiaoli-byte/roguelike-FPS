@@ -34,6 +34,18 @@ import { roomChallengeActive } from './desert/rooms/active';
 import { plateauDocument } from './plateau/stage/document';
 import { UnityLevelLibrary, prepareUnityScene, unityHeights, unityPoint, type UnitySceneDocument } from './UnityLevelLibrary';
 
+/**
+ * 算进遭遇的活怪数：游荡的怪（SpawnOptions.ambient，4-1 满图巡游的穷奇）不算——它活着不该挡住开打、清场、下一波和买东西。
+ * 测试桩没有 list 时退回 aliveCount
+ */
+function fightAlive(enemies: { readonly list?: readonly { alive: boolean; ambient?: boolean }[]; aliveCount?(): number } | undefined): number {
+  const list = enemies?.list;
+  if (!list) return enemies?.aliveCount?.() ?? 0;
+  let n = 0;
+  for (const e of list) if (e.alive && !e.ambient) n++;
+  return n;
+}
+
 /** 进场后第一波开始的时间（秒） */
 const FIRST_WAVE_AT = 2;
 /** Boss 进场 2.5 秒后刷出（开波时显示 BOSS_LEAD 秒预警） */
@@ -517,8 +529,9 @@ export class StageDirector implements IStageDirector {
       const passage = plan.passages.find(p => p.id === id)!;
       return [passage.from, passage.to];
     }));
+    // 可选又自动触发的场景据点（路遇、兽群）照 Unity 走近就打，不藏在隐秘入口后面
     const rooms = new Set([
-      ...this.whiteboxFights.filter(f => f.optional).map(f => f.room),
+      ...this.whiteboxFights.filter(f => f.optional && !f.site?.autoTrigger).map(f => f.room),
       ...plan.rewards.filter(r => !mainRooms.has(r.room)).map(r => r.room),
     ]);
     for (const room of rooms) {
@@ -537,7 +550,7 @@ export class StageDirector implements IStageDirector {
       L.whitebox!.checkpoints.push({ id: `challenge-${room}`, label: `隐秘入口 · ${plan.rooms.find(r => r.id === room)!.label}`,
         x: safe.x, z: safe.z, yaw: Math.atan2(position.x - arena.center.x, position.z - arena.center.z) });
       this.challengeEntrances.push(new ChallengeEntrance(this.ctx, room, safe, parent,
-        () => !this.encounterWaves && this.adventureState?.phase !== 'battle' && this.ctx.enemies.aliveCount() === 0
+        () => !this.encounterWaves && this.adventureState?.phase !== 'battle' && fightAlive(this.ctx.enemies) === 0
           && this.t >= this.nextEncounterAt && (!fight || fight.requires.every(id =>
             this.adventureState?.encounters?.find(e => e.id === id)?.phase === 'cleared')),
         () => {
@@ -557,7 +570,7 @@ export class StageDirector implements IStageDirector {
   private activateAdventure(arena: ArenaInfo): boolean {
     const state = this.adventureState;
     if (!state || state.phase !== 'explore' || !this.stage || this.ctx.game.state !== 'playing' || !this.ctx.player.alive) return false;
-    if (this.encounterWaves || this.ctx.enemies.aliveCount() > 0) {
+    if (this.encounterWaves || fightAlive(this.ctx.enemies) > 0) {
       this.ctx.ui.toast('先解决正在交战的守卫，再启动祭坛试炼', '#ffb57c');
       return false;
     }
@@ -582,7 +595,7 @@ export class StageDirector implements IStageDirector {
     if (this.encounterWaves) {
       this.encounterWaves.update(this.t);
       if (this.encounterWaves.current >= 0) this.waveIndex = this.encounterWaves.current;
-      if (this.encounterWaves.done && this.t - this.encounterWaves.lastActivity > .4 && ctx.enemies.aliveCount() === 0) {
+      if (this.encounterWaves.done && this.t - this.encounterWaves.lastActivity > .4 && fightAlive(ctx.enemies) === 0) {
         const encounter = state.encounters?.find(e => e.id === this.activeEncounterId);
         if (encounter) {
           encounter.phase = 'cleared';
@@ -595,7 +608,7 @@ export class StageDirector implements IStageDirector {
       }
       return;
     }
-    if (state.phase !== 'explore' || this.t < this.nextEncounterAt || ctx.enemies.aliveCount() > 0) return;
+    if (state.phase !== 'explore' || this.t < this.nextEncounterAt || fightAlive(ctx.enemies) > 0) return;
     const player = ctx.player.position;
     if (Math.abs(player.y - arena.floorY) > 3) return;
     const candidates = (source.encounters ?? []).map((e, ordinal) => ({ e, ordinal,
@@ -629,7 +642,7 @@ export class StageDirector implements IStageDirector {
     if (this.encounterWaves) {
       this.encounterWaves.update(this.t);
       if (this.encounterWaves.current >= 0) this.waveIndex = this.encounterWaves.current;
-      if (this.encounterWaves.done && this.t - this.encounterWaves.lastActivity > .4 && ctx.enemies.aliveCount() === 0) {
+      if (this.encounterWaves.done && this.t - this.encounterWaves.lastActivity > .4 && fightAlive(ctx.enemies) === 0) {
         const info = state.encounters?.find(e => e.id === this.activeEncounterId);
         const fight = this.activeWhiteboxFight;
         if (info) {
@@ -644,7 +657,7 @@ export class StageDirector implements IStageDirector {
       }
       return;
     }
-    if ((state.phase !== 'explore' && state.phase !== 'cleared') || this.t < this.nextEncounterAt || ctx.enemies.aliveCount() > 0) return;
+    if ((state.phase !== 'explore' && state.phase !== 'cleared') || this.t < this.nextEncounterAt || fightAlive(ctx.enemies) > 0) return;
     const player = ctx.player.position;
     // 白盒关卡是一整块平地，按 floorY 判断在不在场地层；Unity 开放图的高低起伏大，同 Unity EncounterSite 只看水平距离，
     // 首领场的高度由它自己的 contains 判断（UnitySceneAdapter：首领场地面 ±6 m）
@@ -653,7 +666,8 @@ export class StageDirector implements IStageDirector {
     if (this.stage?.type === 'boss' && plan?.preparation
       && insidePlanRoom(plan, plan.preparation.room, player)) return;
     const candidate = this.whiteboxFights.find(fight => {
-      if (fight.optional && !this.investigatedRooms.has(fight.room)) return false;
+      // 可选的：白盒的支路房、场景据点里不自动触发的（藏宝点守军）要先在隐秘入口调查；可选又自动触发的场景据点（路遇、兽群）照 Unity 走近就打
+      if (fight.optional && !fight.site?.autoTrigger && !this.investigatedRooms.has(fight.room)) return false;
       if (state.phase === 'cleared' && fight.final) return false;
       if (state.encounters?.find(e => e.id === fight.id)?.phase !== 'undiscovered') return false;
       if (fight.requires.some(id => state.encounters?.find(e => e.id === id)?.phase !== 'cleared')) return false;
@@ -670,6 +684,20 @@ export class StageDirector implements IStageDirector {
       if (this.unityDocument && fight.id.startsWith('boss:')) return true;
       // 封闭房间（触发区是多边形）：站进去就开打，不看视线
       if (fight.sightless) return true;
+      // 场景据点照 Unity EncounterSite.ShouldTrigger / SeesSite：不要求视线的、或走到触发半径一半以内的直接开打；
+      // 否则眼睛（离地 1.6 m）看得到场地中心或任一站位（各自离地 1.2 m，用场景文档里的真实高度）。原来瞄的是
+      // 关卡 floorY + 1.2：起伏的开放图上那一点常埋在地下 10 多米，视线永远被地形挡住、遭遇开不了（2026-12-10，4-1 七处兽群）
+      if (fight.site) {
+        const s = fight.site;
+        if (!s.requireSight || Math.hypot(player.x - fight.position.x, player.z - fight.position.z) <= s.triggerRadius * 0.5) return true;
+        this.encounterEye.copy(player); this.encounterEye.y += 1.6;
+        this.encounterTarget.set(fight.position.x, s.y + 1.2, fight.position.z);
+        if (!ctx.world.segmentBlocked(this.encounterEye, this.encounterTarget)) return true;
+        return fight.anchors.some(a => {
+          this.encounterTarget.set(a.x, (a.y ?? s.y) + 1.2, a.z);
+          return !ctx.world.segmentBlocked(this.encounterEye, this.encounterTarget);
+        });
+      }
       this.encounterEye.copy(player); this.encounterEye.y += 1.2;
       this.encounterTarget.set(fight.facing.x, arena.floorY + 1.2, fight.facing.z);
       return !ctx.world.segmentBlocked(this.encounterEye, this.encounterTarget);
@@ -851,7 +879,7 @@ export class StageDirector implements IStageDirector {
     if (this.waves && !this.cleared) {
       this.waves.update(t);
       if (this.waves.current >= 0) this.waveIndex = this.waves.current;
-      if (this.waves.done && t - this.waves.lastActivity > 0.4 && t >= this.clearHoldUntil && ctx.enemies.aliveCount() === 0) this.onCleared();
+      if (this.waves.done && t - this.waves.lastActivity > 0.4 && t >= this.clearHoldUntil && fightAlive(ctx.enemies) === 0) this.onCleared();
     }
     if (this.layout?.whitebox && this.adventureState) {
       this.adventureState.spawnBlocked = (this.encounterWaves ?? this.waves)?.waitingForSpace ?? false;

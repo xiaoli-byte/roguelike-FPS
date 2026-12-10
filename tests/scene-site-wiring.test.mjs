@@ -126,6 +126,7 @@ test('fightsFor：老文档（没有新字段）按 Unity 缺省给 site；场�
     assert.deepEqual(fight.site, {
       source: 'scene', y: 3.5, gather: .4, promote: 0, squadAffix: '', maxAlive: 10, minPlayerDistance: 10, maxPlayerDistance: 36,
       stagger: .18, armRadius: 0, reward: 'scroll', chestOffset: { x: 0, y: 0, z: -8 }, roadside: false, mirrored: true,
+      triggerRadius: 20, requireSight: true, autoTrigger: true,
     }, '手写 / level.json 文档（没有 scene = Unity 导出）的坐标是镜像来的');
     assert.deepEqual(fight.points, [{ x: 10, z: -20, y: 3.5 }], '场地中心候选点带上场地的真实高度');
     assert.deepEqual(fight.anchors, [{ x: 12, y: 4, z: -18, lane: 0, role: 'ranged' }], '没有新字段的站位：和以前一样只有位置 / lane / 角色');
@@ -159,6 +160,7 @@ test('fightsFor：站位 / 条目 / 场地级的新字段都带到 WhiteboxFight
   assert.deepEqual(fight.site, {
     source: 'scene', y: 3.5, gather: 1.5, promote: 0, squadAffix: '', maxAlive: 8, minPlayerDistance: 6, maxPlayerDistance: 6,
     stagger: .3, armRadius: 70, reward: '', chestOffset: { x: 0, y: 0, z: -8 }, roadside: true, mirrored: true,
+    triggerRadius: 20, requireSight: true, autoTrigger: true,
   }, '空词缀（YAML null）当 ""；距离带 max ≥ min');
   assert.equal(unityFights({ ...doc, scene: 'Redo/1-1' })[0].site.mirrored, false, '第一章重做版（desert/redo 编的网页原生坐标）不镜像');
   assert.equal(unityFights({ ...doc, scene: 'plateau:4-1' })[0].site.mirrored, true, '高原 4-1 的玩法数据是 Unity 导出的');
@@ -496,6 +498,48 @@ test('真图 2-1：arena.perches、走法后的文档交给导航、开战时局
       assert.equal(ctx.record.chests.length, chestsBefore + 1);
       assert.deepEqual([placed.pos.x, placed.pos.z], [active.position.x + active.site.chestOffset.x, active.position.z + active.site.chestOffset.z]);
     } else assert.equal(ctx.record.chests.length, chestsBefore);
+    director.unload();
+  } finally {
+    CombatDirector.force = null;
+    globalThis.__defaultDef = undefined;
+  }
+});
+
+// 2026-12-10：Unity 导出图（第二到第四章）一半的遭遇是「可选」——Unity 里只是「不算进关卡目标」，路遇、兽群走近照样自动开打；
+// 网页原来把它们统统藏在白盒支路的隐秘入口后面（要找到入口按 F 调查才开），4-1、4-3 一场兽群都打不起来。
+// 视线也照 Unity SeesSite 瞄场地的真实高度：原来瞄关卡 floorY + 1.2，起伏的开放图上那一点埋在地下，永远看不见
+test('真图 2-1：可选又自动触发的据点走近就打、不建隐秘入口；不自动触发的（藏宝点守军）照旧要调查；视线瞄场地的真实高度', async () => {
+  CombatDirector.force = false;
+  globalThis.__defaultDef = id => id.startsWith('boss_') ? { id, hp: 9000, isBoss: true } : { id, hp: 100 };
+  globalThis.__runners = [];
+  try {
+    const ctx = context();
+    const director = new StageDirector(ctx);
+    await director.load({ chapter: 1, index: 0, type: 'combat', reward: 'scroll', theme: 'frost', map: '2-1' });
+    const auto = director.whiteboxFights.find(f => f.site && f.optional && f.site.autoTrigger && f.requires.length === 0);
+    const guarded = director.whiteboxFights.find(f => f.site && f.optional && !f.site.autoTrigger);
+    assert.ok(auto && guarded, '2-1 有可选自动的路遇、也有不自动的藏宝点守军');
+    // 建了隐秘入口的房（sideRooms）
+    const entranceRooms = director.sideRooms;
+    assert.equal(director.challengeEntrances.length, entranceRooms.size);
+    assert.equal(entranceRooms.has(auto.room), false, '路遇不建隐秘入口');
+    assert.equal(entranceRooms.has(guarded.room), true, '藏宝点守军照旧有隐秘入口');
+    const phase = f => director.exploration.encounters.find(e => e.id === f.id).phase;
+
+    // 藏宝点守军：没调查，站在场地中心也不开
+    ctx.player.position.set(guarded.position.x, guarded.site.y, guarded.position.z);
+    director.updateWhiteboxEncounters();
+    assert.equal(phase(guarded), 'undiscovered');
+
+    // 路遇：站在触发半径一半以外、还在场地里，看得见场地中心（真实高度 + 1.2）就开；视线瞄的是 site.y + 1.2，不是 floorY
+    const targets = [];
+    ctx.world.segmentBlocked = (from, to) => { targets.push(to.y); return Math.abs(to.y - (auto.site.y + 1.2)) > 1e-6; };
+    const r = auto.site.triggerRadius * 0.5 + 1;
+    ctx.player.position.set(auto.position.x + r, auto.site.y, auto.position.z);
+    assert.ok(auto.contains(ctx.player.position, auto.entryDepth), '这一点还在场地里');
+    director.updateWhiteboxEncounters();
+    assert.equal(phase(auto), 'active', '不用调查就开打');
+    assert.ok(Math.abs(targets[0] - (auto.site.y + 1.2)) < 1e-6, `视线瞄 ${targets[0]}，该是 ${auto.site.y + 1.2}`);
     director.unload();
   } finally {
     CombatDirector.force = null;

@@ -71,6 +71,8 @@ export abstract class EnemyBase implements IEnemy {
   maxArmor: number;
   alive = true;
   removed = false;
+  /** 游荡的怪（SpawnOptions.ambient）：不算进遭遇的存活数 */
+  ambient = false;
   readonly isElite: boolean;
   readonly isBoss: boolean;
   readonly flying: boolean;

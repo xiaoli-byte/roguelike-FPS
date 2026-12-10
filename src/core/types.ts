@@ -642,6 +642,11 @@ export interface SpawnOptions {
   affix?: string;
   /** 强度倍率，通常 = run.difficulty */
   level?: number;
+  /**
+   * 世界里自己游荡的怪（4-1 满图巡游的穷奇）：不算进遭遇的存活数——不挡下一场遭遇开打，也不挡正在打的那场清场。
+   * 它照样追人、照样能被打死，只是不属于任何一场遭遇
+   */
+  ambient?: boolean;
 }
 
 export interface EnemyRayHit {
@@ -653,6 +658,8 @@ export interface EnemyRayHit {
 
 export interface IEnemy {
   readonly id: number;
+  /** 刷出时带了 SpawnOptions.ambient：游荡的怪，不算进遭遇的存活数 */
+  ambient?: boolean;
   readonly def: EnemyDef;
   readonly displayName: string;
   readonly position: THREE.Vector3;
