@@ -1093,7 +1093,7 @@ export class StageDirector implements IStageDirector {
    * 覆盖不到的地方——2026-12-10 机器人实打：2-1 冰柱林五只猩猩和狐妖一只踩一只摞到导航面上方 8–17 m、追不过来也下不来；
    * 2-2 玉京殿前两只青鸟钻进殿前台地底下 14 m 悬停。它们活着这一场就清不掉，后面的遭遇也全开不了。
    * 地面怪离最近的导航面高出 5 m 以上或低 2.5 m 以上、飞的钻到导航面以下 2.5 m，连续 4 秒（跳扑、击飞、出场跳崖这些一下子的不算）
-   * 就放回那个导航点（飞的放在它上方悬停高度）。只管 Unity 导出的开放地形图——第一章的房间、白盒平地照旧，
+   * 就放回那个导航点（飞的放在它上方悬停高度；那个点和玩家不连通时放到玩家附近）。只管 Unity 导出的开放地形图——第一章的房间、白盒平地照旧，
    * 肥遗这类钻沙的、首领、游荡的怪、看不见 / 打不着的（在钻地、在出场）都不管
    */
   private navGuard(): void {
@@ -1114,6 +1114,10 @@ export class StageDirector implements IStageDirector {
       if (since === undefined) { this.offNavSince.set(e, now); continue; }
       if (now - since < 4) continue;
       this.offNavSince.delete(e);
+      // 那个导航点和玩家不连通（它就是因为走不过去才顺着崖壁直线往上爬的——2-1 冰柱林旁那面几十米的崖壁）：放回去它马上又爬，
+      // 直接放到玩家附近 10–16 m 的可走点（同残敌传送）；连通的才放回原处
+      _path.length = 0;
+      if (!ctx.nav.findPath(_w, ctx.player.position, _path) && ctx.nav.randomWalkable(ctx.player.position, 10, 16, _v) && this.whiteboxRecoveryPoint(e, _v)) _w.copy(_v);
       const lift = e.flying ? Math.max(2.5, (e as { hoverHeight?: number }).hoverHeight ?? 3) : 0.05;
       e.position.set(_w.x, _w.y + lift, _w.z);
       e.velocity.set(0, 0, 0);

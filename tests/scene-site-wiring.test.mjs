@@ -656,3 +656,21 @@ test('召唤物（冰壁）出现 / 消失不算战斗进展：狐巫隔几秒�
   director.onEnemyKilled(mob);
   assert.equal(director.lastProgress, 50);
 });
+
+test('导航面约束：落回去的导航点和玩家不连通（顺崖壁往上爬的）就放到玩家附近，不放回崖底', () => {
+  const ctx = context();
+  ctx.fx.spawnEffect = () => {};
+  ctx.nav.nearestWalkable = (p, out) => { out.set(p.x, 30, p.z); return true; };
+  ctx.nav.findPath = () => false;
+  ctx.nav.randomWalkable = (center, _a, _b, out) => { out.set(center.x + 12, center.y, center.z); return true; };
+  ctx.player.position.set(0, 35, 0);
+  const director = new StageDirector(ctx);
+  director.arena = { minX: -200, maxX: 200, minZ: -200, maxZ: 200, floorY: 0, killY: -60, openTerrain: true,
+    center: new THREE.Vector3(), playerSpawn: new THREE.Vector3(), playerYaw: 0 };
+  director.unityDocument = {};
+  const climber = { alive: true, flying: false, isBoss: false, def: { id: 'xingxing', color: 0 }, root: { visible: true },
+    position: new THREE.Vector3(40, 45, 40), velocity: new THREE.Vector3() };
+  ctx.enemies.list.push(climber);
+  for (let t = 0; t <= 5; t += .5) { director.t = t; director.navGuard(); }
+  assert.deepEqual(climber.position.toArray(), [12, 35.05, 0]);
+});
