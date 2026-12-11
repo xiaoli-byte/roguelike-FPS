@@ -15,7 +15,9 @@ import type { Foe } from './foe';
 import type { WarnHandle } from './fx';
 import { MoveRunner, movesOf, type MoveDef } from './moves';
 import type { CamShot, Shot } from './cinema';
-import type { BossBar } from './hud';
+
+/** 首领血条要读的几样（名字、血量、阶段、破防条） */
+export interface BossBar { label: string; hp: number; maxHp: number; phase: number; phaseName: string; breakK: number; broken: boolean }
 
 export interface BossSphere { bone: string; r: number; mult: number; part?: string }
 

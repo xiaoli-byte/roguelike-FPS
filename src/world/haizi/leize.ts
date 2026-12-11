@@ -17,11 +17,8 @@ import { orbitCam, type Shot } from '../plateau/play/cinema';
 import type { DamageInfo, HitSphere } from '../plateau/play/core';
 import { defineMoves, type MoveDef } from '../plateau/play/moves';
 import type { CollisionWorld, BoxCollider } from '../plateau/walker';
-import type { Pillar } from './scene';
-import type { LakeSurface } from './scene';
+import type { LeizeLake, LeizePillar, LeizeSession } from './arena';
 import { COIL, ISLAND, LAKE } from './spec';
-import type { HaiziTerrain } from './terrain';
-import type { LeizePlay } from './play';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
@@ -211,7 +208,7 @@ export class LeizeBoss extends Boss {
   private readonly beam: { core: THREE.Mesh; glow: THREE.Mesh };
   private archT = 0;
 
-  constructor(private readonly g: LeizePlay, private readonly terrain: HaiziTerrain, world: CollisionWorld, readonly lake: LakeSurface, readonly pillars: Pillar[]) {
+  constructor(private readonly g: LeizeSession, world: CollisionWorld, readonly lake: LeizeLake, readonly pillars: LeizePillar[]) {
     const root = new THREE.Group();
     root.name = 'boss-leize';
     const c = spawnCreature('SK_Boss_Leize');
@@ -328,7 +325,7 @@ export class LeizeBoss extends Boss {
   }
 
   /** 导雷石柱的雷劈中神面 */
-  struckByPillar(p: Pillar): void {
+  struckByPillar(p: LeizePillar): void {
     const ctx = this.ctx;
     const face = this.boneWorld('face', new THREE.Vector3());
     for (let i = 0; i < 5; i++) ctx.fx.arc(p.top, face, i ? '#ff7ae6' : '#ffffff', 0.45, 2.5);

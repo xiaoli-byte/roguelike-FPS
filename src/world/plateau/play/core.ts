@@ -129,7 +129,7 @@ export interface PlayCtx {
   wake(x: number, z: number, r: number): void;
   /** 屏幕震动（0..1） */
   shake(amount: number): void;
-  /** 音效（检视页接 src/audio/SynthPlayer.ts；正式游戏的适配层不接 = 没声）：at 给了就按距离衰减、左右摆位 */
+  /** 音效（原来检视页接合成器，已删；正式游戏的适配层不接 = 没声）：at 给了就按距离衰减、左右摆位 */
   sfx?(id: SfxId, at?: THREE.Vector3, volume?: number): void;
   /** 燎的火落在这里（燃爆雷、火灵、炎心子弹）：点燃龙卷、烽火这类场地机关 */
   onFire(at: THREE.Vector3, r: number): void;

@@ -48,7 +48,6 @@ const directorUrl = await tsModule('../src/world/StageDirector.ts', {
   // 第一章美术重建层（src/world/desert/）：测试里不改文档
   './desert': dataModule(`export const desertArt = () => null; export const patchDesertDocument = doc => doc; export const prepareDesertArt = async () => {}; export const desertDocument = () => null;`),
   './desert/rooms/active': dataModule(`export const roomChallengeActive = () => false;`),
-  './plateau/stage/document': dataModule(`export const plateauDocument = () => null;`),
   './UnityLevelLibrary': dataModule('export const UnityLevelLibrary={scene:()=>null}; export function unityHeights(){return new Float32Array();} export function unityPoint(){return {};} export async function prepareUnityScene(){}'),
 });
 const { StageDirector } = await import(directorUrl);

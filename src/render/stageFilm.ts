@@ -1,5 +1,5 @@
 /**
- * 关卡自带的出图后期（第四章网页原生高原场景的 FilmPost：印片 LUT、泛光、部分自动曝光……，plateau/stage/layer.ts 挂上）。
+ * 关卡自带的出图后期（FilmPost：印片 LUT、泛光、部分自动曝光……）。原来由第四章网页原生高原场景挂上（已随开放大图删掉，tag open-world-final 的 plateau/stage/layer.ts）；后三章重做的场景进正式游戏时接这里。
  * Game.render 先问它：挂着就由它画这一帧（连枪模一起），不走 Unity 场景那套 PostStack；卸下时把色调映射还给 Game。
  */
 import * as THREE from 'three';

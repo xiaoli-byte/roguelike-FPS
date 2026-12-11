@@ -5,9 +5,7 @@
  * 只为看场景，不追求和正式游戏的碰撞完全一致。
  */
 import * as THREE from 'three';
-import { MAP } from './spec';
 import type { HeightGrid } from './grid';
-import { basinDistance } from './terrain';
 
 /** off：暂时关掉（被落石砸断的栈道、被淹的跳石） */
 export interface BoxCollider { kind: 'box'; x: number; z: number; hx: number; hz: number; yaw: number; y0: number; y1: number; walkable: boolean; off?: boolean }
@@ -126,12 +124,12 @@ export class Walker {
 
   /**
    * bound：到可玩区边界的有符号距离（区内为负），softBoundary：超出多少米开始起风把人推回去。
-   * 默认是 4-1 的盆地轮廓；4-2 传峡谷坡顶。
+   * 不传就没有边界。
    */
   constructor(
     private readonly world: CollisionWorld,
-    private readonly bound: (x: number, z: number) => number = basinDistance,
-    private readonly softBoundary = MAP.softBoundary,
+    private readonly bound: (x: number, z: number) => number = () => -Infinity,
+    private readonly softBoundary = 24,
   ) {}
 
   place(x: number, z: number, y?: number): void {

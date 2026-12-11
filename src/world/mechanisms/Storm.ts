@@ -313,7 +313,7 @@ export function stepTicket(t: StormTicket, dt: number, random: () => number = Ma
 }
 
 /**
- * 关卡自己画天气（第四章网页原生的高原场景：plateau/stage/layer.ts 挂上）：挂上以后雷暴照样管票、落雷、导体、伤害，
+ * 关卡自己画天气（原来由第四章网页原生的高原场景挂上，已随开放大图删掉；后三章重做的场景用 plateau/weather.ts 时接这里）：挂上以后雷暴照样管票、落雷、导体、伤害，
  * 但不再压暗主光、改雾、压环境光、加后期层、画线段雨——强度和闪光每帧交给它，由高原自己的天气画出来（光、雾、天色、GPU 雨、淋湿）
  */
 export const stormVisuals: { external: ((level: number, flash: number) => void) | null } = { external: null };

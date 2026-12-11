@@ -1,7 +1,7 @@
 // 无头 Chromium 驱动（Chrome DevTools 协议，不依赖 playwright 包）：第四章脚本化试玩、截图用。
 //
 //   const b = await launch({ width: 1280, height: 720 });
-//   await b.goto('http://localhost:5199/plateau-lab.html?play');
+//   await b.goto('http://localhost:5199/sample-lab.html');
 //   await b.waitFor('window.plateau?.play?.ready');
 //   await b.eval('plateau.simulate(2)');
 //   await b.shot('docs/art/review/ch4-combat/xxx.jpg');

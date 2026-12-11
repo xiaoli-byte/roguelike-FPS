@@ -3,7 +3,6 @@
  * 补丁只做三件事：云影（只压直射光）、地表细节噪声、建筑轮廓光；全部材质共用同一份 uniform。
  */
 import * as THREE from 'three';
-import { WIND } from './spec';
 
 export const WORLD_UNIFORMS = {
   uTime: { value: 0 },
@@ -30,9 +29,9 @@ export const WORLD_UNIFORMS = {
   uWetOn: { value: typeof location !== 'undefined' && new URLSearchParams(location.search).get('wet') === '0' ? 0 : 1 },
   /** 地形 / 岩壳天空可见度（AO）的强度：1 = 开，0 = 关（网址 ao=0，对照用） */
   uSkyAo: { value: typeof location !== 'undefined' && new URLSearchParams(location.search).get('ao') === '0' ? 0 : 1 },
-  /** 风场：飞廉巢穴 (x, z, 影响半径) 与基础风向（spec.WIND，见 wind.ts） */
-  uWindLair: { value: new THREE.Vector3(WIND.lair[0], WIND.lair[1], WIND.radius) },
-  uWindBase: { value: new THREE.Vector2(WIND.base[0], WIND.base[1]).normalize() },
+  /** 风场：风眼 (x, z, 影响半径) 与基础风向（缺省值是原 4-1 的：飞廉巢穴在东北角，风从西南来） */
+  uWindLair: { value: new THREE.Vector3(40, -228, 300) },
+  uWindBase: { value: new THREE.Vector2(1, 0.35).normalize() },
   /** 全图阵风 0..1（4-2 的峡谷风）：经幡抖得更快更猛；4-1 不用，一直是 0 */
   uGust: { value: 0 },
 };

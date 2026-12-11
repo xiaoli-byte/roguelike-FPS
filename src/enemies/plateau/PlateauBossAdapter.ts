@@ -1,6 +1,8 @@
 /**
- * 4-4 终局首领「雷泽雷神」进正式游戏（第四章网页原生高原场景，plateau=1）：行为、招式、演出仍由检视页的 haizi/leize.ts 驱动，
- * 这一层把它接到和其他首领同样的 EnemyBase / Registry 路径上（同普通雷魅的 PlateauFoeAdapter）：
+ * 4-4 终局首领「雷泽雷神」进正式游戏：行为、招式、演出由 world/haizi/leize.ts 驱动，
+ * 这一层把它接到和其他首领同样的 EnemyBase / Registry 路径上（同普通雷魅的 PlateauFoeAdapter）。
+ * 场地（湖面、导雷柱、碰撞、天气）从 world/haizi/arena.ts 的 leizeArena() 取：原来的 4-4 神山海子湖景已随开放大图删掉
+ * （2026-12-11，旧实现见 tag open-world-final），新的 4-4 首领场搭好后 setLeizeArena 交进来；没有场地时生成会报错。
  *   · 上下文：复用 PlateauFoeAdapter 的 PlateauCombatRuntime（打玩家、落雷、元素、地形、碰撞），另配三样检视页会话才有的：
  *     演出（检视页的 Cinema：登场 / 转阶段 / 倒下的镜头表、黑边、名字卡，按 E / 空格跳过看过的）、玩家朝向 / 眼位、天气（高原层的 Weather）；
  *   · 镜头：演出接管时每帧在玩家写完相机之后（ctx.tasks）改主相机，锁输入、收枪、收 HUD、玩家无敌（同正式的 BossIntroDirector）；
@@ -16,12 +18,8 @@ import { BLAST_POISE, isBlastHit, isDotHit, isReactionHit } from '../HitReaction
 import { PlateauCombatRuntime } from './PlateauFoeAdapter';
 import { Cinema } from '../../world/plateau/play/cinema';
 import type { DamageInfo, Elem, HitSphere, KnockBack } from '../../world/plateau/play/core';
-import { FIRE_STATE } from '../../world/plateau/landmarks';
+import { leizeArena, type LeizeArena, type LeizePillar, type LeizeSession } from '../../world/haizi/arena';
 import { LeizeBoss } from '../../world/haizi/leize';
-import type { LeizePlay } from '../../world/haizi/play';
-import type { Pillar } from '../../world/haizi/scene';
-import { activePlateauLayer } from '../../world/plateau/stage/layer';
-import type { Haizi44 } from '../../world/plateau/stage/world44';
 
 /** 血量按夔的换算（检视页夔 12000 → 正式 34400 / 3.4）：检视页 30000 → 约 25300 */
 export const LEIZE_DEF: EnemyDef = {
@@ -35,10 +33,10 @@ export class PlateauBossAdapter extends EnemyBase {
   readonly runtime: PlateauCombatRuntime;
   readonly boss: LeizeBoss;
   private readonly cinema: Cinema;
-  private readonly haizi: Haizi44;
+  private readonly arena: LeizeArena;
   private lastHp: number;
   /** 这一帧的射线打中了哪根柱子的雷晶（onDamaged 里转成放电，不伤雷神） */
-  private crystal: { pillar: Pillar; frame: number } | null = null;
+  private crystal: { pillar: LeizePillar; frame: number } | null = null;
   private hintAt = -10;
   private soak = 0;
   private locked = false;
@@ -53,10 +51,9 @@ export class PlateauBossAdapter extends EnemyBase {
 
   constructor(ctx: GameContext, def: EnemyDef, opts: SpawnOptions) {
     super(ctx, def, opts);
-    const layer = activePlateauLayer;
-    const haizi = (layer?.world as { haizi?: Haizi44 } | undefined)?.haizi;
-    if (!layer || !haizi) throw new Error('雷泽雷神要在 4-4 神山海子的高原场景里（网址 plateau=1）');
-    this.haizi = haizi;
+    const arena = leizeArena();
+    if (!arena) throw new Error('雷泽雷神没有首领场地：旧的 4-4 湖景已删，新的首领场要先 setLeizeArena（world/haizi/arena.ts）');
+    this.arena = arena;
     this.runtime = new PlateauCombatRuntime(ctx);
     this.cinema = new Cinema();
     const self = this;
@@ -68,8 +65,8 @@ export class PlateauBossAdapter extends EnemyBase {
       const p = ctx.player.position, dx = p.x - x, dz = p.z - z, d = Math.max(0.5, Math.hypot(dx, dz));
       return { x: dx / d * k, z: dz / d * k, up };
     };
-    session.groundAt = (x: number, z: number): number => Math.max(haizi.world.groundAt(x, z, 60), haizi.terrain.waterLevelAt(x, z));
-    Object.defineProperty(session, 'weather', { get: () => layer.weather });
+    session.groundAt = (x: number, z: number): number => Math.max(arena.world.groundAt(x, z, 60), arena.waterLevelAt(x, z));
+    Object.defineProperty(session, 'weather', { get: () => arena.weather });
     // 检视页的行走者（Walker）：脚底就是正式玩家的位置（同一个向量，改它就是挪人），竖直速度、冲量、推开都转给正式玩家
     const P = ctx.player;
     const walker = {
@@ -84,7 +81,7 @@ export class PlateauBossAdapter extends EnemyBase {
       shove: (dx: number, dz: number) => { P.position.x += dx; P.position.z += dz; },
     };
     Object.defineProperty(session, 'walker', { get: () => walker });
-    this.boss = new LeizeBoss(session as unknown as LeizePlay, haizi.terrain, haizi.world, haizi.arena.lake, haizi.arena.pillars);
+    this.boss = new LeizeBoss(session as unknown as LeizeSession, arena.world, arena.lake, arena.pillars);
     this.boss.maxHp = this.boss.hp = this.maxHp;
     this.hpValue = this.hp;
     Object.defineProperty(this, 'hp', {
@@ -151,14 +148,14 @@ export class PlateauBossAdapter extends EnemyBase {
   }
 
   override raycastHit(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number, out: { distance: number; headshot: boolean }): boolean {
-    let best = maxDist, headshot = false, pillar: Pillar | null = null;
+    let best = maxDist, headshot = false, pillar: LeizePillar | null = null;
     for (const s of this.boss.spheres()) {
       if (s.r <= 0) continue;
       const d = raySphere(origin, dir, s.c, s.r);
       if (d >= 0 && d < best) { best = d; headshot = s.mult > 1; pillar = null; }
     }
     // 柱顶雷晶（检视页的 CrystalTarget：半径 0.8）
-    for (const p of this.haizi.arena.pillars) {
+    for (const p of this.arena.pillars) {
       const d = raySphere(origin, dir, p.top, 0.8);
       if (d >= 0 && d < best) { best = d; headshot = false; pillar = p; }
     }
@@ -217,7 +214,7 @@ export class PlateauBossAdapter extends EnemyBase {
     if (!B.defeated) B.hit(B.hp + 1, 1, result.request.point ?? B.center(_p));
   }
 
-  private discharge(p: Pillar): void {
+  private discharge(p: LeizePillar): void {
     const B = this.boss;
     if (p.charge < 0.999) {
       if (this.ctx.time.now - this.hintAt > 3) {
@@ -248,8 +245,8 @@ export class PlateauBossAdapter extends EnemyBase {
     this.runtime.fx.update(dt, this.runtime.center, P.radius);
     // 二阶段起湖水通电：站在浅水里挨电（同检视页 LeizePlay.tick）
     if (B.active && !B.defeated && B.phase >= 2 && !B.inShow && P.alive) {
-      const T = this.haizi.terrain, F = P.position;
-      const inWater = T.waterDepthAt(F.x, F.z) > 0.05 && F.y < T.waterLevelAt(F.x, F.z) + 0.15;
+      const A = this.arena, F = P.position;
+      const inWater = A.waterDepthAt(F.x, F.z) > 0.05 && F.y < A.waterLevelAt(F.x, F.z) + 0.15;
       this.soak -= dt;
       if (inWater && this.soak <= 0) { this.soak = 0.5; ctx.combat.damagePlayer(4, 'shock', this, F); }
     }
@@ -259,8 +256,8 @@ export class PlateauBossAdapter extends EnemyBase {
       if (B.hp < this.hp) { this.hp = Math.max(1, B.hp); this.lastHp = this.hp; }
       return;
     }
-    // 倒下：湖心岛的灵火点亮；演出放完再走正式的击杀（补一刀）、再移除
-    if (!this.lit) { this.lit = true; FIRE_STATE.mask = undefined; FIRE_STATE.lit = 1; }
+    // 倒下：场地自己的收尾（原来是点亮湖心岛的灵火）；演出放完再走正式的击杀（补一刀）、再移除
+    if (!this.lit) { this.lit = true; this.arena.onDefeated?.(); }
     this.hp = 0;   // 下限挡着：极小的正数，血条见底
     if (B.inShow) return;
     if (this.alive) {
@@ -278,7 +275,7 @@ export class PlateauBossAdapter extends EnemyBase {
     if (this.locked) { this.ctx.input.enabled = true; this.ctx.ui.showHUD(true); this.ctx.weapons.setViewmodelVisible(true); }
     this.boss.host.removeFromParent();
     // 打到一半离开（读档、换关）：把它开的雷暴关掉
-    if (activePlateauLayer && !this.boss.defeated) activePlateauLayer.weather.stormy = false;
+    if (!this.boss.defeated) this.arena.weather.stormy = false;
     this.runtime.fx.clear();
     this.runtime.fx.group.removeFromParent();
     document.getElementById('cine')?.remove();

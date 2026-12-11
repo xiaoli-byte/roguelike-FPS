@@ -72,6 +72,6 @@ export function registerPlateauEnemies(): void {
   if (registered) return;
   registered = true;
   for (const def of PLATEAU_ENEMY_DEFS) registerEnemy(def, (ctx, opts) => new PlateauFoeAdapter(ctx, def, opts));
-  // 4-4 终局首领雷泽雷神（第四章网页原生高原场景，plateau=1）
+  // 4-4 终局首领雷泽雷神：要有首领场地才生成得出来（world/haizi/arena.ts；新的 4-4 首领场还没搭）
   registerEnemy(LEIZE_DEF, (ctx, opts) => new PlateauBossAdapter(ctx, LEIZE_DEF, opts));
 }
