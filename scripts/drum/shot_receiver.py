@@ -1,7 +1,7 @@
 """检视页截图的接收端：只监听本机，收 POST /save?name=<文件名> 的 PNG / JPEG，写进指定目录。
 
 用在无头 Chromium 起不来的机器上（scripts/plateau/cdp.mjs 拉不起浏览器时）：页面在随便哪个浏览器里渲染，
-自己把画面 POST 过来（drum-lab.html 的 drum.shots()，网址带 shots=http://127.0.0.1:<端口>）。
+自己把画面 POST 过来（sample-lab.html 的 sample.shots()，网址带 shots=http://127.0.0.1:<端口>）。
 
 用法（仓库根目录）：
   python scripts/drum/shot_receiver.py 5301 docs/art/concepts/scenes-v4/sample/raw

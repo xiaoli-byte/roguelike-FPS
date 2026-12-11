@@ -2,10 +2,10 @@
  * 第四章 · 雷泽夔鼓 · 4-A 虎座的实机样片（docs/level-design/scenes-v4/feasibility.md「先做样片」，ch4.md「4-A 虎座」）。
  * 只搭那一个画面，不接玩法：镜子一样的浅水，四条朱漆描金的虎腿（各带一只四趾的虎爪，趾尖包铜），头顶整片是鼓的肚子，
  * 正中的音孔漏下一根光柱；水上漂着掉下来的鼓钉帽，虎尾在后面拱出水面；鼓沿外面是紫色的雷暴。
- * 全章规则「雷落鼓响」：鼓沿那一圈铜钉一颗颗亮过去（倒数），雷落在鼓外的水上，一圈电光贴着水面扩开（水环）。
+ * 全章规则「雷落鼓响」：鼓沿那一圈铜钉一颗颗亮过去（倒数），雷劈在鼓外的缺口里，电顺着虎腿下来、从爪底下推出水环。
  *
  * 渲染和第四章进正式游戏的那一套一样（plateau/stage/layer.ts）：高原材质补丁、雷暴天气（plateau/weather.ts）、出图后期（FilmPost），
- * 检视页是 src/dev/drumLab.ts（drum-lab.html）。坐标：鼓心在原点，y 向上，水面 y = 0；主视觉从南（+z）往北看。
+ * 检视页是 sample-lab.html?map=4-A（样片的组装在 tigerSample.ts）。坐标：鼓心在原点，y 向上，水面 y = 0；主视觉从南（+z）往北看。
  */
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
