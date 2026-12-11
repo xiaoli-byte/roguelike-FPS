@@ -17,7 +17,7 @@
 
 环境艺术网格由本机 Hunyuan3D 生成，参考阶段只登记尺寸和相机，Blender 做技术处理。Hunyuan 接收概念图的图像条件，因此画风必须落实到新的概念原图：实际调用内置 ImageGen 时，将 `pipeline.toml` 的 `[concept].style` 明确纳入提示词，再附物件设定和四视图约束。`prepare_nature_batch.py` / `prepare_landmark_batch.py` / `prepare_architecture_batch.py` / `prepare_cliff_batch.py` 只登记原图与完整实际提示词，不会自动拼接风格。历史概念、提示词、审核和发布物按原样保留；修订开新版本。
 
-最新三章连续环境新增九件墙体、门楼与巨崖，均已发布；包括实际门洞净空、雪盖透明参考修正、运行时布局、十五个检视机位和本轮 1080p high 性能，见 [gunfire-scenes.md](../docs/gunfire-scenes.md)。概念记录保留内置 ImageGen 实际提示词，艺术网格采用本机 Hunyuan3D 2mv，审核作者明确为 `Codex AI visual review`。
+最新三章连续环境新增九件墙体、门楼与巨崖，均已发布；包括实际门洞净空、雪盖透明参考修正、运行时布局、十五个检视机位和本轮 1080p high 性能，见 gunfire-scenes.md（旧十五关白盒的场景装配记录，已删，见 tag open-world-final）。概念记录保留内置 ImageGen 实际提示词，艺术网格采用本机 Hunyuan3D 2mv，审核作者明确为 `Codex AI visual review`。
 
 后续环境概念统一减少写实腐蚀、密集裂纹、微小刻花和细碎枝叶，使用简洁手绘色块与稳定的立体结构。离线 Hunyuan 步数、体素分辨率与最终游戏性能分别评估；运行时成本由实际 LOD、贴图、材质、光照与实例数量控制。
 

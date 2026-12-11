@@ -2,7 +2,7 @@
 
 > **Unity 工程已于 2026-11-28 删除**：本文记录的是 Unity 版，文中的 `unity/` 路径、Unity 脚本和流程只能从 tag `unity-final` 查（`git show unity-final:unity/<路径>`）；现行的网页版见 `docs/threejs-migration.md`。
 
-Three.js 版的性能记录在 [performance.md](performance.md)，这份只管 Unity 版（`unity/`，URP 17，Unity 6000.5.4f1）。I4 的定义见 [unity-parity.md](unity-parity.md) 第 4 批。
+Three.js 版的性能记录在 performance.md（已删，见 tag open-world-final），这份只管 Unity 版（`unity/`，URP 17，Unity 6000.5.4f1）。I4 的定义见 [unity-parity.md](unity-parity.md) 第 4 批。
 I4 由两台机器上的两个会话分别做过，2026-10-30 合成这一份：本机（RTX 3070 台式机）和另一台（RTX 5090 Laptop，第 4 节）的数据都留着。
 
 结论：
