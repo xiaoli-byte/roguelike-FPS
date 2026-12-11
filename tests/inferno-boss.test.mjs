@@ -1,4 +1,4 @@
-// 火麒麟（boss_qilin）无头回归：在真实的祝融炉心殿（inferno-5 V2 白盒：熔岩掩码 + 导航网格 + 熔岩系统）上找炉心殿几何，
+// 火麒麟（boss_qilin）无头回归：在祝融炉心殿（老的 inferno-5 V2 白盒平面图，存成快照 tests/fixtures/boss-arenas/inferno-5-v2.json：熔岩掩码 + 导航网格 + 熔岩系统）上找炉心殿几何，
 // 构造首领，推进一阶段玄鳞的招式（踏火奔驰、张鳞、麟火、饮熔 + 锁扣坠鼎），强制越过 55% 血线验证巨鼎坠池、换成焚身，
 // 再推进焚身的熔流轮转（LavaSystem.addLavaArea 临时熔岩）、三连俯冲 → 喘息、吐息扫象限（石柱 / 倒鼎挡得住）。
 // 渲染与美术资产不参与：EnemyArt 换成空实现（等同 ?classic 的程序化兜底模型）。Math.random 用固定种子。
@@ -11,6 +11,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import * as THREE from 'three';
+import { bossArena, whiteboxPoint } from './boss-arena-fixture.mjs';
 
 // 固定随机：特效与少数抖动用 Math.random
 let seed = 20261012;
@@ -47,8 +48,6 @@ const ts = async path => import(await load(new URL(path, import.meta.url)));
 
 const { Rng } = await ts('../src/core/Rng.ts');
 const { TaskRunner } = await ts('../src/core/Tasks.ts');
-const { WHITEBOX_REDESIGN_PLANS } = await ts('../src/world/WhiteboxPlans.ts');
-const { generateWhitebox, whiteboxPoint } = await ts('../src/world/WhiteboxGen.ts');
 const { CollisionWorld } = await ts('../src/world/Collision.ts');
 const { NavGrid } = await ts('../src/world/NavGrid.ts');
 const { LavaSystem, onLava } = await ts('../src/world/Lava.ts');
@@ -59,7 +58,7 @@ const { QilinLock, QILIN_LOCK_DEF } = await ts('../src/enemies/bosses/QilinLock.
 const { Qilin, QILIN_DEF, qilinDebug } = await ts('../src/enemies/bosses/Qilin.ts');
 registerEnemy(QILIN_LOCK_DEF, (ctx, opts) => new QilinLock(ctx, opts));
 
-const plan = WHITEBOX_REDESIGN_PLANS.find(p => p.id === 'inferno-5-v2');
+const { plan, layout: infernoLayout } = await bossArena('inferno-5-v2');
 const DT = 1 / 30;
 const DEG = Math.PI / 180;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -67,10 +66,9 @@ const wrapDeg = d => ((d + 540) % 360) - 180;
 /** 平面图方位（0 = 东，+90° = 南）→ facing 约定（atan2(dx, dz)） */
 const planAngle = deg => Math.atan2(Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180));
 
-/** 祝融炉心殿的碰撞、导航与熔岩（与 StageDirector 相同：白盒碰撞盒 → NavGrid.setLava → build → LavaSystem） */
+/** 祝融炉心殿的碰撞、导航与熔岩（场地快照的碰撞盒 → NavGrid.setLava → build → LavaSystem） */
 function infernoArena(time = { now: 0, dt: DT, frame: 0 }, withLava = true) {
-  const node = { chapter: 2, index: 4, type: 'boss', theme: 'inferno', reward: 'coins' };
-  const L = generateWhitebox(node, { redesign: true });
+  const L = infernoLayout();
   const world = new CollisionWorld();
   for (const b of L.boxes) world.addBox(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, b.tag, b.noRaycast);
   const v = p => new THREE.Vector3(p.x, L.floorY, p.z);

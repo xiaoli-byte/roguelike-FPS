@@ -614,7 +614,7 @@ export interface EnemyDef {
   affixExclusions?: readonly string[];
   /** 冲锋型：遭遇里正面位只从场地远端进场、导演按 1.5 倍体量算（Unity charger），CombatDirector 读 */
   charger?: boolean;
-  /** 遭遇编排的站位角色（Unity placementRole）：WaveRunner 给没写角色的条目（Unity Auto）用它；WhiteboxEncounters / Waves 仍各有一张按 id 的表 */
+  /** 遭遇编排的站位角色（Unity placementRole）：WaveRunner 给没写角色的条目（Unity Auto）用它 */
   placement?: EnemyPlacement;
   /** 只站地面、不占高台站位（Unity groundOnly）：WaveRunner 选点时跳过高台锚点（elevated） */
   groundOnly?: boolean;

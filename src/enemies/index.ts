@@ -45,7 +45,7 @@ export function registerStandardEnemies(): void {
   registerEnemy(SHAMAN_DEF, (ctx, opts) => new Shaman(ctx, opts));
   registerEnemy(MORTAR_DEF, (ctx, opts) => new Mortar(ctx, opts));
   registerEnemy(MARKSMAN_DEF, (ctx, opts) => new Marksman(ctx, opts));
-  // 第一章新阵容（docs/art/enemy-roster-v2.md）：跳鼠刀兵已进第一章波次（Waves.ts / WhiteboxEncounters.ts），其余逐个实装中
+  // 第一章新阵容（docs/art/enemy-roster-v2.md）：逐个实装中
   registerEnemy(MIRAGE_TOAD_DEF, (ctx, opts) => new MirageToad(ctx, opts));
   registerEnemy(MIRAGE_TOAD_DECOY_DEF, (ctx, opts) => new MirageToadDecoy(ctx, opts));
   registerEnemy(JERBOA_BLADE_DEF, (ctx, opts) => new JerboaBlade(ctx, opts));

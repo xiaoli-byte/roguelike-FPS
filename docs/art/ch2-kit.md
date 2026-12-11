@@ -1,6 +1,6 @@
 # 第二章地图件（ART5）
 
-2026-10-22 完成 [unity-parity.md](../unity-parity.md) 第 5 节的 ART5。设计依据是 [unity-maps-v1.md](../level-design/unity-maps-v1.md) 第 2、5 节和 [plans-v2/frost.json](../level-design/plans-v2/frost.json)（2-1 冰瀑栈道、2-2 玉阶雪关的钟亭和挡土墙、2-3 瑶池冰湖的湖心亭、2-5 北冥冰台的冰窟）。
+2026-10-22 完成 [unity-parity.md](../unity-parity.md) 第 5 节的 ART5。设计依据是 [unity-maps-v1.md](../level-design/unity-maps-v1.md) 第 2、5 节和 V2 白盒平面图 plans-v2/frost.json（旧 V2 白盒平面图，2026-12-11 随手写白盒一起删了，查原文用 tag `open-world-final`）（2-1 冰瀑栈道、2-2 玉阶雪关的钟亭和挡土墙、2-3 瑶池冰湖的湖心亭、2-5 北冥冰台的冰窟）。
 
 清单里每一件都有 Unity Prefab（`unity/Assets/Art/Props/<ID>/`），ArtValidator 通过。摆放不在这里做，由地图单元 M21–M24 负责。
 

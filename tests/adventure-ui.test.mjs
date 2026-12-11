@@ -1,6 +1,7 @@
 // M11c 第二期（2026-11-21）改过：旧的行旅图 AdventureHUD（src/ui/AdventureHUD.ts，角落小地图 + 方向箭头）换成了 Unity 的
 // 罗盘条 + M 键全图（src/ui/MapMarkers.ts、hud/CompassStrip.ts、screens/MapScreen.ts）。原来对 AdventureHUD 和 dom 的打桩测试
-// 改成对同一批关卡状态（AdventureInfo）测新的地点表：地点从哪来、目标怎么选、距离与方位。后面两条检视页的测试没动。
+// 改成对同一批关卡状态（AdventureInfo）测新的地点表：地点从哪来、目标怎么选、距离与方位。
+// 2026-12-11：后面两条测的是旧地图检视页（details-lab 的场景模式、adventure-lab）的选关和传送，随检视页一起删了。
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -92,47 +93,4 @@ test('boss stages show the supply camp once near it and point at the boss arena'
   ctx.enemies.list.push({ isBoss: true, alive: true });
   model.update(ctx);
   assert.deepEqual(targetOf(model), { name: '首领战', verb: '首领战', meters: 45 });
-});
-
-async function isolatedFunction(path, name, nextName, bindings) {
-  const source = await readFile(new URL(path, import.meta.url), 'utf8');
-  const start = source.indexOf(`function ${name}(`), end = source.indexOf(nextName, start);
-  assert.ok(start >= 0 && end > start);
-  return import(dataModule(`${bindings}\nexport ${stripTypeScriptTypes(source.slice(start, end), { mode: 'transform' })}`));
-}
-
-test('both inspection selectors address all 15 chapter positions and default the last to boss', async () => {
-  globalThis.__inspectionControls = { theme: { value: 'desert' }, index: { value: '0' }, type: { value: 'auto' } };
-  const common = 'const themes=["desert","frost","inferno"],c=globalThis.__inspectionControls;';
-  const details = await isolatedFunction('../src/dev/detailsLab.ts', 'selectedSceneStage', 'function refreshStageChoices',
-    `${common}const sceneThemes=themes,subject=c.theme,sceneStage=c.index,sceneType=c.type;`);
-  const tour = await isolatedFunction('../src/dev/adventureLab.ts', 'selectedStage', 'refreshStageChoices();',
-    `${common}const theme=c.theme,stageIndex=c.index,stageType=c.type;`);
-  for (const [chapter, theme] of ['desert', 'frost', 'inferno'].entries()) for (let index = 0; index < 5; index++) {
-    const c = globalThis.__inspectionControls; c.theme.value = theme; c.index.value = String(index); c.type.value = 'auto';
-    for (const stage of [details.selectedSceneStage(), tour.selectedStage()]) {
-      assert.equal(stage.chapter, chapter); assert.equal(stage.index, index); assert.equal(stage.theme, theme);
-      assert.equal(stage.type, index === 4 ? 'boss' : 'combat');
-    }
-    for (const type of ['combat', 'elite', 'shop', 'treasure', 'boss']) {
-      c.type.value = type;
-      assert.equal(details.selectedSceneStage().type, type); assert.equal(tour.selectedStage().type, type);
-    }
-  }
-});
-
-test('encounter walkthrough searches inside trigger range with body clearance and refuses distant fallback', async () => {
-  let blocked = true, teleported = null, notifications = 0;
-  globalThis.__tourNav = { game: { state: 'playing' }, nav: { isWalkable(x) { return !blocked && x < -.2; } }, ui: { toast() { notifications++; } } };
-  globalThis.__tourGo = position => { teleported = position; };
-  const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
-  const { goNear } = await isolatedFunction('../src/dev/adventureLab.ts', 'goNear', 'altarButton.onclick',
-    `import * as THREE from '${threeUrl}';const ctx=globalThis.__tourNav,game=ctx.game,go=globalThis.__tourGo;`);
-  const point = new THREE.Vector3();
-  goNear(point, 4);
-  assert.equal(teleported, null); assert.equal(notifications, 1);
-  blocked = false; goNear(point, 4);
-  assert.ok(teleported); assert.ok(teleported.distanceTo(point) < 4);
-  assert.ok([[0, 0], [.5, 0], [-.5, 0], [0, .5], [0, -.5]]
-    .every(([x, z]) => globalThis.__tourNav.nav.isWalkable(teleported.x + x, teleported.z + z)));
 });

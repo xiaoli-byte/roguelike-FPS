@@ -58,7 +58,7 @@ const disabled = typeof location !== 'undefined' && new URLSearchParams(location
  * （ensureBound），换关释放用不到的（releaseUnused）；
  * weapons = 第一人称 / 掉落枪模（bind.source = 'weapon'，24 把 × 2048² 贴图，解码后约 1.5 GB）：手上的和各英雄的初始武器进关前读，
  * 掉落 / 商店 / 图鉴用到时现读（先用程序化枪模，读到后换上），换关释放其余的；
- * scene = 场景件（bind.source = 'scene'：232 条、约 120 MB），只有旧场景视图（ArenaView 路径）和检视页用——
+ * scene = 场景件（bind.source = 'scene'：232 条、约 120 MB），现在只有检视页（details-lab 的道具检视）用；原来用它的旧场景视图 2026-12-11 已删——
  * 关卡数据读自己的目录 public/assets/levels（src/world/level/catalog.ts），不经清单；
  * all = 三份都要（检视页）。
  */

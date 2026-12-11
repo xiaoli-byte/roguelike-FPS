@@ -12,9 +12,6 @@ async function tsModule(path, imports = {}) {
   return dataModule(source);
 }
 const { Rng } = await import(await tsModule('../src/core/Rng.ts'));
-const { buildWaves, buildEncounterWaves, placementForEnemy } = await import(await tsModule('../src/enemies/Waves.ts', {
-  './bosses': dataModule("export function bossIdForChapter(ch) { return ['boss_colossus','boss_matriarch','boss_warlord'][ch]; }"),
-}));
 const bodyDefs = Object.fromEntries(await Promise.all([
   ...['Grunt', 'Archer', 'Bomber', 'Brute', 'Wisp', 'Shaman', 'Mortar', 'Marksman'].map(name => [name.toLowerCase(), name]),
   ['jerboa_blade', 'JerboaBlade'],
@@ -25,14 +22,6 @@ const bodyDefs = Object.fromEntries(await Promise.all([
     ...(/groundOnly:\s*true/.test(source) ? { groundOnly: true } : {}) }];
 })));
 const { CollisionWorld } = await import(await tsModule('../src/world/Collision.ts', { './UnityTriangles': await tsModule('../src/world/UnityTriangles.ts'), './UnityHeightSampling': await tsModule('../src/world/UnityHeightSampling.ts') }));
-const navUrl = await tsModule('../src/world/NavGrid.ts', { '../core/math': await tsModule('../src/core/math.ts') });
-const { NavGrid } = await import(navUrl);
-const stageDesignUrl = await tsModule('../src/world/StageDesign.ts');
-const adventureUrl = await tsModule('../src/world/AdventureGen.ts', { './NavGrid': navUrl, './StageDesign': stageDesignUrl });
-const { generateLevel } = await import(await tsModule('../src/world/LevelGen.ts', {
-  './LevelCheck': await tsModule('../src/world/LevelCheck.ts', { './NavGrid': navUrl }),
-  './Themes': await tsModule('../src/world/Themes.ts'), './AdventureGen': adventureUrl, './StageDesign': stageDesignUrl,
-}));
 // 据点出场方式要的额外定义：会飞的火鸦、余烬起身的炭童、熔岩里游的火鼍、近战成群的火鼠（holdBack 只对 role === 'melee'）
 const extraDefs = {
   fire_crow: { radius: .5, height: 1.2, flying: true, placement: 'ranged' },
@@ -48,72 +37,8 @@ const { WaveRunner, DEFAULT_ARRIVAL, resolveArrivalDelay } = await import(await 
   './SpawnModes': spawnModesUrl,
 }));
 const { cueTime, spawnModeFor, acceptsMode } = await import(spawnModesUrl);
-const themes = ['desert', 'frost', 'inferno'];
-const stage = (chapter, index, type = 'combat') => ({ chapter, index, type, theme: themes[chapter], reward: 'coins' });
-const total = plans => plans.reduce((n, w) => n + w.entries.reduce((n, e) => n + e.count, 0), 0);
-const countId = (plans, id) => plans.flatMap(w => w.entries).filter(e => e.enemyId === id).reduce((n, e) => n + e.count, 0);
-const normalIds = new Set(['grunt', 'archer', 'bomber', 'brute', 'wisp', 'shaman', 'mortar', 'marksman', 'jerboa_blade']);
-const placements = new Set(['assault', 'flank', 'ranged', 'precision', 'artillery', 'support']);
-
-test('12 stage formations vary by chapter/index and stay within the whole-route population budget', () => {
-  const chapterSignatures = [];
-  for (let chapter = 0; chapter < 3; chapter++) {
-    const signatures = new Set();
-    for (let index = 0; index < 4; index++) for (let seed = 1; seed <= 40; seed++) {
-      const ctx = { rng: new Rng(seed) }, node = stage(chapter, index);
-      const main = buildWaves(ctx, node);
-      const approach0 = buildEncounterWaves(ctx, node, 'approach', 0);
-      const approach1 = buildEncounterWaves(ctx, node, 'approach', 1);
-      const cache = buildEncounterWaves(ctx, node, 'cache', 0);
-      const oneRoute = total(main) + total(approach0) + total(cache);
-      const allRoutes = oneRoute + total(approach1);
-      assert.ok(oneRoute >= 18 && allRoutes <= 30, chapter + '/' + index + ': ' + oneRoute + '..' + allRoutes);
-      for (const wave of [...main, ...approach0, ...approach1, ...cache]) {
-        assert.ok(total([wave]) >= 3 && total([wave]) <= 7);
-        assert.ok(wave.label && wave.hint);
-        for (const e of wave.entries) {
-          assert.ok(normalIds.has(e.enemyId)); assert.ok(placements.has(e.placement));
-          assert.ok(e.count > 0 && Number.isInteger(e.count)); assert.ok(e.arrivalDelay >= 0);
-        }
-      }
-      if (seed === 1) signatures.add(JSON.stringify(main.map(w => w.entries.map(e => [e.enemyId, e.count, e.placement]))));
-    }
-    assert.equal(signatures.size, 4, 'every non-boss stage needs a different tactical formation');
-    chapterSignatures.push([...signatures].join('|'));
-  }
-  assert.equal(new Set(chapterSignatures).size, 3);
-});
-
-test('weapon roles are introduced deliberately; elite promotions preserve population and source plans', () => {
-  assert.deepEqual([...normalIds].map(id => [id, placementForEnemy(id)]), [
-    ['grunt', 'assault'], ['archer', 'ranged'], ['bomber', 'flank'], ['brute', 'assault'],
-    ['wisp', 'ranged'], ['shaman', 'support'], ['mortar', 'artillery'], ['marksman', 'precision'],
-    ['jerboa_blade', 'flank'],
-  ]);
-  for (let index = 0; index < 4; index++) {
-    const node = stage(0, index), ctx = { rng: new Rng(10) };
-    const plans = [...buildWaves(ctx, node), ...buildEncounterWaves(ctx, node, 'approach', 0), ...buildEncounterWaves(ctx, node, 'approach', 1)];
-    if (index < 2) assert.equal(countId(plans, 'brute'), 0);
-    if (index < 3) assert.equal(countId(plans, 'mortar'), 0);
-    assert.equal(countId(plans, 'shaman'), 0); assert.equal(countId(plans, 'marksman'), 0);
-  }
-  assert.ok(countId(buildWaves({ rng: new Rng(1) }, stage(0, 3)), 'mortar') > 0);
-  assert.ok(countId(buildWaves({ rng: new Rng(1) }, stage(1, 0)), 'shaman') > 0);
-  assert.equal(countId(buildWaves({ rng: new Rng(1) }, stage(1, 0)), 'marksman'), 0);
-  assert.ok(countId(buildWaves({ rng: new Rng(1) }, stage(1, 1)), 'marksman') > 0);
-  for (let chapter = 0; chapter < 3; chapter++) for (let index = 0; index < 4; index++) {
-    const normal = buildWaves({ rng: new Rng(33) }, stage(chapter, index));
-    const elite = buildWaves({ rng: new Rng(33) }, stage(chapter, index, 'elite'));
-    assert.equal(elite.length, 2); assert.ok(total(elite) <= total(normal));
-    assert.equal(elite.flatMap(w => w.entries).filter(e => e.elite).reduce((n, e) => n + e.count, 0), chapter === 2 ? 3 : 2);
-    assert.deepEqual(buildWaves({ rng: new Rng(33) }, stage(chapter, index)), normal, 'elite assembly must not mutate shared formation data');
-  }
-  for (const type of ['shop', 'treasure']) {
-    assert.deepEqual(buildWaves({ rng: new Rng(1) }, stage(0, 0, type)), []);
-    assert.deepEqual(buildEncounterWaves({ rng: new Rng(1) }, stage(0, 0, type), 'cache', 0), []);
-  }
-  for (let chapter = 0; chapter < 3; chapter++) assert.equal(total(buildWaves({ rng: new Rng(1) }, stage(chapter, 4, 'boss'))), 1);
-});
+/** 这八种老敌人 + 跳鼠刀兵各自的站位角色（给「按角色放站位」的夹具用；原来从已删的 enemies/Waves.ts 的同一张表读） */
+const PLACEMENT = { grunt: 'assault', archer: 'ranged', bomber: 'flank', brute: 'assault', wisp: 'ranged', shaman: 'support', mortar: 'artillery', marksman: 'precision', jerboa_blade: 'flank' };
 
 /** regional：true = 旧的路线遭遇区域（带 anchors）；对象 = 在缺省区域上覆盖（场景据点传 site，见 scene()） */
 function fixture(entries, anchors, regional = false) {
@@ -255,7 +180,7 @@ test('waitingForSpace distinguishes failed placement from scheduled arrivals and
 
 test('all eight enemy bodies use actual dimensions and elite scale to reject narrow stations', () => {
   for (const [id, def] of Object.entries(bodyDefs)) for (const elite of [false, true]) {
-    const f = fixture([{ enemyId: id, count: 1, elite }], [anchor(placementForEnemy(id), 0, 0, -18)]);
+    const f = fixture([{ enemyId: id, count: 1, elite }], [anchor(PLACEMENT[id], 0, 0, -18)]);
     const world = f.ctx.world = new CollisionWorld();
     world.addBox(-60, -1, -60, 60, 0, 60, 'floor');
     // A body can stand on the floor; a solid slab above its head is harmless.
@@ -294,10 +219,7 @@ test('random fallback and final arrival recheck static body clearance and restar
 // ───────────── 场景文档据点（Unity EncounterSite.StartWave / Tick + SpawnStations.Pick）：region.site 存在才走 ─────────────
 
 test('条目 arrivalDelay < 0 按解析后的站位角色取默认（Unity SpawnStations.DefaultArrival），没写仍按 0', async () => {
-  const waves = await readFile(new URL('../src/enemies/Waves.ts', import.meta.url), 'utf8');
-  const arrival = Object.fromEntries([...waves.match(/const ARRIVAL[^=]*= \{([^}]+)\}/)[1].matchAll(/(\w+): ([\d.]+)/g)].map(m => [m[1], Number(m[2])]));
   const frozen = JSON.parse(await readFile(new URL('./fixtures/spec/elite-affixes.json', import.meta.url), 'utf8')).stations.defaultArrival;
-  assert.deepEqual({ ...DEFAULT_ARRIVAL }, arrival, '同 enemies/Waves.ts 的 ARRIVAL');
   assert.deepEqual({ ...DEFAULT_ARRIVAL }, { assault: 0, ...frozen }, '同 Unity 冻结规格');
   assert.equal(resolveArrivalDelay(-1, 'support'), .6); assert.equal(resolveArrivalDelay(undefined, 'support'), 0);
   assert.equal(resolveArrivalDelay(NaN, 'artillery'), 0); assert.equal(resolveArrivalDelay(1.5, 'artillery'), 1.5);
@@ -641,115 +563,4 @@ test('场景据点不查场地半径 / 房间轮廓、不把场地中心当候�
   f.advance(0, 1.2); assert.equal(f.spawns.length, 1); near(f.spawns[0].at, center, '一个站位都没有：用场地中心');
   const w2 = fixture([{ enemyId: 'grunt', count: 1 }], [anchor('auto', 0, 0, -5)], true); w2.arena.spawnPoints = [center];
   w2.advance(0, 1.2); assert.equal(w2.spawns.length, 1, '白盒场地照旧把场地中心当候选'); near(w2.spawns[0].at, center);
-});
-
-function simulateGenerated(L, position, arena, plans, region, firstAt) {
-  const world = new CollisionWorld(), pad = L.wallThickness + 12;
-  world.addBox(L.minX - pad, L.floorY - 4, L.minZ - pad, L.maxX + pad, L.floorY, L.maxZ + pad, 'floor');
-  for (const b of L.boxes) world.addBox(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, b.tag, b.noRaycast);
-  let time = 0;
-  const enemies = [], starts = [], warnings = [], spawns = [];
-  const ctx = { world, rng: new Rng(20261004), time: { now: 0 }, run: { difficulty: 1 },
-    player: { position: position.clone(), yaw: L.playerYaw },
-    fx: { groundWarning(pos, _r, duration) {
-      const warning = { position: pos.clone(), time, duration, end: Infinity }; warnings.push(warning);
-      return () => { warning.end = time; };
-    }, shake() {} }, audio: { play() {} },
-    enemies: { list: enemies, aliveCount: () => enemies.filter(e => e.alive).length,
-      spawn(id, options) {
-        const def = bodyDefs[id], scale = options.elite ? 1.25 : 1, pos = options.position.clone();
-        assert.equal(world.overlapsBody(pos.x, pos.y, pos.z, def.radius * scale + .15, def.height * scale + .1), null);
-        const e = { id, alive: true, position: pos, radius: def.radius * scale, time, elite: !!options.elite,
-          wave: starts.length - 1 }; enemies.push(e); spawns.push(e); return e;
-      } },
-  };
-  ctx.nav = new NavGrid(ctx); ctx.nav.build(arena);
-  ctx.nav.setRamps(L.ramps.map(r => ({ ...r, topY: L.floorY + r.top,
-    foot: new THREE.Vector3(r.foot.x, L.floorY, r.foot.z), head: new THREE.Vector3(r.head.x, L.floorY + r.top, r.head.z) })));
-  assert.ok(ctx.nav.isWalkable(position.x, position.z), L.adventure.designId + ': probe player must stand on the actual navigation grid at ' + position.toArray());
-  assert.equal(world.overlapsBody(position.x, position.y, position.z, .4, 1.8), null, 'probe player must fit its position');
-  const runner = new WaveRunner(ctx, arena, plans, firstAt, new THREE.Vector3(L.bossPoint.x, L.floorY, L.bossPoint.z),
-    index => starts.push({ index, time }), region);
-  for (let step = 0; step <= 400; step++) {
-    time = step / 10; ctx.time.now = time;
-    // Model combat completion without moving the player or bypassing queued arrivals.
-    for (const e of enemies) if (time - e.time >= 2.5) e.alive = false;
-    runner.update(time);
-    if (runner.done) break;
-  }
-  const actual = spawns.length, expected = total(plans);
-  const arrivals = starts.map(s => spawns.filter(e => e.wave === s.index).map(e => e.time - s.time));
-  for (const e of spawns) {
-    const warning = warnings.find(w => w.position.distanceTo(e.position) < 1e-8 && w.end === e.time && e.time - w.time >= .8 - 1e-7);
-    assert.ok(warning && e.time - warning.time >= .8 - 1e-7, 'generated stage must retain its complete visible warning');
-  }
-  return { actual, expected, done: runner.done, elapsed: time, spawns,
-    first: arrivals.flatMap(a => a.length ? [Math.min(...a)] : []),
-    last: arrivals.flatMap(a => a.length ? [Math.max(...a)] : []),
-    pending: runner.pending.map(p => ({ id: p.id, elite: p.elite, role: p.placement, pos: p.pos?.toArray() ?? null })) };
-}
-
-function altarEntrance(L, arena, desired) {
-  // Choose a legal standing cell on the approach, rather than assume every
-  // fractional point three metres from the objective occupies a clear nav cell.
-  const world = new CollisionWorld();
-  for (const b of L.boxes) world.addBox(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, b.tag, b.noRaycast);
-  const nav = new NavGrid({ world, time: { now: 0 }, rng: new Rng(20261004), enemies: { list: [] } }); nav.build(arena);
-  const point = desired.clone();
-  if (!nav.isWalkable(point.x, point.z)) assert.ok(nav.nearestWalkable(desired, point), 'altar approach needs a legal standing cell');
-  assert.ok(point.distanceTo(desired) <= 1.5 && point.distanceTo(arena.center) <= 4.1, L.adventure.designId + ': entry probe ' + desired.toArray() + '→' + point.toArray() + ' must stay on the approach and inside altar interaction range of ' + arena.center.toArray());
-  assert.equal(world.overlapsBody(point.x, point.y, point.z, .4, 1.8), null);
-  return point;
-}
-
-test('seed 20261004: all generated encounter centres and altar entrances flush every real wave, including elite shields', t => {
-  const failures = [], summaries = [], first = [], last = [];
-  let scenarios = 0, complete = 0, eliteShields = 0;
-  const v = (p, L) => new THREE.Vector3(p.x, L.floorY, p.z);
-  for (let chapter = 0; chapter < 3; chapter++) for (let index = 0; index < 4; index++) {
-    const node = stage(chapter, index);
-    const L = generateLevel(new Rng(20261004 ^ (chapter * 7919 + index * 104729 + 17)), node, { adventure: true });
-    assert.ok(L.adventure?.encounters?.length, 'the probe must test the actual semi-open layout');
-    const base = { minX: L.minX, minZ: L.minZ, maxX: L.maxX, maxZ: L.maxZ, floorY: L.floorY,
-      center: v(L.adventure.objective, L), spawnPoints: L.spawnPoints.map(p => v(p, L)),
-      spawnAnchors: L.adventure.spawnAnchors.map(a => ({ position: v(a, L), role: a.role, lane: a.lane })) };
-    let population = 0;
-    const check = (label, pos, arena, plans, region, firstAt) => {
-      const result = simulateGenerated(L, pos, arena, plans, region, firstAt); scenarios++;
-      if (result.actual !== result.expected || !result.done) failures.push({ slot: (chapter + 1) + '-' + (index + 1), label, ...result });
-      else complete++;
-      first.push(...result.first); last.push(...result.last);
-      eliteShields += result.spawns.filter(e => e.id === 'brute' && e.elite).length;
-      return result;
-    };
-    for (const [ordinal, e] of L.adventure.encounters.entries()) {
-      const anchors = e.anchors.map(a => ({ position: v(a, L), role: a.role, lane: a.lane }));
-      const arena = { ...base, center: v(e, L), spawnPoints: anchors.map(a => a.position), spawnAnchors: anchors };
-      const plans = buildEncounterWaves({ rng: new Rng(20261004) }, node, e.kind, ordinal); population += total(plans);
-      check(e.id, v(e, L), arena, plans, { center: arena.center, minRadius: 0, maxRadius: e.arenaRadius, minPlayerDistance: 10 }, .4);
-    }
-    const approach = L.adventure.paths.find(path => path.points.at(-1).x === L.adventure.objective.x && path.points.at(-1).z === L.adventure.objective.z);
-    assert.ok(approach, 'altar entrance must come from an actual route');
-    const direction = v(approach.points.at(-2), L).sub(base.center).normalize();
-    const entrance = altarEntrance(L, base, base.center.clone().addScaledVector(direction, 3));
-    const region = { center: base.center, minRadius: 12, maxRadius: 23, minPlayerDistance: 12 };
-    const plans = buildWaves({ rng: new Rng(20261004) }, node); population += total(plans);
-    check('altar-entrance', entrance, base, plans, region, 2);
-    // Elite branch keeps the same real geometry, and may promote the wide shield body.
-    const elitePlans = buildWaves({ rng: new Rng(20261004) }, { ...node, type: 'elite' });
-    check('elite-altar-entrance', entrance, base, elitePlans, region, 2);
-    const shieldWave = plans.find(w => w.entries.some(e => e.enemyId === 'brute'));
-    if (shieldWave) {
-      const shield = shieldWave.entries.find(e => e.enemyId === 'brute');
-      check('elite-shield-clearance', entrance, base,
-        [{ entries: [{ ...shield, count: 1, elite: true }], triggerRemaining: 0 }], region, 2);
-    }
-    assert.ok(population >= 18 && population <= 30, 'real generated encounters + altar exceed the slot population budget');
-    summaries.push((chapter + 1) + '-' + (index + 1) + ':' + population);
-  }
-  assert.equal(failures.length, 0, JSON.stringify(failures)); assert.ok(eliteShields > 0, 'wide elite bodies must actually arrive');
-  t.diagnostic('Generated population ' + summaries.join(' '));
-  t.diagnostic('Completed ' + complete + '/' + scenarios + ' fixed-position simulations; elite shields=' + eliteShields
-    + '; wave start→first=' + Math.min(...first).toFixed(1) + '..' + Math.max(...first).toFixed(1)
-    + 's; wave start→last=' + Math.min(...last).toFixed(1) + '..' + Math.max(...last).toFixed(1) + 's');
 });

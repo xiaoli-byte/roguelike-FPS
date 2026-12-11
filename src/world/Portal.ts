@@ -35,8 +35,6 @@ const RISE_DEPTH = 6.6;
 const HOLE_Y = 2.2;
 const HOLE_R = 1.7;
 const BASE_H = 0.3;
-/** 神龛模式：旋涡放大倍数与中心高度（拱洞约 4.9 m 宽、6.6 m 高） */
-const SHRINE_SWIRL_SCALE = 1.3, SHRINE_SWIRL_Y = 3.1;
 
 function cssHex(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`;
@@ -290,15 +288,12 @@ export class Portal {
   private lastUse = -10;
   private disposed = false;
   private readonly yaw: number;
-  /** Standing in a level's portal shrine: the shrine is the frame, so no stone gate, roof, base or colliders. */
-  private readonly inShrine: boolean;
 
   /**
    * @param yaw 门朝向（模型 +Z 指向玩家一侧），建议为 90° 的整数倍以便碰撞盒精确
    * @param delay 延迟多少秒后开始升起
-   * @param shrine 立在关卡的传送门神龛拱洞里：神龛就是门框，不建石框 / 屋顶 / 底座，旋涡放大填满拱洞
    */
-  constructor(private readonly ctx: GameContext, readonly node: StageNode, pos: THREE.Vector3, yaw: number, parent: THREE.Object3D, delay = 0, shrine = false) {
+  constructor(private readonly ctx: GameContext, readonly node: StageNode, pos: THREE.Vector3, yaw: number, parent: THREE.Object3D, delay = 0) {
     const s = getShared();
     this.position = pos.clone();
     this.age = -Math.max(0, delay);
@@ -311,9 +306,7 @@ export class Portal {
     this.root.add(this.lift);
     this.lift.position.y = -RISE_DEPTH;
     this.root.visible = false;
-    this.inShrine = shrine;
-    // 神龛拱洞约 4.9 m 宽、6.6 m 高：旋涡放大到半径约 2.2 m，中心抬到拱洞中部
-    const swirlScale = shrine ? SHRINE_SWIRL_SCALE : 1, swirlY = shrine ? SHRINE_SWIRL_Y : BASE_H + HOLE_Y;
+    const swirlY = BASE_H + HOLE_Y;
 
     // 基座 + 台阶
     const frame = frameFor(ctx.run?.stage?.theme);
@@ -333,31 +326,27 @@ export class Portal {
     const ridge = new THREE.Mesh(s.box, frame.gold);
     ridge.scale.set(5.7, 0.26, 0.3);
     ridge.position.y = BASE_H + 5.37;
-    if (!shrine) {
-      this.lift.add(base, step, gate, roof, ridge);
-      for (const sx of [-1, 1]) {
-        const tip = new THREE.Mesh(s.cone, frame.roof);
-        tip.scale.set(0.16, 0.8, 0.16);
-        tip.position.set(sx * 2.95, BASE_H + 5.3, 0);
-        tip.rotation.z = -sx * 0.9;
-        this.lift.add(tip);
-      }
-      const orb = new THREE.Mesh(s.cone, rimMaterial(color));
-      orb.scale.set(0.22, 0.55, 0.22);
-      orb.position.set(0, BASE_H + 5.5, 0);
-      this.lift.add(orb);
+    this.lift.add(base, step, gate, roof, ridge);
+    for (const sx of [-1, 1]) {
+      const tip = new THREE.Mesh(s.cone, frame.roof);
+      tip.scale.set(0.16, 0.8, 0.16);
+      tip.position.set(sx * 2.95, BASE_H + 5.3, 0);
+      tip.rotation.z = -sx * 0.9;
+      this.lift.add(tip);
     }
+    const orb = new THREE.Mesh(s.cone, rimMaterial(color));
+    orb.scale.set(0.22, 0.55, 0.22);
+    orb.position.set(0, BASE_H + 5.5, 0);
+    this.lift.add(orb);
     // 光环（前后两圈）与旋涡
     for (const z of [-0.31, 0.31]) {
       const rim = new THREE.Mesh(s.rim, rimMaterial(color));
-      rim.position.set(0, swirlY, z * swirlScale);
-      rim.scale.setScalar(swirlScale);
+      rim.position.set(0, swirlY, z);
       this.lift.add(rim);
     }
     this.swirlMat = fxMaterial(SWIRL_FRAG, color);
     const swirl = new THREE.Mesh(s.disc, this.swirlMat);
     swirl.position.set(0, swirlY, 0);
-    swirl.scale.setScalar(swirlScale);
     swirl.renderOrder = 4;
     this.lift.add(swirl);
 
@@ -467,7 +456,7 @@ export class Portal {
       this.started = true;
       this.root.visible = true;
       // 开始升起时才加碰撞（之前门还没出现，不能有看不见的墙）；此刻玩家正站在门的位置上就不加，避免卡人
-      if (!this.inShrine) this.addColliders(this.position, this.yaw);
+      this.addColliders(this.position, this.yaw);
       this.ctx.audio.play('portal', { position: this.position, volume: 0.8 });
       _v.copy(this.position);
       this.ctx.fx.burst(_v, this.color, 26, 5, 0.9, 0.16, 6);

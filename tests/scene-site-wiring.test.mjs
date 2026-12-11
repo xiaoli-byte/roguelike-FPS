@@ -32,10 +32,7 @@ const DEFS = {
 globalThis.__siteDefs = DEFS;
 const defOf = id => DEFS[id];
 
-const rngUrl = await ts('../src/core/Rng.ts');
-const encountersUrl = await ts('../src/world/WhiteboxEncounters.ts', {
-  './WhiteboxGen': data('export function whiteboxPoint(plan,p){return {x:p[0]-plan.bounds[0]/2,z:p[1]-plan.bounds[1]/2};} export function whiteboxInsidePolygon(){return true;}'),
-});
+const encountersUrl = await ts('../src/world/WhiteboxEncounters.ts');
 const economyUrl = await ts('../src/progression/Economy.ts');
 const rewardScaleUrl = await ts('../src/progression/RewardScale.ts', { './Economy': economyUrl });
 // 出场方式模块（stations 那一路从 CombatDirector 拆出来的 SpawnModes；拆之前没有这个文件就不映射）
@@ -61,8 +58,7 @@ const adapterUrl = await ts('../src/world/UnitySceneAdapter.ts', {
 // 导航打桩：记下 StageDirector 交过来的场景文档
 const navUrl = data('export class UnityNavigation{ setUnityDocument(doc){ this.document = doc; } }');
 // 刷怪器打桩：只记下 StageDirector 交过来的参数（局部 arena、编制、第一波时间、刷怪区域）
-const waveRunnerUrl = data(`export const BOSS_LEAD = 2;
-export function isBossId(id) { return id.startsWith('boss_'); }
+const waveRunnerUrl = data(`export function isBossId(id) { return id.startsWith('boss_'); }
 export class WaveRunner {
   constructor(ctx, arena, waves, firstAt, bossPoint, onWaveStart, region) {
     Object.assign(this, { arena, waves, firstAt, region, onWaveStart, current: -1, done: false, lastActivity: 0, waitingForSpace: false });
@@ -75,23 +71,14 @@ const directorUrl = await ts('../src/world/StageDirector.ts', {
   './LevelLayout': levelLayoutUrl,
   './objectives/LevelObjectives': levelObjectivesUrl,
   './ChallengeEntrance': data('export class ChallengeEntrance{constructor(){}update(){}dispose(){}}'),
-  '../core/Rng': rngUrl,
-  '../assets/AssetLibrary': data('export const AssetLibrary={enabled:true};'),
-  '../enemies/Waves': data('export function buildWaves(){return [];} export function buildEncounterWaves(){return [];}'),
-  './ArenaBuilder': data(`import * as THREE from '${threeUrl}'; export function addCollision(){} export class ArenaView {group=new THREE.Group();artInspectionViews=[];artBrief='';update(){}dispose(){this.group.removeFromParent();}}`),
-  './LevelGen': data('export function generateLevel(){throw new Error("Unexpected legacy map");}'),
-  './NavGrid': data('export class NavGrid{}'),
+  './LevelCollision': data('export function addCollision(){}'),
   './UnityNavigation': navUrl,
-  './Lava': data('export class LavaSystem{}'),
   './Portal': data('export class Portal{update(){}dispose(){}}'),
-  './Themes': data('export function themeDef(id){return {id,name:id};} export function redesignThemeDef(id){return {id,name:id};}'),
+  './Themes': data('export function themeDef(id){return {id,name:id};}'),
   './WaveRunner': waveRunnerUrl,
-  './AdventureBeacon': data('export class AdventureBeacon{constructor(){}}'),
-  './WhiteboxMode': data('export function usesAuthoredLayout(){return false;} export function usesRedesignLayout(){return false;}'),
-  './WhiteboxGen': data('export function generateWhitebox(){throw new Error("Unexpected whitebox");}'),
   './WhiteboxEncounters': encountersUrl,
   './UnitySceneAdapter': adapterUrl,
-  './UnitySceneView': data(`import * as THREE from '${threeUrl}'; export class UnitySceneView {group=new THREE.Group();artInspectionViews=[];artBrief='';update(){}dispose(){this.group.removeFromParent();}}`),
+  './UnitySceneView': data(`import * as THREE from '${threeUrl}'; export class UnitySceneView {group=new THREE.Group();update(){}dispose(){this.group.removeFromParent();}}`),
   './unityAtmosphereDressing': data(`import * as THREE from '${threeUrl}'; export class UnityAtmosphereDressing {group=new THREE.Group();update(){}dispose(){this.group.removeFromParent();}}`),
   './desert': data(`export const desertArt = () => null; export const patchDesertDocument = doc => doc; export const prepareDesertArt = async () => {}; export const desertDocument = () => null;`),
   './desert/rooms/active': data(`export const roomChallengeActive = () => false;`),
@@ -543,6 +530,83 @@ test('真图 2-1：可选又自动触发的据点走近就打、不建隐秘入�
   } finally {
     CombatDirector.force = null;
     globalThis.__defaultDef = undefined;
+  }
+});
+
+// 2026-12-10：4-1 开局 3 秒刷出满图巡游的穷奇（mechanisms/Levels.ts 的 ZheduoLevel），它一活着，导演就既不开下一场、也不让正在打的清场。
+// 游荡的怪（SpawnOptions.ambient）不算进遭遇的存活数；没带标记的散兵照旧挡着。
+// （2026-12-11 从 whitebox-flow 迁过来：原来借手写白盒 desert-1 当场地，现在用真图 2-1 的场景据点）
+test('游荡的怪（ambient）活着也照样开打、清场；没带标记的活怪照旧挡着', async () => {
+  CombatDirector.force = false;
+  globalThis.__defaultDef = id => id.startsWith('boss_') ? { id, hp: 9000, isBoss: true } : { id, hp: 100 };
+  globalThis.__runners = [];
+  try {
+    const node = { chapter: 1, index: 0, type: 'combat', reward: 'scroll', theme: 'frost', map: '2-1' };
+    const roamer = { id: 'roamer', alive: true, ambient: true, isBoss: false, displayName: '穷奇', position: new THREE.Vector3(9999, 0, 9999), velocity: new THREE.Vector3(), radius: 1, def: { id: 'qiongqi' } };
+    const pick = director => director.whiteboxFights.find(f => f.site && !f.optional && !f.final && f.requires.length === 0);
+    const phases = director => director.exploration.encounters.map(e => e.phase);
+
+    const ctx = context();
+    const director = new StageDirector(ctx);
+    await director.load(node);
+    const first = pick(director);
+    ctx.enemies.list.push(roamer);
+    ctx.player.position.set(first.position.x, first.site.y, first.position.z);
+    director.updateWhiteboxEncounters();
+    const active = director.activeWhiteboxFight;
+    assert.ok(active, '游荡的怪在场时遭遇照样开打');
+    const phase = () => director.exploration.encounters.find(e => e.id === active.id).phase;
+    assert.equal(phase(), 'active');
+    // 这一场的怪死光（刷怪器报完、场上只剩游荡的怪）：清场，不等游荡的怪
+    const runner = globalThis.__runners.at(-1);
+    runner.done = true; runner.lastActivity = -10;
+    director.t = 1;
+    director.updateWhiteboxEncounters();
+    assert.equal(phase(), 'cleared', '遭遇的怪死光就清场，不等游荡的怪');
+    assert.equal(director.activeWhiteboxFight, null);
+    assert.equal(roamer.alive, true);
+    director.unload();
+
+    // 没带标记的活怪：既不开下一场……
+    const ctx2 = context();
+    const director2 = new StageDirector(ctx2);
+    await director2.load(node);
+    const first2 = pick(director2);
+    const stray = { ...roamer, ambient: false, position: roamer.position.clone() };
+    ctx2.enemies.list.push(stray);
+    ctx2.player.position.set(first2.position.x, first2.site.y, first2.position.z);
+    director2.updateWhiteboxEncounters();
+    assert.equal(director2.activeWhiteboxFight, null, '没带标记的活怪还在：不开下一场');
+    assert.ok(phases(director2).every(p => p === 'undiscovered'));
+    // ……开着的那一场也不清：它死了才开、才清
+    stray.alive = false;
+    director2.updateWhiteboxEncounters();
+    const active2 = director2.activeWhiteboxFight;
+    assert.ok(active2, '活怪死了就开打');
+    const runner2 = globalThis.__runners.at(-1);
+    runner2.done = true; runner2.lastActivity = -10;
+    director2.t = 1;
+    stray.alive = true;
+    director2.updateWhiteboxEncounters();
+    assert.equal(director2.exploration.encounters.find(e => e.id === active2.id).phase, 'active', '场上还有没带标记的活怪：不清场');
+    stray.alive = false;
+    director2.updateWhiteboxEncounters();
+    assert.equal(director2.exploration.encounters.find(e => e.id === active2.id).phase, 'cleared');
+    director2.unload();
+  } finally {
+    CombatDirector.force = null;
+    globalThis.__defaultDef = undefined;
+  }
+});
+
+test('4-1 的穷奇按游荡的怪刷（EnemyManager 把 SpawnOptions.ambient 记到敌人身上）；波次推进和商店也不数它', async () => {
+  const src = (path) => readFile(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  assert.match(await src('world/mechanisms/Levels.ts'), /this\.roamer = ctx\.enemies\.spawn\(d\.roamerId, \{[^}]*ambient: true[^}]*\}\)/);
+  assert.match(await src('enemies/EnemyManager.ts'), /if \(opts\.ambient\) e\.ambient = true;/);
+  for (const path of ['world/WaveRunner.ts', 'progression/loot/Shop.ts', 'world/StageDirector.ts']) {
+    const text = await src(path);
+    assert.match(text, /function fightAlive\(/, path);
+    assert.ok(path === 'world/StageDirector.ts' ? !/aliveCount\(\) (===|>|<=|>=) /.test(text.replace('if (ctx.enemies.aliveCount() > 0) ctx.enemies.killAll();', '')) : !/aliveCount\(\) (===|>|<=|>=|\+)/.test(text), `${path} 还有直接拿 aliveCount 判断的地方`);
   }
 });
 

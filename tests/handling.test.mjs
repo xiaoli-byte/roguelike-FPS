@@ -22,22 +22,6 @@ const { WEAPON_DEFS } = await import(await tsModule('../src/weapons/WeaponDefs.t
 const mathUrl = await tsModule('../src/core/math.ts');
 const { buildHumanoid, reachWeaponGrip } = await import(await tsModule('../src/enemies/Models.ts', { '../core/math': mathUrl }));
 const { addReloadBreech } = await import(await tsModule('../src/weapons/ReloadBreech.ts'));
-const { fitScenePropScale } = await import(await tsModule('../src/world/ScenePropFit.ts'));
-
-test('generated prop scaling stays inside collision boxes under rotation and oversized layout scaling', () => {
-  const bounds = { min: [-0.6, 0, -0.4], max: [0.5, 2.2, 0.5] };
-  assert.equal(fitScenePropScale(bounds, 0, 2), 2, 'noncolliding decoration should retain requested size');
-  for (const yaw of [0, Math.PI / 4, Math.PI / 2, Math.PI * 1.3]) for (const size of [0.7, 1, 1.8]) {
-    const scale = fitScenePropScale(bounds, yaw, size, [0.9, 1.1]);
-    for (const x of [bounds.min[0], bounds.max[0]]) for (const z of [bounds.min[2], bounds.max[2]]) {
-      const px = (x * Math.cos(yaw) + z * Math.sin(yaw)) * scale;
-      const pz = (-x * Math.sin(yaw) + z * Math.cos(yaw)) * scale;
-      const half = 0.9 * Math.min(1.25, size) / 2;
-      assert.ok(Math.max(Math.abs(px), Math.abs(pz)) <= half + 1e-8);
-    }
-    assert.ok(bounds.max[1] * scale <= 1.1 * size + 1e-8);
-  }
-});
 
 test('double-barrel animation partitions existing art without losing triangles or modifying shared geometry', () => {
   const root = new THREE.Group();

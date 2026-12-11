@@ -466,3 +466,34 @@ test('RunPlanner: first career run uses the designed order, later runs a seeded 
   assert.equal(n, RunPlan.routeOf(run).count);
   RunPlan.setCurrentRun(null);
 });
+
+// （2026-12-11 从 whitebox-flow 迁过来：这条只用规划器，和手写白盒无关）
+test('the actual planner walks the Unity plan (first career run: designed order) through one exit regardless of seed or prior branch type', () => {
+  Plan.setSceneReady(null);
+  const planner = new RunPlan.RunPlanner({ meta: { save: { stats: { runs: 0 } } } });
+  // UnityStages.ts：前三章 12 关 + 第四章已建的 4-1、4-3
+  const codes = ['1-1', '1-2', '1-3', '1-4', '2-1', '2-2', '2-3', '2-4', '3-1', '3-2', '3-3', '3-4', '4-1', '4-3'];
+  for (const seed of [0, 1, 20261005, 0xffffffff]) {
+    const run = planner.createRun('fox', seed);
+    assert.equal(run.route, undefined, 'first career run has no shuffled route');
+    for (let slot = 0; slot < codes.length; slot++) {
+      const [chapter, index] = codes[slot].split('-').map(Number);
+      assert.equal(run.stage.chapter, chapter - 1);
+      assert.equal(run.stage.index, index - 1);
+      assert.equal(run.stage.map, codes[slot]);
+      assert.equal(run.stage.type, index === 4 ? 'boss' : 'combat');
+      assert.equal(run.stage.reward, index === 4 ? 'weapon' : 'scroll');
+      assert.equal(planner.isFinalStage(run.stage), slot === codes.length - 1);
+      const next = planner.nextOptions(run);
+      assert.deepEqual(planner.nextOptions(run), next, 'repeated planning is stable');
+      assert.equal(next.length, slot === codes.length - 1 ? 0 : 1);
+      if (next.length) run.stage = next[0];
+    }
+  }
+  for (const type of ['elite', 'shop', 'treasure']) {
+    const run = planner.createRun('fox', 20261005);
+    run.stage = { ...run.stage, index: 2, type, map: undefined };
+    assert.deepEqual(planner.nextOptions(run).map(n => [n.index, n.type]), [[3, 'boss']], 'legacy branch advances back onto main sequence');
+  }
+  RunPlan.setCurrentRun(null);
+});

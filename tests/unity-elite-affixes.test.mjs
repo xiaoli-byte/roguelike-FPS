@@ -1,7 +1,7 @@
 // M13 对照：Unity EditMode 的 EliteAffixTests.cs（登记 / 随机 / 数值）与 EncounterTests.cs 里网页有对应实现的那几条
 // （站位角色的默认到场延迟、锚点加分、精英体型 ×1.25）→ node --test。
 // 精英词缀：src/enemies/Affixes.ts、EliteTornado.ts ↔ Enemies/Affixes/EliteAffix_*.cs、EliteTornado.cs；模型 / 危险物 / 名额打桩，只比登记表和数。
-// 站位：src/enemies/Waves.ts、src/world/WaveRunner.ts ↔ Encounters/SpawnStations.cs（网页的私有常量读源码，Unity 那边是冻结的规格）。
+// 站位：src/world/WaveRunner.ts ↔ Encounters/SpawnStations.cs（网页的私有常量读源码，Unity 那边是冻结的规格）。
 // Unity 一侧是 Unity 版删除前从 C# 冻结的规格：tests/fixtures/spec/elite-affixes.json、cs-consts.json。
 // 只写测试，不改实现。
 import assert from 'node:assert/strict';
@@ -105,13 +105,12 @@ test('迅捷的前行龙卷：前摇 / 射程 / 速度 / 半径 / 高度 / 伤�
 // ───────────── 站位（EncounterTests.RolesArrivalAndAnchorBonus / BodySizeScalesWithEliteAndArt 里网页有的部分）─────────────
 
 test('站位角色的默认到场延迟同 Unity SpawnStations.DefaultArrival：前排 0、远程 0.2、辅助 0.6、侧袭 0.85、狙击 0.9、炮手 1.2', () => {
-  const web = Object.fromEntries([...ts('enemies/Waves.ts').match(/const ARRIVAL[^=]*= \{([^}]+)\}/)[1].matchAll(/(\w+): ([\d.]+)/g)].map(m => [m[1], Number(m[2])]));
-  assert.deepEqual(web, { assault: 0, ...SPEC.stations.defaultArrival });
+  // 网页只剩据点（WaveRunner）这一张表（老波次表 enemies/Waves.ts 的 ARRIVAL 2026-12-11 随旧地图一起删了）：
+  // 条目 arrivalDelay < 0（Unity -1）按解析后的站位角色取默认，没写按 0
+  const web = { ...W.DEFAULT_ARRIVAL };
+  assert.deepEqual(web, { assault: 0, ...SPEC.stations.defaultArrival }, 'WaveRunner.DEFAULT_ARRIVAL 同 Unity');
   const order = ['assault', 'ranged', 'support', 'flank', 'precision', 'artillery'].map(r => web[r]);
   assert.deepEqual(order, [...order].sort((a, b) => a - b), '前排先到、远程稍晚、侧袭与狙击再晚、炮手最后');
-  // 据点（WaveRunner）的同一张表：条目 arrivalDelay < 0（Unity -1）按解析后的站位角色取默认，没写按 0
-  assert.deepEqual({ ...W.DEFAULT_ARRIVAL }, web, 'WaveRunner.DEFAULT_ARRIVAL 与 Waves.ts 的 ARRIVAL 同表');
-  assert.deepEqual({ ...W.DEFAULT_ARRIVAL }, { assault: 0, ...SPEC.stations.defaultArrival }, 'WaveRunner.DEFAULT_ARRIVAL 同 Unity');
   for (const role of Object.keys(web)) {
     assert.equal(W.resolveArrivalDelay(-1, role), web[role], `${role}：-1 = 角色默认`);
     assert.equal(W.resolveArrivalDelay(undefined, role), 0, `${role}：没写 = 0`);

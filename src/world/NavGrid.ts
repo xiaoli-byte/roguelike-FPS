@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ArenaInfo, GameContext, INavGrid } from '../core/types';
 import { TAU } from '../core/math';
 
-/** 光栅化可用的最小盒子形状（StaticBox 与 LevelGen 的 LayoutBox 都满足） */
+/** 光栅化可用的最小盒子形状（StaticBox 与 LevelTypes 的 LayoutBox 都满足） */
 export interface NavBox {
   minX: number; minY: number; minZ: number;
   maxX: number; maxY: number; maxZ: number;
@@ -31,7 +31,7 @@ const RAMP_EDGE_TO = 0.45;
 
 /**
  * 高台通道：地面网格只覆盖地面层，上下高台必须经过 台阶脚下 foot ↔ 台阶顶端 head。
- * 由 StageDirector 按关卡布局传入（setRamps），换关时替换。
+ * 经 setRamps 传入。原来由 StageDirector 按手写白盒 / 程序化地图的布局传；那两套地图 2026-12-11 拆掉后游戏里没人传了（场景文档的图走 UnityNavMesh）。
  */
 export interface NavRamp {
   /** 台面矩形（地面投影） */
@@ -179,7 +179,7 @@ export class NavGrid implements INavGrid {
 
   constructor(readonly ctx: GameContext) {}
 
-  /** 设置当前关卡的熔岩地面（StageDirector 在 build 之前调用；卸载关卡时传 null） */
+  /** 设置熔岩地面（在 build 之前调用；传 null 清掉）。老白盒关卡用；现在游戏里没人调（场景文档的图由 UnityNavigation 查导航网格的熔岩区域），只有测试和动作烘焙脚本在用 */
   setLava(lava: NavLava | null): void {
     this.lava = lava;
   }
@@ -205,7 +205,7 @@ export class NavGrid implements INavGrid {
     return false;
   }
 
-  /** 设置当前关卡的高台通道（StageDirector 在 build 之后调用；卸载关卡时传空数组） */
+  /** 设置高台通道（在 build 之后调用；传空数组清掉）。见 NavRamp：现在游戏里没人调 */
   setRamps(ramps: readonly NavRamp[]): void {
     this.ramps = ramps.slice();
     this.rampWidth = this.ramps.map((r) => {

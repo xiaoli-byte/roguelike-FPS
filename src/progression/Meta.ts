@@ -1,12 +1,11 @@
 import type { GameContext, IMeta, MetaSave, RunState, RunSummary, StatKey, TalentDef } from '../core/types';
 import type { Stats } from '../core/Stats';
 import { SaveService, intList, intMap, nonNeg, nonNegInt, stringList, type SaveFile, type SaveSection } from '../core/SaveService';
-import { isWhiteboxMode } from '../world/WhiteboxMode';
 
 /**
  * 局外成长（Unity G/Progression/Meta/MetaSave.cs + CareerStats.cs 照译）：魂晶、天赋、英雄解锁是存档文件里的「meta」段，
  * 生涯统计是「career」段；每个档（正式 / 调试）各一份，落盘、备份、迁移都在 core/SaveService.ts。
- *   · 正式档 spiritfire.save/profile.json；白盒检视页和调试局（?debugStage）只碰调试档 profile.dev.json，永远不碰正式档。
+ *   · 正式档 spiritfire.save/profile.json；调试局（?debugStage）只碰调试档 profile.dev.json，永远不碰正式档。
  *   · M11d 之前的老存档（localStorage gunflame.meta.v1 / gunflame.whitebox.meta.v1）第一次读时按信封 v1 迁过来，老键不动。
  *   · 一局结束 {@link MetaProgress.bankRun}：魂晶入账 + 记生涯 + 写盘，同一局只结算一次（run.flags 上记 {@link BANKED_FLAG}）。
  *   · 天赋按开局快照生效（run.talents）：暂离期间在主菜单买的天赋照常进元进度，继续征程仍按快照，下一局开局才生效。
@@ -331,12 +330,11 @@ export class MetaProgress implements IMeta {
   private view: { meta: MetaSection; career: CareerSection; save: MetaSave } | null = null;
 
   constructor(readonly ctx: GameContext) {
-    // 白盒检视页 = Unity 的 -devprofile；调试局（run.dev）= 调试档
-    SaveService.devSource = isWhiteboxMode;
+    // 调试局（run.dev）= 调试档
     SaveService.currentRun = () => this.ctx?.run ?? null;
   }
 
-  /** 当前档的 meta 段（当前局是调试局 / 白盒 → 调试档） */
+  /** 当前档的 meta 段（当前局是调试局 → 调试档） */
   get meta(): MetaSection {
     return SaveService.profile.section(MetaSection);
   }

@@ -11,7 +11,7 @@ import { canonical, ready, type StageSpec } from './StagePlan';
  * 写：Game 每进一关（关卡搭好、玩家就位之后）拍一份进关快照（{@link RunState} 加上 scrolls / weapons / hp / shield）调 {@link write}：
  *   关卡、英雄、种子、武器（品质 / 强化 / 元素 / 弹药 / 词条）、秘卷层数（按获得顺序）、灵石、魂晶、生命护盾、用时 / 伤害 / 击杀 / 清关数、
  *   标记、开局锁定的天赋（run.talents）、这一局的路线。随机流不用另存：只由「种子 + 关卡编号 + 流名」决定，读回来同样从起点开始。
- *   已经结算过的局不写；调试局（?debugStage）只在调试档开着时（白盒检视页 / SaveService.forceDev）写 run.dev.json。
+ *   已经结算过的局不写；调试局（?debugStage）只在调试档开着时（SaveService.forceDev / devSource）写 run.dev.json。
  * 删：一局结束（{@link bankRun}：阵亡、放弃、胜利、开新局时放弃旧局）就删掉那个档的续玩档。暂离（暂停菜单「返回主菜单」）不结算，续玩档留着。
  * 防损坏：localStorage.setItem 是原子的，不需要 Unity 的 .tmp + 替换；读的时候任何一步不对（空、不是 JSON、缺字段、英雄 / 关卡不存在、
  *   已经结算过）都当坏档：挪成 .corrupt 留作排查，记下原因给主菜单提示一次（{@link takeProblem}），不崩溃。版本比本程序新的档原样留着。
@@ -98,7 +98,7 @@ export function corruptPathFor(dev: boolean): string {
   return `${pathFor(dev)}.corrupt`;
 }
 
-/** 主菜单现在用的是调试档（forceDev / 白盒检视页；主菜单里没有局） */
+/** 主菜单现在用的是调试档（forceDev / devSource；主菜单里没有局） */
 export function menuDev(): boolean {
   return SaveService.profileFor(null) === SaveService.dev;
 }

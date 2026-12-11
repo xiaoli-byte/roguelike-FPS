@@ -1114,7 +1114,7 @@ material = { roughness = 0.88, metallic = 0.0 }
 brief = """One compact grounded foundry slag cart with a thick flared iron tub, broad folded lip, heavy short timber-and-iron chassis, two thick solid side wheels and a stout rear support shoe. Sparse dark angular slag is joined inside the tub. Chunky matte charcoal-aubergine metal, dull bronze bands and muted rust accents. Clear filled volume and robust support structure at moderate game detail. No long handles, thin spokes, tow poles, chains, molten effects, railway or loose parts."""
 
 # ───────────── V2 沙寺建筑套件（Tripo Studio P2.0，2026-10-06）─────────────
-# 尺寸对齐 docs/level-design/plans-v2：外墙 9 m、连接门洞 12 m、柱 2.4×5 m、掩体 1.2 / 2.6 m、高台 3 m。
+# 尺寸对齐旧 V2 白盒平面图 docs/level-design/plans-v2（2026-12-11 已删，tag open-world-final）：外墙 9 m、连接门洞 12 m、柱 2.4×5 m、掩体 1.2 / 2.6 m、高台 3 m。
 [assets.SM_Tripo_DesertRampart]
 display = "沙寺城垣墙段（V2）"
 kind = "static"
@@ -2014,7 +2014,7 @@ material = { roughness = 0.5, metallic = 0.0 }
 brief = """One segment of the jagged rim around a huge round hole broken through thick polar sea ice, 6m long, 2.2m tall and 4m deep; sixteen segments join into a ring. Along the FRONT side (it faces the hole) the ice is broken into big jagged upturned ice plates and chunky tilted blocks rising up to 2.2m, their broken faces showing thick horizontal layers of faceted glacier ice with dark ink-blue bands and a faint cold aqua glow in the deepest cracks; toward the BACK the slab slopes down to a flat low ice floor edge 0.3m thick with drifted snow. Both LEFT and RIGHT ends are flat cut faces so the segments join into a continuous ring. Opaque solid ice. PROPORTIONS: the FRONT and BACK views are drawn about 2.7 times as wide as tall (a long low ridge); the LEFT and RIGHT views about 1.8 times as wide as tall, a wedge high at the front and low at the back. Chunky broad facets, no tiny splinters, no water, no mist. One solid connected piece."""
 
 # ───────────── 第三章地图件（ART6，docs/unity-parity.md 第 5 节）：3-1 熔湖堤道 / 3-2 铸神井 / 3-3 铸范大坊·鼓风正殿 / 3-4 祝融炉心 ─────────────
-# 设计依据 docs/level-design/plans-v2/inferno.json（3-3 合并了 V2 的铸范大坊和鼓风正殿）。风格 zhurong；熔岩 / 熔铜画成不透明的亮橙黄平面，
+# 设计依据旧 V2 白盒平面图 docs/level-design/plans-v2/inferno.json（2026-12-11 已删，tag open-world-final；3-3 合并了 V2 的铸范大坊和鼓风正殿）。风格 zhurong；熔岩 / 熔铜画成不透明的亮橙黄平面，
 # 自发光交给 Unity 的熔岩着色器（L7）。链条不走 Tripo：SM_Prop_InfernoChainLink 是 Blender 程序化的单个链环，运行时实例化成链。
 
 [assets.SM_Tripo_InfernoCausewaySegment]

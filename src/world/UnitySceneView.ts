@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { GameContext } from '../core/types';
 import { UnityLevelLibrary, unityPoint, unityQuaternion, type UnitySceneDocument } from './UnityLevelLibrary';
-import type { AuthoredInspectionView } from './AuthoredSceneLayout';
 import { UnityEnvironmentView } from './UnityEnvironment';
 import { applyUnityTerrain } from './UnityTerrain';
 import { applyUnityMaterial, applyUnityMaterialQuality } from './UnityMaterials';
@@ -21,8 +20,6 @@ import { DesertArtLayer, desertArt } from './desert';
 export class UnitySceneView {
   readonly group = new THREE.Group();
   readonly ready: Promise<void>;
-  readonly artInspectionViews: AuthoredInspectionView[] = [];
-  readonly artBrief: string;
   private readonly environment: UnityEnvironmentView | null;
   private readonly animatedMaterials = new Set<THREE.ShaderMaterial>();
   private readonly ownedMaterials = new Set<THREE.Material>();
@@ -38,7 +35,6 @@ export class UnitySceneView {
 
   constructor(private readonly ctx: GameContext, private readonly document: UnitySceneDocument, features: { environment?: boolean; groundCover?: boolean; colliders?: boolean; mechanisms?: boolean; reportEnvironment?: (stage: string) => void } = {}) {
     this.group.name = `unity-scene-${document.id}`;
-    this.artBrief = document.title;
     const art = desertArt(document.id);
     this.environment = features.environment === false ? null
       : new UnityEnvironmentView(ctx, document.environment, this.group, features.reportEnvironment, {

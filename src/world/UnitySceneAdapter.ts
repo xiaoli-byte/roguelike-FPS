@@ -82,19 +82,15 @@ function planFor(document: UnitySceneDocument, spawn: P2, exit: P2): WhiteboxPla
     points: [rooms[index].labelAt, rooms[index + 1].labelAt], width: 6, kind: 'main' as const, note: 'Unity 主线',
   }));
   return {
-    id: `unity-${document.id}`, chapter: 'desert', index: 0,
-    title: document.title, subtitle: 'Unity 场景', identity: document.title,
-    objective: '按 Unity 关卡目标推进', pacing: [], routeChoice: '', encounterLogic: '', artBrief: document.title,
-    whiteboxChecks: [], bounds: half, rooms, passages,
+    id: `unity-${document.id}`, title: document.title, bounds: half, rooms, passages,
     entry: { room: entryId, at: at(spawn) }, exit: { room: exitId, at: at(exit) },
     mainRoute: passages.map(passage => passage.id),
-    covers: [], encounters,
+    encounters,
     rewards: document.caches.map((cache, index) => ({
       at: at({ x: cache.position[0], z: cache.position[2] }), room: cache.guard ?? encounters.at(-1)?.id ?? exitId,
       label: cache.title, reward: cacheReward(cache.reward),
       requires: cache.guard ? [cache.guard] : [],
     })),
-    sightlines: [], notes: [],
     preparation: document.camps.length > 0 ? {
       room: 'camp', at: at({ x: document.camps[0].position[0], z: document.camps[0].position[2] }),
       facing: at({ x: document.camps[0].position[0], z: document.camps[0].position[2] + 1 }), label: document.camps[0].title,
@@ -367,9 +363,8 @@ export function unityLayout(document: UnitySceneDocument, stage: StageNode, obje
   const fights = fightsFor(document, { objectives });
   const finalBoss = document.bosses.find(b => !b.stronghold);
   const metadata: WhiteboxMetadata = {
-    planId: plan.id, title: document.title, plan,
+    title: document.title, plan,
     floorRects: [{ minX: document.bounds.min[0], minZ: document.bounds.min[2], maxX: document.bounds.max[0], maxZ: document.bounds.max[2] }],
-    checkpoints: [], gridSize: 1,
   };
   const layout: LevelLayout = {
     type: stage.type, theme: stage.theme,
@@ -379,10 +374,9 @@ export function unityLayout(document: UnitySceneDocument, stage: StageNode, obje
     boxes: document.colliders.map((collider, index) => ({ collider, index })).filter(item => item.collider.platform === undefined).map(({ collider, index }) => ({
       minX: collider.min[0], minY: collider.min[1], minZ: collider.min[2],
       maxX: collider.max[0], maxY: collider.max[1], maxZ: collider.max[2],
-      look: 'collider', tag: collider.activator ? `unity-activator-${collider.activator}` : collider.mesh ? `unity-proxy-${index}` : collider.kind === 'box' ? 'wall' : 'cover', group: 0, noRaycast: false, v: 0,
+      tag: collider.activator ? `unity-activator-${collider.activator}` : collider.mesh ? `unity-proxy-${index}` : collider.kind === 'box' ? 'wall' : 'cover', noRaycast: false,
       obb: collider.center && collider.size && collider.rotation ? { center: collider.center, size: collider.size, rotation: collider.rotation } : undefined,
     })),
-    decos: [], lights: [], runes: [], ramps: [],
     playerSpawn: spawn, playerYaw: yawFromDir(document.spawn.forward[0], document.spawn.forward[2]),
     spawnPoints: document.encounters.flatMap(site => site.anchors.map(anchor => ({ x: anchor.position[0], z: anchor.position[2] }))),
     // 清关宝箱：落在终点首领的宝箱点；据点首领（4-1 三领主）各自结算自己的宝箱，清关宝箱落在出口
@@ -391,7 +385,7 @@ export function unityLayout(document: UnitySceneDocument, stage: StageNode, obje
     shopPoint: document.camps[0] ? { x: document.camps[0].position[0], z: document.camps[0].position[2] } : spawn,
     bossPoint: document.bosses[0] ? { x: document.bosses[0].position[0], z: document.bosses[0].position[2] } : exit,
     center: { x: (document.bounds.min[0] + document.bounds.max[0]) / 2, z: (document.bounds.min[2] + document.bounds.max[2]) / 2 },
-    checks: [], whitebox: metadata,
+    whitebox: metadata,
     unityHeightfield: document.heightfields.length > 0,
   };
   layout.adventure = buildWhiteboxAdventure(layout, fights);

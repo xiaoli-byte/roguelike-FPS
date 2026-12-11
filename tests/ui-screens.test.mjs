@@ -359,12 +359,11 @@ test('图鉴武器缩略图只拍枪身：去掉掉落模型的稀有度光晕�
   assert.deepEqual([size.x, size.y, size.z].map((v) => Math.round(v * 1000) / 1000), [1, 0.2, 0.1], '取景包围盒只算枪身');
 });
 
-test('关卡卡片只在玩家从出口进门时弹（Unity GameSession.CompleteStage），检视页直接 game.advance 不弹', async () => {
-  // Unity 只有过关（GameSession.CompleteStage）这一处弹卡；Game.advance 本身不问 UI：检视页（adventureLab / whiteboxLab）的跳关、重置、换关直接调它
+test('关卡卡片只在玩家从出口进门时弹（Unity GameSession.CompleteStage），直接调 game.advance 不弹', async () => {
+  // Unity 只有过关（GameSession.CompleteStage）这一处弹卡；Game.advance 本身不问 UI（调试工具跳关、重置、换关可以直接调它）
   const game = await read('../src/core/Game.ts');
   const advance = /\n  advance\(next: StageNode\): void \{([\s\S]*?)\n  \}/.exec(game)[1];
   assert.doesNotMatch(advance, /stageCard/);
-  for (const lab of ['adventureLab', 'whiteboxLab']) assert.match(await read(`../src/dev/${lab}.ts`), /game\.advance\(node\);/, lab);
   // 出口进门：先问 UI；弹了卡就等「继续」，没弹（不在游玩中 / 没有路线数据）就直接换关
   const calls = [];
   let proceed = null, showCard = true;

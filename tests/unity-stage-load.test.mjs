@@ -15,9 +15,7 @@ async function ts(path, imports = {}) {
   return data(stripTypeScriptTypes(source, { mode: 'transform' }));
 }
 const rngUrl = await ts('../src/core/Rng.ts');
-const encountersUrl = await ts('../src/world/WhiteboxEncounters.ts', {
-  './WhiteboxGen': data('export function whiteboxPoint(plan,p){return {x:p[0]-plan.bounds[0]/2,z:p[1]-plan.bounds[1]/2};} export function whiteboxInsidePolygon(){return true;}'),
-});
+const encountersUrl = await ts('../src/world/WhiteboxEncounters.ts');
 // 局流程 / 导演的真模块（敌人定义表留空：怪物表为空，导演不刷怪，只验证能随场景建起来）
 const economyUrl = await ts('../src/progression/Economy.ts');
 const rewardScaleUrl = await ts('../src/progression/RewardScale.ts', { './Economy': economyUrl });
@@ -35,39 +33,33 @@ const levelObjectivesUrl = await ts('../src/world/objectives/LevelObjectives.ts'
   '../../progression/Economy': economyUrl, './SpiritAltar': await ts('../src/world/objectives/SpiritAltar.ts'),
   './data': await ts('../src/world/objectives/data.ts'),
 });
+// 关卡库打桩：按图号读 public/assets/levels 里的场景文档（导出成变量：「没有场景文档」那一条要换掉 scene）
+const libraryUrl = data(`import {readFile} from 'node:fs/promises'; export const UnityLevelLibrary={scene:async id=>JSON.parse(await readFile(process.cwd()+'/public/assets/levels/'+id+'/level.json','utf8'))}; export function unityHeights(){return new Float32Array();} export function unityPoint(v){return {x:v[0],y:v[1],z:v[2]};} export async function prepareUnityScene(){}`);
 const directorUrl = await ts('../src/world/StageDirector.ts', {
   './CombatDirector': combatDirectorUrl,
   './LevelLayout': levelLayoutUrl,
   './objectives/LevelObjectives': levelObjectivesUrl,
   './ChallengeEntrance': data('export class ChallengeEntrance{constructor(){}update(){}dispose(){}}'),
-  '../core/Rng': rngUrl,
-  '../assets/AssetLibrary': data('export const AssetLibrary={enabled:true};'),
-  '../enemies/Waves': data('export function buildWaves(){return [];} export function buildEncounterWaves(){return [];}'),
-  './ArenaBuilder': data(`import * as THREE from '${threeUrl}'; export function addCollision(){} export class ArenaView {group=new THREE.Group();artInspectionViews=[];artBrief='';update(){}dispose(){this.group.removeFromParent();}}`),
-  './LevelGen': data('export function generateLevel(){throw new Error("Unexpected legacy map");}'),
-  './NavGrid': data('export class NavGrid{}'),
+  './LevelCollision': data('export function addCollision(){}'),
   './UnityNavigation': data('export class UnityNavigation{}'),
-  './Lava': data('export class LavaSystem{}'),
   './Portal': data('export class Portal{update(){}dispose(){}}'),
-  './Themes': data('export function themeDef(id){return {id,name:id};} export function redesignThemeDef(id){return {id,name:id};}'),
-  './WaveRunner': data('export const BOSS_LEAD=2; export class WaveRunner{} export function isBossId(){return true;}'),
-  './AdventureBeacon': data('export class AdventureBeacon{constructor(){}}'),
-  './WhiteboxMode': data('export function usesAuthoredLayout(){return false;} export function usesRedesignLayout(){return false;}'),
-  './WhiteboxGen': data('export function generateWhitebox(){throw new Error("Unexpected whitebox");}'),
+  './Themes': data('export function themeDef(id){return {id,name:id};}'),
+  './WaveRunner': data('export class WaveRunner{} export function isBossId(){return true;}'),
   './WhiteboxEncounters': encountersUrl,
   './UnitySceneData': data('export const UNITY_SCENE_DATA={};'),
   './UnitySceneAdapter': await ts('../src/world/UnitySceneAdapter.ts', {
     './WhiteboxEncounters': encountersUrl, '../core/math': await ts('../src/core/math.ts'), './desert/ch1Boss': ch1BossStub,
     './CombatDirector': combatDirectorUrl, '../progression/Economy': economyUrl, './objectives/LevelObjectives': levelObjectivesUrl,
   }),
-  './UnitySceneView': data(`import * as THREE from '${threeUrl}'; export class UnitySceneView {group=new THREE.Group();artInspectionViews=[];artBrief='';update(){}dispose(){this.group.removeFromParent();}}`),
+  './UnitySceneView': data(`import * as THREE from '${threeUrl}'; export class UnitySceneView {group=new THREE.Group();update(){}dispose(){this.group.removeFromParent();}}`),
   './unityAtmosphereDressing': data(`import * as THREE from '${threeUrl}'; export class UnityAtmosphereDressing {group=new THREE.Group();update(){}dispose(){this.group.removeFromParent();}}`),
   // 第一章美术重建层（src/world/desert/）：测试里不改文档
   './desert': data(`export const desertArt = () => null; export const patchDesertDocument = doc => doc; export const prepareDesertArt = async () => {}; export const desertDocument = () => null;`),
   './desert/rooms/active': data(`export const roomChallengeActive = () => false;`),
-  './UnityLevelLibrary': data(`import {readFile} from 'node:fs/promises'; export const UnityLevelLibrary={scene:async id=>JSON.parse(await readFile(process.cwd()+'/public/assets/levels/'+id+'/level.json','utf8'))}; export function unityHeights(){return new Float32Array();} export function unityPoint(v){return {x:v[0],y:v[1],z:v[2]};} export async function prepareUnityScene(){}`),
+  './UnityLevelLibrary': libraryUrl,
 });
 const { StageDirector } = await import(directorUrl);
+const { UnityLevelLibrary } = await import(libraryUrl);
 const { Rng } = await import(rngUrl);
 const manifest = await levelManifest();
 
@@ -120,4 +112,25 @@ for (const stage of manifest.stages.filter(stage => stage.available)) test(`${st
     assert.equal(lords.length, 3, '4-1：三个据点领主');
   }
   director.unload();
+});
+
+// 2026-12-11：手写白盒 / 程序化地图的兜底拆掉了。每一关都要有场景文档；没有的图 load 直接报错（Game.loadStage 接住后回主菜单），不搭半截关卡
+test('没有场景文档的图：load 明确报错，什么都不搭', async () => {
+  const ctx = context();
+  const director = new StageDirector(ctx);
+  const scene = UnityLevelLibrary.scene;
+  try {
+    // 场景清单里没有这张图（UnityLevelLibrary.scene 给 null）
+    UnityLevelLibrary.scene = async () => null;
+    await assert.rejects(director.load({ chapter: 8, index: 0, type: 'combat', reward: 'scroll', theme: 'desert', map: '9-A' }), /这张图没有场景文档：9-A/);
+    // 没写 map 的按「章-关」找；同步给 null 的清单一样报错
+    UnityLevelLibrary.scene = () => null;
+    await assert.rejects(director.load({ chapter: 8, index: 1, type: 'boss', reward: 'weapon', theme: 'desert' }), /这张图没有场景文档：9-2/);
+  } finally {
+    UnityLevelLibrary.scene = scene;
+  }
+  assert.equal(director.stage, null);
+  assert.equal(director.arena, null);
+  assert.equal(director.whitebox, null);
+  assert.equal(ctx.scene.children.length, 0, '没有往场景里加东西');
 });

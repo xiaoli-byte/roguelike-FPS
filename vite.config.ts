@@ -17,8 +17,8 @@ const isUnwatched = (path: string) => {
   return unwatchedDirs.some((prefix) => dir.startsWith(prefix));
 };
 
-// Inspection labs (whitebox-lab.html carries invulnerability, teleport and coin cheats) are served
-// by `vite` in development. Production ships only the game; `npm run build:labs` makes an internal build.
+// Inspection labs (anim-lab.html, desert-lab.html, …) are served by `vite` in development.
+// Production ships only the game; `npm run build:labs` makes an internal build.
 export default defineConfig(({ mode }) => ({
   // 地图编辑器（map-editor.html）存盘接口，只在开发服务器上
   // 生产构建剔掉不可再分发的资产（枪火原作武器，scripts/stripNonRedistributable.ts）；开发服务器照旧
@@ -26,6 +26,6 @@ export default defineConfig(({ mode }) => ({
   server: { port: 5173, strictPort: false, open: false, watch: { ignored: [isUnwatched] } },
   build: {
     target: 'es2022', chunkSizeWarningLimit: 2000,
-    rollupOptions: { input: mode === 'labs' ? { game: 'index.html', whitebox: 'whitebox-lab.html', originalWeapon: 'original-weapon.html', animLab: 'anim-lab.html', desertLab: 'desert-lab.html', desertPieces: 'desert-pieces.html' } : { game: 'index.html' } },
+    rollupOptions: { input: mode === 'labs' ? { game: 'index.html', originalWeapon: 'original-weapon.html', animLab: 'anim-lab.html', desertLab: 'desert-lab.html', desertPieces: 'desert-pieces.html' } : { game: 'index.html' } },
   },
 }));

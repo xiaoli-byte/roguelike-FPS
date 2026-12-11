@@ -14,10 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test:scrolls": "node --test tests/scroll-tactics.test.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
-    "preview": "vite preview",
-    "whitebox:sync": "node scripts/level-plans/sync-runtime.mjs",
-    "level:atlas": "node scripts/level-plans/build.mjs && node scripts/level-plans/build.mjs --v2",
-    "whitebox:check": "node scripts/level-plans/sync-runtime.mjs --check && node --test tests/whitebox-layout.test.mjs tests/whitebox-flow.test.mjs tests/whitebox-save.test.mjs tests/whitebox-redesign.test.mjs"
+    "preview": "vite preview"
   },
   "dependencies": {
     "three": "^0.186.1"

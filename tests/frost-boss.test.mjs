@@ -1,4 +1,4 @@
-// 鲲鹏（boss_kunpeng）无头回归：在真实的北冥冰台（frost-5 V2 白盒）导航网格上找冰窟，构造首领，逐招推进一阶段的鲲，
+// 鲲鹏（boss_kunpeng）无头回归：在北冥冰台（老的 frost-5 V2 白盒平面图，存成快照 tests/fixtures/boss-arenas/frost-5-v2.json）导航网格上找冰窟，构造首领，逐招推进一阶段的鲲，
 // 强制越过 50% 血线，验证冰雾里换成鹏（模型、受击形状、血条名称、飞行高度）以及鹏的第一招。
 // 渲染与美术资产不参与：EnemyArt 换成空实现（等同 ?classic 的程序化兜底模型）。
 // 2026-11-18（docs/threejs-migration.md M6）：鲲鹏改用首领框架（framework/BossBrain）、数值与时间轴换成 Unity：
@@ -8,6 +8,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import * as THREE from 'three';
+import { bossArena, whiteboxPoint } from './boss-arena-fixture.mjs';
 
 const threeUrl = new URL('../node_modules/three/build/three.module.js', import.meta.url).href;
 const data = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
@@ -36,9 +37,6 @@ async function load(url, stubs) {
 const { Rng } = await import(await ts('../src/core/Rng.ts'));
 const { TaskRunner } = await import(await ts('../src/core/Tasks.ts'));
 const mathUrl = await ts('../src/core/math.ts');
-const plansUrl = await ts('../src/world/WhiteboxPlans.ts');
-const { WHITEBOX_REDESIGN_PLANS } = await import(plansUrl);
-const { generateWhitebox, whiteboxPoint } = await import(await ts('../src/world/WhiteboxGen.ts', { './WhiteboxPlans': plansUrl }));
 const { CollisionWorld } = await import(await ts('../src/world/Collision.ts', { './UnityTriangles': await ts('../src/world/UnityTriangles.ts'), './UnityHeightSampling': await ts('../src/world/UnityHeightSampling.ts') }));
 const { NavGrid } = await import(await ts('../src/world/NavGrid.ts', { '../core/math': mathUrl }));
 
@@ -47,13 +45,12 @@ const stubs = { '/src/assets/EnemyArt.ts': artStub };
 const { locateIceHole } = await import(await load(new URL('../src/enemies/bosses/KunPengArena.ts', import.meta.url), stubs));
 const { KunPeng, KUNPENG_DEF, kunPengDebug } = await import(await load(new URL('../src/enemies/bosses/KunPeng.ts', import.meta.url), stubs));
 
-const plan = WHITEBOX_REDESIGN_PLANS.find(p => p.id === 'frost-5-v2');
+const { plan, layout: frostLayout } = await bossArena('frost-5-v2');
 const DT = 1 / 30;
 
-/** 北冥冰台的碰撞与导航（与 StageDirector 相同：白盒碰撞盒 → NavGrid.build） */
+/** 北冥冰台的碰撞与导航（场地快照的碰撞盒 → NavGrid.build） */
 function frostArena(time = { now: 0, dt: DT, frame: 0 }) {
-  const node = { chapter: 1, index: 4, type: 'boss', theme: 'frost', reward: 'coins' };
-  const L = generateWhitebox(node, { redesign: true });
+  const L = frostLayout();
   const world = new CollisionWorld();
   for (const b of L.boxes) world.addBox(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, b.tag, b.noRaycast);
   const v = p => new THREE.Vector3(p.x, L.floorY, p.z);

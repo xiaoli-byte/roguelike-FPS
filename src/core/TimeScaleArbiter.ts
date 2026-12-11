@@ -6,7 +6,7 @@
  *
  * 比 Unity 多的两点（M6 首领框架那一版就有，原样保留）：
  *   · 申请可以带 realSeconds：按真实时间自动撤销（慢动作本身不会把自己拖长），要每帧 {@link TimeScaleArbiter.tick}；
- *   · 外部接管：别处直接写过 target.timeScale（白盒检视页的俯视暂停）时本仲裁不再写，等手上的申请全部撤销后也不去改回。
+ *   · 外部接管：别处直接写过 target.timeScale（检视页自己的暂停）时本仲裁不再写，等手上的申请全部撤销后也不去改回。
  *     主游戏自己已经不直接写了（Game 的阵亡慢动作、暂停、模态都走这里）；{@link TimeScaleArbiter.clear} 收回接管并回到 1。
  * 一个 ctx.time 一份（{@link arbiterFor}）。纯逻辑（时钟可注入），node --test 直接测。
  */

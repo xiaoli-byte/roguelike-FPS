@@ -1,7 +1,6 @@
 /**
- * Boss 注册：旧三章 Boss（boss_colossus / boss_matriarch / boss_warlord）、第一章旱魃（boss_hanba）、第二章新首领鲲鹏（boss_kunpeng，
- * V2 关卡「北冥冰台」使用；LD-03 旧关卡仍由 bossIdForChapter 刷旧首领）
- * 第三章新首领火麒麟（boss_qilin，V2 关卡「祝融炉心」使用）与它在外墙上召出的吊鼎锁扣（boss_qilin_lock，非 Boss），
+ * Boss 注册：旧三章 Boss（boss_colossus / boss_matriarch / boss_warlord）、第一章旱魃（boss_hanba）、第二章首领鲲鹏（boss_kunpeng，「北冥冰台」）、
+ * 第三章首领火麒麟（boss_qilin，「祝融炉心」）与它在外墙上召出的吊鼎锁扣（boss_qilin_lock，非 Boss），
  * 以及妖后召唤的寒霜冰晶（boss_ice_crystal，非 Boss，仅由妖后召唤）。
  * 第四章 4-1 三领主（boss_kui / boss_feilian / boss_huashe）与飞廉的龙卷风柱见 lords/index.ts。
  */
@@ -32,9 +31,4 @@ export function registerBosses(): void {
   registerEnemy(QILIN_DEF, (ctx, opts) => new Qilin(ctx, opts));
   registerEnemy(QILIN_LOCK_DEF, (ctx, opts) => new QilinLock(ctx, opts));
   registerLords();
-}
-
-/** 第 chapter 章（0-based）的 Boss 敌人 id */
-export function bossIdForChapter(chapter: number): string {
-  return ['boss_colossus', 'boss_matriarch', 'boss_warlord'][Math.min(2, Math.max(0, chapter))];
 }

@@ -12,7 +12,7 @@
 1. **爽快射击**：高移速、冲刺、二段跳；命中反馈强（闪白、伤害数字、命中标记、音效、屏震）；爆头即暴击。
 2. **构筑成长**：每局靠「秘卷」（被动 Buff）、武器掉落与强化、元素协同构建流派，局与局之间差异大。
 3. **可读的敌人**：所有高伤攻击都有前摇与预警（地面圈、激光瞄准线、蓄力发光），可以闪避。
-4. **短局**：一局 3 章 × 5 关，约 20–30 分钟。
+4. **短局**：一局 4 章，每章几张战斗图 + 章末首领图，约 20–30 分钟。地图是肉鸽的封闭战斗房 / 房间图，不做开放大世界（2026-12-11）。
 
 ## 2. 操作
 
@@ -34,8 +34,9 @@
 
 ## 3. 一局的结构
 
-- 3 章：**荒漠遗迹（desert）→ 霜雪古寺（frost）→ 熔火深渊（inferno）**。
-- 每章 5 关：第 0–3 关为普通关，第 4 关是 **Boss**。
+- 关卡清单在 `src/world/level/catalog.ts`（1-1 … 4-4，外加图池备选图 1-A / 2-A / 3-A），每张图都要有场景文档。
+- **地图形态（2026-12-11 定）**：肉鸽房间链 / 封闭战斗房，不做开放大世界。第一章 1-1 / 1-2 / 1-3 / 1-A 是每局按种子拼的房间链（[docs/desert-rooms.md](docs/desert-rooms.md)），二到四章按 [docs/level-design/scenes-v4/](docs/level-design/scenes-v4/README.md) 重做成房间图。旧的开放大图、手写十五关白盒、程序化竞技场已删，删除前的状态在 tag `open-world-final`。
+- 章末是 **Boss** 关。
 - 关卡类型 `StageType`：
   - `combat` 战斗：沿主路房间推进，清除终点守卫后出现成长宝箱与主线出口。
   - `elite` / `treasure` / `shop`：保留给检视页与旧流程兼容；正常主线不再抽取整关分支。
@@ -48,7 +49,7 @@
   - 每章第 0–3 关固定 `combat` + `scroll`；第 3 关后进入 Boss。
   - 武器、秘卷等额外收益通过关内探索发现；已有首领前安全区提供商店、强化和战备补给。
   - Boss 清关：奖励宝箱（`weapon`，第一章 Boss 保底史诗、第二章 Boss 保底传说）+ 回满生命，出口通往下一章第 0 关；最终 Boss 清关后 4 秒判定胜利（`ctx.game.endRun(true)`）。
-- **每局不同的地图（Unity，2026-11-08，[docs/level-design/run-variety.md](docs/level-design/run-variety.md)）**：正式开局按局种子把每章的开放大图洗牌（带首领前补给营的那张钉在章内最后，首领永远章末，编号 / 难度按位置），存在 `RunState.route`；同一张图还有几种「走法」（`LevelLayout`：换出生点 / 出口 / 据点先后，编制和奖励跟着走法调）。生涯第一局、调试局按设计顺序和主走法。
+- **每局不同的地图（2026-11-08，[docs/level-design/run-variety.md](docs/level-design/run-variety.md)）**：正式开局按局种子把每章的图洗牌（带首领前补给营的那张钉在章内最后，首领永远章末，编号 / 难度按位置），存在 `RunState.route`；同一张图还有几种「走法」（`LevelLayout`：换出生点 / 出口 / 据点先后，编制和奖励跟着走法调）。生涯第一局、调试局按设计顺序和主走法。
 - 难度倍率 `difficultyFor(node) = 1 + chapter × 0.8 + index × 0.12`（第一章 1.00–1.36，第二章 1.80–2.16，第三章 2.60–2.96）。
   敌人生命 × 难度；敌人伤害 × `1 + (难度 − 1) × 0.55`（EnemyBase 已实现）。
 
@@ -172,11 +173,7 @@
 | `marksman` | 狙击手 | 远距离，激光瞄准 1.5 秒，开火前 0.25 秒锁定位置（可闪避），命中 30 | 生命 80 |
 
 - 精英（`elite`）：体型 ×1.25、生命 ×2.6、伤害 ×1.25（EnemyBase 已处理），外加一个词缀：`swift`（+50% 移速与攻速）、`shielded`（额外大量护盾，脱战回盾）、`volatile`（死亡时爆炸）、`frenzied`（低血量时狂暴）。
-- 章节敌人池：
-  - 第一章：grunt、archer、bomber，第 2 关起加入 brute。
-  - 第二章：grunt、archer、wisp、shaman、marksman、bomber。
-  - 第三章：全部，含 mortar、brute，精英更多。
-- 波次：combat 3 波（第一章）～4 波（第三章），每关总数约 `12 + 章 × 3 + 关 × 1.5`；后一波在上一波剩余 ≤ 2–3 只时进场（第三章 ≤ 2）。elite 关 2 波 + 2–3 个精英。
+- 遭遇编制写在每张图的场景文档里（据点 / 房间的编制、站位、多波），由 `world/UnitySceneAdapter.ts` 编成遭遇、`world/WaveRunner.ts` 刷怪、`world/CombatDirector.ts` 补游荡怪；第一章房间链的编制在 `src/world/desert/rooms/`。旧的按章节敌人池 / 波次公式出怪（`enemies/Waves.ts`）2026-12-11 随旧地图一起删了。
 
 ## 9. Boss（`enemies/bosses/`，id 固定）
 
@@ -208,14 +205,11 @@
 - 商店（每次 4–6 个摊位 + 1 个强化台）：武器（价格按稀有度 60/100/160/240/360 × (1 + 0.25 × chapter)）、秘卷（80–220）、生命药剂（40，回复 40%）、弹药箱（20，补满备弹）。
 - 局外天赋（`progression/Meta.ts`，存 localStorage）：约 10 项、每项 5 级、价格 60/120/200/300/450 魂晶，例如生命强化（+8 生命/级）、护盾强化（+6）、武器精通（+4% 伤害）、致命（+2% 暴击）、迅捷（+0.15 移速）、装填（+5% 换弹）、元素亲和（+3% 元素触发）、技能急速（+5%）、财富（+8% 金币）、幸运（+1）。
 
-## 12. 关卡生成（`world/`）
+## 12. 关卡载入（`world/`）
 
-- 竞技场式关卡：combat 约 56 × 56 米，Boss 约 64 × 64 米；地面 y = 0；四周高墙（8–12 米）加装饰。
-- 掩体 12–22 个（箱子、矮墙、柱子，高 1.2–3 米）、2–4 个高台（1.5–3 米）配台阶（每阶 ≤ 0.45 米，走过去自动抬升），Boss 场中央保持开阔。
-- 刷怪点 10–16 个，距玩家出生点 ≥ 14 米；奖励点在中心附近；传送门点在远端。
-- 主题：desert（沙地、砂岩、暖阳、橙雾）、frost（雪、冰蓝、冷光、青雾）、inferno（玄武岩、发光熔岩裂缝、红雾、偏暗）。
-- 同材质的静态几何合并（`BufferGeometryUtils.mergeGeometries`）以减少 draw call；太阳光开阴影（阴影相机覆盖竞技场）；关卡固定 2 个点光源（武器枪口 1 个、特效 3 个常驻，总数固定以免着色器重编译）。
-- 天空：大球体渐变 shader（`skyTop` / `skyBottom`），配合雾。
+- 每张图都由场景文档（`UnitySceneDocument`）描述：第一章由 `src/world/desert/` 编出来（房间链 / 1-4 白盒），其余读 `public/assets/levels/<图>/level.json`。`world/StageDirector.ts` 读文档 → 搭场景（`UnitySceneView`）→ 导航 → 遭遇；没有文档的图直接报错回主菜单。
+- 2026-12-11 删掉了不再用的程序化竞技场（LevelGen / AdventureGen）、手写十五关白盒（WhiteboxPlans / WhiteboxGen 及其场景视图）和对应检视页；查旧代码用 tag `open-world-final`。
+- 主题 `ThemeDef`（`world/Themes.ts`）：每章的名字、雾、天空和主色，场景文档的环境设置之外的兜底。
 
 ## 13. UI / HUD（`ui/`）
 
@@ -350,13 +344,12 @@
   - `ILoot.spawnShop(center, facingYaw?)` 由 `void` 改为返回 `() => void`：幂等的清理函数，移除该商店的交互与道具碰撞（StageDirector 换关时调用，Game 清空掉落后再调用也安全）。
   - 新增 `EnemyPlacement` 战术站位，`WavePlan` 条目加 `placement? / arrivalDelay? / label? / hint? / spawnAnchors?`。
   - 新增 `AdventureInfo`（探索状态：遭遇、补给点、房区、路径、备战商店 `preparation`），`IStageDirector.exploration?` 只读暴露给 HUD。
-  - 白盒检视页使用的 `whitebox / artInspectionViews / artBrief` 不属于契约：检视页把 `ctx.stage` 断言为具体的 `StageDirector` 读取，正式代码不得依赖。
 - `core/Game.ts`
   - 静态引入开发用 `PerformanceMeter`，只在 `?perf=1` 时构造；`setInspectionView()` 供检视页替换渲染相机，玩家相机与操作不变。
   - 修复：`loadStage()` 返回 `boolean`。关卡搭建抛错时提示并回到主菜单，不再停在黑屏且输入锁定。
-- `world/StageDirector.load()` 语义补充：权威平面图搭建失败（缺编组、入口不可达、数据错误）时记录错误、提示，并改用程序化备用地图载入本关；备用地图也失败才向 Game 抛出。
+- `world/StageDirector.load()` 语义：每张图都要有场景文档，没有就抛错，由 Game 提示并回主菜单（手写白盒 / 程序化备用地图 2026-12-11 已拆）。
 - `core/Input.ts` / `core/MouseLookFilter.ts`
   - 指针锁定优先请求原始输入（`unadjustedMovement`），不支持时回退。
   - 尖峰过滤：大位移暂存，下一事件够快或前后事件同向即确认；`endFrame()` 调用 `flush()` 结算合并成单个事件、随后鼠标静止的甩枪；硬上限按单轴 400。
 - 商店服务：生命 / 护盾与弹药为可重复购买的付费服务；场上仍有敌人时所有摊位拒绝交易（防止首领战中退回备战商店反复回血）。
-- 构建：生产包只含 `index.html`；`npm run build:labs` 才包含 `whitebox-lab.html`。检视页存档键在每次读写时按页面判断，带或不带 `.html` 后缀的路径都写入隔离存档。
+- 构建：生产包只含 `index.html`；`npm run build:labs` 才带上检视页（anim-lab、desert-lab 等）。

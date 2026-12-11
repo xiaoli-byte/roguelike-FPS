@@ -1,27 +1,19 @@
 /**
- * 关卡导演：生成 → 搭建 → 导航 → 放置玩家 → 按关卡类型布置（探索祭坛 / 波次 / Boss / 宝箱 / 商店），
+ * 关卡导演：读这张图的场景文档 → 搭建 → 导航 → 放置玩家 → 按关卡类型布置（据点遭遇 / Boss / 宝箱 / 商店），
  * 清关结算与出口传送门，最终胜利判定，以及防卡关（出界敌人拉回、残敌传送到玩家附近）。
+ * 每一关都要有场景文档（UnitySceneDocument）；没有的图直接报错——手写白盒 / 程序化地图的兜底 2026-12-11 已拆。
  * 跨系统只通过 ctx 接口交互。
  */
 import * as THREE from 'three';
 import type { AdventureInfo, ArenaInfo, ArenaPerch, ArenaSpawnAnchor, GameContext, IEnemy, ILoot, IStageDirector, RewardType, StageNode, ThemeDef, WavePlan } from '../core/types';
-import type { AdventureSpawnAnchor, P3 } from './LevelTypes';
-import { Rng } from '../core/Rng';
-import { AssetLibrary } from '../assets/AssetLibrary';
-import { buildEncounterWaves, buildWaves } from '../enemies/Waves';
-import { ArenaView, addCollision } from './ArenaBuilder';
-import { generateLevel, type LevelLayout } from './LevelGen';
-import { NavGrid, type NavRamp } from './NavGrid';
+import type { AdventureSpawnAnchor, LevelLayout, P3 } from './LevelTypes';
+import { addCollision } from './LevelCollision';
 import { UnityNavigation } from './UnityNavigation';
-import { LavaSystem } from './Lava';
 import { Portal } from './Portal';
-import { redesignThemeDef, themeDef } from './Themes';
-import { BOSS_LEAD, WaveRunner, isBossId, type SiteLava } from './WaveRunner';
-import { AdventureBeacon } from './AdventureBeacon';
+import { themeDef } from './Themes';
+import { WaveRunner, isBossId, type SiteLava } from './WaveRunner';
 import { ChallengeEntrance } from './ChallengeEntrance';
-import { usesAuthoredLayout, usesRedesignLayout } from './WhiteboxMode';
-import { generateWhitebox } from './WhiteboxGen';
-import { buildWhiteboxAdventure, buildWhiteboxFights, whiteboxPlansForApproach, whiteboxSpawnRegion, type WhiteboxFight } from './WhiteboxEncounters';
+import { whiteboxSpawnRegion, type WhiteboxFight } from './WhiteboxEncounters';
 import type { WhiteboxMetadata, WhiteboxPlan } from './WhiteboxTypes';
 import { unityFightRewardFactor, unityFights, unityLayout } from './UnitySceneAdapter';
 import { CombatDirector } from './CombatDirector';
@@ -45,10 +37,6 @@ function fightAlive(enemies: { readonly list?: readonly { alive: boolean; ambien
   return n;
 }
 
-/** 进场后第一波开始的时间（秒） */
-const FIRST_WAVE_AT = 2;
-/** Boss 进场 2.5 秒后刷出（开波时显示 BOSS_LEAD 秒预警） */
-const BOSS_SPAWN_AT = 2.5;
 const PORTAL_DELAY_CLEAR = 1.4;
 const PORTAL_DELAY_FREE = 0.8;
 const VICTORY_DELAY = 4;
@@ -59,8 +47,6 @@ const STUCK_CHECK = 0.5;
 /** 最后 <= 2 只敌人这么久没有任何进展（击杀 / 刷怪）就把它们传送到玩家附近 */
 const STRAGGLER_TIME = 30;
 const CLEAR_ESSENCE = 10;
-const BOSS_IDS = ['boss_colossus', 'boss_matriarch', 'boss_warlord'];
-const DISCOVERY_RADIUS = 5.5;
 /** Reveal an available authored chest while crossing its room, well before interaction range. */
 const AUTHORED_CHEST_VISIBILITY = 18;
 
@@ -86,9 +72,6 @@ function insidePlanRoom(plan: WhiteboxPlan, roomId: string, position: { x: numbe
   return inside;
 }
 
-/** Chapter names shown (stage banner, boss title) on V2 redesign plans, where the chapter got a new identity. */
-const REDESIGN_CHAPTER_NAMES: Readonly<Record<string, string>> = { frost: '昆仑雪墟', inferno: '祝融火狱' };
-
 /** 清场宝箱的档位（Unity LootDirector.TierOf → Chest.Tier） */
 type ChestTier = 'normal' | 'elite' | 'boss';
 /** 清场宝箱先吸到导航面的最远距离（Unity LootDirector.OnSiteCleared：NavMesh.SamplePosition(p, 4)） */
@@ -97,8 +80,8 @@ const CHEST_NAV_SNAP = 4;
 const CHEST_RAY_UP = 4, CHEST_RAY_LENGTH = 12;
 
 /**
- * 站位（场景文档 / 白盒的 AdventureSpawnAnchor）→ 运行时站位（ArenaSpawnAnchor）：散开半径、出场方式、朝向、入场点 / 起跳点 / 门后出生点、门
- * 有就原样带上（P3 → Vector3，朝向 P2 → 水平 Vector3）；白盒站位没有这些字段，出来的对象和以前一样。y = 站位高度（各调用点自己定缺省）
+ * 站位（场景文档的 AdventureSpawnAnchor）→ 运行时站位（ArenaSpawnAnchor）：散开半径、出场方式、朝向、入场点 / 起跳点 / 门后出生点、门
+ * 有就原样带上（P3 → Vector3，朝向 P2 → 水平 Vector3）；没有这些字段的站位（首领锚点、老文档），出来的对象只有位置 / 角色 / 进场方向。y = 站位高度（各调用点自己定缺省）
  */
 function arenaAnchor(p: AdventureSpawnAnchor, y: number): ArenaSpawnAnchor {
   const v3 = (q: P3): THREE.Vector3 => new THREE.Vector3(q.x, q.y, q.z);
@@ -151,69 +134,27 @@ function toArena(L: LevelLayout, theme: ThemeDef): ArenaInfo {
   };
 }
 
-function toNavRamps(L: LevelLayout): NavRamp[] {
-  return L.ramps.map((r) => ({
-    x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1,
-    topY: L.floorY + r.top,
-    sx0: r.sx0, sz0: r.sz0, sx1: r.sx1, sz1: r.sz1,
-    foot: new THREE.Vector3(r.foot.x, L.floorY, r.foot.z),
-    head: new THREE.Vector3(r.head.x, L.floorY + r.top, r.head.z),
-  }));
-}
-
-/** 敌人模块没有给出波次时的兜底计划（按设计文档的章节敌人池） */
-function fallbackWaves(ctx: GameContext, stage: StageNode): WavePlan[] {
-  const rng = ctx.rng;
-  const ch = Math.min(2, Math.max(0, stage.chapter));
-  const pools = [
-    stage.index >= 2 ? ['grunt', 'archer', 'bomber', 'brute'] : ['grunt', 'archer', 'bomber'],
-    ['grunt', 'archer', 'wisp', 'shaman', 'marksman', 'bomber'],
-    ['grunt', 'archer', 'brute', 'bomber', 'wisp', 'shaman', 'mortar', 'marksman'],
-  ];
-  const pool = pools[ch];
-  const elite = stage.type === 'elite';
-  const count = elite ? 2 : 3 + (ch >= 2 ? 1 : 0);
-  const waves: WavePlan[] = [];
-  for (let i = 0; i < count; i++) {
-    const total = (elite ? 3 : 4) + ch + i + rng.int(0, 1);
-    const entries = [];
-    let left = total;
-    while (left > 0) {
-      const n = Math.min(left, rng.int(1, 3));
-      entries.push({ enemyId: rng.pick(pool), count: n });
-      left -= n;
-    }
-    if (elite || (ch >= 1 && i === count - 1)) entries.push({ enemyId: rng.pick(pool), count: 1, elite: true });
-    waves.push({ entries, triggerRemaining: i === 0 ? 0 : 2, delay: 1.2 });
-  }
-  return waves;
-}
-
 export class StageDirector implements IStageDirector {
   stage: StageNode | null = null;
   arena: ArenaInfo | null = null;
   cleared = false;
   waveIndex = 0;
-  /** HUD 用的波次数；探索尚未启动、纯 Boss 关为 0。 */
+  /** HUD 用的波次数；没有遭遇在打、纯 Boss 战为 0。 */
   waveCount = 0;
   private adventureState: AdventureInfo | null = null;
-  private beacon: AdventureBeacon | null = null;
   /** 探索状态只暴露给 HUD；支路奖励记录随关卡卸载，不会因来回走动重刷。 */
   get exploration(): AdventureInfo | null { return this.adventureState; }
   get whitebox(): WhiteboxMetadata | null { return this.layout?.whitebox ?? null; }
-  /** Dev workbench viewpoints; these never change gameplay navigation or checkpoints. */
-  get artInspectionViews() { return this.view?.artInspectionViews ?? []; }
-  get artBrief() { return this.view?.artBrief ?? null; }
 
   private layout: LevelLayout | null = null;
-  private view: ArenaView | UnitySceneView | null = null;
+  private view: UnitySceneView | null = null;
   /**
    * 场景据点的熔岩查询（熔岩爬出：没摆冒出点时找 8 m 内的熔岩、上岸起跳按熔岩面高，Unity LavaField.NearestLava / TrySurfaceHeight）。
    * 每次调用时现取场景视图的机关系统（MechanismSystem.lava）；没有机关系统时找不到熔岩、熔岩面高为 NaN
    */
   private readonly siteLava: SiteLava = {
-    nearestLava: (from, maxDist) => (this.view instanceof UnitySceneView ? this.view.mechanisms?.lava.nearestLava(from, maxDist) : null) ?? null,
-    surfaceHeight: p => (this.view instanceof UnitySceneView ? this.view.mechanisms?.lava.surfaceHeight(p) : undefined) ?? NaN,
+    nearestLava: (from, maxDist) => this.view?.mechanisms?.lava.nearestLava(from, maxDist) ?? null,
+    surfaceHeight: p => this.view?.mechanisms?.lava.surfaceHeight(p) ?? NaN,
   };
   /** 这张 Unity 场景按图摆的雾带 / 水面雾 / 落叶 / 鸟（docs/art/composition.md 8.5「按图摆位」） */
   private dressing: UnityAtmosphereDressing | null = null;
@@ -224,10 +165,6 @@ export class StageDirector implements IStageDirector {
   private objective: LevelObjectives | null = null;
   /** 关卡目标（调试 / 测试读） */
   get levelObjective(): LevelObjectives | null { return this.objective; }
-  /** Chapter-3 lava floor (WhiteboxLava): hurts and returns the player, burns enemies knocked in. */
-  private lava: LavaSystem | null = null;
-  /** The current level's lava runtime (dev tools, tests); null on levels without lava. */
-  get lavaSystem(): LavaSystem | null { return this.lava; }
   /** 地图机关挡着的据点 / 首领场（M7：3-3 风闸没拉开前的第二次进殿、关卡目标完成前的领主战）；机关系统挂上，卸载时撤掉 */
   fightGate: ((id: string) => boolean) | null = null;
   private waves: WaveRunner | null = null;
@@ -276,144 +213,95 @@ export class StageDirector implements IStageDirector {
     const mapId = stage.map ?? `${stage.chapter + 1}-${stage.index + 1}`;
     // 第一章重做版：场景文档由白盒编出来（不读 Unity 导出的场景文件）
     const redo = desertDocument(mapId, this.ctx.run?.seed);
-    if (redo) return redo.then(document => this.loadResolved(stage, document));
+    if (redo) return redo.then(document => this.loadResolved(stage, mapId, document));
     const pending = UnityLevelLibrary.scene(mapId) as UnitySceneDocument | Promise<UnitySceneDocument | null> | null;
     if (pending && typeof (pending as Promise<UnitySceneDocument | null>).then === 'function') {
-      return Promise.resolve(pending).then(document => this.loadResolved(stage, document));
+      return Promise.resolve(pending).then(document => this.loadResolved(stage, mapId, document));
     }
-    return this.loadResolved(stage, pending as UnitySceneDocument | null);
+    return this.loadResolved(stage, mapId, pending as UnitySceneDocument | null);
   }
 
-  private async loadResolved(stage: StageNode, document: UnitySceneDocument | null): Promise<void> {
-    if (document) {
-      await this.loadWith(stage, false, document);
-      return;
-    }
-    try {
-      await this.loadWith(stage, false, null);
-    } catch (err) {
-      // An authored plan that fails (missing roster, unreachable entrance, bad data) must not leave a
-      // black, input-locked screen: fall back to the procedural map for this stage. Game handles a
-      // second failure by returning to the menu.
-      if (!usesAuthoredLayout()) throw err;
-      console.error('[StageDirector] authored stage failed, using procedural fallback', err);
-      this.unload();
-      await this.loadWith(stage, true, null);
-      this.ctx.ui.toast('本关布局载入失败，已改用备用地图', '#ff8a6a');
-    }
+  private async loadResolved(stage: StageNode, mapId: string, document: UnitySceneDocument | null): Promise<void> {
+    // 没有场景文档的图进不去：抛出去，Game.loadStage 接住后提示「关卡载入失败」并回主菜单
+    if (!document) throw new Error(`这张图没有场景文档：${mapId}（场景清单里没有它；手写白盒 / 程序化地图的兜底已经拆掉）`);
+    await this.loadWith(stage, document);
   }
 
-  private async loadWith(stage: StageNode, procedural: boolean, unityDocument: UnitySceneDocument | null): Promise<void> {
+  private async loadWith(stage: StageNode, unityDocument: UnitySceneDocument): Promise<void> {
     if (this.stage || this.view) this.unload();
     const ctx = this.ctx;
     this.stage = stage;
 
-    const rng = new Rng(ctx.run.seed ^ (stage.chapter * 7919 + stage.index * 104729 + 17));
     // 图内布局变体（LevelLayout）：这一局怎么走这张图——在搭场景之前把别的走法的出生点 / 出口 / 物体滤掉
-    const layout = unityDocument ? chooseLevelLayout(unityDocument, ctx.run) : null;
-    if (layout) unityDocument = layout.document;
+    const layout = chooseLevelLayout(unityDocument, ctx.run);
+    unityDocument = layout.document;
     // 第一章美术重建层（src/world/desert/）：光照 / 雾 / 天空、地形外圈、场景件、据点锚点在搭场景之前改好
-    if (unityDocument) {
-      await prepareDesertArt(unityDocument.id);
-      unityDocument = patchDesertDocument(unityDocument, desertArt(unityDocument.id));
-    }
+    await prepareDesertArt(unityDocument.id);
+    unityDocument = patchDesertDocument(unityDocument, desertArt(unityDocument.id));
     this.unityDocument = unityDocument;
-    if (unityDocument) await prepareUnityScene(unityDocument);
-    const objectives = unityDocument ? await loadLevelObjectives(unityDocument.id) : null;
-    const L = unityDocument ? unityLayout(unityDocument, stage, objectives)
-      : usesAuthoredLayout() && !procedural ? generateWhitebox(stage, { redesign: usesRedesignLayout(stage.theme) }) : generateLevel(rng, stage, { adventure: AssetLibrary.enabled });
-    if (unityDocument) {
-      this.director = new CombatDirector(ctx, unityDocument, stage, {
-        // 房间链的地窟 / 天井挑战也算交战中：不刷游荡怪
-        siteActive: () => this.activeWhiteboxFight !== null || roomChallengeActive(), completed: () => this.cleared,
-      }, layout?.allEncounters);
-      // 开打用的编制（加量、升精英、小队词缀）。升精英要敌人定义（Unity EnemyRoster.Get）：借战斗导演手里那份查询（缺省 enemies/Registry.getEnemyDef），
-      // StageDirector 不另引敌人登记表（测试按模块名打桩；桩里的 CombatDirector 没有 defOf 就不升精英）；随机流按 Unity "encounter:" + 场地名，由 LevelLayout 给这一关的具名流
-      this.whiteboxFights = unityFights(unityDocument, { live: CombatDirector.live(ctx.run), objectives, defOf: this.director.defOf, stream: layout?.stream });
-      if (L.adventure && unityDocument.map) L.adventure.mapImage = { url: unityDocument.map.url, area: unityDocument.map.area };
-    } else if (L.whitebox) {
-      this.whiteboxFights = buildWhiteboxFights(L, stage);
-      L.adventure = buildWhiteboxAdventure(L, this.whiteboxFights);
-    }
+    await prepareUnityScene(unityDocument);
+    const objectives = await loadLevelObjectives(unityDocument.id);
+    const L = unityLayout(unityDocument, stage, objectives);
+    this.director = new CombatDirector(ctx, unityDocument, stage, {
+      // 房间链的地窟 / 天井挑战也算交战中：不刷游荡怪
+      siteActive: () => this.activeWhiteboxFight !== null || roomChallengeActive(), completed: () => this.cleared,
+    }, layout.allEncounters);
+    // 开打用的编制（加量、升精英、小队词缀）。升精英要敌人定义（Unity EnemyRoster.Get）：借战斗导演手里那份查询（缺省 enemies/Registry.getEnemyDef），
+    // StageDirector 不另引敌人登记表（测试按模块名打桩；桩里的 CombatDirector 没有 defOf 就不升精英）；随机流按 Unity "encounter:" + 场地名，由 LevelLayout 给这一关的具名流
+    this.whiteboxFights = unityFights(unityDocument, { live: CombatDirector.live(ctx.run), objectives, defOf: this.director.defOf, stream: layout.stream });
+    if (L.adventure && unityDocument.map) L.adventure.mapImage = { url: unityDocument.map.url, area: unityDocument.map.area };
     this.layout = L;
-    // A V2 redesign plan may rename its chapter (frost V2 is 昆仑雪墟; the LD-03 frost maps keep 霜雪古寺).
-    // V2 plans also render with their own theme overrides (the V2 inferno forge palace is lit warm, LD-03 cold violet).
-    const v2 = !!L.whitebox?.plan.id.endsWith('-v2');
-    const base = v2 ? redesignThemeDef(stage.theme) : themeDef(stage.theme), renamed = v2 ? REDESIGN_CHAPTER_NAMES[stage.theme] : undefined;
-    const theme = renamed ? { ...base, name: renamed } : base;
-    const arena = toArena(L, theme);
-    if (unityDocument) arena.killY = Math.min(-60, (unityDocument.navigation?.vertices ?? []).reduce((m, v) => Math.min(m, v[1]), Infinity) - 40);
+    const arena = toArena(L, themeDef(stage.theme));
+    arena.killY = Math.min(-60, (unityDocument.navigation?.vertices ?? []).reduce((m, v) => Math.min(m, v[1]), Infinity) - 40);
     // 栖点（Unity PerchPoint）：走法过滤后的文档里、场景里没停用的那些；三青鸟 / 毕方经 ctx.stage.arena.perches 读。据点的局部 arena 是展开出来的，自动带上
-    const perches: ArenaPerch[] = (unityDocument?.perches ?? []).filter(p => !p.inactive && p.position.every(Number.isFinite))
+    const perches: ArenaPerch[] = (unityDocument.perches ?? []).filter(p => !p.inactive && p.position.every(Number.isFinite))
       .map(p => ({ position: new THREE.Vector3(p.position[0], p.position[1], p.position[2]), radius: p.radius }));
     if (perches.length > 0) arena.perches = perches;
     this.arena = arena;
     this.bossPoint.set(L.bossPoint.x, L.floorY, L.bossPoint.z);
 
     addCollision(ctx.world, L);
-    if (unityDocument) for (const field of unityDocument.heightfields) ctx.world.addHeightfield({
+    for (const field of unityDocument.heightfields) ctx.world.addHeightfield({
       origin: unityPoint(field.origin), scale: unityPoint(field.scale), resolution: field.resolution, heights: unityHeights(field),
     });
     try {
-      const vis = rng.fork(0x51ed);
-      this.view = unityDocument ? new UnitySceneView(ctx, unityDocument) : new ArenaView(ctx, L, theme, () => vis.next());
+      this.view = new UnitySceneView(ctx, unityDocument);
       ctx.scene.add(this.view.group);
-      if (this.view instanceof UnitySceneView && this.view.ready) await this.view.ready;
-      if (unityDocument && this.view instanceof UnitySceneView) {
-        // 氛围摆位是锦上添花：出了错只是这张图没有雾，不能挡住进关
-        try {
-          this.dressing = new UnityAtmosphereDressing(unityDocument, desertArt(unityDocument.id)?.layout);
-          this.view.group.add(this.dressing.group);
-        } catch (err) {
-          console.warn('[StageDirector] 氛围摆位没建起来', err);
-          this.dressing = null;
-        }
+      if (this.view.ready) await this.view.ready;
+      // 氛围摆位是锦上添花：出了错只是这张图没有雾，不能挡住进关
+      try {
+        this.dressing = new UnityAtmosphereDressing(unityDocument, desertArt(unityDocument.id)?.layout);
+        this.view.group.add(this.dressing.group);
+      } catch (err) {
+        console.warn('[StageDirector] 氛围摆位没建起来', err);
+        this.dressing = null;
       }
     } catch (err) {
-      if (unityDocument) {
-        this.view?.dispose();
-        this.view = null;
-        throw err;
-      }
-      // An authored scene that cannot be drawn would be an invisible maze; load() retries this stage
-      // on the procedural map instead. That map's own failure keeps collision and play (old behaviour).
-      if (usesAuthoredLayout() && !procedural) throw err;
-      // 视觉搭建失败时保留碰撞与玩法，避免整局卡死
-      console.error('[StageDirector] arena build failed', err);
+      this.view?.dispose();
       this.view = null;
+      throw err;
     }
     // 交给导航的是走法过滤（LevelLayout：别的走法的导航连接已滤掉）+ 美术层改写之后的那份文档；UnityNavMesh 自己跳过场景里停用的连接
     if (ctx.nav instanceof UnityNavigation) ctx.nav.setUnityDocument(unityDocument);
-    // Lava has no collision box: navigation blocks it directly (set before the grid is built).
-    if (ctx.nav instanceof NavGrid) ctx.nav.setLava(L.whitebox?.lava ?? null);
     ctx.nav.build(arena);
-    if (ctx.nav instanceof NavGrid) ctx.nav.setRamps(toNavRamps(L));
     ctx.player.teleport(arena.playerSpawn.clone(), arena.playerYaw);
-    if (L.whitebox?.lava) {
-      this.lava = new LavaSystem(ctx, L.whitebox.lava, L.floorY, arena.playerSpawn);
-      ctx.scene.add(this.lava.group);
-    }
 
     switch (stage.type) {
       case 'combat':
       case 'elite':
-        if (L.adventure) this.setupAdventure(L, arena);
-        else this.setupWaves(stage, arena);
+        this.setupAdventure(L, arena);
         break;
       case 'boss':
-        if (L.whitebox) {
-          this.setupAdventure(L, arena);
-          this.setupBossSupply(L, arena);
-        }
-        else this.setupWaves(stage, arena);
+        this.setupAdventure(L, arena);
+        this.setupBossSupply(L, arena);
         break;
       case 'treasure':
-        if (L.whitebox) this.setupAdventure(L, arena);
+        this.setupAdventure(L, arena);
         ctx.loot.spawnChest(arena.rewardPoint.clone(), stage.reward === 'none' ? 'coins' : stage.reward);
         this.markFreeStage();
         break;
       case 'shop': {
-        if (L.whitebox) this.setupAdventure(L, arena);
+        this.setupAdventure(L, arena);
         const sp = arena.shopPoint;
         const yaw = Math.atan2(arena.playerSpawn.x - sp.x, arena.playerSpawn.z - sp.z);
         this.retainShop(ctx.loot.spawnShop(sp.clone(), yaw));
@@ -422,7 +310,7 @@ export class StageDirector implements IStageDirector {
         break;
       }
     }
-    if (unityDocument && objectives && objectiveDriven(objectives)) {
+    if (objectives && objectiveDriven(objectives)) {
       this.objective = new LevelObjectives(ctx, objectives, this.view?.group ?? ctx.stageGroup, {
         siteCleared: (title) => this.adventureState?.encounters?.find(e => e.id === title)?.phase === 'cleared',
         stageCode: unityDocument.id,
@@ -439,7 +327,7 @@ export class StageDirector implements IStageDirector {
     this.activeEncounterId = null; this.nextEncounterAt = 0;
     this.whiteboxFights = [];
     this.activeWhiteboxFight = null;
-    this.beacon?.dispose(); this.beacon = null; this.adventureState = null;
+    this.adventureState = null;
     this.challengeEntrances.forEach(entrance => entrance.dispose());
     this.challengeEntrances.length = 0;
     this.investigatedRooms.clear(); this.sideRooms.clear();
@@ -454,9 +342,7 @@ export class StageDirector implements IStageDirector {
       this.view.dispose();
       this.view = null;
     }
-    this.lava?.dispose(); this.lava = null;
     ctx.world.clear();
-    if (ctx.nav instanceof NavGrid) { ctx.nav.setRamps([]); ctx.nav.setLava(null); }
     if (ctx.nav instanceof UnityNavigation) ctx.nav.setUnityDocument(null);
     ctx.scene.fog = null;
     if (this.bosses.length > 0) ctx.ui.setBoss(null);
@@ -518,10 +404,8 @@ export class StageDirector implements IStageDirector {
       zones: adventure.zones.map(z => ({ id: z.id, label: z.label, position: v(z), radius: z.radius })),
       paths: adventure.paths.map(p => ({ width: p.width, points: p.points.map(v) })),
     };
-    const parent = this.view?.group ?? this.ctx.stageGroup;
-    if (!L.whitebox) this.beacon = new AdventureBeacon(this.ctx, this.adventureState.objective, parent, () => this.activateAdventure(arena));
-    else this.setupChallengeEntrances(L, arena, parent);
-    this.ctx.ui.toast(adventure.routeHint ?? '探索支路寻找物资，准备好后在灵火祭坛启动试炼', '#ffda82');
+    if (L.whitebox) this.setupChallengeEntrances(L, arena, this.view?.group ?? this.ctx.stageGroup);
+    if (adventure.routeHint) this.ctx.ui.toast(adventure.routeHint, '#ffda82');
   }
 
   private setupChallengeEntrances(L: LevelLayout, arena: ArenaInfo, parent: THREE.Object3D): void {
@@ -544,13 +428,8 @@ export class StageDirector implements IStageDirector {
         : plan.rooms.find(r => r.id === room)!.labelAt;
       const position = new THREE.Vector3(at[0] - plan.bounds[0] / 2, arena.floorY, at[1] - plan.bounds[1] / 2);
       const safe = new THREE.Vector3();
-      if (!this.ctx.nav.nearestWalkable(position, safe)) {
-        if (!this.unityDocument) throw new Error(`${plan.id}/${room}: no reachable challenge entrance`);
-        safe.copy(position);
-      }
+      if (!this.ctx.nav.nearestWalkable(position, safe)) safe.copy(position);
       this.sideRooms.add(room);
-      L.whitebox!.checkpoints.push({ id: `challenge-${room}`, label: `隐秘入口 · ${plan.rooms.find(r => r.id === room)!.label}`,
-        x: safe.x, z: safe.z, yaw: Math.atan2(position.x - arena.center.x, position.z - arena.center.z) });
       this.challengeEntrances.push(new ChallengeEntrance(this.ctx, room, safe, parent,
         () => !this.encounterWaves && this.adventureState?.phase !== 'battle' && fightAlive(this.ctx.enemies) === 0
           && this.t >= this.nextEncounterAt && (!fight || fight.requires.every(id =>
@@ -569,75 +448,7 @@ export class StageDirector implements IStageDirector {
     }
   }
 
-  private activateAdventure(arena: ArenaInfo): boolean {
-    const state = this.adventureState;
-    if (!state || state.phase !== 'explore' || !this.stage || this.ctx.game.state !== 'playing' || !this.ctx.player.alive) return false;
-    if (this.encounterWaves || fightAlive(this.ctx.enemies) > 0) {
-      this.ctx.ui.toast('先解决正在交战的守卫，再启动祭坛试炼', '#ffb57c');
-      return false;
-    }
-    state.phase = 'battle';
-    const local = { ...arena, center: state.objective.clone(), spawnPoints: arena.spawnPoints.filter(p => {
-      const d = Math.hypot(p.x - state.objective.x, p.z - state.objective.z);
-      return d >= 12 && d <= 23;
-    }) };
-    this.setupWaves(this.stage, local, this.t, true);
-    this.ctx.audio.play('telegraph', { position: state.objective, volume: .8, pitch: .8 });
-    this.ctx.fx.ring(state.objective, 8, 0xffda82, 1.4);
-    this.ctx.ui.banner('灵火试炼', '守卫正在集结 · 清场后开启出口', 2.6);
-    return true;
-  }
-
-  /** Trigger a single local encounter; unopened side routes never add enemies to another fight. */
-  private updateEncounters(): void {
-    if (this.layout?.whitebox) { this.updateWhiteboxEncounters(); return; }
-    const state = this.adventureState, source = this.layout?.adventure, arena = this.arena, stage = this.stage;
-    const ctx = this.ctx;
-    if (!state || !source || !arena || !stage || !ctx.player.alive || ctx.game.state !== 'playing') return;
-    if (this.encounterWaves) {
-      this.encounterWaves.update(this.t);
-      if (this.encounterWaves.current >= 0) this.waveIndex = this.encounterWaves.current;
-      if (this.encounterWaves.done && this.t - this.encounterWaves.lastActivity > .4 && fightAlive(ctx.enemies) === 0) {
-        const encounter = state.encounters?.find(e => e.id === this.activeEncounterId);
-        if (encounter) {
-          encounter.phase = 'cleared';
-          ctx.ui.toast(`${encounter.label} · 守卫已清除${encounter.siteId ? '，可收取物资' : '，继续探索'}`, '#a9dec7');
-        }
-        this.encounterWaves = null; this.activeEncounterId = null;
-        this.activeWhiteboxFight = null;
-        this.waveIndex = 0; this.waveCount = 0;
-        this.nextEncounterAt = this.t + 1.5;
-      }
-      return;
-    }
-    if (state.phase !== 'explore' || this.t < this.nextEncounterAt || fightAlive(ctx.enemies) > 0) return;
-    const player = ctx.player.position;
-    if (Math.abs(player.y - arena.floorY) > 3) return;
-    const candidates = (source.encounters ?? []).map((e, ordinal) => ({ e, ordinal,
-      distance: Math.hypot(player.x - e.x, player.z - e.z),
-      info: state.encounters?.find(info => info.id === e.id),
-    })).filter(c => c.info?.phase === 'undiscovered' && c.distance <= c.e.triggerRadius)
-      .sort((a, b) => a.distance - b.distance);
-    this.encounterEye.copy(player); this.encounterEye.y += 1.2;
-    const candidate = candidates.find(c => {
-      this.encounterTarget.set(c.e.x, arena.floorY + 1.2, c.e.z);
-      return !ctx.world.segmentBlocked(this.encounterEye, this.encounterTarget);
-    });
-    if (!candidate?.info || candidate.e.anchors.length === 0) return;
-    const { e, ordinal, info } = candidate;
-    const plans = buildEncounterWaves(ctx, stage, e.kind, ordinal);
-    if (!plans.length) return;
-    const anchors = e.anchors.map(a => arenaAnchor(a, a.y ?? arena.floorY));
-    const local = { ...arena, center: info.position.clone(), spawnPoints: anchors.map(a => a.position), spawnAnchors: anchors };
-    info.phase = 'active'; this.activeEncounterId = e.id;
-    this.waveIndex = 0; this.waveCount = plans.length; this.lastProgress = this.t;
-    this.encounterWaves = new WaveRunner(ctx, local, plans, this.t + .4, this.bossPoint,
-      (i, n, boss) => this.onWaveStart(i, n, boss),
-      { center: local.center, minRadius: 0, maxRadius: e.arenaRadius, minPlayerDistance: 10 });
-    ctx.ui.banner(e.label, plans[0].hint ?? (e.kind === 'cache' ? '击败守卫后收取支路物资' : '留意两侧通道，可利用掩体周旋'), 2.5);
-  }
-
-  /** The reviewed plans end in their authored final room, with no extra altar wave. */
+  /** 遭遇的触发、推进与肃清：一次只打一场；没开的支路不会往别的战斗里加怪。终点战打完即清关，没有另外的祭坛波次。 */
   private updateWhiteboxEncounters(): void {
     const state = this.adventureState, arena = this.arena, ctx = this.ctx;
     if (!state || !arena || !ctx.player.alive || ctx.game.state !== 'playing') return;
@@ -661,9 +472,8 @@ export class StageDirector implements IStageDirector {
     }
     if ((state.phase !== 'explore' && state.phase !== 'cleared') || this.t < this.nextEncounterAt || fightAlive(ctx.enemies) > 0) return;
     const player = ctx.player.position;
-    // 白盒关卡是一整块平地，按 floorY 判断在不在场地层；Unity 开放图的高低起伏大，同 Unity EncounterSite 只看水平距离，
+    // 不按关卡 floorY 筛高度：开放图的高低起伏大，同 Unity EncounterSite 只看水平距离，
     // 首领场的高度由它自己的 contains 判断（UnitySceneAdapter：首领场地面 ±6 m）
-    if (!this.unityDocument && Math.abs(player.y - arena.floorY) > 3) return;
     const plan = this.layout?.whitebox?.plan;
     if (this.stage?.type === 'boss' && plan?.preparation
       && insidePlanRoom(plan, plan.preparation.room, player)) return;
@@ -683,7 +493,7 @@ export class StageDirector implements IStageDirector {
       // Unity 首领场同 Unity BossEncounter.PlayerInArena：场地范围 + 首领场地面 ±6 m（UnitySceneAdapter 的 contains）就开打，不看视线——
       // 2-4 的首领锚点在冰窟对岸、冰沿一圈 2.2 m 的冰窟边缘段挡着，出生营地又低于环台 8 m；3-3 的魔将出生在 10 m 高的火神殿高台上。
       // 只对首领场（boss:），普通遭遇照旧看视线
-      if (this.unityDocument && fight.id.startsWith('boss:')) return true;
+      if (fight.id.startsWith('boss:')) return true;
       // 封闭房间（触发区是多边形）：站进去就开打，不看视线
       if (fight.sightless) return true;
       // 场景据点照 Unity EncounterSite.ShouldTrigger / SeesSite：不要求视线的、或走到触发半径一半以内的直接开打；
@@ -712,7 +522,7 @@ export class StageDirector implements IStageDirector {
     const local: ArenaInfo = { ...arena, center: info.position.clone(), spawnAnchors: anchors,
       spawnPoints: candidate.points.map(p => new THREE.Vector3(p.x, (p as { y?: number }).y ?? arena.floorY, p.z)) };
     info.phase = 'active'; this.activeEncounterId = candidate.id; this.activeWhiteboxFight = candidate; this.lastProgress = this.t;
-    const plans = whiteboxPlansForApproach(candidate, this.layout!, player);
+    const plans = candidate.plans;
     const boss = plans.some(w => w.entries.some(e => isBossId(e.enemyId)));
     this.waveIndex = 0; this.waveCount = boss ? 0 : plans.length;
     // 场景文档的据点带上场地级参数（WaveRunner 读距离带 / 在场上限 / 出场间隔，站位选点不查场地半径）和熔岩查询（熔岩爬出站位找冒出点）；白盒场地的区域原样
@@ -727,7 +537,7 @@ export class StageDirector implements IStageDirector {
     // 场景文档的据点照 Unity EncounterSite.Activate 报开战（路遇只一行小提示）；
     // Unity 首领场的 label 是首领 id（boss_kunpeng…），首领刷出时另有名字横幅 / 登场演出的名字卡：这里不再压一条
     if (candidate.site) this.announceSiteStart(candidate, plans);
-    else if (!(this.unityDocument && (candidate.final || candidate.id.startsWith('boss:')))) ctx.ui.banner(candidate.label, candidate.final ? '清除终点守卫后开启出口' : '当前房间遭遇 · 清场后可继续选路', 2.5);
+    else if (!(candidate.final || candidate.id.startsWith('boss:'))) ctx.ui.banner(candidate.label, candidate.final ? '清除终点守卫后开启出口' : '当前房间遭遇 · 清场后可继续选路', 2.5);
   }
 
   /**
@@ -795,8 +605,7 @@ export class StageDirector implements IStageDirector {
     const plan = this.layout?.whitebox?.plan;
     for (const site of state.sites) {
       if (site.visited || Math.abs(player.position.y - site.position.y) > 3
-        || Math.hypot(player.position.x - site.position.x, player.position.z - site.position.z)
-          > (plan ? AUTHORED_CHEST_VISIBILITY : DISCOVERY_RADIUS)) continue;
+        || Math.hypot(player.position.x - site.position.x, player.position.z - site.position.z) > AUTHORED_CHEST_VISIBILITY) continue;
       const authoredReward = plan?.rewards[Number(site.id.replace('whitebox-cache-', ''))];
       if (authoredReward && this.sideRooms.has(authoredReward.room) && !this.investigatedRooms.has(authoredReward.room)) continue;
       if (authoredReward && !insidePlanRoom(plan!, authoredReward.room, player.position)) continue;
@@ -821,30 +630,6 @@ export class StageDirector implements IStageDirector {
     }
   }
 
-  private setupWaves(stage: StageNode, arena: ArenaInfo, startAt = 0, local = false): void {
-    const ctx = this.ctx;
-    let plans: WavePlan[] = [];
-    try {
-      plans = (buildWaves(ctx, stage) ?? []).filter((w) => w && Array.isArray(w.entries));
-    } catch (err) {
-      console.error('[StageDirector] buildWaves failed', err);
-    }
-    if (stage.type === 'boss') {
-      const hasBoss = plans.some((w) => w.entries.some((e) => isBossId(e.enemyId)));
-      if (!hasBoss) plans.unshift({ entries: [{ enemyId: BOSS_IDS[Math.min(2, Math.max(0, stage.chapter))], count: 1 }] });
-    } else if (plans.length === 0) {
-      plans = fallbackWaves(ctx, stage);
-    }
-    const bossOnly = plans.length > 0 && plans.every((w) => w.entries.length > 0 && w.entries.every((e) => isBossId(e.enemyId)));
-    this.waveCount = bossOnly ? 0 : plans.length;
-    this.waveIndex = 0;
-    const firstHasBoss = plans.length > 0 && plans[0].entries.some((e) => isBossId(e.enemyId));
-    const firstAt = startAt + (firstHasBoss ? BOSS_SPAWN_AT - BOSS_LEAD : FIRST_WAVE_AT);
-    this.waves = new WaveRunner(ctx, arena, plans, firstAt, this.bossPoint, (i, n, boss) => this.onWaveStart(i, n, boss),
-      local ? { center: arena.center, minRadius: 12, maxRadius: 23, minPlayerDistance: 12 } : undefined);
-    this.lastProgress = startAt;
-  }
-
   /** 宝藏 / 商店：无敌人，视为已通过（清关结算推迟到第一帧） */
   private markFreeStage(): void {
     this.cleared = true;
@@ -860,10 +645,8 @@ export class StageDirector implements IStageDirector {
     this.t += dt;
     const t = this.t;
     this.view?.update(dt, t);
-    this.lava?.update(dt, t);
-    this.beacon?.update(dt, t);
     for (const entrance of this.challengeEntrances) entrance.update(dt, t);
-    this.updateEncounters();
+    this.updateWhiteboxEncounters();
     this.director?.update(dt);
     if (this.objective) {
       this.objective.update(dt);
@@ -1001,13 +784,11 @@ export class StageDirector implements IStageDirector {
     this.cleared = true;
     if (this.adventureState) {
       this.adventureState.phase = 'cleared';
-      // Legacy altar completion disperses patrols. Authored guarded loot instead
-      // requires the actual room fight; skipping a branch cannot complete its prerequisite.
+      // 清关只结掉正在打的那一场；没打过的支路不算肃清——守着物资的据点要真打过才给，跳过支路不能顶替它的前置。
       for (const encounter of this.adventureState.encounters ?? []) {
-        if (!this.layout?.whitebox || encounter.phase === 'active') encounter.phase = 'cleared';
+        if (encounter.phase === 'active') encounter.phase = 'cleared';
       }
     }
-    this.beacon?.setPhase('cleared');
     this.waves?.cancel();
     // 终点战本身也是场景据点（Unity 没有「终点场地」，它和别的据点一样落自己的清场宝箱）：先记下来，清关横幅之后再结算。
     // 关卡目标触发的清关这时没有在打的据点，自然跳过
@@ -1067,11 +848,7 @@ export class StageDirector implements IStageDirector {
       // 朝向竞技场中心，吸附到 90° 以便石框碰撞盒与模型一致
       const raw = Math.atan2(c.x - p.x, c.z - p.z);
       const yaw = Math.round(raw / (Math.PI / 2)) * (Math.PI / 2);
-      // A portal shrine in the plan right at this exit (V2 levels) is the portal's frame.
-      const plan = this.layout?.whitebox?.plan;
-      const shrine = !!plan?.covers.some(c => c.art === 'shrine' && c.polygon.some(([x, z]) =>
-        Math.hypot(x - plan.bounds[0] / 2 - p.x, z - plan.bounds[1] / 2 - p.z) < 6));
-      this.portals.push(new Portal(ctx, opts[0], p, yaw, parent, 0, shrine));
+      this.portals.push(new Portal(ctx, opts[0], p, yaw, parent));
       if (this.adventureState) this.adventureState.exit = p.clone();
     }
     ctx.ui.toast('主线出口已开启 · 可先回头探索，再前往下一关');

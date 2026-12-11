@@ -2,7 +2,7 @@
  * 存档服务（Unity G/Core/SaveService.cs 照译，docs/unity-parity.md D22 / R2；docs/threejs-migration.md 4.7）。
  * Unity 写 persistentDataPath/save/ 下的几个 JSON 文件；网页写 localStorage，一个「文件」一个键（键名 = 根目录/文件名）：
  *   spiritfire.save/profile.json       正式档——魂晶、天赋、英雄、生涯…（按档区分的段）
- *   spiritfire.save/profile.dev.json   调试档——调试局（?debugStage）、白盒检视页都只碰它，永远不碰正式档
+ *   spiritfire.save/profile.dev.json   调试档——调试局（?debugStage）只碰它，永远不碰正式档
  *   spiritfire.save/settings.json      两个档共用的玩家偏好——设置
  * 各带 .bak（上一次的主文件）和 .corrupt（读不了的坏文件，留作排查）。
  *
@@ -451,7 +451,7 @@ export const SaveService = {
   build: '0.1.0',
   /** 强制用调试档（测试、调试工具） */
   forceDev: false,
-  /** 网页的「命令行 -devprofile」：白盒检视页（progression/Meta.ts 挂上 isWhiteboxMode） */
+  /** 网页的「命令行 -devprofile」：返回 true 就用调试档。原来由白盒检视页挂（2026-12-11 随旧地图一起拆了），现在缺省没人挂 */
   devSource: null as (() => boolean) | null,
   /** 当前局（progression/RunPlan.ts 的 currentRun；Game 开局时挂上）：调试局 → 调试档 */
   currentRun: null as (() => { dev?: boolean } | null) | null,
@@ -469,7 +469,7 @@ export const SaveService = {
   get main(): SaveFile {
     return file('main');
   },
-  /** 调试档（调试局、白盒检视页、测试） */
+  /** 调试档（调试局、测试） */
   get dev(): SaveFile {
     return file('dev');
   },
@@ -478,7 +478,7 @@ export const SaveService = {
     return file('shared');
   },
 
-  /** 现在用的是调试档：forceDev、白盒检视页，或当前局是调试局 */
+  /** 现在用的是调试档：forceDev、devSource，或当前局是调试局 */
   get devActive(): boolean {
     return usesDev(this.currentRun?.() ?? null);
   },

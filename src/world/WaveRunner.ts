@@ -44,7 +44,7 @@ const PROFILE: Record<EnemyPlacement, { min: number; max: number; angle: number 
   ranged: { min: 12, max: 21, angle: .45 }, precision: { min: 18, max: 30, angle: .55 },
   artillery: { min: 18, max: 27, angle: .2 }, support: { min: 13, max: 21, angle: .15 },
 };
-/** 站位角色的默认到场延迟（Unity SpawnStations.DefaultArrival，SpawnStations.cs:58-66；与 enemies/Waves.ts 的 ARRIVAL 同表，测试对照） */
+/** 站位角色的默认到场延迟（Unity SpawnStations.DefaultArrival，SpawnStations.cs:58-66；测试对照 Unity 冻结规格） */
 export const DEFAULT_ARRIVAL: Readonly<Record<EnemyPlacement, number>> = { assault: 0, ranged: .2, support: .6, flank: .85, precision: .9, artillery: 1.2 };
 /** Unity EncounterSite 常量（EncounterSite.cs:167）：留作侧翼的那只晚到的秒数；选不到点 / 超在场上限后多久再试 */
 const HOLD_BACK_DELAY = 2.5, RETRY_DELAY = .25;
