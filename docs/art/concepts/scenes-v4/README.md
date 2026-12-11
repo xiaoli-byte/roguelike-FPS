@@ -9,7 +9,7 @@
 
 | 看什么 | 图 |
 | --- | --- |
-| 每章一张总览：左边是全章剖面（五张图各在这件东西的哪个部位），右边是五张图的主视觉和这一章的故事 | [第二章 北冥冻海](final/ch2_overview.jpg)、[第三章 鼎中不夜城](final/ch3_overview.jpg)、[第四章 雷泽夔鼓](final/ch4_overview.jpg) |
+| 每章一张总览：左边是全章剖面（五张图各在这件东西的哪个部位），右边是五张图的主视觉和这一章的故事 | [第二章 北冥冻潮](final/ch2_overview.jpg)、[第三章 鼎中不夜城](final/ch3_overview.jpg)、[第四章 雷泽夔鼓](final/ch4_overview.jpg) |
 | **肉鸽地图骨架**（平面示意：槽位怎么排、哪间是定房、哪间是抽的、哪里分岔；程序画的，不是出图） | [第二章](final/ch2_plans.jpg)、[第三章](final/ch3_plans.jpg)、[第四章](final/ch4_plans.jpg)；单张 `final/plan_<图>.jpg` |
 | **实机样片**（sample-lab.html 拍的游戏画面，不是出图） | 4-A 虎座：[对照](sample/4-A_compare.jpg)、[六个机位](sample/4-A_views.jpg)；2-1 浪谷：[对照](sample/2-1_compare.jpg)、[六个机位](sample/2-1_views.jpg)。重拍：`python scripts/drum/shot_receiver.py 5301 docs/art/concepts/scenes-v4/sample/raw` 开着，浏览器打开 `sample-lab.html?map=<图>&shots=http://127.0.0.1:5301`，控制台 `await sample.shots()`，再 `python docs/art/concepts/scenes-v4/tools/make_sample_sheet.py <图>` |
 | 每章八处小景 | [第二章](final/ch2_micro.jpg)、[第三章](final/ch3_micro.jpg)、[第四章](final/ch4_micro.jpg) |
@@ -31,7 +31,7 @@
 
 ```
 python docs/art/concepts/scenes-v4/tools/gen_concepts.py v1 all
-python docs/art/concepts/scenes-v4/tools/make_sheets.py v1 --pick 2-A=v3 4-1=v2 2-4z=v2 3-4z=v2 4-4z=v2
+python docs/art/concepts/scenes-v4/tools/make_sheets.py v1 --pick ch2_world=v6 2-1=v5 2-1z=v5 2-2=v5 2-2z=v5 2-3=v5 2-3z=v5 2-A=v5 2-Az=v5 2-4=v5 2-4z=v5 ch2_micro=v5 4-1=v2 3-4z=v2 4-4z=v2
 ```
 
 平面图不出图，改 `tools/make_plans.py` 里的数据再跑一遍：`python docs/art/concepts/scenes-v4/tools/make_plans.py`。
@@ -43,6 +43,7 @@ python docs/art/concepts/scenes-v4/tools/make_sheets.py v1 --pick 2-A=v3 4-1=v2 
 | 图 | 第一版的问题 | 定稿 |
 | --- | --- | --- |
 | 2-A 主视觉 | v1 宫殿不像倒的；v2 倒过来了，但隔着净冰看整座宫殿的画面实机搭不出来 | v3：照降级后的设计画（冰不透，只有几扇冰窗） |
+| **第二章整章** | 第一稿「整片海冻住了」：一整章没有东西在动，和第三章的「时间停住」撞题（用户：「海不应该是动态的吗」） | v5：改成「冻潮」，南边活海、北边冰原，浪扑上冰缘就冻住；十二张全部重出。全章剖面 v5 多画了一个崖上的村子、鲲画成了龙，v6 补掉 |
 | 4-1 主视觉 | 沙纹画成了装饰性的漩涡 | v2：对称的几何线条，像克拉尼图形 |
 | 2-4 三联 | 鹏画成了红色的火凤凰 | v2：蓝白的大鹏 |
 | 3-4 三联 | 鼓槌画成了一根带肉的骨头 | v2：一根长骨槌 |
