@@ -1,6 +1,8 @@
 /**
- * 第二章 · 北冥冻海 · 2-1 浪谷的实机样片（docs/level-design/scenes-v4/ch2.md「2-1 浪谷」，feasibility.md 乙档里风险最大的一项）。
- * 只搭那一个画面，不接玩法：站在两道冻浪之间的谷底往上看，北面一道十层楼高的浪冻在卷过来的那一刻，
+ * 第二章 · 北冥冻潮 · 2-1 浪谷的实机样片（docs/level-design/scenes-v4/ch2.md「2-1 浪谷」，feasibility.md「样片二」）。
+ * 2026-12-11 第二章改成冻潮（南边活海、北边冰原）以后：谷底南边是冰缘，冰缘外是活的风暴海（liveSea.ts），
+ * 隔一阵一道活浪扑上冰缘、在卷到最高处冻住，成了一道新墙（全图规则「浪扑冰墙」，浪里先看见怪的影子）；南边远处活雷劈进海里。
+ * 只搭那一个画面，不接玩法：站在冻浪和冰缘之间的谷底，北面一道十层楼高的浪冻在卷过来的那一刻，
  * 浪是半透明的冰：里面悬着一整条帆船、一群鱼、泼出来的货；浪尖冻成白色的碎花，夕照从浪尖透过来；
  * 谷底是冻住的浪涌，搁浅的舢板、货箱；半空里冻住的雨；远处一道闪电冻成一棵通天的白树。
  * 全图规则「冰里有影」：怪出来之前，先在冰墙里看见它的影子游过来。
@@ -13,16 +15,18 @@ import * as THREE from 'three';
 import { buildSky } from '../plateau/backdrop';
 import { srgb } from '../plateau/fx';
 import { HeightGrid } from '../plateau/grid';
-import { patchMaterial } from '../plateau/materials';
+import { WORLD_UNIFORMS, patchMaterial } from '../plateau/materials';
 import { CollisionWorld } from '../plateau/walker';
 import { canvasTexture, rng, strokes } from '../samples/paint';
 import { meshStats, type Sample, type SampleModule, type SampleRig } from '../samples/types';
+import { Weather } from '../plateau/weather';
 import { buildJunk } from './junk';
+import { EDGE, LiveSea, SEA_Y, SURGE_TIMES, Surge, seaHeight, seaRain } from './liveSea';
 
 const SUN_DIR = new THREE.Vector3(0.3, 0.3, -1).normalize();
 
 export const WAVE = {
-  /** 谷底可走的范围：两道浪脚之间、东西各 150 m */
+  /** 谷底可走的范围：北面浪脚到冰缘（south 比冰缘 EDGE 收进 4 m）、东西各 150 m */
   north: 2.5, south: 68, halfX: 150,
   light: {
     sunDir: SUN_DIR,
@@ -32,7 +36,7 @@ export const WAVE = {
      */
     sun: '#ffc278', sunIntensity: 0.5, castShadow: false,
     /** 半球光：天 = 阴天的冷青灰，地 = 冰面反上来的青白：影子是冷的 */
-    hemiSky: '#9cc0cf', hemiGround: '#4d7680', hemiIntensity: 1.35,
+    hemiSky: '#9cc0cf', hemiGround: '#4d7680', hemiIntensity: 1.6,
     horizon: '#8fa6b0', fog: { near: 90, far: 1900 },
     exposure: 1.25,
     shadowReach: 200,
@@ -393,20 +397,17 @@ function build(rig: SampleRig): Sample {
     u.uStormHorizon.value = srgb('#4a5868');
     u.uSunDir.value = SUN_DIR;
     // 云压得低、成团（天空着色器的雷暴档只用来压云，不接天气）
-    u.uStorm = { value: 0.72 };
+    u.uStorm = { value: 0.85 };
   }
 
-  // ── 北面的大浪（卷着的那道）+ 南面一道矮一点的（不卷，浪面朝北）──
-  const iceN = iceMaterial(52), iceS = iceMaterial(40), iceF = iceMaterial(40);
-  const coreN = iceMaterial(52, true), coreS = iceMaterial(40, true), coreF = iceMaterial(40, true);
-  const northGeo = waveGeometry(-300, 300, 2.5, false, 1, 0), southGeo = waveGeometry(-300, 300, 3, true, 0.78, 72, 0);
+  // ── 北面的大浪（早冻住的那道，卷着）；南面不再是冻浪，是冰缘和活海（见下面「冻线」）──
+  const iceN = iceMaterial(52), iceF = iceMaterial(40);
+  const coreN = iceMaterial(52, true), coreF = iceMaterial(40, true);
+  const northGeo = waveGeometry(-300, 300, 2.5, false, 1, 0);
   const north = new THREE.Mesh(northGeo, iceN);
   north.castShadow = true;
   north.renderOrder = 2;
-  const south = new THREE.Mesh(southGeo, iceS);
-  south.castShadow = true;
-  south.renderOrder = 2;
-  group.add(north, south, new THREE.Mesh(northGeo, coreN), new THREE.Mesh(southGeo, coreS));
+  group.add(north, new THREE.Mesh(northGeo, coreN));
 
   // ── 冰里的东西：一整条帆船（斜着悬在浪里）、泼出来的货、一群鱼 ──
   const inIce = new THREE.Group();
@@ -486,9 +487,10 @@ function build(rig: SampleRig): Sample {
 
   // ── 谷底：冰面、搁浅的舢板、货箱和缸 ──
   {
-    const geo = new THREE.PlaneGeometry(560, 140, 280, 70);
+    // 冰面：北面浪脚到冰缘（z = EDGE）为止，冰缘外是活海
+    const geo = new THREE.PlaneGeometry(1400, EDGE + 30, 350, Math.round((EDGE + 30) / 2));
     geo.rotateX(-Math.PI / 2);
-    geo.translate(0, 0, 40);
+    geo.translate(0, 0, (EDGE - 30) / 2);
     const p = geo.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) p.setY(i, swell(p.getX(i), p.getZ(i)));
     geo.computeVertexNormals();
@@ -585,33 +587,110 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
     group.add(new THREE.Mesh(farGeo, iceF), new THREE.Mesh(farGeo, coreF));
   }
 
-  // 可走范围：两道浪脚之间（浪本身不进碰撞：浪脚就是可玩区的边）
+  // ── 冻线：冰缘的断面、活海、扑上来的浪（三段冰缘轮流来）、浮冰、海上的雨 ──
+  const sea = new LiveSea(SUN_DIR);
+  group.add(sea.mesh);
+  {
+    // 冰缘的断面：一条参差的冰崖，从冰面往下切到海里
+    const pos: number[] = [], idx: number[] = [];
+    const xs: number[] = [];
+    for (let x = -700; x <= 700; x += 2) xs.push(x);
+    xs.forEach((x, i) => {
+      const jag = 0.8 * Math.sin(x * 0.21) + 0.5 * Math.sin(x * 0.53 + 1.7);
+      pos.push(x, swell(x, EDGE) + 0.05, EDGE + jag, x, SEA_Y - 2.5, EDGE + 1.6 + jag * 1.3);
+      if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, patchMaterial(new THREE.MeshStandardMaterial({ color: '#6fb3bd', roughness: 0.4, side: THREE.DoubleSide }), { rim: 0.4 })));
+  }
+  const I = WAVE.ice;
+  const sprayMat = patchMaterial(new THREE.MeshStandardMaterial({ color: '#eefbf8', emissive: '#7fd6cf', emissiveIntensity: 0.55, roughness: 0.35, flatShading: true }), { rim: 0.5 });
+  // 三段冰缘轮流来浪（x = 浪的正中、宽）；中间那道最长，对着主视觉——顺着谷底看过去，要看得见它卷过来的浪面，不能只看见一个浪头
+  const surges = ([[-110, 80], [40, 130], [175, 80]] as const).map(([x, w]) => new Surge(x, w, SUN_DIR, {
+    waterDeep: '#2a5d5a', waterMid: '#4a8d80', waterGlow: '#4fae8f', foam: '#dfe9e6', sky: '#6f7f8a',
+    iceDeep: I.deep, iceMid: I.mid, iceLight: I.light, glow: I.glow,
+  }, sprayMat));
+  for (const sg of surges) group.add(sg.mesh);
+  // 浮冰：冰缘外一片碎冰，跟着浪起伏
+  const floes: { m: THREE.Mesh; x: number; z: number; r: number }[] = [];
+  {
+    const floeMat = patchMaterial(new THREE.MeshStandardMaterial({ color: '#cfe8ea', roughness: 0.6, flatShading: true }), { rim: 0.3 });
+    for (let i = 0; i < 36; i++) {
+      const x = -200 + R() * 400, z = EDGE + 6 + Math.pow(R(), 1.6) * 70, r = 1.2 + R() * 3.5;
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.1, 0.7, 6 + Math.floor(R() * 3)), floeMat);
+      m.rotation.y = R() * 3;
+      floes.push({ m, x, z, r });
+      group.add(m);
+    }
+  }
+  group.add(seaRain(2400, 911));
+  // 远海上一条还在跑的帆船，桅上一盏灯（概念图正中那条）：跟着浪起伏
+  const farJunk = buildJunk({ length: 16, masts: 2 });
+  farJunk.rotation.y = Math.PI * 0.55;
+  {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd08a' }));
+    lamp.position.set(0, 6, -6);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#ffb560', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(7);
+    lamp.add(glow);
+    farJunk.add(lamp);
+  }
+  group.add(farJunk);
+  // 活雷：南边远海上（离冰缘 250–550 m）一道道劈下来；雷暴的天、雾、光照我们自己的，只借它的闪电、闪光和落雷
+  const weather = new Weather({
+    scene: group, sun: rig.sun, hemi: rig.hemi, fog: rig.fog,
+    clearFog: { color: rig.fog.color.clone(), near: rig.fog.near, far: rig.fog.far }, stormFog: rig.fog.color.clone(),
+  }, terrain, []);
+  weather.builtinRain = false;
+  weather.boltScale = 8;
+  weather.stormy = true;
+  // 落点：你正看着的那片远海（离你 380–580 m、偏左偏右二十度以内），至少在冰缘外 40 m；落雷的钟我们自己拨（拍图时要定在哪一帧）
+  weather.autoStrike = false;
+  const fwd = new THREE.Vector3(), Rs = rng(77);
+  weather.attract = (_x, _z, r) => {
+    rig.camera.getWorldDirection(fwd);
+    const yaw = Math.atan2(fwd.z, fwd.x) + (r - 0.5) * 0.7, d = 380 + Rs() * 200, c = rig.camera.position;
+    const z = c.z + Math.sin(yaw) * d;
+    return new THREE.Vector3(c.x + Math.cos(yaw) * d, SEA_Y, z < EDGE + 40 ? EDGE + 40 + Rs() * 80 : z);
+  };
+  let strikeT = 2;
+  const baseFog = { color: rig.fog.color.clone(), near: rig.fog.near, far: rig.fog.far };
+
+  // 可走范围：北面浪脚和冰缘之间（浪本身不进碰撞：浪脚、冰缘就是可玩区的边）
   const bound = (x: number, z: number): number => Math.max(WAVE.north + footAt(x) - z, z - WAVE.south, Math.abs(x) - WAVE.halfX);
   const fog = rig.fog;
-  const ices = [iceN, iceS, iceF, coreN, coreS, coreF];
-  let shadeT = 0;
+  const ices = [iceN, iceF, coreN, coreF];
+  let shadeT = 0, surgeT = 0;
   const stats = meshStats(group);
   return {
-    id: '2-1', title: '北冥冻海 · 2-1 浪谷',
-    subtitle: '十层楼高的冻浪，浪里悬着整条船；半透明的冰、透光的浪尖、冰里的影子',
+    id: '2-1', title: '北冥冻潮 · 2-1 浪谷',
+    subtitle: '冻线上：活浪扑上冰缘、在卷到最高处冻住；身后的冻浪里悬着整条船；冰里有影',
     group, sky, terrain, world, bound,
     views: [
-      { id: 'key', name: '主视觉（对照概念图）', pos: [46, 0, 22], look: [2, 22, -10], walk: true, fov: 76 },
+      { id: 'key', name: '主视觉：活浪扑上冰缘冻住', pos: [-50, 0, 50], look: [40, 16, 38], walk: true, fov: 76 },
+      { id: 'sea', name: '冰缘外的活海、活雷', pos: [-50, 0, 64], look: [-40, 9, 240], walk: true, fov: 72 },
+      { id: 'edge', name: '顺着冰缘看：冻住的浪一道道', pos: [250, 1.8, 58], look: [40, 12, 74], walk: false, fov: 72 },
+      { id: 'surge', name: '浪里有影：迎面扑来的活浪', pos: [56, 0, 42], look: [44, 14, 120], walk: true, fov: 74 },
       { id: 'ship', name: '冰里的船', pos: [16, 0, 10], look: [12, 22, -20], walk: true, fov: 72 },
-      { id: 'lip', name: '浪唇底下抬头', pos: [50, 0, 6], look: [56, 44, 16], walk: true, fov: 80 },
-      { id: 'trough', name: '顺着谷底看', pos: [-70, 0, 36], look: [40, 10, 30], walk: true },
       { id: 'shadow', name: '冰里有影', pos: [-10, 0, 16], look: [-22, 15, -8], walk: true, fov: 70 },
-      { id: 'rain', name: '冻住的雨', pos: [6, 0, 58], look: [-20, 8, 28], walk: true },
-      { id: 'wide', name: '高处总览（飞行）', pos: [-10, 18, 66], look: [30, 24, -20], walk: false, fov: 75 },
+      { id: 'lip', name: '冻住的浪唇底下抬头', pos: [20, 0, 62], look: [22, 40, 66], walk: true, fov: 80 },
+      { id: 'wide', name: '高处总览（飞行）', pos: [-90, 40, 30], look: [40, 4, 80], walk: false, fov: 75 },
     ],
+    // at = 中间那道浪（对着主视觉）自己的钟，拍的那一刻 = at + after：推过来 0–6 s，6–7.6 s 冻，之后立着。名字带 bolt 的拍在劈下来后 0.17 s
     shots: [
-      { name: '2-1_key', view: 'key', after: 0.3, at: 0 },
-      { name: '2-1_ship', view: 'ship', after: 0.3, at: 0 },
-      { name: '2-1_lip', view: 'lip', after: 0.3, at: 0 },
-      { name: '2-1_trough', view: 'trough', after: 0.3, at: 0 },
-      { name: '2-1_shadow', view: 'shadow', after: 0.3, at: 5.5 },
-      { name: '2-1_rain', view: 'rain', after: 0.3, at: 0 },
-      { name: '2-1_key_nopost', view: 'key', after: 0.3, post: false, at: 0 },
+      { name: '2-1_key', view: 'key', after: 0.2, at: 6.6 },
+      { name: '2-1_key_surge', view: 'key', after: 0.2, at: 4.6 },
+      { name: '2-1_key_frozen', view: 'key', after: 0.2, at: 12 },
+      { name: '2-1_sea_bolt', view: 'sea', after: 1.37, at: 0.3 },
+      { name: '2-1_edge', view: 'edge', after: 0.2, at: 15 },
+      { name: '2-1_surge_shadow', view: 'surge', after: 0.2, at: 4.3 },
+      { name: '2-1_lip', view: 'lip', after: 0.2, at: 14 },
+      { name: '2-1_ship', view: 'ship', after: 0.2, at: 12 },
+      { name: '2-1_shadow', view: 'shadow', after: 0.2, at: 12 },
+      { name: '2-1_key_nopost', view: 'key', after: 0.2, post: false, at: 6.6 },
     ],
     update(dt) {
       for (const m of ices) {
@@ -623,8 +702,39 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
       const k = shadeT / 8, ease = k * k * (3 - 2 * k);
       (iceN.uniforms.uShade.value as THREE.Vector4).set(-40 + ease * 22, 15 + ease * 3 + Math.sin(shadeT * 2) * 0.5, -18 + ease * 6 + footAt(-30), 1.3 + ease * 1.1);
       iceN.uniforms.uShadeK.value = 0.25 + 0.75 * ease;
+      // 冻线：三段冰缘轮流来浪，每 10 s 一道（第二段对着主视觉）
+      surgeT += dt;
+      surges.forEach((sg, i) => {
+        const tau = (((surgeT - (i - 1) * 10) % SURGE_TIMES.cycle) + SURGE_TIMES.cycle) % SURGE_TIMES.cycle;
+        sg.set(tau, EDGE);
+        sg.update(fog);
+      });
+      const t = surgeT;
+      for (const f of floes) {
+        f.m.position.set(f.x, seaHeight(f.x, f.z, t) + 0.15, f.z);
+        f.m.rotation.z = 0.08 * Math.sin(t * 1.1 + f.x);
+      }
+      sea.update(fog);
+      farJunk.position.set(330 - t * 1.5, seaHeight(330 - t * 1.5, 130, t) + 0.2, 130);
+      farJunk.rotation.z = 0.06 * Math.sin(t * 0.9);
+      farJunk.rotation.x = 0.04 * Math.sin(t * 1.3 + 1);
+      // 活雷：只借闪电和闪光；天、雾、主光照我们自己的
+      strikeT -= dt;
+      if (strikeT <= 0) { weather.strikeNow(rig.camera.position); strikeT = 3 + Rs() * 5; }
+      weather.update(dt, rig.camera.position);
+      fog.color.copy(baseFog.color);
+      fog.near = baseFog.near;
+      fog.far = baseFog.far;
+      rig.sun.intensity = WAVE.light.sunIntensity;
+      // 雷劈在四五百米外的海上：闪一下只亮一点，不把整个画面洗白
+      WORLD_UNIFORMS.uFlash.value *= 0.3;
+      rig.hemi.intensity = WAVE.light.hemiIntensity + WORLD_UNIFORMS.uFlash.value * 1.5;
     },
-    prepareShot(s) { shadeT = s.at ?? 0; },
+    prepareShot(s) {
+      shadeT = s.view === 'shadow' ? 5.5 : 0;
+      surgeT = s.at ?? 0;
+      strikeT = s.name.includes('bolt') ? 0 : 99;
+    },
     stats,
   };
 }
