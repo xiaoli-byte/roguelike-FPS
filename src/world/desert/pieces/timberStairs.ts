@@ -3,7 +3,6 @@ import type { PieceRequest } from '../redo/compile';
 import { buildTerrain } from '../whitebox/terrain';
 import { WB_COLORS, type WhiteboxSpec } from '../whitebox/types';
 import { WB_1_4 } from '../whitebox/maps/1-4';
-import { WB_1_A } from '../whitebox/maps/1-A';
 import { Kit, PAL, railing, stairRun, type RGB } from './timber';
 import type { BuiltPiece, LabPiece, PieceContext, V2, V3 } from './types';
 
@@ -12,7 +11,7 @@ import type { BuiltPiece, LabPiece, PieceContext, V2, V3 } from './types';
  *   高度变的段 = 一跑梯（踏板骑在坡线上、两侧梯梁、斜 OBB 碰撞），高度不变的段 = 平台 / 栈道（木板面 + 边枋 + 搁栅，平 OBB 碰撞）；
  *   拐角处两段平台一段缩、一段伸，拼成方角平台不重叠。台面下面立柱落到 ctx.ground（地形不含这条坡道），高的加剪刀撑。
  *   扶手按「这条边外面是什么」逐段（≤ 3 m 一段）定：接着别的段 / 平地（高差 < 0.5）就敞开，贴着高出 1 m 以上的崖壁不用，其余都装勾栏。
- * 用在：1-A 贴崖木栈梯（两跑一平台，宽 8 m）、1-4 之字木栈道（三跑，宽 5 m）。
+ * 用在：1-4 之字木栈道（三跑，宽 5 m）；1-A 手写大图的贴崖木栈梯 2026-12-11 随手写大图删了。
  */
 
 export interface StairSpec {
@@ -229,7 +228,6 @@ const fromReq = (req: PieceRequest): StairSpec => {
 };
 
 export const REDO_BUILDERS: Record<string, (ctx: PieceContext, req: PieceRequest) => BuiltPiece> = {
-  贴崖木栈梯: (ctx, req) => buildTimberStair(ctx, fromReq(req)),
   // 头一跑南沿的勾栏让位给「栈道栏杆」件（watchtower.ts）：只留碰撞
   之字木栈道: (ctx, req) => buildTimberStair(ctx, { ...fromReq(req), skipRail: railSkipFor(WB_1_4, '之字木栈道') ?? undefined }),
   木栈梯: (ctx, req) => buildTimberStair(ctx, fromReq(req)),
@@ -285,25 +283,7 @@ async function labStair(ctx: PieceContext, spec: WhiteboxSpec, piece: string, pa
   return built;
 }
 
-const A_STAIR = stairFromWhitebox(WB_1_A, '贴崖木栈梯');
-const mid = (pts: V2[]): V2 => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-const AC = mid(A_STAIR.pts);
-
 export const LAB: LabPiece[] = [
-  {
-    id: 'cliff-stair',
-    title: '贴崖木栈梯',
-    note: '1-A 九层楼左侧：两跑一平台（0 → 4 → 8 m，宽 8 m），立在木柱上贴着窟檐层；检视页垫了白盒地形当崖',
-    build: ctx => labStair(ctx, WB_1_A, '贴崖木栈梯', [AC[0] - 45, AC[0] + 45, AC[1] - 40, AC[1] + 30]),
-    views: [
-      { name: 'foot', eye: [A_STAIR.pts[0][0] + 9, 1.6, A_STAIR.pts[0][1] + 6], look: [A_STAIR.pts[1][0], 3, A_STAIR.pts[1][1]], fov: 65 },
-      { name: 'on-lower', eye: [(A_STAIR.pts[0][0] + A_STAIR.pts[1][0]) / 2, 3.6, (A_STAIR.pts[0][1] + A_STAIR.pts[1][1]) / 2], look: [A_STAIR.pts[2][0], 4.5, A_STAIR.pts[2][1]], fov: 70 },
-      { name: 'landing', eye: [A_STAIR.pts[2][0] + 1, 5.6, A_STAIR.pts[2][1] + 2], look: [A_STAIR.pts[5][0], 8, A_STAIR.pts[5][1]], fov: 70 },
-      { name: 'mid', eye: [AC[0] + 10, 10, AC[1] + 38], look: [AC[0], 4, AC[1]], fov: 55 },
-      { name: 'under', eye: [A_STAIR.pts[1][0] + 2, 1.6, A_STAIR.pts[1][1] + 6], look: [A_STAIR.pts[4][0], 3, A_STAIR.pts[4][1]], fov: 75 },
-      { name: 'far', eye: [AC[0] + 40, 20, AC[1] + 110], look: [AC[0] + 10, 8, AC[1]], fov: 45 },
-    ],
-  },
   {
     id: 'zigzag-boardwalk',
     title: '之字木栈道',

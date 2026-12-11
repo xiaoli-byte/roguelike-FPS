@@ -1,5 +1,6 @@
 /**
- * 地图编辑器（map-editor.html?map=1-1）：在正式游戏里打开第一章某张图（画面、光影、雾、特效和游戏一模一样），叠一层编辑工具。
+ * 地图编辑器（map-editor.html?map=1-4）：在正式游戏里打开首领关 1-4（画面、光影、雾、特效和游戏一模一样），叠一层编辑工具。
+ * 只剩 1-4 能编：1-1 / 1-2 / 1-3 / 1-A 是每局按种子拼的房间链，没有手写白盒可编（手写大图 2026-12-11 删了）。
  *
  * - 场景里每件东西 = 白盒里的一组体块（src/world/desert/whitebox/edits.ts 的 editGroups）：选中、移动、旋转、缩放、删除、复制，
  *   还能从资产表里挑一件往地上摆。现成资产的件（夯土墙、店铺、残车…）实时跟着动；程序化的件（白杨、木构、小件）和纯碰撞体块
@@ -29,11 +30,10 @@ import { applyUnityMaterial } from '../world/UnityMaterials';
 
 const MAPS = Object.keys(RAW_WHITEBOXES);
 const url = new URL(location.href);
-const mapId = MAPS.includes(url.searchParams.get('map') ?? '') ? url.searchParams.get('map')! : '1-1';
+const mapId = MAPS.includes(url.searchParams.get('map') ?? '') ? url.searchParams.get('map')! : MAPS[0];
 if (url.searchParams.get('debugStage') !== mapId) {
   url.searchParams.set('map', mapId);
   url.searchParams.set('debugStage', mapId);
-  url.searchParams.set('redo', '1');
   url.searchParams.set('debug', '');
   url.searchParams.set('dev', '');
   window.history.replaceState(null, '', url);
@@ -896,7 +896,7 @@ function buildAssetList(): void {
   $('me-redo').onclick = redo;
   $('me-save').onclick = () => void save();
   $('me-walk').onclick = enterWalk;
-  $('me-play').onclick = () => open(`/?debug&dev&debugStage=${encodeURIComponent(mapId)}&redo=1`, '_blank');
+  $('me-play').onclick = () => open(`/?debug&dev&debugStage=${encodeURIComponent(mapId)}`, '_blank');
 }
 
 void boot();

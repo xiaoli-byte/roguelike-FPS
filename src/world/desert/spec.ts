@@ -15,7 +15,6 @@ import type { VolumeOverrides } from '../../render/UrpVolume';
  *   - patchMechanisms：改机关数据（天气的基础雾色 / 风向要和新光照、新风向一致）；
  *   - atmosphere / clouds / shafts / layout / grade：空气透视、云天、光柱、雾带摆位、调色；
  *   - build：场景搭好后加的网页件（远景剪影、沙丘脊、环境特效、补光、新模型……）。
- * 网址带 `desert=0` 整层关掉，看 Unity 原样。
  */
 
 export type Rgb = [number, number, number];

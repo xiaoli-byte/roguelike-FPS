@@ -6,7 +6,7 @@ import { onRoomsSeed, setRoomsSeed } from './rooms/active';
 /**
  * 第一章美术层（docs/art/level-art.md）。2026-11-25 起整章重做：版面按 src/world/desert/whitebox/ 的白盒编成场景文档（redo/），
  * 玩法数据读 redo/play.ts（从 Unity 导出一次性搬来；用户 2026-11-26：「以后unity是要删除的」——重做版不读 unity-levels 的任何东西）。
- * 2026-12-01 起重做版是默认的（网址 `redo=0` 回到旧场景），其中 1-1 / 1-2 / 1-3 / 1-A 走房间链（rooms/，`rooms=0` 回到手写大图），首领关 1-4 是手写白盒。
+ * 1-1 / 1-2 / 1-3 / 1-A 是房间链（rooms/），首领关 1-4 是手写白盒；旧大图（Unity 导出的、手写的）和切回它们的 `redo=0` / `rooms=0` 开关 2026-12-11 删了。
  * 挂点：StageDirector 取文档（desertDocument）并改文档（prepareDesertArt + patchDesertDocument），UnityEnvironmentView 读空气 / 云天 / 光柱覆写，
  * MechanismSystem 取 / 改机关数据，UnitySceneView 建运行时层（DesertArtLayer），氛围摆位读 layout。
  */
@@ -17,7 +17,7 @@ onRoomsSeed(() => redoCache.clear());
 
 export { redoEnabled };
 
-/** 这张图的规格；没有或被关掉返回 null */
+/** 这张图的规格；没有返回 null */
 export function desertArt(id: string): DesertMapArt | null {
   if (!REDO_STAGE_IDS.includes(id) || !redoEnabled() || !redoModule) return null;
   if (!redoCache.has(id)) redoCache.set(id, redoModule.redoArt(id));

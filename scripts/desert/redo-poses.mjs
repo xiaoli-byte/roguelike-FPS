@@ -2,7 +2,7 @@
 // 出生第一眼（玩家眼高、朝出生朝向）、各据点 / 首领 / 出口进场（主线上离它 32 m 处看过去）、概念图的斜俯瞰机位。
 // 这样重做版的游戏画面、白盒截图、构图概念图（docs/art/concepts/ch1-routes/views/）三者同机位，能逐张对照。
 //   node scripts/desert/redo-poses.mjs [输出=docs/art/concepts/ch1-routes/game/poses.json]
-//   CH1_QUERY='&redo=1' node scripts/desert/ch1-shots.mjs 5199 docs/art/concepts/ch1-routes/game docs/art/concepts/ch1-routes/game/poses.json
+//   CH1_QUERY='&roomseed=20261201' node scripts/desert/ch1-shots.mjs 5199 docs/art/concepts/ch1-routes/game docs/art/concepts/ch1-routes/game/poses.json
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';

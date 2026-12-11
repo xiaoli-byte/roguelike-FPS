@@ -1,15 +1,13 @@
 import * as THREE from 'three';
 import { WB_1_4 } from '../whitebox/maps/1-4';
-import { WB_1_A } from '../whitebox/maps/1-A';
-import { buildNineStorey, OPEN_HALL_XS, OPEN_HALL_ZS } from './nineStorey';
-import { buildStatueHall, STATUE_COLS } from './statueHall';
 import { buildTimberStair, labGround, stairFromWhitebox, STAIR_LIFT } from './timberStairs';
 import type { BuiltPiece, PieceBox, PieceContext } from './types';
 import { buildYuequanHall, GALLERY_XS, GALLERY_ZS, HALL_XS, HALL_ZS } from './yuequanHall';
 
 /**
  * 木构件的度量自检（不开浏览器也能跑：tests/desert-timber.test.mjs）：
- * 柱子是不是正好在白盒 / 设计给的位置，主线从柱间穿过的净宽、梯段坡度、坐像殿正面的视线和殿内给坐像留的空。
+ * 柱子是不是正好在白盒 / 设计给的位置，主线从柱间穿过的净宽、梯段坡度。只剩首领关 1-4 的月泉阁和之字木栈道
+ * （坐像殿、九层楼、贴崖木栈梯是给手写大图做的，2026-12-11 随手写大图删了）。
  * 一律按碰撞盒（世界 AABB）量——游戏里挡人的就是它们。
  */
 
@@ -105,23 +103,8 @@ export function runTimberChecks(): CheckResult[] {
     p.dispose();
   }
 
-  // ── 坐像殿 ──
-  {
-    const p = buildStatueHall(flat), b = aabbs(p);
-    out.push(columnsAt(b, '坐像殿 檐柱', STATUE_COLS.map((x): [number, number] => [x, 175.5]), 0.45));
-    const sight = segmentHits(b, new THREE.Vector3(212, 1.6, 208), new THREE.Vector3(210, 13.72, 169.5));
-    push('坐像殿 前庭看像顶的视线', !sight.length, sight.length ? `挡：${sight.join('、')}` : '通（过正面约 11.5 m）');
-    const front = b.filter(x => x.min.z < 176.2 && x.max.z > 175 && x.min.y < 15 && x.max.y > 0.2 && x.max.x > 206.65 && x.min.x < 212.85);
-    push('坐像殿 明间 15 m 以下无构件', !front.length, front.length ? front.map(x => x.name).join('、') : '空');
-    const inside = b.filter(x => x.max.x > 203.3 && x.min.x < 216.7 && x.max.z > 163 && x.min.z < 175 && x.max.y > 0.2 && x.min.y < 13.72);
-    push('坐像殿 台基 / 坐像的空间留空', !inside.length, inside.length ? inside.map(x => x.name).join('、') : '空');
-    const s2 = segmentHits(b, new THREE.Vector3(214, 1.6, 115), new THREE.Vector3(230, 22.16, 246));
-    push('坐像殿 不挡 ② 望寺塔（碰撞盒）', !s2.length, s2.length ? s2.join('、') : '通');
-    p.dispose();
-  }
-
-  // ── 贴崖木栈梯 / 之字木栈道 ──
-  for (const [spec, piece] of [[WB_1_A, '贴崖木栈梯'], [WB_1_4, '之字木栈道']] as const) {
+  // ── 之字木栈道 ──
+  for (const [spec, piece] of [[WB_1_4, '之字木栈道']] as const) {
     const req = stairFromWhitebox(spec, piece);
     const p = buildTimberStair({ ground: labGround(spec), low: false }, req);
     const runs = p.colliders.filter(c => c.name?.endsWith('梯段'));
@@ -140,17 +123,5 @@ export function runTimberChecks(): CheckResult[] {
     p.dispose();
   }
 
-  // ── 九层楼敞厅 ──
-  {
-    const p = buildNineStorey(flat), b = aabbs(p);
-    out.push(columnsAt(b, '九层楼敞厅 柱', grid(OPEN_HALL_XS, OPEN_HALL_ZS), 0.6));
-    const across = clearAlongX(b, 200, 230, 126);
-    push('九层楼敞厅 两排柱间净宽 ≥ 6 m', across.width >= 6, `${across.width.toFixed(2)} m`);
-    const through = segmentHits(b, new THREE.Vector3(196, 1.0, 126), new THREE.Vector3(234, 1.0, 126)).filter(n => !n.includes('台明'));
-    push('九层楼敞厅 东西穿行无遮挡', !through.length, through.length ? through.join('、') : '通');
-    const tall = Math.max(...b.map(x => x.max.y));
-    push('九层楼 顶 ≈ 35 m', tall > 33 && tall < 36.5, `碰撞顶 ${tall.toFixed(2)} m`);
-    p.dispose();
-  }
   return out;
 }

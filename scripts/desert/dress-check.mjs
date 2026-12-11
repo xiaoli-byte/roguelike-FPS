@@ -24,12 +24,9 @@ registerHooks({
 });
 
 const { WHITEBOXES, COMPACT_WHITEBOXES, compactDropped, buildTerrain, probeWhitebox, formatReport } = await import('../../src/world/desert/whitebox/index.ts');
+// 手写白盒只剩首领关 1-4（房间链的图只开背风沙尾，装点由 rooms/build.ts 管；手写大图 2026-12-11 删了）
 const maps = {
-  '1-1': (await import('../../src/world/desert/whitebox/maps/1-1.ts')).WB_1_1,
-  '1-2': (await import('../../src/world/desert/whitebox/maps/1-2.ts')).WB_1_2,
-  '1-3': (await import('../../src/world/desert/whitebox/maps/1-3.ts')).WB_1_3,
   '1-4': (await import('../../src/world/desert/whitebox/maps/1-4.ts')).WB_1_4,
-  '1-A': (await import('../../src/world/desert/whitebox/maps/1-A.ts')).WB_1_A,
 };
 const only = process.argv.slice(2);
 for (const id of Object.keys(maps)) {

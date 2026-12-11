@@ -4,10 +4,10 @@ import type { Plugin } from 'vite';
 
 /**
  * 地图编辑器（map-editor.html）的存盘接口，只在开发服务器上有：
- *   POST /__map-editor/save?map=1-1   body = 改动档 JSON（src/world/desert/whitebox/edits.ts 的 MapEdits）
- * 整份重写 src/world/desert/whitebox/edits/<图>.ts。只认第一章五张图、只写这一个目录。
+ *   POST /__map-editor/save?map=1-4   body = 改动档 JSON（src/world/desert/whitebox/edits.ts 的 MapEdits）
+ * 整份重写 src/world/desert/whitebox/edits/<图>.ts。只认手写白盒的图（现在只剩首领关 1-4）、只写这一个目录。
  */
-const MAPS = new Set(['1-1', '1-2', '1-3', '1-4', '1-A']);
+const MAPS = new Set(['1-4']);
 const DIR = fileURLToPath(new URL('../src/world/desert/whitebox/edits/', import.meta.url));
 
 function valid(e: unknown): e is { version: 1; moved: Record<string, unknown>; removed: unknown[]; added: unknown[] } {

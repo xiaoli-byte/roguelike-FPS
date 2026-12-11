@@ -1,6 +1,6 @@
 // 第一章房间链（src/world/desert/rooms/）：按种子把房间模块拼成一关。
 // 锁住：每个种子拼出来的图都走得通（主线通、净宽 ≥ 4 m、入场点都走得到、地窟连得上）、每间战斗房两头都有结界、
-// 精英房前面是补给站、遭遇一间一场按顺序开、编得出能玩的场景文档；node 里默认还是手写大图（脚本和别的测试看的是它们）。
+// 精英房前面是补给站、遭遇一间一场按顺序开、编得出能玩的场景文档；登记表里这几张图一律是房间链（手写大图 2026-12-11 删了）。
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
@@ -28,10 +28,10 @@ const { buildStage } = await import('../src/world/desert/rooms/build.ts');
 const { roomPlay, vaultPlan } = await import('../src/world/desert/rooms/play.ts');
 const { ROOM_ELITE_POOLS } = await import('../src/world/desert/rooms/elites.ts');
 const { roomsMapImage } = await import('../src/world/desert/rooms/mapImage.ts');
-const { roomsEnabled, setRoomsSeed, stageSeed, beginRoomChallenge, roomChallengeActive } = await import('../src/world/desert/rooms/active.ts');
+const { setRoomsSeed, stageSeed, beginRoomChallenge, roomChallengeActive } = await import('../src/world/desert/rooms/active.ts');
 const { CRACK_KINDS, CRACKS_PER_STAGE, crackKinds } = await import('../src/world/desert/rooms/types.ts');
 const { compileWhitebox } = await import('../src/world/desert/redo/compile.ts');
-const { PLAY } = await import('../src/world/desert/redo/play.ts');
+const { ROOM_PLAY } = await import('../src/world/desert/redo/play.ts');
 const { ENEMY_DEFS } = await import('../src/enemies/defs.ts').catch(() => ({ ENEMY_DEFS: null }));
 
 const SEEDS = [1, 7, 20261201, 58375422, 0xdecaf, 99991];
@@ -39,9 +39,12 @@ const ROSTER = new Set(['jerboa_blade', 'scorpion_archer', 'fire_rat', 'mirage_t
 // 天生精英（定义上 rank: 'elite'）：波次条目不用再标 elite
 const BORN_ELITE = new Set(['scarab_general', 'band_camel', 'nine_deer', 'yong', 'feiyi']);
 
-test('node 里默认是手写大图：登记表里的图不带房间表', () => {
-  assert.equal(roomsEnabled(), false);
-  for (const [id, spec] of Object.entries(WHITEBOXES)) assert.equal(spec.rooms, undefined, `${id} 不该是房间链`);
+test('登记表：有配方的图一律是房间链（带房间表、名字和太阳照配方），首领关 1-4 是手写白盒', () => {
+  for (const [id, spec] of Object.entries(WHITEBOXES)) {
+    assert.equal(!!spec.rooms, id in RECIPES, `${id} ${spec.rooms ? '不该' : '该'}是房间链`);
+    if (spec.rooms) assert.deepEqual([spec.name, spec.sun], [RECIPES[id].look.name, RECIPES[id].look.sun]);
+  }
+  assert.ok(WHITEBOXES['1-4'] && !WHITEBOXES['1-4'].rooms);
 });
 
 for (const id of Object.keys(RECIPES)) {
@@ -127,11 +130,13 @@ for (const id of Object.keys(RECIPES)) {
   test(`${id}：遭遇一间一场、按顺序开，编得出场景文档`, () => {
     const gen = generateStage(id, 7);
     const spec = dressWhitebox(gen, { seed: 7, tails: 1 });
-    const play = roomPlay(id, gen.rooms, PLAY[id]);
+    const play = roomPlay(id, gen.rooms, ROOM_PLAY[id]);
     const fights = gen.rooms.rooms.filter(r => r.title);
     assert.equal(play.encounters.length, fights.length);
     play.encounters.forEach((e, k) => {
       assert.equal(e.title, fights[k].title);
+      const slot = RECIPES[id].rooms.find(r => r.site === e.title);
+      assert.equal(e.reward, slot.reward, `${e.title} 的清场奖励照配方`);
       assert.deepEqual(e.requires, k ? [fights[k - 1].title] : []);
       assert.ok(e.waves.length >= 2, `${e.title} 只有 ${e.waves.length} 波`);
       for (const w of e.waves) {

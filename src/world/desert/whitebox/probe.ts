@@ -356,7 +356,7 @@ export class WhiteboxProbe {
 
   /**
    * 从 from（眼高）看 to 顶上往下 span 米这一段，看得见多少米。
-   * skip = 目标自己占的半径（m）：最后这一段不查遮挡——查的是体块中心，宽的地标（佛塔、九层楼）中心在自己里面，不跳过就是自己挡自己。
+   * skip = 目标自己占的半径（m）：最后这一段不查遮挡——查的是体块中心，宽的地标（佛塔、月泉阁）中心在自己里面，不跳过就是自己挡自己。
    */
   sight(from: V2, to: V2, top: number, span: number, skip = 3): number {
     const eye = this.terrain.walkAt(from[0], from[1]) + WB_METRICS.eye;

@@ -146,7 +146,7 @@ async function buildPieces(c: CompiledMap, ctx: PieceContext): Promise<{ pieces:
   return { pieces, missing };
 }
 
-/** 木构件（九层楼、月泉阁、坐像殿、栈梯）：pieces/ 里的模块按约定导出 REDO_BUILDERS（件名 → 建件函数）；还没有就退回白盒 */
+/** 木构件（月泉阁、望楼、栈梯）：pieces/ 里的模块按约定导出 REDO_BUILDERS（件名 → 建件函数）；还没有就退回白盒 */
 type NamedBuilder = (ctx: PieceContext, req: PieceRequest) => BuiltPiece | Promise<BuiltPiece>;
 const NAMED_BUILDERS: Record<string, NamedBuilder> = {};
 const MODULES: Record<string, () => Promise<unknown>> = import.meta.env ? import.meta.glob('../pieces/*.ts') : {};

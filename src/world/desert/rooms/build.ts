@@ -16,14 +16,14 @@ export interface BuiltStage {
 /**
  * 拼一关并保证走得通：生成 → 装点 → 跑探针，主线不通 / 窄于 4 m / 有入场点走不到的，换一个盐重拼（最多 8 次）。
  * 生成器自己九成九的种子一次就过（每件掩体都查过离净路、离墙、离入场点的距离），这一层是兜底——进游戏的图一定是探针全过的。
- * hand = 这张图的手写白盒：氛围、太阳、风沿用它的（光影雾是照它调的）；摆件是模块按种子摆的，装点只开背风沙尾。
+ * look = 这张图的名字、氛围、太阳、风（配方 RECIPES[图].look；光影雾是照它调的）；摆件是模块按种子摆的，装点只开背风沙尾。
  */
-export function buildStage(id: string, seed: number, hand?: Pick<WhiteboxSpec, 'name' | 'motif' | 'mood' | 'sun' | 'wind'>): BuiltStage {
+export function buildStage(id: string, seed: number, look?: Pick<WhiteboxSpec, 'name' | 'motif' | 'mood' | 'sun' | 'wind'>): BuiltStage {
   let last: BuiltStage | null = null;
   for (let k = 0; k < 8; k++) {
     const used = ((seed + Math.imul(k, 0x9e3779b1)) >>> 0) || 1;
     const gen = generateStage(id, used);
-    const spec: WhiteboxSpec = hand ? { ...gen, name: hand.name, motif: hand.motif, mood: hand.mood, sun: hand.sun, wind: hand.wind } : gen;
+    const spec: WhiteboxSpec = look ? { ...gen, name: look.name, motif: look.motif, mood: look.mood, sun: look.sun, wind: look.wind } : gen;
     // 追贡的环形跑道不落沙尾（岸边的货堆背风会堆出 0.7 m 的沙包，正好压在跑道上）
     const lanes = gen.rooms.cracks.filter(c => c.track).map(c => ({ pts: [...c.track!, c.track![0]], half: 2.6 }));
     const dressed = dressWhitebox(spec, { seed: used, tails: 1, lanes });

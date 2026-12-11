@@ -5,11 +5,11 @@ import { hash01, type Kit, type MatKey, type RGB } from './timber';
 import type { BuiltPiece, PieceBox, PieceContext, V2, V3 } from './types';
 
 /**
- * 白模回补的新件（敌楼、瓦顶女儿墙、望楼、望楼栈梯、栈道栏杆、窟檐门廊）共用的摆放工具：
+ * 白模回补的新件（首领关 1-4 的望楼、望楼栈梯、栈道栏杆；从前给手写大图做的敌楼、女儿墙、窟檐门廊 2026-12-11 删了）共用的摆放工具：
  *   - 体块 → 碰撞盒：和编译器（redo/compile.ts 的 blockCollider）一模一样——底 = 体块占地内最低地面 − 0.3、顶 = 体块顶，
  *     圆柱按 2r 的方盒、不转；探针 / 导航按白模算，件的碰撞必须和它一致（玩法不变）。
  *   - 本地坐标系建件：一件按自己的轴（本地 x 沿长边、z 朝外、y 上）用 Kit 建好，再按 Frame（落点、转角、底高）摆到世界；
- *     同名件好几处（敌楼 ×5、女儿墙 ×5 个屋面）各建一份，最后同材质合成一个网格（一种件 2–4 次绘制）。
+ *     同名件好几处各建一份，最后同材质合成一个网格（一种件 2–4 次绘制）。
  *   - 土坯墙材质：浅黄土坯（对着 Tripo 件 SM_Tripo_DesertAdobeWall 的贴图取色，平均约 (185, 143, 92)）+ 一张很淡的土坯砖缝贴图，
  *     和 timber.ts 的风格化材质同一条路子。Kit 的 plaster 桶建出来以后换成这份材质。
  */
@@ -273,10 +273,9 @@ export function tube(kit: Kit, pts: V3[], r: number, col: readonly number[], mat
 }
 
 /**
- * 坐标写死的大件（月泉阁、九层楼、坐像殿：照手写白盒原坐标一根柱一根柱写的）跟着地图压缩挪位置：
- * whitebox/compact.ts 把白盒体块挪了，这几座楼还在原地（2026-12-09 查出 1-4 月泉阁离泉水多出去二三十米，和压缩后的地形、铺地、木梯坡道对不上）。
- * 按地标体块（landmark）压缩后的中心和原坐标的差整体平移，模型和碰撞一起挪；楼本身不缩放（柱距、开间是玩法度量）。
- * 没压缩（体块还在原坐标）或请求里没有地标体块时原样返回
+ * 坐标写死的大件（月泉阁：照手写白盒原坐标一根柱一根柱写的）跟着地标体块挪位置：地标体块挪了（从前是地图压缩，2026-12-11 随手写大图删了；
+ * 现在是地图编辑器的改动），楼还在原地就和地形、铺地、木梯坡道对不上。按地标体块（landmark）现在的中心和原坐标的差整体平移，模型和碰撞一起挪；
+ * 楼本身不缩放（柱距、开间是玩法度量）。体块还在原坐标或请求里没有地标体块时原样返回
  */
 export function shiftToAnchor(built: BuiltPiece, blocks: readonly ResolvedBlock[] | undefined, landmark: string, raw: V2): BuiltPiece {
   const anchor = blocks?.find(b => b.landmark === landmark);

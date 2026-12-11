@@ -133,7 +133,7 @@
    - `python scripts/art/composition_check.py <截图>`：去色、缩略、眯眼读得出三层明度；
    - 同机位和概念图并排放大看（`make_zoom_sheets.py`）：一张图里没有两种画风。
 
-拍图：`CH1_QUERY='&redo=1' node scripts/desert/ch1-shots.mjs 5199 <输出目录> docs/art/concepts/ch1-routes/game/poses.json`（只看场景加 `CH1_FOES=0 CH1_ASSETS=0`，快很多）。
+拍图：`CH1_QUERY='&roomseed=20261201' node scripts/desert/ch1-shots.mjs 5199 <输出目录> docs/art/concepts/ch1-routes/game/poses.json`（只看场景加 `CH1_FOES=0 CH1_ASSETS=0`，快很多）。
 
 ## 六、反例（被否过的，别再做）
 

@@ -5,7 +5,7 @@
 //   node scripts/web/level-smoke.mjs --compare <基线目录> <新目录>       逐项比对两次的 smoke.json（计数不等、网络请求里还有 unity 字样都算不过，退出码 1）
 //
 // 需要开发服务器（npx vite --port <端口>）；钩子 window.__game / __ctx / __mechanisms 在网址带 ?debug 时存在（core/Game.ts）。
-// --redo：网址加 redo=1（第一章重做版，src/world/desert/redo）；不给 --maps 时只跑第一章的图（redo 只影响第一章）。
+// --redo：不给 --maps 时只跑第一章的图（第一章一律是白盒编出来的重做版，src/world/desert/redo；从前的 redo=1 网址开关 2026-12-11 删了）。
 // 每张图记：
 //   · render：场景组（StageDirector.view.group）里的网格 / 实例网格 / 点 / 线个数、三角数、材质种类（类型 + 是否改过着色器）、几何属性名；
 //     机关组（mechanisms）单列；
@@ -306,7 +306,7 @@ async function smokeMap(id) {
   }
   const logStart = b.logs.length;
   const t0 = Date.now();
-  const url = `http://127.0.0.1:${port}/?debug&debugStage=${id}${REDO ? '&redo=1' : ''}${VARIANT ? `&variant=${VARIANT}` : ''}`;
+  const url = `http://127.0.0.1:${port}/?debug&debugStage=${id}${VARIANT ? `&variant=${VARIANT}` : ''}`;
   await send('Page.navigate', { url }, 120000);
   await wait(300);
   await waitFor('window.__game && window.__ctx', 300000);

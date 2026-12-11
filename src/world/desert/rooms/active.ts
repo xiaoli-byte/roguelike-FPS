@@ -1,7 +1,6 @@
 /**
- * 房间链模式的开关和随机种子（没有依赖：白盒登记表、编译器、关卡导演都能轻量引用）。
- * 浏览器里默认开，网址 `rooms=0` 回到手写的大图；node 里（脚本、测试）默认关——节奏 / 探针 / 压缩这些脚本和测试看的是手写大图，
- * 要看房间链设环境变量 WB_ROOMS=1。首领关 1-4 不走房间链（照手写白盒），地图编辑器编的也是手写白盒。
+ * 房间链的随机种子和挑战计数（没有依赖：白盒登记表、编译器、关卡导演都能轻量引用）。
+ * 1-1 / 1-2 / 1-3 / 1-A 一律是房间链（从前的手写大图和网址 `rooms=0` 开关 2026-12-11 删了）；首领关 1-4 照手写白盒，地图编辑器编的就是它。
  * 裂缝：一关两条，考什么按种子抽（types.ts 的 crackKinds）；网址 `crack=chase` 把第一条钉成追贡（调试 / 截图用）。
  * 种子：进关前由关卡导演按本局种子设（setRoomsSeed），每局拼出来的房间不一样；网址 `roomseed=<数>` 钉死一个种子（调试 / 截图对照用）。
  */
@@ -10,13 +9,6 @@ const listeners = new Set<() => void>();
 
 const env = (): Record<string, string | undefined> | undefined => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
 const query = (key: string): string | null => (typeof location !== 'undefined' ? new URLSearchParams(location.search).get(key) : null);
-
-export function roomsEnabled(): boolean {
-  if (typeof location === 'undefined') return env()?.WB_ROOMS === '1';
-  if (query('rooms') === '0') return false;
-  // 地图编辑器编的是手写白盒（首领关和 rooms=0 时还用它们）
-  return !/map-editor\.html$/.test(location.pathname);
-}
 
 /** 钉死的种子（网址 roomseed / 环境变量 WB_ROOMSEED）；没有返回 null */
 function pinned(): number | null {

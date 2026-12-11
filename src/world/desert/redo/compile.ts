@@ -7,7 +7,7 @@ import { WB_METRICS, type TerrainOp, type V2, type WbBlock, type WbMat, type WbS
 import { REDO_MAPS, type RedoMapConfig } from './maps';
 import { mapConfig } from './compactConfig';
 import { WHITEBOXES, compactMapper } from '../whitebox';
-import { PLAY, type MapPlay, type PlayEncounter } from './play';
+import { PLAY, ROOM_PLAY, type MapPlay, type PlayEncounter } from './play';
 import { applyDesertLight } from '../document';
 import { roomPlay } from '../rooms/play';
 import { roomsConfig } from '../rooms/config';
@@ -43,7 +43,7 @@ export type PieceRequest =
   | { kind: 'poplars'; trees: { at: V2; y: number; height: number; seed: number }[]; tint: 'green' | 'gold' }
   | { kind: 'deadPoplars'; trees: { at: V2; y: number; height: number; seed: number }[] }
   | { kind: 'camelBones'; at: V2; y: number; rot: number }
-  /** blocks = 白模里标了这个件名的体块（绝对高度 y0 / y1 已算好）：同名的件有好几处时（敌楼 ×5），建件函数照它们逐处建 */
+  /** blocks = 白模里标了这个件名的体块（绝对高度 y0 / y1 已算好）：同名的件有好几处时，建件函数照它们逐处建 */
   | { kind: 'named'; name: string; blocks: ResolvedBlock[] }
   | { kind: 'stair'; name: string; pts: V2[]; hs: number[]; half: number };
 
@@ -147,7 +147,7 @@ function buildField(spec: WhiteboxSpec, ground: WbTerrain, config: RedoMapConfig
     }
     return sum / k;
   };
-  const far = config.far ?? [];
+  const far = config.far ?? [], margin = config.margin ?? { rise: 5, dunes: 6 };
   // 远景地面的基准高度 = 图边一圈高度的中位数：图外地形在最外 40 m 收回到它，接上运行时铺的远景地面（不留断边）
   const border: number[] = [];
   for (let t = 0; t <= 1; t += 0.01) border.push(edgeHeight(t * W, 0), edgeHeight(t * W, D), edgeHeight(0, t * D), edgeHeight(W, t * D));
@@ -166,10 +166,10 @@ function buildField(spec: WhiteboxSpec, ground: WbTerrain, config: RedoMapConfig
         const t = Math.min(1, d / 60), ease = t * t * (3 - 2 * t);
         // 图边高度 → 慢慢抬起来 + 越来越大的沙丘（两层噪声：长垄 + 小起伏）
         const dunes = (fbm(x / 70, z / 45, 91) - 0.45) * 2 + (fbm(x / 22, z / 22, 93) - 0.5) * 0.5;
-        let h = edgeHeight(x, z) + config.margin.rise * d / 100 + config.margin.dunes * ease * dunes;
+        let h = edgeHeight(x, z) + margin.rise * d / 100 + margin.dunes * ease * dunes;
         for (const f of far) if (f.mound) {
           const r = Math.hypot(x - f.at[0], z - f.at[1]) / f.mound.r;
-          if (r < 1) h = Math.max(h, edgeHeight(x, z) + config.margin.rise * d / 100 + f.mound.h * 0.5 * (1 + Math.cos(Math.PI * r)));
+          if (r < 1) h = Math.max(h, edgeHeight(x, z) + margin.rise * d / 100 + f.mound.h * 0.5 * (1 + Math.cos(Math.PI * r)));
         }
         const e = Math.min(x + MARGIN, W + MARGIN - x, z + MARGIN, D + MARGIN - z), f = Math.min(1, Math.max(0, e / 40));
         world[k] = baseY + (h - baseY) * f * f * (3 - 2 * f);
@@ -536,9 +536,9 @@ function anchorsFor(site: WbSite, radius: number, roles: number[], lanes: number
 
 // ───────────── 编译 ─────────────
 
-export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = spec.rooms ? roomPlay(spec.id, spec.rooms, PLAY[spec.id] ?? null) : PLAY[spec.id] ?? null): CompiledMap {
-  // 每图配置是按手写白盒的原坐标写的：登记表里取出来的图（压缩过）要换算；直接拿手写白盒来编的不换。
-  // 房间链拼的图（spec.rooms）：遭遇按房间模块（rooms/play.ts），配置只留光影雾和调色、中景地形环另生成（rooms/config.ts）
+export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = spec.rooms ? roomPlay(spec.id, spec.rooms, ROOM_PLAY[spec.id] ?? null) : PLAY[spec.id] ?? null): CompiledMap {
+  // 房间链拼的图（spec.rooms）：遭遇按房间模块（rooms/play.ts），配置只用光影雾和调色、中景地形环另生成（rooms/config.ts）。
+  // 手写白盒（首领关 1-4）的配置是按原坐标写的：登记表里取出来的图（压缩过）要换算；直接拿手写白盒来编的不换
   const rawConfig = REDO_MAPS[spec.id] ?? { margin: { rise: 5, dunes: 6 } };
   const config = spec.rooms ? roomsConfig(rawConfig, spec, spec.rooms) : mapConfig(rawConfig, spec === WHITEBOXES[spec.id] ? compactMapper(spec.id) : compactMapper(''));
   const notes: string[] = [];
@@ -636,7 +636,7 @@ export function compileWhitebox(spec: WhiteboxSpec, play: MapPlay | null = spec.
   const dead = trees('胡杨枯木');
   if (dead.length) pieces.push({ kind: 'deadPoplars', trees: dead });
   for (const b of terrain.blocks.filter(x => needName(x) === '半埋驼骨')) pieces.push({ kind: 'camelBones', at: b.at, y: r3(ground.groundAt(b.at[0], b.at[1])), rot: b.rot ?? 0 });
-  for (const name of new Set(terrain.blocks.map(needName).filter(n => n && !['白杨', '胡杨枯木', '半埋驼骨', '贴崖木栈梯'].includes(n)))) {
+  for (const name of new Set(terrain.blocks.map(needName).filter(n => n && !['白杨', '胡杨枯木', '半埋驼骨'].includes(n)))) {
     pieces.push({ kind: 'named', name, blocks: terrain.blocks.filter(b => needName(b) === name).map(b => ({ ...b })) });
   }
   for (const o of spec.terrain) if (o.op === 'ramp' && o.piece && o.piece !== '月泉阁') pieces.push({ kind: 'stair', name: o.piece, pts: o.pts, hs: o.hs, half: o.half });

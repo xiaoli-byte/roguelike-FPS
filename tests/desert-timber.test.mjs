@@ -1,5 +1,5 @@
-// 第一章新做的木构件（src/world/desert/pieces/：月泉阁、坐像殿、九层楼、贴崖木栈梯、之字木栈道）对上白盒的度量：
-// 柱位、柱间净宽（主线要穿过去）、梯段坡度、坐像殿的视线（前庭看得见坐像、② 望寺塔不被挡）。检查项在 pieces/timberChecks.ts。
+// 首领关 1-4 新做的木构件（src/world/desert/pieces/：月泉阁、之字木栈道）对上白盒的度量：柱位、柱间净宽（主线要穿过去）、梯段坡度。
+// 检查项在 pieces/timberChecks.ts。坐像殿、九层楼、贴崖木栈梯随手写大图 2026-12-11 删了。
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -21,7 +21,7 @@ registerHooks({
 });
 
 const { runTimberChecks } = await import('../src/world/desert/pieces/timberChecks.ts');
-// 白模回补的新件（敌楼、瓦顶女儿墙、望楼、望楼栈梯、栈道栏杆、窟檐门廊）：碰撞 = 白模实心体块、面数、绘制次数（pieces/backfillChecks.ts）
+// 白模回补的新件（1-4 的望楼、望楼栈梯、栈道栏杆）：碰撞 = 白模实心体块、面数、绘制次数（pieces/backfillChecks.ts）
 const { runBackfillChecks } = await import('../src/world/desert/pieces/backfillChecks.ts');
 
 for (const r of runTimberChecks()) {

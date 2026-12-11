@@ -115,5 +115,5 @@
 11. 空间节奏：`rhythm.mjs` 曲线上收放交替——至少 2 处收→放、没有长于 90 m 的平段，主要据点进场有反差；放的那一刻正对地标。遭遇栏：强度往上走、高潮在后半程，高潮前 ≥ 40 m 没有仗。
     高低、疏密两栏（2026-12-01 加）：沿主线有起伏、有一段密一段空的交替（疏密交替 ≥ 3 次），不是处处一样。
 12. 体量与内容（2026-12-01）：主线 280–400 m、据点半径 16–24 m；主线每 100 m 至少 2 场仗、0.5 处以上藏宝 / 可交互物；
-    没有连续 60 m 以上既没仗打也没东西可捡的路。第一章的图用 `whitebox/compact.ts` 压（配置在 `compactMaps.ts`，网址 `compact=0` 对比原尺寸），
-    `node scripts/desert/dress-check.mjs` 看压缩和装点前后的探针。
+    没有连续 60 m 以上既没仗打也没东西可捡的路。第一章房间链的图按这个体量拼（`node scripts/desert/rooms-audit.mjs` 量每间房）；
+    手写白盒（现在只剩首领关 1-4）用 `whitebox/compact.ts` 压（配置在 `compactMaps.ts`，网址 `compact=0` 对比原尺寸），`node scripts/desert/dress-check.mjs` 看压缩和装点前后的探针。

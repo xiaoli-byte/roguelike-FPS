@@ -1,8 +1,8 @@
 // 第一章五张图（1-1 / 1-2 / 1-3 / 1-4 / 1-A）的游戏画面截图：同一份机位拍几轮，前后对照（docs/art/level-art.md：用玩家视角验收）。
-// 重做版（网址 redo=1）的机位由 scripts/desert/redo-poses.mjs 生成，和白盒检视页、构图概念图同机位：
+// 机位由 scripts/desert/redo-poses.mjs 生成，和白盒检视页同机位（房间链每局按种子拼，拍之前钉一个种子：CH1_QUERY='&roomseed=<数>'）：
 //
 //   node scripts/desert/redo-poses.mjs
-//   CH1_QUERY='&redo=1' CH1_FOES=0 CH1_ASSETS=0 node scripts/desert/ch1-shots.mjs 5199 docs/art/concepts/ch1-routes/game/<轮次> docs/art/concepts/ch1-routes/game/poses.json [只拍的图，逗号分隔]
+//   CH1_QUERY='&roomseed=20261201' CH1_FOES=0 CH1_ASSETS=0 node scripts/desert/ch1-shots.mjs 5199 docs/art/concepts/ch1-routes/game/<轮次> docs/art/concepts/ch1-routes/game/poses.json [只拍的图，逗号分隔]
 //   python docs/art/concepts/ch1-routes/tools/make_game_sheets.py game/<上一轮> game/<这一轮>    （构图概念图 | 上一轮 | 这一轮 对照页）
 //
 // 机位 JSON：{ "1-1": [{ name, eye:[x,y,z], lookAt:[x,y,z], encounter?: bool, why? }...] }（网页世界坐标；以 "_" 开头的键忽略）。
@@ -43,7 +43,7 @@ const FOE_DIST = Number(process.env.CH1_FOE_DIST ?? 0);
 const NOFOG = process.env.CH1_NOFOG !== '0';
 const ASSETS = process.env.CH1_ASSETS !== '0';
 const HMR = process.env.CH1_HMR === '1';
-// 额外的网址参数（如 '&desert=0' 看 Unity 原样、'&desertDemo=farLayer' 叠一个演示模块）
+// 额外的网址参数（如 '&roomseed=7' 钉死房间链的种子、'&desertDemo=farLayer' 叠一个演示模块）
 const QUERY = process.env.CH1_QUERY ?? '';
 const OVERHEAD_AGL = 20;
 const FOE_IDS = ['jerboa_blade', 'scorpion_archer', 'jerboa_blade', 'mirage_toad'];

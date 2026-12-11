@@ -1,6 +1,6 @@
 import type { UnityWave, UnityWaveEntry } from '../../UnityLevelLibrary';
-import type { MapPlay, PlayEncounter } from '../redo/play';
-import type { RoomsLayout } from './generate';
+import type { MapPlay, PlayEncounter, RoomPlayBase } from '../redo/play';
+import { RECIPES, type RoomsLayout } from './generate';
 import { rngOf, type CrackKind, type Rng } from './types';
 import { pickRoomElite } from './elites';
 
@@ -122,23 +122,23 @@ const ROLES = [1, 1, 2, 2, 3, 3, 4, 5, 6, 1], LANES = [0, 1, 2, 0, 1, 2, 0, 1, 2
 const STAGE_ORDER: Record<string, number> = { '1-1': 0, '1-2': 1, '1-A': 1, '1-3': 2 };
 
 /**
- * 房间链那张图的玩法数据：光 / 雾 / 天气 / 调色照这张图手写版的（base），遭遇换成一间房一场——
- * 名字和奖励取手写图同名据点的，波次按模块，前一间清了才开后一间。藏宝、首领没有（地窟的挑战由房间运行时管）
+ * 房间链那张图的玩法数据：光 / 雾 / 天气 / 调色照 base（redo/play.ts 的 ROOM_PLAY），遭遇一间房一场——
+ * 名字和奖励照配方（generate.ts 的 RECIPES），波次按模块，前一间清了才开后一间。藏宝、首领没有（地窟的挑战由房间运行时管）
  */
-export function roomPlay(id: string, layout: RoomsLayout, base: MapPlay | null): MapPlay | null {
+export function roomPlay(id: string, layout: RoomsLayout, base: RoomPlayBase | null): MapPlay | null {
   if (!base) return null;
   const r = rngOf((layout.seed ^ 0x51f15e) >>> 0);
   const stage = STAGE_ORDER[id] ?? 0;
   const encounters: PlayEncounter[] = [];
   const fights = layout.rooms.filter(x => x.title);
   fights.forEach((room, depth) => {
-    const src = base.encounters.find(x => !x.optional && x.title === room.title);
+    const slot = RECIPES[id]?.rooms.find(x => x.site === room.title);
     const make = WAVES[room.module] ?? WAVES['gravel-camp'];
     const elite = room.kind === 'elite';
     encounters.push({
       title: room.title!, optional: false,
       requires: depth > 0 ? [fights[depth - 1].title!] : [],
-      reward: src?.reward ?? (elite ? 'weapon:min=1' : 'scroll'), chestOffset: [0, 0, 0], difficulty: src?.difficulty ?? 0,
+      reward: slot?.reward ?? (elite ? 'weapon:min=1' : 'scroll'), chestOffset: [0, 0, 0], difficulty: 0,
       // 房间是关着的：走进去十来米（场地半径以内 2 m）、看得见场地中心就开打
       triggerRadius: 18, arenaRadius: 16, entryDepth: 2, requireSight: true, autoTrigger: true, roadside: false,
       roles: ROLES, lanes: LANES,

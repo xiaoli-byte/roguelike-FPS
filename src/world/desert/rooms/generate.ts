@@ -20,61 +20,86 @@ export interface StageRecipe {
   floor: WbMat;
   rock: WbMat;
   /**
-   * 主线上的房间，按顺序：module 给几个候选就随机挑一个（同一关里已经出过的先不挑，免得一关两间一样的房）；site = 这间打哪场仗（玩法数据 redo/play.ts 里据点的名字，波次 / 奖励照它的）。
-   * 不打仗的房间（起点、补给站、出口）不写 site
+   * 主线上的房间，按顺序：module 给几个候选就随机挑一个（同一关里已经出过的先不挑，免得一关两间一样的房）；site = 这间打哪场仗的名字，
+   * reward = 清场宝箱（缺省：精英房 weapon:min=1，其余 scroll）；波次按模块出（rooms/play.ts）。不打仗的房间（起点、补给站、出口）不写 site
    */
-  rooms: { module: string[]; site?: string }[];
+  rooms: { module: string[]; site?: string; reward?: string }[];
+  /**
+   * 这张图的名字、母题、氛围一句话、太阳（方位 / 仰角）和风向：光影雾（redo/maps.ts 的 look）、特效、天气都是照这一句调的。
+   * 2026-12-11 以前借这张图手写大图的同名字段，手写大图删了以后搬到这里
+   */
+  look: { name: string; motif: string; mood: string; sun: { azimuth: number; elevation: number }; wind: V2 };
 }
 
-/** 第一章各图的配方。据点名字和顺序照 play.ts（波次强度是照这个顺序往上排的），最后一间是这张图的高潮（精英场），前面放补给站 */
+/** 第一章各图的配方。据点名字、奖励和顺序沿用从前手写大图的（波次强度是照这个顺序往上排的），最后一间是这张图的高潮（精英场），前面放补给站 */
 export const RECIPES: Record<string, StageRecipe> = {
   '1-1': {
     theme: 'gobi', wall: 10, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['gravel-camp', 'karez-trench', 'dune-ridge'], site: '黑戈壁砾石滩' },
-      { module: ['yardang-field', 'buried-roofs', 'dune-ridge'], site: '雅丹石阵' },
-      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '烽燧台地' },
+      { module: ['gravel-camp', 'karez-trench', 'dune-ridge'], site: '黑戈壁砾石滩', reward: 'weapon:beam' },
+      { module: ['yardang-field', 'buried-roofs', 'dune-ridge'], site: '雅丹石阵', reward: 'pet' },
+      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '烽燧台地', reward: 'weapon:swarm:1' },
       { module: ['supply-yard'] },
-      { module: ['caravan-basin'], site: '驼队残骸营地' },
+      { module: ['caravan-basin'], site: '驼队残骸营地', reward: 'scroll' },
       { module: ['exit-yard'] },
     ],
+    look: {
+      name: '古道穿越戈壁', motif: '开阔',
+      mood: '破晓后一小时，迎着朝阳向东赶路：长影朝玩家倒过来，烽燧狼烟逆光直上，东边天际压着将来的沙暴。',
+      sun: { azimuth: 102, elevation: 19 }, wind: [-0.82, 0.57],
+    },
   },
   '1-2': {
     theme: 'yardang', wall: 12, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['yardang-field', 'dune-ridge', 'karez-trench'], site: '河口三叉' },
-      { module: ['buried-roofs', 'yardang-field'], site: '屋脊之海' },
-      { module: ['well-plaza', 'beacon-fort', 'karez-trench'], site: '岩拱门' },
+      { module: ['yardang-field', 'dune-ridge', 'karez-trench'], site: '河口三叉', reward: 'weapon' },
+      { module: ['buried-roofs', 'yardang-field'], site: '屋脊之海', reward: 'scroll' },
+      { module: ['well-plaza', 'beacon-fort', 'karez-trench'], site: '岩拱门', reward: 'upgrade' },
       { module: ['supply-yard'] },
-      { module: ['stupa-plaza'], site: '塔尖广场' },
+      { module: ['stupa-plaza'], site: '塔尖广场', reward: 'weapon:min=1' },
       { module: ['exit-yard'] },
     ],
+    look: {
+      name: '雅丹迷城', motif: '收紧',
+      mood: '起风的上午，太阳在前进方向右前方：扬沙贴着河道往前流、逆光发亮，岩墙一面暖橙一面冷紫，塔尖和岩拱是沙雾里的剪影。',
+      sun: { azimuth: 120, elevation: 42 }, wind: [1, 0],
+    },
   },
   '1-3': {
     theme: 'city', wall: 9, floor: 'stone', rock: 'earth',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['buried-roofs', 'well-plaza'], site: '灌沙城门' },
-      { module: ['ruin-street'], site: '三路长街' },
-      { module: ['well-plaza', 'buried-roofs'], site: '集市井台' },
+      { module: ['buried-roofs', 'well-plaza'], site: '灌沙城门', reward: 'scroll' },
+      { module: ['ruin-street'], site: '三路长街', reward: 'weapon' },
+      { module: ['well-plaza', 'buried-roofs'], site: '集市井台', reward: 'scroll' },
       { module: ['supply-yard'] },
-      { module: ['temple-court'], site: '寺院前庭' },
+      { module: ['temple-court'], site: '寺院前庭', reward: 'weapon:min=1' },
       { module: ['exit-yard'] },
     ],
+    look: {
+      name: '沉沙古城', motif: '城市 · 三层并行',
+      mood: '午后高日：街巷里是又深又冷的影，沙瀑从墙头倾进城里发亮；寺塔始终立在天际线上。',
+      sun: { azimuth: 315, elevation: 48 }, wind: [0.71, 0.71],
+    },
   },
   '1-A': {
     theme: 'cliff', wall: 13, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['gravel-camp', 'karez-trench'], site: '河洲驼队' },
-      { module: ['yardang-field', 'well-plaza', 'dune-ridge'], site: '大佛窟前' },
-      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '西崖窟檐' },
+      { module: ['gravel-camp', 'karez-trench'], site: '河洲驼队', reward: 'upgrade' },
+      { module: ['yardang-field', 'well-plaza', 'dune-ridge'], site: '大佛窟前', reward: 'weapon' },
+      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '西崖窟檐', reward: 'scroll' },
       { module: ['supply-yard'] },
-      { module: ['stupa-plaza', 'temple-court'], site: '崖顶塔院' },
+      { module: ['stupa-plaza', 'temple-court'], site: '崖顶塔院', reward: 'weapon:min=1' },
       { module: ['exit-yard'] },
     ],
+    look: {
+      name: '千佛崖', motif: '竖向分层',
+      mood: '午后斜阳从西南照过来，把千佛崖照成一面金壁；崖脚的河床还在冷影里，寺塔的塔尖是全场最亮的一点。',
+      sun: { azimuth: 165, elevation: 33 }, wind: [0.94, 0.34],
+    },
   },
 };
 
