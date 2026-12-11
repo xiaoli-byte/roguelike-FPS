@@ -142,12 +142,12 @@ export class LiveSea {
 // ───────────────────────────── 扑上来的浪 ─────────────────────────────
 
 /**
- * 扑上来那道浪的截面（z 往北为负，y 高）：平的是还没卷起来的涌（PLAIN），卷的是到冰缘那一刻（CURL）。
- * 和 waveTrough.ts 的冻浪同一个卷法，浪背短一些（浪背后面就是海）
+ * 扑上来那道浪的截面（z 往浪面那边为正，y 高）：平的是还没卷起来的涌（PLAIN），卷的是卷到最高那一刻（CURL）。
+ * 卷的那一截是一只爪：浪唇往前甩出去、尖尖地往下勾，浪顶是一道尖脊（圆顶的话远看像一个充了气的枕头），浪背陡陡地落回海里
  */
 const CURL: [number, number][] = [
-  [3, -2], [0, 0], [-4, 4], [-8, 10], [-10.5, 17], [-11.5, 24], [-10.5, 31], [-7, 37], [-1, 41.5], [6, 43.5], [13, 42.5], [18.5, 39], [21.5, 34.5],
-  [22.5, 31], [23.5, 32.5], [23, 37], [19.5, 43], [12, 48], [2, 50.5], [-10, 50.5], [-24, 47], [-40, 39], [-60, 25], [-80, 8], [-96, -2],
+  [3, -2], [0, 0], [-4, 4], [-8, 10], [-10.5, 17], [-11.5, 24], [-10.5, 31], [-7, 37], [-1, 41.5], [7, 43.5], [15, 41.5], [21, 36.5], [24, 30],
+  [24.5, 26], [26.5, 29], [27, 36], [23.5, 44], [16, 50], [7, 53.5], [-3, 50.5], [-16, 44], [-32, 34], [-52, 21], [-74, 8], [-96, -2],
 ];
 const PLAIN: [number, number][] = [
   [3, -2], [0, 0], [-5, 3], [-10, 6.5], [-15, 10], [-20, 13.5], [-25, 17], [-30, 20], [-35, 22.5], [-40, 24.5], [-45, 26], [-50, 27], [-54, 27.5],
@@ -180,7 +180,7 @@ function surgeGeometry(width: number, scale: number): THREE.BufferGeometry {
   const pos: number[] = [], dCurl: number[] = [], aThin: number[] = [], aH: number[] = [], aEnv: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let i = 0; i < cols; i++) {
     const u = i / (cols - 1), x = (u - 0.5) * width;
-    const env = Math.pow(Math.sin(Math.PI * u), 0.3);
+    const env = Math.pow(Math.sin(Math.PI * u), 0.16);
     for (let j = 0; j < rows; j++) {
       const [pz, py] = plain[j], [cz, cy] = curl[j];
       // 浪面朝北：截面里的 z（往北为负）翻过来；两头的浪矮、浪唇伸得短
@@ -223,6 +223,7 @@ varying float vH;
 varying float vLy;
 varying float vEnv;
 varying vec2 vUv;
+varying vec3 vL;
 void main() {
   vec3 p = position + aCurl * uCurl;
   float ly = p.y / max(aEnv, 0.2);
@@ -235,6 +236,7 @@ void main() {
   vW = w.xyz;
   vLy = ly;
   vEnv = aEnv;
+  vL = p;
   vThin = aThin;
   vH = aH;
   vUv = uv;
@@ -264,14 +266,17 @@ uniform vec3 uIceMid;
 uniform vec3 uIceLight;
 uniform vec3 uFogCol;
 uniform vec2 uFogNF;
+// 浪里有影：影子层在这道浪自己的坐标里（浪面朝本地 -z，层在浪面后面 z = uShade.z），uCamL = 镜头在本地坐标里的位置
 uniform vec4 uShade;
 uniform float uShadeK;
+uniform vec3 uCamL;
 varying vec3 vW;
 varying float vThin;
 varying float vH;
 varying float vLy;
 varying float vEnv;
 varying vec2 vUv;
+varying vec3 vL;
 float h(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float n(vec2 p) {
   vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -279,25 +284,26 @@ float n(vec2 p) {
 }
 float ell(vec2 q, vec2 c, vec2 r) { return length((q - c) / r) - 1.0; }
 float ridge(vec2 p) { return 1.0 - abs(2.0 * n(p) - 1.0); }
-/** 冰的晶面：Voronoi 的格子，一格一面；返回这一格的三个随机数（拿来歪法线、调明暗） */
-vec3 facet(vec2 p) {
+/** 冰的晶面：Voronoi 的格子，一格一面；xyz = 这一格的三个随机数（拿来歪法线、调明暗），w = 离格子边多近（1 = 正在棱上：晶面的棱亮一道） */
+vec4 facet(vec2 p) {
   vec2 i = floor(p), f = fract(p);
-  float md = 8.0; vec2 mc = i;
+  float md = 8.0, md2 = 8.0; vec2 mc = i;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 g = vec2(float(x), float(y));
     vec2 r = g + vec2(h(i + g), h(i + g + 17.0)) - f;
     float d = dot(r, r);
-    if (d < md) { md = d; mc = i + g; }
+    if (d < md) { md2 = md; md = d; mc = i + g; } else if (d < md2) { md2 = d; }
   }
-  return vec3(h(mc + 3.1), h(mc + 5.3), h(mc + 9.7));
+  float e = 1.0 - smoothstep(0.0, 0.045, sqrt(md2) - sqrt(md));
+  return vec4(h(mc + 3.1), h(mc + 5.3), h(mc + 9.7), e);
 }
 float shade() {
   if (uShadeK <= 0.0) return 0.0;
-  vec3 d = vW - cameraPosition;
+  vec3 d = vL - uCamL;
   if (abs(d.z) < 1e-3) return 0.0;
-  float t = (uShade.z - cameraPosition.z) / d.z;
+  float t = (uShade.z - uCamL.z) / d.z;
   if (t <= 1.0) return 0.0;
-  vec2 q = (cameraPosition.xy + d.xy * t - uShade.xy) / uShade.w;
+  vec2 q = (uCamL.xy + d.xy * t - uShade.xy) / uShade.w;
   float s = ell(q, vec2(0.0), vec2(2.6, 0.85));
   s = min(s, ell(q, vec2(-2.5, 0.1), vec2(0.75, 0.7)));
   s = min(s, ell(q, vec2(3.1, 0.55), vec2(1.2, 0.35)));
@@ -328,7 +334,7 @@ void main() {
   vec2 q = vec2(vUv.x * 15.0 + wob, vUv.y * 1.4 - uTime * 0.25);
   float veins = smoothstep(0.84, 0.97, ridge(q)) * (0.5 + 0.5 * n(q * vec2(0.3, 3.0)))
     + 0.6 * smoothstep(0.88, 0.98, ridge(q * vec2(2.3, 1.6) + vec2(4.3, uTime * 0.2)));
-  float churn = (1.0 - smoothstep(0.0, 0.08 + 0.04 * n(vUv * vec2(10.0, 1.0)), vH)) * smoothstep(0.3, 0.55, n(vec2(vUv.x * 14.0 + uTime * 0.3, vUv.y * 10.0 - uTime)));
+  float churn = (1.0 - smoothstep(0.0, 0.13 + 0.07 * n(vUv * vec2(8.0, 1.0)), vH)) * smoothstep(0.3, 0.55, n(vec2(vUv.x * 14.0 + uTime * 0.3, vUv.y * 10.0 - uTime)));
   float lipFoam = smoothstep(0.82, 0.97, vThin + 0.15 * n(vUv * vec2(4.0, 2.0) + uTime));
   float foam = clamp((veins * (0.35 + 0.65 * smoothstep(0.1, 0.6, hy)) * (1.0 - step(0.72, vH)) + churn) * smoothstep(0.45, 0.8, vEnv) + lipFoam, 0.0, 1.0);
   // 影子盖住的地方沫也少：一大团暗的东西贴着浪面往上顶
@@ -336,11 +342,11 @@ void main() {
   water = mix(water, uWaterDeep * 0.12, sh * 0.9);
 
   // ── 冰：同北面那道冻浪的两层冰（外层的色、纹、光，按透明度盖在冰芯上）；一格一格的晶面，各自歪一点 ──
-  vec3 fr = facet(vUv * vec2(7.0, 4.5));
-  vec3 Ni = normalize(N0 + (fr - 0.5) * 0.7);
+  vec4 fr = facet(vUv * vec2(3.6, 2.4));
+  vec3 Ni = normalize(N0 + (fr.xyz - 0.5) * 0.9);
   lit = mix(0.62, 1.05, smoothstep(-0.1, 0.25, dot(Ni, uSunDir))) * (0.88 + 0.24 * fr.z);
   fres = pow(1.0 - clamp(dot(Ni, V), 0.0, 1.0), 3.0);
-  vec3 body = mix(uIceDeep, uIceMid, smoothstep(0.0, 0.75, hy));
+  vec3 body = mix(uIceDeep * 0.7, uIceMid, smoothstep(0.08, 0.8, hy));
   body = mix(body, uIceLight, vThin * 0.55);
   float warp = n(vUv * vec2(0.6, 0.6)) * 2.0;
   float flow = n(vec2(vUv.x * 0.45, vUv.y * 1.8 + warp));
@@ -360,9 +366,10 @@ void main() {
   // - 最亮的是卷起来那一截浪肚子（中上段），浪尖最顶上反倒留青白；迎着云缝看最亮，背着也留三成
   // - 按晶面一格一格地染：有的格子透满金光，有的还是青的（金青相间的碎晶），金里掺一点冰的浅青
   // - 金不能太亮：一过曝就褪成奶白，要压在能保住彩度的亮度上
-  float belly = smoothstep(0.3, 0.62, hy) * (1.0 - 0.5 * smoothstep(0.88, 1.0, hy));
+  float belly = smoothstep(0.3, 0.62, hy) * (1.0 - 0.5 * smoothstep(0.88, 1.0, hy)) * (1.0 - smoothstep(0.52, 0.62, vH));
   float gold = clamp(sqrt(vThin) * belly * (0.35 + 0.9 * trb) * mix(0.3, 1.5, fr.x), 0.0, 1.0);
   ice = mix(ice, mix(uGlow, uIceLight, 0.12) * (0.72 + 0.35 * vThin), gold * 0.9);
+  ice += mix(uIceLight * 0.55, uGlow * 0.9, gold) * fr.w * step(0.45, fr.y) * (0.25 + 0.45 * vThin);
   ice = mix(ice, mix(uIceLight, vec3(1.0), 0.4) * lit, smoothstep(0.9, 0.99, vThin + 0.05 * n(vUv * vec2(20.0, 4.0))) * 0.75);
   ice = mix(ice, uIceDeep * 0.25, sh * 0.7);
 
@@ -388,6 +395,23 @@ export const SURGE_TIMES = { approach: 6, freeze: 1.6, hold: 18.5, thaw: 2.6, cy
 
 export interface SurgeColors { waterDeep: string; waterMid: string; waterGlow: string; foam: string; iceDeep: string; iceMid: string; iceLight: string; glow: string; sky: string }
 
+export interface SurgeOptions {
+  /** 冻住时浪脚正中落在哪（世界 x、z） */
+  x: number;
+  z: number;
+  /** 绕 y 转多少（0 = 浪面朝北、浪身东西向；浪从浪面的反方向推过来） */
+  yaw?: number;
+  width: number;
+  /** 截面放大多少（缺省 0.82：浪尖离海面约 41 m） */
+  scale?: number;
+  /** 主光（照亮浪面） */
+  sunDir: THREE.Vector3;
+  /** 透过浪尖的暖光从哪边来 */
+  backDir: THREE.Vector3;
+  colors: SurgeColors;
+  sprayMat: THREE.Material;
+}
+
 export class Surge {
   readonly mesh: THREE.Mesh;
   private readonly mat: THREE.ShaderMaterial;
@@ -397,46 +421,61 @@ export class Surge {
   /** 这道浪现在冻没冻：冻住 = 立在冰缘上的一道墙（碰撞、掩体看它） */
   frozen = false;
 
-  /** sunDir = 主光（照亮浪面），backDir = 透过浪尖的暖光从哪边来 */
-  constructor(readonly x: number, readonly width: number, sunDir: THREE.Vector3, backDir: THREE.Vector3, c: SurgeColors, sprayMat: THREE.Material) {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly width: number;
+  readonly scale: number;
+  /** 浪面朝哪（世界，水平单位向量）：浪顺着它推上来 */
+  readonly face: THREE.Vector3;
+
+  constructor(o: SurgeOptions) {
+    const { width, sunDir, backDir, colors: c, sprayMat } = o;
+    this.x = o.x;
+    this.z = o.z;
+    this.yaw = o.yaw ?? 0;
+    this.width = width;
+    this.scale = o.scale ?? SCALE;
+    this.face = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     this.mat = new THREE.ShaderMaterial({
       vertexShader: SURGE_VS, fragmentShader: SURGE_FS, side: THREE.DoubleSide,
       uniforms: {
         uCurl: { value: 0 }, uRise: { value: 0.1 }, uFreeze: { value: 0 }, uTime: WORLD_UNIFORMS.uTime, uFlash: WORLD_UNIFORMS.uFlash,
-        uTop: { value: 50 * SCALE }, uSunDir: { value: sunDir }, uBack: { value: backDir }, uGlow: { value: lin(c.glow) }, uSky: { value: lin(c.sky) },
+        uTop: { value: 50 * this.scale }, uSunDir: { value: sunDir }, uBack: { value: backDir }, uGlow: { value: lin(c.glow) }, uSky: { value: lin(c.sky) },
         uWaterDeep: { value: lin(c.waterDeep) }, uWaterMid: { value: lin(c.waterMid) }, uWaterGlow: { value: lin(c.waterGlow) }, uFoam: { value: lin(c.foam) },
         uIceDeep: { value: lin(c.iceDeep) }, uIceMid: { value: lin(c.iceMid) }, uIceLight: { value: lin(c.iceLight) },
         uFogCol: { value: new THREE.Vector3(0.5, 0.55, 0.6) }, uFogNF: { value: new THREE.Vector2(90, 1900) },
-        uShade: { value: new THREE.Vector4(0, 0, 0, 1) }, uShadeK: { value: 0 },
+        uShade: { value: new THREE.Vector4(0, 0, 0, 1) }, uShadeK: { value: 0 }, uCamL: { value: new THREE.Vector3() },
       },
     });
-    this.mesh = new THREE.Mesh(surgeGeometry(width, SCALE), this.mat);
+    this.mesh = new THREE.Mesh(surgeGeometry(width, this.scale), this.mat);
+    this.mesh.rotation.y = this.yaw;
     this.mesh.name = 'surge';
     this.mesh.frustumCulled = false;
     // 浪唇一线上的碎冰：位置照卷到最高时的浪唇（本地坐标），冻住那一下从 0 长出来
     const lip = catmull(CURL, 1)[13], top = catmull(CURL, 1)[16];
-    let seed = Math.round(x * 13 + 7);
+    let seed = Math.round(Math.abs(this.x * 13 + this.z * 7) + 7);
     const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (let i = 0; i < 260; i++) {
       const u = 0.08 + rnd() * 0.84, env = Math.pow(Math.sin(Math.PI * u), 0.55), a = rnd();
-      const zl = -(lip[0] + (top[0] - lip[0]) * a) * SCALE * (0.5 + 0.5 * env), yl = (lip[1] + (top[1] - lip[1]) * a) * SCALE * env;
+      const zl = -(lip[0] + (top[0] - lip[0]) * a) * this.scale * (0.5 + 0.5 * env), yl = (lip[1] + (top[1] - lip[1]) * a) * this.scale * env;
       // 大半贴着浪唇一溜；三成往外甩出去冻在半空，越远越碎
-      const out = rnd() < 0.3 ? rnd() * 9 : 0;
-      this.sprayAt.push(new THREE.Vector3((u - 0.5) * width, yl + (rnd() - 0.4) * 1.5 + out * 0.5, zl - (rnd() - 0.2) * 1.5 - out));
+      const out = rnd() < 0.45 ? Math.pow(rnd(), 0.7) * 18 * this.scale : 0;
+      this.sprayAt.push(new THREE.Vector3((u - 0.5) * width, yl + (rnd() - 0.4) * 2 + out * 0.35, zl - (rnd() - 0.2) * 2 - out));
     }
     this.spray = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), sprayMat, this.sprayAt.length);
     this.spray.frustumCulled = false;
     this.mesh.add(this.spray);
   }
 
-  /** 推到第 tau 秒（这道浪自己的钟，0..cycle）；edge = 冰缘的 z */
-  set(tau: number, edge: number): void {
+  /** 推到第 tau 秒（这道浪自己的钟，0..cycle） */
+  set(tau: number): void {
     const T = SURGE_TIMES, u = this.mat.uniforms;
     const ease = (v: number): number => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
-    let z = edge + 2, rise = 1, curl = 1, freeze = 1, sink = 0, visible = true;
+    let back = 0, rise = 1, curl = 1, freeze = 1, sink = 0, visible = true;
     if (tau < T.approach) {
       const k = tau / T.approach;
-      z = edge + 2 + (1 - k) * (1 - k) * 120;
+      back = (1 - k) * (1 - k) * 120;
       rise = 0.12 + 0.88 * ease(k * 1.1);
       curl = ease((k - 0.45) / 0.55);
       freeze = 0;
@@ -451,7 +490,8 @@ export class Surge {
       rise = 1 - 0.6 * ease(k);
     } else visible = false;
     this.mesh.visible = visible;
-    this.mesh.position.set(this.x, SEA_Y + 0.4 - sink, z);
+    // 推过来：从浪面的反方向（海那边）120 m 外顺着浪面推到落点
+    this.mesh.position.set(this.x - this.face.x * back, SEA_Y + 0.4 - sink, this.z - this.face.z * back);
     u.uRise.value = rise;
     u.uCurl.value = curl;
     u.uFreeze.value = freeze;
@@ -459,13 +499,13 @@ export class Surge {
     // 浪里有影：推过来的后半段，浪身里看得见一团怪的影子；冻住以后影子还在冰里
     const shadeOn = tau > T.approach * 0.45 && tau < T.approach + T.freeze + 3;
     u.uShadeK.value = shadeOn ? Math.min(1, (tau - T.approach * 0.45) / 1.5) * (tau > T.approach + T.freeze ? 0.6 : 0.9) : 0;
-    // 影子那一层要在浪面后面（浪面往南仰，半腰处离浪脚 9 m），不然视线先穿过影子层才碰到浪面，影子就没了
-    (u.uShade.value as THREE.Vector4).set(this.x - this.width * 0.15, SEA_Y + 10 * rise, z + 18, 2.6);
+    // 影子那一层（本地坐标）要在浪面后面（浪面往后仰，半腰处离浪脚 9 m），不然视线先穿过影子层才碰到浪面，影子就没了
+    (u.uShade.value as THREE.Vector4).set(-this.width * 0.15, 12 * rise * this.scale - 0.4, 22 * this.scale, 3.2 * this.scale);
     // 冻在半空的浪花：冻住那一下长出来，化开时一起沉
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     const grow = ease((freeze - 0.3) / 0.5) * (tau < T.approach + T.freeze + T.hold + T.thaw * 0.5 ? 1 : 0);
     this.sprayAt.forEach((p, i) => {
-      const s = (0.25 + ((i * 37) % 10) / 14) * (this.sprayAt[i].z < -16 ? 0.6 : 1) * grow;
+      const s = (0.5 + ((i * 37) % 10) / 6) * this.scale * grow;
       e.set(i * 0.7, i * 1.3, i * 0.4);
       q.setFromEuler(e);
       this.spray.setMatrixAt(i, m4.compose(p, q, new THREE.Vector3(s * 1.2, s * 0.6, s)));
@@ -474,10 +514,32 @@ export class Surge {
     this.spray.visible = grow > 0.01;
   }
 
-  update(fog: THREE.Fog): void {
+  update(fog: THREE.Fog, camera: THREE.Vector3): void {
     (this.mat.uniforms.uFogCol.value as THREE.Vector3).set(fog.color.r, fog.color.g, fog.color.b);
     (this.mat.uniforms.uFogNF.value as THREE.Vector2).set(fog.near, fog.far);
+    this.mesh.updateMatrixWorld();
+    this.mesh.worldToLocal((this.mat.uniforms.uCamL.value as THREE.Vector3).copy(camera));
   }
+}
+
+/** 卷到最高处那道浪的浪唇尖（本地坐标，同 Surge / frozenWaveGeometry）：u = 0..1 沿浪身，两头收尖 */
+export function lipAt(u: number, width: number, scale = SCALE): THREE.Vector3 {
+  const [lz, ly] = CURL[13];
+  const env = Math.pow(Math.sin(Math.PI * u), 0.16);
+  return new THREE.Vector3((u - 0.5) * width, ly * scale * env, -lz * scale * (0.5 + 0.5 * env));
+}
+
+/**
+ * 一道早就冻住的浪（不动）：扑上来那道浪卷到最高处的形，烘死在顶点里，带法线和「薄」（aThin）——给两层冰的着色器用。
+ * 本地坐标同 Surge：浪面朝 -z，浪脚正中在原点，宽 width
+ */
+export function frozenWaveGeometry(width: number, scale = SCALE): THREE.BufferGeometry {
+  const g = surgeGeometry(width, scale);
+  const p = g.getAttribute('position') as THREE.BufferAttribute, c = g.getAttribute('aCurl') as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + c.getX(i), p.getY(i) + c.getY(i), p.getZ(i) + c.getZ(i));
+  g.deleteAttribute('aCurl');
+  g.computeVertexNormals();
+  return g;
 }
 
 // ───────────────────────────── 海上的雨 ─────────────────────────────

@@ -1,19 +1,17 @@
 /**
- * 第二章 · 北冥冻潮 · 2-1 浪谷的实机样片（docs/level-design/scenes-v4/ch2.md「2-1 浪谷」，feasibility.md「样片二」）。
- * 2026-12-11 第二章改成冻潮（南边活海、北边冰原）以后：谷底南边是冰缘，冰缘外是活的风暴海（liveSea.ts），
- * 隔一阵一道活浪扑上冰缘、在卷到最高处冻住，成了一道新墙（全图规则「浪扑冰墙」，浪里先看见怪的影子）；南边远处活雷劈进海里。
- * 只搭那一个画面，不接玩法：站在冻浪和冰缘之间的谷底，北面一道十层楼高的浪冻在卷过来的那一刻，
- * 浪是半透明的冰：里面悬着一整条帆船、一群鱼、泼出来的货；浪尖冻成白色的碎花，夕照从浪尖透过来；
- * 谷底是冻住的浪涌，搁浅的舢板、货箱；半空里冻住的雨；远处一道闪电冻成一棵通天的白树。
+ * 第二章 · 北冥冻潮 · 2-1 浪谷的实机样片（docs/level-design/scenes-v4/ch2.md「2-1 浪谷」，feasibility.md「样片二」及补记）。
+ * 谷底北面是一道十层楼高、早冻住的大浪（半透明的冰里悬着整条帆船、一群鱼、泼出来的货）；南边是冰缘，冰缘外是活的风暴海（liveSea.ts）。
+ * 主视觉从谷底往南看一条海峡（概念图 raw/2-1_v5.png 的构图）：
+ * - 右边一道活浪沿着冰缘从西边扫过来，在卷到最高处冻住（全图规则「浪扑冰墙」，冻之前浪里先看见怪的影子）；
+ * - 左边一道早冻成墙的老冰浪，冰里斜悬一条红帆船，浪唇垂着冰溜子；
+ * - 正中露出活海：落雷、一条挂灯的船；天上一道金色的云缝（seaSky.ts），冰面上拉出一道金色的倒影（iceFloor.ts）。
  * 全图规则「冰里有影」：怪出来之前，先在冰墙里看见它的影子游过来。
  *
- * 冰的「半透明」：不做折射。浪是一张卷起来的曲面，混合透明（底下厚、浪尖薄），里面的船和鱼是真模型，隔着冰被染成青色；
- * 背光的浪尖按「看向太阳的程度 × 薄的程度」透出暖光。光、出图后期照第四章进游戏那一层（检视页 sampleLab.ts）。
- * 坐标：谷底沿 x 东西向，北面大浪的浪脚在 z ≈ 0，南面小浪的浪脚在 z ≈ 72；主视觉从谷底往北偏东仰看。
+ * 冰的「半透明」：不做折射。浪是一张卷起来的曲面，两层（外层混合透明、底下厚浪尖薄；里层不透明的冰芯），里面的船和鱼是真模型，
+ * 隔着冰被染色；背光的浪尖按「看向光的程度 × 薄的程度」透出暖光；冰分一格一格的晶面。光、出图后期照第四章进游戏那一层（检视页 sampleLab.ts）。
+ * 坐标：谷底沿 x 东西向，北面大浪的浪脚在 z ≈ 0，冰缘在 z = EDGE（72）；海峡两道墙南北向，在 x ≈ −40 和 46。
  */
 import * as THREE from 'three';
-import { buildSky } from '../plateau/backdrop';
-import { srgb } from '../plateau/fx';
 import { HeightGrid } from '../plateau/grid';
 import { WORLD_UNIFORMS, patchMaterial } from '../plateau/materials';
 import { CollisionWorld } from '../plateau/walker';
@@ -21,14 +19,16 @@ import { canvasTexture, rng, strokes } from '../samples/paint';
 import { meshStats, type Sample, type SampleModule, type SampleRig } from '../samples/types';
 import { Weather } from '../plateau/weather';
 import { buildJunk } from './junk';
-import { EDGE, LiveSea, SEA_Y, SURGE_TIMES, Surge, seaHeight, seaRain } from './liveSea';
+import { IceFloorMaterial } from './iceFloor';
+import { EDGE, LiveSea, SEA_Y, SURGE_TIMES, Surge, frozenWaveGeometry, lipAt, seaHeight, seaRain } from './liveSea';
+import { buildSeaSky } from './seaSky';
 
 const SUN_DIR = new THREE.Vector3(0.3, 0.3, -1).normalize();
 /**
- * 东边天上一道云缝漏下来的夕照（离地约 30°）：主视觉顺着谷底往东看，它在画面正上方，正好在扑来的那道浪背后——
- * 那道浪的浪尖透的是它的光。北面冻浪照旧吃北边的主光（从谷底看不见北边的地平线，那边被浪挡着）
+ * 南边天上一道云缝漏下来的夕照（离地约 32°、略偏西）：主视觉从谷底往南看海，它在画面正上方，正好在扑来的那道浪背后——
+ * 那道浪的浪尖、冰面上那道金色的倒影都是它的光。北面冻浪照旧吃北边的主光（从谷底看不见北边的地平线，那边被浪挡着）
  */
-const SEAM_DIR = new THREE.Vector3(0.87, 0.5, 0.05).normalize();
+const SEAM_DIR = new THREE.Vector3(-0.07, 0.53, 0.845).normalize();
 
 export const WAVE = {
   /** 谷底可走的范围：北面浪脚到冰缘（south 比冰缘 EDGE 收进 4 m）、东西各 150 m */
@@ -40,14 +40,20 @@ export const WAVE = {
      * 只留一点点；浪尖的透光、冰里的暖光都在冰的着色器和冰里的两盏点光里
      */
     sun: '#ffc278', sunIntensity: 0.5, castShadow: false,
-    /** 半球光：天 = 阴天的冷青灰，地 = 冰面反上来的青白：影子是冷的 */
-    hemiSky: '#9cc0cf', hemiGround: '#4d7680', hemiIntensity: 1.6,
-    horizon: '#8fa6b0', fog: { near: 90, far: 1900 },
+    /** 半球光：天 = 雷暴天的冷蓝，地 = 冰面反上来的青白：影子是冷的 */
+    hemiSky: '#93abc9', hemiGround: '#4a6479', hemiIntensity: 1.6,
+    /** 雾 = 天边的深蓝灰（同 seaSky 的 horizon），远海、远处的冻墙退进去 */
+    horizon: '#3a4a60', fog: { near: 90, far: 1900 },
     exposure: 1.25,
     shadowReach: 200,
   },
-  /** 冰：浪底的墨青 → 中段的青绿 → 薄处的浅青；透过来的夕照 */
-  ice: { deep: '#0c3446', mid: '#26a3a6', light: '#82e0d4', glow: '#ffc56e', sky: '#a9c8cc' },
+  /**
+   * 老冰（北面那道早冻住的浪、冰缘上早冻成墙的）：浪底的深蓝 → 中段的灰蓝 → 薄处的蓝白；透过来的夕照。
+   * 冻得越久越白、越蓝（冰里的气泡多）；刚冻的是清透的青（FRESH）
+   */
+  ice: { deep: '#173d60', mid: '#5591bd', light: '#c4e3f3', glow: '#ffc56e', sky: '#8eaac6' },
+  /** 刚冻的冰（扑上来那道浪）：清透的青 */
+  fresh: { deep: '#0a3644', mid: '#16b0b6', light: '#74ece4' },
 };
 
 // ───────────────────────────── 浪的形 ─────────────────────────────
@@ -150,6 +156,7 @@ uniform vec3 uSky;
 uniform vec3 uFogCol;
 uniform vec2 uFogNF;
 uniform float uTop;
+uniform vec2 uFacet;
 // 冰里有影：一只鲛人的影子在冰里 z = uShade.z 那一层（x, y = 位置，w = 大小），uShadeK = 浓淡（0 = 没有）
 uniform vec4 uShade;
 uniform float uShadeK;
@@ -163,6 +170,19 @@ float n(vec2 p) {
   return mix(mix(h(i), h(i + vec2(1.0, 0.0)), u.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 float ell(vec2 q, vec2 c, vec2 r) { return length((q - c) / r) - 1.0; }
+/** 冰的晶面：Voronoi 的格子，一格一面；xyz = 这一格的三个随机数（拿来歪法线、调明暗），w = 离格子边多近（1 = 正在棱上：晶面的棱亮一道） */
+vec4 facet(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  float md = 8.0, md2 = 8.0; vec2 mc = i;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y));
+    vec2 r = g + vec2(h(i + g), h(i + g + 17.0)) - f;
+    float d = dot(r, r);
+    if (d < md) { md2 = md; md = d; mc = i + g; } else if (d < md2) { md2 = d; }
+  }
+  float e = 1.0 - smoothstep(0.0, 0.045, sqrt(md2) - sqrt(md));
+  return vec4(h(mc + 3.1), h(mc + 5.3), h(mc + 9.7), e);
+}
 /** 影子的浓度：视线穿过冰面以后，打到冰里那一层上，那一点落在剪影里多深（边是糊的） */
 float shade() {
   if (uShadeK <= 0.0) return 0.0;
@@ -180,8 +200,10 @@ float shade() {
   return (1.0 - smoothstep(-0.35, 0.45, s)) * uShadeK;
 }
 void main() {
+  vec4 fr = facet(vUv * uFacet);
   vec3 N = normalize(vN);
   if (!gl_FrontFacing) N = -N;
+  N = normalize(N + (fr.xyz - 0.5) * 0.8);
   vec3 V = normalize(cameraPosition - vW);
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   float fres = pow(1.0 - ndv, 3.0);
@@ -196,14 +218,16 @@ void main() {
   body += uLight * band * 0.28;
   float fleck = step(0.985, h(floor(vUv * vec2(60.0, 90.0))));
   body += vec3(0.9) * fleck * 0.12 * (0.3 + vThin);
+  body *= 0.86 + 0.28 * fr.z;
   // 光：两档（迎光面亮、背光面压暗），影子偏冷——冰自己就是冷色
   float ndl = dot(N, uSunDir);
   vec3 col = body * mix(0.62, 1.05, smoothstep(-0.1, 0.25, ndl));
   // 透光：顺着视线往太阳那边看、冰又薄的地方，夕照透过来（浪尖、浪唇最亮）
   float tr = pow(max(dot(-V, uSunDir), 0.0), 3.0);
   col += uGlow * vThin * vThin * (0.18 + 1.5 * tr) * smoothstep(0.25, 0.9, hy);
-  // 掠射处映天
+  // 掠射处映天；晶面的棱亮一道
   col = mix(col, uSky, fres * 0.15);
+  col += uLight * fr.w * step(0.45, fr.y) * (0.06 + 0.14 * vThin);
   float sh = shade();
   col = mix(col, uDeep * 0.25, sh * 0.85);
   float alpha = clamp(mix(0.78, 0.3, vThin) * mix(1.0, 0.82, smoothstep(0.2, 0.6, hy)) + fres * 0.15 + sh * 0.25, 0.0, 1.0);
@@ -251,14 +275,13 @@ void main() {
 
 const lin = (hex: string): THREE.Vector3 => { const c = new THREE.Color(hex); return new THREE.Vector3(c.r, c.g, c.b); };
 
-function iceMaterial(top: number, core = false): THREE.ShaderMaterial {
-  const I = WAVE.ice;
+function iceMaterial(top: number, core = false, I: typeof WAVE.ice = WAVE.ice): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: ICE_VS, fragmentShader: core ? CORE_FS : ICE_FS, transparent: !core, side: core ? THREE.BackSide : THREE.FrontSide,
     uniforms: {
       uSunDir: { value: SUN_DIR }, uGlow: { value: lin(I.glow) }, uDeep: { value: lin(I.deep) }, uMid: { value: lin(I.mid) },
       uLight: { value: lin(I.light) }, uSky: { value: lin(I.sky) }, uFogCol: { value: new THREE.Vector3(0.5, 0.6, 0.65) },
-      uFogNF: { value: new THREE.Vector2(90, 1900) }, uTop: { value: top },
+      uFogNF: { value: new THREE.Vector2(90, 1900) }, uTop: { value: top }, uFacet: { value: new THREE.Vector2(5, 3.5) },
       uShade: { value: new THREE.Vector4(0, 0, 0, 1) }, uShadeK: { value: 0 },
     },
   });
@@ -281,42 +304,6 @@ class TroughFloor extends HeightGrid {
     }
   }
   waterLevelAt(): number { return -Infinity; }
-}
-
-/** 冰面：浅青白，几道冻住的浪纹、细裂纹、浪脚一带积的雪 */
-function floorTexture(): THREE.CanvasTexture {
-  return canvasTexture(1024, 1024, 31, (g, w, h, r) => {
-    g.fillStyle = '#98c8d4';
-    g.fillRect(0, 0, w, h);
-    strokes(g, w, h, r, '#c6e6ec', '#5f93a4', 'h', 2.2);
-    // 霜点：一颗颗亮点和暗点（小尺度笔触）
-    for (let i = 0; i < 9000; i++) {
-      g.globalAlpha = 0.18 + r() * 0.25;
-      g.fillStyle = r() < 0.55 ? '#e6f6f8' : '#4c7e90';
-      g.fillRect(r() * w, r() * h, 1 + r() * 2.5, 1 + r() * 2.5);
-    }
-    g.globalAlpha = 1;
-    // 冻住的浪纹：一道道弯弯的浅色长条
-    g.strokeStyle = 'rgba(235,248,250,0.35)';
-    for (let i = 0; i < 26; i++) {
-      g.lineWidth = 3 + r() * 6;
-      g.beginPath();
-      const y = r() * h;
-      g.moveTo(0, y);
-      for (let x = 0; x <= w; x += 64) g.lineTo(x, y + Math.sin(x / 90 + i) * 18 + (r() - 0.5) * 6);
-      g.stroke();
-    }
-    // 裂纹
-    g.strokeStyle = 'rgba(70,105,118,0.45)';
-    g.lineWidth = 1.5;
-    for (let i = 0; i < 110; i++) {
-      let x = r() * w, y = r() * h;
-      g.beginPath();
-      g.moveTo(x, y);
-      for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 70; y += (r() - 0.5) * 70; g.lineTo(x, y); }
-      g.stroke();
-    }
-  }, [30, 8]);
 }
 
 function crateTexture(): THREE.CanvasTexture {
@@ -392,18 +379,8 @@ function build(rig: SampleRig): Sample {
   const world = new CollisionWorld(terrain);
   const R = rng(2101);
 
-  // ── 天：阴沉的风暴天，北边低处一道夕照的缝 ──
-  const sky = buildSky();
-  {
-    const u = (sky.material as THREE.ShaderMaterial).uniforms;
-    u.uTop.value = srgb('#121a28');
-    u.uMid.value = srgb('#243448');
-    u.uHorizon.value = srgb('#d6b07a');
-    u.uStormHorizon.value = srgb('#4a5868');
-    u.uSunDir.value = SUN_DIR;
-    // 云压得低、成团（天空着色器的雷暴档只用来压云，不接天气）
-    u.uStorm = { value: 0.85 };
-  }
+  // ── 天：压得很低的深蓝雷暴天，南边一道金色的云缝（seaSky.ts） ──
+  const sky = buildSeaSky(SEAM_DIR);
 
   // ── 北面的大浪（早冻住的那道，卷着）；南面不再是冻浪，是冰缘和活海（见下面「冻线」）──
   const iceN = iceMaterial(52), iceF = iceMaterial(40);
@@ -491,6 +468,7 @@ function build(rig: SampleRig): Sample {
   }
 
   // ── 谷底：冰面、搁浅的舢板、货箱和缸 ──
+  const floorMat = new IceFloorMaterial(SEAM_DIR, { gold: '#ffc46a', skyRef: '#1c3049', amb: '#6a8cab' });
   {
     // 冰面：北面浪脚到冰缘（z = EDGE）为止，冰缘外是活海
     const geo = new THREE.PlaneGeometry(1400, EDGE + 30, 350, Math.round((EDGE + 30) / 2));
@@ -499,15 +477,41 @@ function build(rig: SampleRig): Sample {
     const p = geo.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) p.setY(i, swell(p.getX(i), p.getZ(i)));
     geo.computeVertexNormals();
-    const floor = new THREE.Mesh(geo, patchMaterial(new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.32, metalness: 0.05 }), {}));
-    floor.receiveShadow = true;
-    group.add(floor);
+    group.add(new THREE.Mesh(geo, floorMat));
 
-    const boat = buildJunk({ length: 10, masts: 1, furled: true });
-    boat.position.set(30, swell(30, 18) - 0.3, 18);
-    boat.rotation.set(0, 0.5, 0.16);
+    // 主视觉左下角：搁浅的舢板，船头一根桅、挂一条红布（概念图左下那条）
+    const boat = buildJunk({ length: 11, masts: 1, furled: true });
+    boat.position.set(17, swell(17, 56) - 0.35, 56);
+    boat.rotation.set(0, 2.3, 0.14);
     group.add(boat);
-    world.add({ kind: 'box', x: 30, z: 18, hx: 5, hz: 2, yaw: 0.5, y0: -1, y1: 2.4, walkable: false });
+    world.add({ kind: 'box', x: 17, z: 56, hx: 5.5, hz: 2, yaw: -2.3, y0: -1, y1: 2.4, walkable: false });
+    {
+      // 红布：一条长布条从桅顶斜着被风扯出去，顶点里摆一摆
+      const geo = new THREE.PlaneGeometry(5.5, 0.9, 16, 1);
+      geo.translate(2.75, 0, 0);
+      const flag = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+        side: THREE.DoubleSide, uniforms: { uTime: WORLD_UNIFORMS.uTime, uCol: { value: new THREE.Color('#a8261c') } },
+        vertexShader: `uniform float uTime; varying float vU;
+void main() { vec3 p = position; vU = p.x / 5.5; p.y += sin(p.x * 1.4 - uTime * 7.0) * 0.35 * vU - vU * vU * 1.2; p.z += sin(p.x * 0.9 - uTime * 5.0) * 0.5 * vU; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+        fragmentShader: `uniform vec3 uCol; varying float vU; void main() { gl_FragColor = vec4(uCol * (0.85 + 0.3 * vU), 1.0); }`,
+      }));
+      flag.position.set(17 - 2.2, swell(17, 56) + 6.3, 56 + 1.4);
+      flag.rotation.y = 2.6;
+      group.add(flag);
+    }
+    // 冰块：主视觉两个下角一堆大冰块（概念图前景框住画面的那几块），老冰的蓝白
+    {
+      const blockMat = patchMaterial(new THREE.MeshStandardMaterial({ color: '#d4ecf7', emissive: '#3f86aa', emissiveIntensity: 0.4, roughness: 0.18, metalness: 0.05, flatShading: true }), { rim: 0.7 });
+      const blocks: [number, number, number][] = [[8, 44, 1.4], [10.5, 46.5, 0.9], [6, 46.5, 0.7], [-8, 45, 1.2], [-10.5, 47.5, 1.6], [-6, 47.5, 0.7], [24, 64, 1.5], [-21, 60, 1.3], [27, 67, 0.9]];
+      for (const [x, z, r] of blocks) {
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), blockMat);
+        b.scale.set(1.3 + R() * 0.5, 0.9 + R() * 0.7, 1.1 + R() * 0.4);
+        b.position.set(x, swell(x, z) + r * 0.35, z);
+        b.rotation.set((R() - 0.5) * 0.6, R() * 3, (R() - 0.5) * 0.5);
+        group.add(b);
+        world.add({ kind: 'cyl', x, z, r: r * 1.1, y0: -1, y1: r * 1.6, walkable: true });
+      }
+    }
 
     const crateMat = patchMaterial(new THREE.MeshStandardMaterial({ map: crateTexture(), roughness: 0.8 }), { rim: 0.2 });
     const snowMat = patchMaterial(new THREE.MeshStandardMaterial({ color: '#eef6f7', roughness: 0.9 }), {});
@@ -541,9 +545,9 @@ function build(rig: SampleRig): Sample {
         world.add({ kind: 'cyl', x, z, r: 1.2, y0: y - 1, y1: y + 2.1, walkable: true });
       }
     };
+    cluster(-12, 53, 3);
     cluster(44, 40, 4);
     cluster(10, 14, 3);
-    cluster(-30, 46, 3);
   }
 
   // ── 冻住的雨：半空里一根根冰针 ──
@@ -561,64 +565,29 @@ function build(rig: SampleRig): Sample {
     group.add(rain);
   }
 
-  // ── 东边天上那道金色的云缝：一张大片，横着一道亮缝，上下被云咬碎 ──
-  {
-    const tex = canvasTexture(512, 256, 4401, (g, w, h, r) => {
-      g.clearRect(0, 0, w, h);
-      g.save();
-      g.translate(w / 2, h * 0.56);
-      g.scale(2.4, 1);
-      const rg = g.createRadialGradient(0, 0, 0, 0, 0, h * 0.5);
-      rg.addColorStop(0, 'rgba(255,214,128,1)');
-      rg.addColorStop(0.22, 'rgba(255,168,76,0.85)');
-      rg.addColorStop(0.55, 'rgba(214,104,52,0.32)');
-      rg.addColorStop(1, 'rgba(120,60,40,0)');
-      g.fillStyle = rg;
-      g.beginPath();
-      g.arc(0, 0, h * 0.5, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
-      // 云把亮缝上下咬碎：留中间一道横缝、几处漏光的豁口
-      g.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < 70; i++) {
-        const up = r() < 0.5, x = r() * w, y = up ? h * (0.05 + r() * 0.38) : h * (0.68 + r() * 0.3), rr = 18 + r() * 46;
-        const cg = g.createRadialGradient(x, y, 0, x, y, rr);
-        cg.addColorStop(0, 'rgba(0,0,0,0.85)');
-        cg.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = cg;
-        g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
-      }
-      g.globalCompositeOperation = 'source-over';
-    });
-    // 正常混合（不是加法）：加在紫灰的雷暴天上会变成粉白，不是金色
-    const seam = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }));
-    seam.position.copy(SEAM_DIR).multiplyScalar(1500);
-    seam.scale.set(1150, 480, 1);
-    seam.renderOrder = 1;
-    group.add(seam);
-  }
-
-  // ── 云缝里斜照下来的夕照：一根加法混合的光柱，从西北高处的云缝斜到浪尖 ──
-  {
-    const from = new THREE.Vector3(-260, 210, -120), to = new THREE.Vector3(-30, 34, -2);
+  // ── 云缝里斜照下来的夕照：加法混合的光柱。一根从西北高处斜到北面浪尖（北面几个机位），两根从南边云缝斜到海上（主视觉，概念图里那把斜光） ──
+  const shaft = (from: THREE.Vector3, to: THREE.Vector3, r0: number, r1: number, k: number): void => {
     const len = from.distanceTo(to);
-    const geo = new THREE.CylinderGeometry(60, 30, len, 32, 1, true);
+    const geo = new THREE.CylinderGeometry(r0, r1, len, 32, 1, true);
     geo.translate(0, -len / 2, 0);
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-      uniforms: { uCol: { value: new THREE.Color(1.0, 0.72, 0.38) }, uLen: { value: len } },
+      uniforms: { uCol: { value: new THREE.Color(1.0, 0.72, 0.38).multiplyScalar(k) }, uLen: { value: len } },
       vertexShader: `varying vec3 vN; varying vec3 vW; varying float vT; uniform float uLen;
 void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vT = -position.y / uLen; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `uniform vec3 uCol; varying vec3 vN; varying vec3 vW; varying float vT;
 void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(normalize(vN), v)), 2.0); float a = e * smoothstep(0.0, 0.25, vT) * (1.0 - smoothstep(0.75, 1.0, vT)) * 0.85; gl_FragColor = vec4(uCol, a); }`,
     });
-    const shaft = new THREE.Mesh(geo, mat);
-    shaft.position.copy(from);
-    shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), to.clone().sub(from).normalize());
-    shaft.renderOrder = 4;
-    shaft.frustumCulled = false;
-    group.add(shaft);
-  }
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(from);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), to.clone().sub(from).normalize());
+    m.renderOrder = 4;
+    m.frustumCulled = false;
+    group.add(m);
+  };
+  shaft(new THREE.Vector3(-260, 210, -120), new THREE.Vector3(-30, 34, -2), 60, 30, 1);
+  shaft(SEAM_DIR.clone().multiplyScalar(620).add(new THREE.Vector3(0, 0, 34)), new THREE.Vector3(14, -2, 150), 70, 26, 0.45);
+  shaft(SEAM_DIR.clone().multiplyScalar(620).add(new THREE.Vector3(60, 0, 34)), new THREE.Vector3(34, -2, 120), 40, 14, 0.35);
 
   // ── 远处：西边一道冻住的闪电（白树），北面远处一线矮浪 ──
   {
@@ -630,7 +599,7 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
   }
 
   // ── 冻线：冰缘的断面、活海、扑上来的浪（三段冰缘轮流来）、浮冰、海上的雨 ──
-  const sea = new LiveSea(SUN_DIR);
+  const sea = new LiveSea(SEAM_DIR);
   group.add(sea.mesh);
   {
     // 冰缘的断面：一条参差的冰崖，从冰面往下切到海里
@@ -650,12 +619,59 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
   }
   const I = WAVE.ice;
   const sprayMat = patchMaterial(new THREE.MeshStandardMaterial({ color: '#eefbf8', emissive: '#7fd6cf', emissiveIntensity: 0.55, roughness: 0.35, flatShading: true }), { rim: 0.5 });
-  // 三段冰缘轮流来浪（x = 浪的正中、宽）；中间那道最长，对着主视觉——顺着谷底看过去，要看得见它卷过来的浪面，不能只看见一个浪头
-  const surges = ([[-110, 80], [40, 130], [175, 80]] as const).map(([x, w]) => new Surge(x, w, SUN_DIR, SEAM_DIR, {
-    waterDeep: '#2a5d5a', waterMid: '#4a8d80', waterGlow: '#4fae8f', foam: '#dfe9e6', sky: '#6f7f8a',
-    iceDeep: I.deep, iceMid: I.mid, iceLight: I.light, glow: I.glow,
-  }, sprayMat));
+  // 三段冰缘轮流来浪。中间那道对着主视觉：浪身南北向，从冰缘一直伸到海里，浪面朝东、对着两道浪中间那条海峡——
+  // 它沿着冰缘从西边横扫过来，浪唇往海峡上空甩；从谷底往南看，看得见卷过来的浪肚子和远头那个钩
+  // （正面迎着看，浪唇冲着人来，只读得出一个圆顶）。浪面背着南边的云缝：浪身暗、薄处透金光
+  const F = WAVE.fresh;
+  const colors = {
+    waterDeep: '#174640', waterMid: '#2f7468', waterGlow: '#4fae8f', foam: '#e2eef0', sky: '#4c5e74',
+    iceDeep: F.deep, iceMid: F.mid, iceLight: F.light, glow: I.glow,
+  };
+  const surges = [
+    new Surge({ x: -240, z: EDGE + 2, width: 80, sunDir: SEAM_DIR, backDir: SEAM_DIR, colors, sprayMat }),
+    new Surge({ x: -40, z: 127, yaw: -Math.PI / 2, width: 130, scale: 1, sunDir: SEAM_DIR, backDir: SEAM_DIR, colors, sprayMat }),
+    new Surge({ x: 200, z: EDGE + 2, width: 80, sunDir: SEAM_DIR, backDir: SEAM_DIR, colors, sprayMat }),
+  ];
   for (const sg of surges) group.add(sg.mesh);
+  // 左边：海峡另一边一道早冻住的墙（老冰，蓝白），南北向，浪面朝西对着海峡，冰里斜悬着一条红帆船（概念图左边那道）
+  const OLD_TOP = 50 * 0.62;
+  const iceL = iceMaterial(OLD_TOP), coreL = iceMaterial(OLD_TOP, true);
+  {
+    // 近头伸到人身边（出画），远头停在画面左边三分之一处：后面露出海（概念图左边那道浪后面是海）
+    const W = 100, S = 0.62;
+    const geo = frozenWaveGeometry(W, S);
+    const wall = new THREE.Group();
+    wall.position.set(46, SEA_Y + 0.4, 75);
+    wall.rotation.y = Math.PI / 2;
+    const outer = new THREE.Mesh(geo, iceL);
+    outer.renderOrder = 2;
+    wall.add(outer, new THREE.Mesh(geo, coreL));
+    // 冰里的红帆船：船身顺着浪身（本地 +x = 北，靠近人那一头），侧面对着海峡，船头往上翘
+    const ship = buildJunk({ length: 21, masts: 3, castle: true });
+    ship.position.set(-24, 5.5, 12);
+    ship.rotation.set(0.08, 0.15, 0.2);
+    wall.add(ship);
+    const lamp = new THREE.PointLight('#d6ecff', 2200, 45, 2);
+    lamp.position.set(-22, 14, 4);
+    wall.add(lamp);
+    // 浪唇：一溜垂下来的冰溜子，唇尖上碎冰（老冰冻久了才有冰溜子；刚冻的浪没有）
+    const icicles = new THREE.InstancedMesh(new THREE.ConeGeometry(0.5, 3.2, 5), sprayMat, 160);
+    const chunks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), sprayMat, 220);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    let ki = 0, kc = 0;
+    for (let i = 0; i < 160; i++) {
+      const u = 0.06 + R() * 0.88, p = lipAt(u, W, S), s = 0.5 + R() * 1.1;
+      q.setFromEuler(e.set(Math.PI + (R() - 0.5) * 0.2, 0, (R() - 0.5) * 0.2));
+      icicles.setMatrixAt(ki++, m4.compose(p.add(new THREE.Vector3(0, -1.4 * s * (1 + R() * 0.6), (R() - 0.5) * 0.8)), q, new THREE.Vector3(s, s * (1 + R() * 1.2), s)));
+    }
+    for (let i = 0; i < 220; i++) {
+      const u = 0.06 + R() * 0.88, p = lipAt(u, W, S), s = 0.3 + R() * 0.9;
+      q.setFromEuler(e.set(R() * 3, R() * 3, R() * 3));
+      chunks.setMatrixAt(kc++, m4.compose(p.add(new THREE.Vector3(0, (R() - 0.2) * 1.8, -(R() - 0.3) * 2.2)), q, new THREE.Vector3(s * 1.3, s * 0.7, s)));
+    }
+    wall.add(icicles, chunks);
+    group.add(wall);
+  }
   // 浮冰：冰缘外一片碎冰，跟着浪起伏
   const floes: { m: THREE.Mesh; x: number; z: number; r: number }[] = [];
   {
@@ -671,7 +687,7 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
   group.add(seaRain(2400, 911));
   // 远海上一条还在跑的帆船，桅上一盏灯（概念图正中那条）：跟着浪起伏
   const farJunk = buildJunk({ length: 16, masts: 2 });
-  farJunk.rotation.y = Math.PI * 0.55;
+  farJunk.rotation.y = 0.25;
   {
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd08a' }));
     lamp.position.set(0, 6, -6);
@@ -704,7 +720,7 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
   // 可走范围：北面浪脚和冰缘之间（浪本身不进碰撞：浪脚、冰缘就是可玩区的边）
   const bound = (x: number, z: number): number => Math.max(WAVE.north + footAt(x) - z, z - WAVE.south, Math.abs(x) - WAVE.halfX);
   const fog = rig.fog;
-  const ices = [iceN, iceF, coreN, coreF];
+  const ices = [iceN, iceF, coreN, coreF, iceL, coreL];
   let shadeT = 0, surgeT = 0;
   const stats = meshStats(group);
   return {
@@ -712,24 +728,25 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
     subtitle: '冻线上：活浪扑上冰缘、在卷到最高处冻住；身后的冻浪里悬着整条船；冰里有影',
     group, sky, terrain, world, bound,
     views: [
-      { id: 'key', name: '主视觉：活浪扑上冰缘冻住', pos: [-50, 0, 50], look: [40, 16, 38], walk: true, fov: 76 },
-      { id: 'sea', name: '冰缘外的活海、活雷', pos: [-50, 0, 64], look: [-40, 9, 240], walk: true, fov: 72 },
+      { id: 'key', name: '主视觉：从谷底往南看海峡，活浪扑上来冻住', pos: [0, 0, 34], look: [0, 12, 200], walk: true, fov: 76 },
+      { id: 'sea', name: '海峡尽头的活海、活雷', pos: [2, 0, 66], look: [0, 9, 240], walk: true, fov: 72 },
       { id: 'edge', name: '顺着冰缘看：冻住的浪一道道', pos: [250, 1.8, 58], look: [40, 12, 74], walk: false, fov: 72 },
-      { id: 'surge', name: '浪里有影：迎面扑来的活浪', pos: [56, 0, 42], look: [44, 14, 120], walk: true, fov: 74 },
+      { id: 'surge', name: '浪里有影：迎面扑来的活浪', pos: [6, 0, 66], look: [-40, 16, 112], walk: true, fov: 74 },
+      { id: 'trough', name: '顺着谷底往东看', pos: [-50, 0, 50], look: [40, 16, 38], walk: true, fov: 76 },
       { id: 'ship', name: '冰里的船', pos: [16, 0, 10], look: [12, 22, -20], walk: true, fov: 72 },
       { id: 'shadow', name: '冰里有影', pos: [-10, 0, 16], look: [-22, 15, -8], walk: true, fov: 70 },
-      { id: 'lip', name: '冻住的浪唇底下抬头', pos: [20, 0, 62], look: [22, 40, 66], walk: true, fov: 80 },
-      { id: 'wide', name: '高处总览（飞行）', pos: [-90, 40, 30], look: [40, 4, 80], walk: false, fov: 75 },
+      { id: 'wide', name: '高处总览（飞行）', pos: [40, 45, 10], look: [-10, 0, 110], walk: false, fov: 75 },
     ],
     // at = 中间那道浪（对着主视觉）自己的钟，拍的那一刻 = at + after：推过来 0–6 s，6–7.6 s 冻，之后立着。名字带 bolt 的拍在劈下来后 0.17 s
     shots: [
       { name: '2-1_key', view: 'key', after: 0.2, at: 6.6 },
+      { name: '2-1_key_bolt', view: 'key', after: 1.37, at: 5.43 },
       { name: '2-1_key_surge', view: 'key', after: 0.2, at: 4.6 },
       { name: '2-1_key_frozen', view: 'key', after: 0.2, at: 12 },
       { name: '2-1_sea_bolt', view: 'sea', after: 1.37, at: 0.3 },
       { name: '2-1_edge', view: 'edge', after: 0.2, at: 15 },
       { name: '2-1_surge_shadow', view: 'surge', after: 0.2, at: 4.3 },
-      { name: '2-1_lip', view: 'lip', after: 0.2, at: 14 },
+      { name: '2-1_trough', view: 'trough', after: 0.2, at: 12 },
       { name: '2-1_ship', view: 'ship', after: 0.2, at: 12 },
       { name: '2-1_shadow', view: 'shadow', after: 0.2, at: 12 },
       { name: '2-1_key_nopost', view: 'key', after: 0.2, post: false, at: 6.6 },
@@ -748,8 +765,8 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
       surgeT += dt;
       surges.forEach((sg, i) => {
         const tau = (((surgeT - (i - 1) * 10) % SURGE_TIMES.cycle) + SURGE_TIMES.cycle) % SURGE_TIMES.cycle;
-        sg.set(tau, EDGE);
-        sg.update(fog);
+        sg.set(tau);
+        sg.update(fog, rig.camera.position);
       });
       const t = surgeT;
       for (const f of floes) {
@@ -757,7 +774,9 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
         f.m.rotation.z = 0.08 * Math.sin(t * 1.1 + f.x);
       }
       sea.update(fog);
-      farJunk.position.set(330 - t * 1.5, seaHeight(330 - t * 1.5, 130, t) + 0.2, 130);
+      floorMat.update(fog);
+      // 远海上那条帆船：主视觉正中、浪缝里那一小块海上，慢慢往西开
+      farJunk.position.set(18 - t * 1.2, seaHeight(18 - t * 1.2, 330, t) + 0.2, 330);
       farJunk.rotation.z = 0.06 * Math.sin(t * 0.9);
       farJunk.rotation.x = 0.04 * Math.sin(t * 1.3 + 1);
       // 活雷：只借闪电和闪光；天、雾、主光照我们自己的
