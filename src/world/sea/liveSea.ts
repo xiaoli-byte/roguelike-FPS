@@ -251,6 +251,8 @@ uniform float uTime;
 uniform float uFlash;
 uniform float uTop;
 uniform vec3 uSunDir;
+// 透过浪尖的那道暖光从哪边来（云缝里的夕照；和主光分开，主光在北面冻浪后面）
+uniform vec3 uBack;
 uniform vec3 uGlow;
 uniform vec3 uSky;
 uniform vec3 uWaterDeep;
@@ -312,7 +314,8 @@ void main() {
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   float fres = pow(1.0 - ndv, 3.0);
   float hy = clamp(vLy / uTop, 0.0, 1.0);
-  float tr = pow(max(dot(-V, uSunDir), 0.0), 3.0);
+  float tr = pow(max(dot(-V, uBack), 0.0), 3.0);
+  float trb = pow(max(dot(-V, uBack), 0.0), 2.0);
   float lit = mix(0.62, 1.05, smoothstep(-0.1, 0.25, dot(N, uSunDir)));
   float sh = shade();
 
@@ -346,13 +349,20 @@ void main() {
   body += uIceLight * band * 0.28;
   float fleck = step(0.985, h(floor(vUv * vec2(80.0, 60.0))));
   body += vec3(0.9) * fleck * 0.12 * (0.3 + vThin);
-  vec3 outer = body * lit + uGlow * vThin * (0.35 * vThin + 1.5 * tr * vThin + 0.85 * smoothstep(0.5, 1.0, hy)) * smoothstep(0.25, 0.9, hy);
+  vec3 outer = body * lit + uGlow * vThin * (0.3 * vThin + 0.45 * tr * vThin + 0.25 * smoothstep(0.5, 1.0, hy)) * smoothstep(0.25, 0.9, hy);
   outer += uGlow * pow(max(dot(reflect(-V, Ni), uSunDir), 0.0), 24.0) * 0.6;
   outer = mix(outer, uSky, fres * 0.15);
   vec3 core = mix(uIceDeep * 0.55, uIceMid * 0.8, smoothstep(0.05, 0.95, hy)) * (0.85 + 0.3 * n(vUv * vec2(0.5, 1.2)));
-  core += uGlow * smoothstep(0.35, 1.0, hy) * (0.65 + 0.9 * tr * tr) * (0.3 + 0.7 * vThin);
+  core += uGlow * smoothstep(0.35, 1.0, hy) * (0.4 + 0.35 * tr * tr) * (0.3 + 0.7 * vThin);
   float alpha = clamp(mix(0.78, 0.3, vThin) * mix(1.0, 0.82, smoothstep(0.2, 0.6, hy)) + fres * 0.15, 0.0, 1.0);
   vec3 ice = mix(core, outer, alpha);
+  // 云缝里的夕照透过浪尖（概念图里最亮的就是这一块）：
+  // - 最亮的是卷起来那一截浪肚子（中上段），浪尖最顶上反倒留青白；迎着云缝看最亮，背着也留三成
+  // - 按晶面一格一格地染：有的格子透满金光，有的还是青的（金青相间的碎晶），金里掺一点冰的浅青
+  // - 金不能太亮：一过曝就褪成奶白，要压在能保住彩度的亮度上
+  float belly = smoothstep(0.3, 0.62, hy) * (1.0 - 0.5 * smoothstep(0.88, 1.0, hy));
+  float gold = clamp(sqrt(vThin) * belly * (0.35 + 0.9 * trb) * mix(0.3, 1.5, fr.x), 0.0, 1.0);
+  ice = mix(ice, mix(uGlow, uIceLight, 0.12) * (0.72 + 0.35 * vThin), gold * 0.9);
   ice = mix(ice, mix(uIceLight, vec3(1.0), 0.4) * lit, smoothstep(0.9, 0.99, vThin + 0.05 * n(vUv * vec2(20.0, 4.0))) * 0.75);
   ice = mix(ice, uIceDeep * 0.25, sh * 0.7);
 
@@ -387,12 +397,13 @@ export class Surge {
   /** 这道浪现在冻没冻：冻住 = 立在冰缘上的一道墙（碰撞、掩体看它） */
   frozen = false;
 
-  constructor(readonly x: number, readonly width: number, sunDir: THREE.Vector3, c: SurgeColors, sprayMat: THREE.Material) {
+  /** sunDir = 主光（照亮浪面），backDir = 透过浪尖的暖光从哪边来 */
+  constructor(readonly x: number, readonly width: number, sunDir: THREE.Vector3, backDir: THREE.Vector3, c: SurgeColors, sprayMat: THREE.Material) {
     this.mat = new THREE.ShaderMaterial({
       vertexShader: SURGE_VS, fragmentShader: SURGE_FS, side: THREE.DoubleSide,
       uniforms: {
         uCurl: { value: 0 }, uRise: { value: 0.1 }, uFreeze: { value: 0 }, uTime: WORLD_UNIFORMS.uTime, uFlash: WORLD_UNIFORMS.uFlash,
-        uTop: { value: 50 * SCALE }, uSunDir: { value: sunDir }, uGlow: { value: lin(c.glow) }, uSky: { value: lin(c.sky) },
+        uTop: { value: 50 * SCALE }, uSunDir: { value: sunDir }, uBack: { value: backDir }, uGlow: { value: lin(c.glow) }, uSky: { value: lin(c.sky) },
         uWaterDeep: { value: lin(c.waterDeep) }, uWaterMid: { value: lin(c.waterMid) }, uWaterGlow: { value: lin(c.waterGlow) }, uFoam: { value: lin(c.foam) },
         uIceDeep: { value: lin(c.iceDeep) }, uIceMid: { value: lin(c.iceMid) }, uIceLight: { value: lin(c.iceLight) },
         uFogCol: { value: new THREE.Vector3(0.5, 0.55, 0.6) }, uFogNF: { value: new THREE.Vector2(90, 1900) },

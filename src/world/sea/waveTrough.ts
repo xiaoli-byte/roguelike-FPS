@@ -24,6 +24,11 @@ import { buildJunk } from './junk';
 import { EDGE, LiveSea, SEA_Y, SURGE_TIMES, Surge, seaHeight, seaRain } from './liveSea';
 
 const SUN_DIR = new THREE.Vector3(0.3, 0.3, -1).normalize();
+/**
+ * 东边天上一道云缝漏下来的夕照（离地约 30°）：主视觉顺着谷底往东看，它在画面正上方，正好在扑来的那道浪背后——
+ * 那道浪的浪尖透的是它的光。北面冻浪照旧吃北边的主光（从谷底看不见北边的地平线，那边被浪挡着）
+ */
+const SEAM_DIR = new THREE.Vector3(0.87, 0.5, 0.05).normalize();
 
 export const WAVE = {
   /** 谷底可走的范围：北面浪脚到冰缘（south 比冰缘 EDGE 收进 4 m）、东西各 150 m */
@@ -556,6 +561,43 @@ function build(rig: SampleRig): Sample {
     group.add(rain);
   }
 
+  // ── 东边天上那道金色的云缝：一张大片，横着一道亮缝，上下被云咬碎 ──
+  {
+    const tex = canvasTexture(512, 256, 4401, (g, w, h, r) => {
+      g.clearRect(0, 0, w, h);
+      g.save();
+      g.translate(w / 2, h * 0.56);
+      g.scale(2.4, 1);
+      const rg = g.createRadialGradient(0, 0, 0, 0, 0, h * 0.5);
+      rg.addColorStop(0, 'rgba(255,214,128,1)');
+      rg.addColorStop(0.22, 'rgba(255,168,76,0.85)');
+      rg.addColorStop(0.55, 'rgba(214,104,52,0.32)');
+      rg.addColorStop(1, 'rgba(120,60,40,0)');
+      g.fillStyle = rg;
+      g.beginPath();
+      g.arc(0, 0, h * 0.5, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+      // 云把亮缝上下咬碎：留中间一道横缝、几处漏光的豁口
+      g.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < 70; i++) {
+        const up = r() < 0.5, x = r() * w, y = up ? h * (0.05 + r() * 0.38) : h * (0.68 + r() * 0.3), rr = 18 + r() * 46;
+        const cg = g.createRadialGradient(x, y, 0, x, y, rr);
+        cg.addColorStop(0, 'rgba(0,0,0,0.85)');
+        cg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = cg;
+        g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+      }
+      g.globalCompositeOperation = 'source-over';
+    });
+    // 正常混合（不是加法）：加在紫灰的雷暴天上会变成粉白，不是金色
+    const seam = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }));
+    seam.position.copy(SEAM_DIR).multiplyScalar(1500);
+    seam.scale.set(1150, 480, 1);
+    seam.renderOrder = 1;
+    group.add(seam);
+  }
+
   // ── 云缝里斜照下来的夕照：一根加法混合的光柱，从西北高处的云缝斜到浪尖 ──
   {
     const from = new THREE.Vector3(-260, 210, -120), to = new THREE.Vector3(-30, 34, -2);
@@ -609,7 +651,7 @@ void main() { vec3 v = normalize(cameraPosition - vW); float e = pow(abs(dot(nor
   const I = WAVE.ice;
   const sprayMat = patchMaterial(new THREE.MeshStandardMaterial({ color: '#eefbf8', emissive: '#7fd6cf', emissiveIntensity: 0.55, roughness: 0.35, flatShading: true }), { rim: 0.5 });
   // 三段冰缘轮流来浪（x = 浪的正中、宽）；中间那道最长，对着主视觉——顺着谷底看过去，要看得见它卷过来的浪面，不能只看见一个浪头
-  const surges = ([[-110, 80], [40, 130], [175, 80]] as const).map(([x, w]) => new Surge(x, w, SUN_DIR, {
+  const surges = ([[-110, 80], [40, 130], [175, 80]] as const).map(([x, w]) => new Surge(x, w, SUN_DIR, SEAM_DIR, {
     waterDeep: '#2a5d5a', waterMid: '#4a8d80', waterGlow: '#4fae8f', foam: '#dfe9e6', sky: '#6f7f8a',
     iceDeep: I.deep, iceMid: I.mid, iceLight: I.light, glow: I.glow,
   }, sprayMat));
