@@ -11,6 +11,7 @@
 | --- | --- |
 | 每章一张总览：左边是全章剖面（五张图各在这件东西的哪个部位），右边是五张图的主视觉和这一章的故事 | [第二章 北冥冻海](final/ch2_overview.jpg)、[第三章 鼎中不夜城](final/ch3_overview.jpg)、[第四章 雷泽夔鼓](final/ch4_overview.jpg) |
 | **肉鸽地图骨架**（平面示意：槽位怎么排、哪间是定房、哪间是抽的、哪里分岔；程序画的，不是出图） | [第二章](final/ch2_plans.jpg)、[第三章](final/ch3_plans.jpg)、[第四章](final/ch4_plans.jpg)；单张 `final/plan_<图>.jpg` |
+| **实机样片**（drum-lab.html 拍的游戏画面，不是出图）：4-A 虎座 | [概念图 · 实机对照](sample/4-A_compare.jpg)、[实机六个机位](sample/4-A_views.jpg)；重拍：`python scripts/drum/shot_receiver.py 5301 docs/art/concepts/scenes-v4/sample/raw` 开着，浏览器打开 `drum-lab.html?shots=http://127.0.0.1:5301`，控制台 `await drum.shots()`，再 `python docs/art/concepts/scenes-v4/tools/make_sample_sheet.py` |
 | 每章八处小景 | [第二章](final/ch2_micro.jpg)、[第三章](final/ch3_micro.jpg)、[第四章](final/ch4_micro.jpg) |
 | 每张图一页：主视觉 + 三个区（首领图是「打的时候 / 打完」） | 第二章 [2-1](final/2-1.jpg) [2-2](final/2-2.jpg) [2-3](final/2-3.jpg) [2-A](final/2-A.jpg) [2-4](final/2-4.jpg)；第三章 [3-1](final/3-1.jpg) [3-2](final/3-2.jpg) [3-3](final/3-3.jpg) [3-A](final/3-A.jpg) [3-4](final/3-4.jpg)；第四章 [4-1](final/4-1.jpg) [4-2](final/4-2.jpg) [4-3](final/4-3.jpg) [4-A](final/4-A.jpg) [4-4](final/4-4.jpg) |
 | 全章剖面单张 | [第二章](final/ch2_world.jpg)、[第三章](final/ch3_world.jpg)、[第四章](final/ch4_world.jpg) |

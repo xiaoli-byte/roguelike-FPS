@@ -28,6 +28,10 @@ export class Weather {
    * 不是 null 时忽略 stormy、自己也不落雷
    */
   external: { level: number; flash: number } | null = null;
+  /** false = 雷暴里不自己按时落雷，由调用方 strikeNow 起（4-A 虎座样片：鼓沿的铜钉一颗颗亮完才落雷） */
+  autoStrike = true;
+  /** 闪电的粗细倍率（远处落雷要粗一点才看得见：4-A 虎座的雷落在 300 m 外）；1 = 原样 */
+  boltScale = 1;
   private storm = 0;
   private flash = 0;
   private nextStrike = 3;
@@ -109,7 +113,7 @@ export class Weather {
       (this.rain.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     }
     // 落雷（强度由外部给时，落雷也归外部）
-    if (s > 0.6 && !ext) {
+    if (s > 0.6 && !ext && this.autoStrike) {
       this.nextStrike -= dt;
       if (this.nextStrike <= 0) { this.nextStrike = 2.5 + this.rand() * 4; this.warn(camera); }
     }
@@ -122,6 +126,11 @@ export class Weather {
       (k.ring.material as THREE.Material).dispose();
       return false;
     });
+  }
+
+  /** 马上起一次落雷预警（1.2 s 后劈下来）；落点照 attract / 导体的规矩挑 */
+  strikeNow(camera: THREE.Vector3): void {
+    this.warn(camera);
   }
 
   /** 选落点：镜头周围 20–110 m；8 m 内有导体就劈导体 */
@@ -188,12 +197,12 @@ export class Weather {
         g.add(m);
       }
     };
-    for (let i = 0; i < n; i++) seg(pts[i], pts[i + 1], 0.16);
+    for (let i = 0; i < n; i++) seg(pts[i], pts[i + 1], 0.16 * this.boltScale);
     for (const from of [4, 8]) {
       let a = pts[from];
       for (let k = 0; k < 4; k++) {
         const b = a.clone().add(new THREE.Vector3((this.rand() - 0.5) * 16, -12 - this.rand() * 10, (this.rand() - 0.5) * 16));
-        seg(a, b, 0.08);
+        seg(a, b, 0.08 * this.boltScale);
         a = b;
       }
     }
