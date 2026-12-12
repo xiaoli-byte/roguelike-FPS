@@ -25,6 +25,8 @@ const shopUrl = await ts('../src/progression/loot/Shop.ts', {
   './PriceTag': await ts('../src/progression/loot/PriceTag.ts'),
   './weaponPrompt': await ts('../src/progression/loot/weaponPrompt.ts', { '../../core/types': typesUrl }),
   './shopLayout': layoutUrl,
+  // 货架上的枪随本局进度（rewardRules.runProgress / weaponProgressBonus）
+  './rewardRules': await ts('../src/progression/loot/rewardRules.ts', { '../../core/types': typesUrl }),
 });
 const { ShopManager } = await import(shopUrl);
 const { CollisionWorld } = await import(await ts('../src/world/Collision.ts', { './UnityTriangles': await ts('../src/world/UnityTriangles.ts'), './UnityHeightSampling': await ts('../src/world/UnityHeightSampling.ts') }));

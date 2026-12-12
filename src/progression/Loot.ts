@@ -5,7 +5,7 @@ import { PickupManager } from './loot/Pickups';
 import { WeaponDropManager } from './loot/WeaponDrops';
 import { ChestManager } from './loot/Chests';
 import { ShopManager } from './loot/Shop';
-import { rewardKey, weaponRewardRoll } from './loot/rewardRules';
+import { chestReward, rewardKey, runProgress, scrollMinRarity, WEAPON_DROP, weaponDropChance, weaponProgressBonus, weaponRewardMinRarity, weaponRewardRoll } from './loot/rewardRules';
 import { MerchantNpcs } from './loot/Merchant';
 import { isPurgeKill } from './scrolls/ScrollKit';
 import { rewardScaleOf, scaleKillCoins } from './RewardScale';
@@ -16,7 +16,10 @@ import { rewardScaleOf, scaleKillCoins } from './RewardScale';
  *    精英必掉弹药与生命，Boss 大量掉落。静默处决（tags 含 'purge'，EnemyManager.killAll 清场）不掉任何东西。
  *    击杀金币的章节系数只取 0.15：敌人数量本身已随章节增长；宝箱金币、强化转金币等一次性奖励仍按 (1 + 0.35 × 章节)。
  *  - 每进入新的一关补给 35% 备弹；清关后场上掉落物全部吸向玩家（弹药 / 生命只在需要时吸取）。
- *  - 地上的武器、奖励宝箱、商店。
+ *  - 掉枪（2026-12-12 用户：「每个关卡开出来的宝箱应该是密卷，然后从怪物身上有几率掉落枪械，枪械数值和词条随着游戏进程越来越丰富」）：
+ *    普通怪 2%、精英 20%，每多杀一只没出枪的怪 +0.4%（保底），一关最多 3 把；据点加量的怪按奖励倍率摊薄，游荡怪减半；首领必掉一把
+ *    （第一章史诗起、第二章起传说）。品质、词条、出厂强化等级随本局进度往上走（rewardRules.runProgress / weaponProgressBonus）。
+ *  - 地上的武器、奖励宝箱（不出枪：写着武器的折成秘卷，rewardRules.chestReward）、商店。
  *  - grant()：宝箱奖励发放；offerScrolls()：秘卷三选一（排队，保证一次只打开一个模态框）。
  * 所有物体挂在自己的 Group（加入 ctx.scene），clear() 时移除并注销交互。
  */
@@ -57,6 +60,9 @@ export class LootSystem implements ILoot {
   petReward: ((reward: RewardType, pos: THREE.Vector3) => void) | null = null;
   /** 下一次可以打开秘卷选择的游戏时间 */
   private offerReadyAt = 0;
+  /** 这一关掉了几把枪（首领那把不算）、上一次掉枪以后又杀了几只算概率的怪（进关清零） */
+  private weaponsThisStage = 0;
+  private killsSinceWeapon = 0;
 
   constructor(readonly ctx: GameContext) {
     this.group.name = 'loot';
@@ -76,7 +82,11 @@ export class LootSystem implements ILoot {
     // 清关后把场上掉落物吸向玩家（弹药 / 生命只在需要时才被吸）；之后才掉出的金币由 Pickups 自动吸取
     ctx.events.on('stage:cleared', () => this.pickups.vacuumCoins(0.8));
     // 每进入新的一关补给一部分备弹（第一关开局时本来就是满的，不受影响）
-    ctx.events.on('stage:loaded', () => ctx.weapons.addAmmoFraction(0.35));
+    ctx.events.on('stage:loaded', () => {
+      ctx.weapons.addAmmoFraction(0.35);
+      this.weaponsThisStage = 0;
+      this.killsSinceWeapon = 0;
+    });
     ctx.events.on('run:started', () => {
       this.offers.length = 0;
       this.offerReadyAt = 0;
@@ -120,7 +130,9 @@ export class LootSystem implements ILoot {
   }
 
   spawnChest(pos: THREE.Vector3, reward: RewardType): void {
-    this.chests.spawn(pos, reward);
+    // 宝箱不出枪：写着武器的奖励串折成秘卷（保底照武器那一档），枪只从怪身上掉
+    const ctx = this.ctx;
+    this.chests.spawn(pos, chestReward(reward, ctx.run.stage.type, Math.max(0, ctx.run.chapter)));
   }
 
   spawnShop(center: THREE.Vector3, facingYaw?: number): () => void {
@@ -144,12 +156,14 @@ export class LootSystem implements ILoot {
 
     switch (rewardKey(reward)) {
       case 'scroll':
-        this.offerScrolls(3, isBoss || isElite ? 1 : undefined);
+        // 'scroll:min=N'（武器宝箱折过来的）照它的保底；没写的精英 / 首领关保底精良
+        this.offerScrolls(3, scrollMinRarity(reward) ?? (isBoss || isElite ? 1 : undefined));
         break;
       case 'weapon': {
         // 奖励串（Unity WeaponReward）：'weapon:<id>' / 'weapon:<id>:<品质>' / 'weapon:min=N' 指定武器、品质、保底；
         // 不带参数的 'weapon' 按关卡档位保底——首领第一章史诗、第二章起传说，精英精良（与宝箱提示共用 rewardRules）
-        const inst = ctx.weapons.roll({ chapter, ...weaponRewardRoll(reward, stageType, chapter) });
+        const progress = runProgress(ctx.run);
+        const inst = ctx.weapons.roll({ chapter, progress, bonus: weaponProgressBonus(progress), ...weaponRewardRoll(reward, stageType, chapter) });
         this.tossWeaponToward(pos, inst);
         if (isBoss) {
           // Boss 奖励：同时回满生命与护盾（与 StageDirector 的回满重复也无副作用）
@@ -286,11 +300,35 @@ export class LootSystem implements ILoot {
         this.pickups.spawn('ammo', pos, 0.25, 1.8);
         this.pickups.spawn('health', pos, 0, 1.8);
       }
+      // 首领必掉一把枪（第一章史诗起、第二章起传说；同从前首领宝箱的保底）
+      this.dropKillWeapon(pos, weaponRewardMinRarity('boss', Math.max(0, ctx.run.chapter)) ?? 3);
       return;
+    }
+    // 召唤物（不掉灵石、不给魂晶的那些）不掉枪、也不算进保底
+    if (hi > 0 || (enemy.def.essence ?? 0) > 0) {
+      const scale = rewardScaleOf(enemy);
+      const factor = scale ? (scale.roaming ? 0.5 : scale.coins) : 1;
+      if (this.weaponsThisStage < WEAPON_DROP.perStage && ctx.rng.chance(weaponDropChance(enemy.isElite, this.killsSinceWeapon, factor))) {
+        this.weaponsThisStage++;
+        this.killsSinceWeapon = 0;
+        this.dropKillWeapon(pos, enemy.isElite ? 1 : 0);
+      } else this.killsSinceWeapon++;
     }
     const ammoChance = this.allWeaponsLow() ? AMMO_DROP_CHANCE_LOW : AMMO_DROP_CHANCE;
     if (enemy.isElite || ctx.rng.chance(ammoChance)) this.pickups.spawn('ammo', pos, 0.25);
     if (enemy.isElite || ctx.rng.chance(HEALTH_DROP_CHANCE)) this.pickups.spawn('health', pos, 0);
+  }
+
+  /** 怪身上掉一把枪：品质、词条、出厂强化等级随本局进度（rewardRules），从尸体处往上抛一下落地 */
+  private dropKillWeapon(at: THREE.Vector3, minRarity: number): void {
+    const ctx = this.ctx;
+    const progress = runProgress(ctx.run);
+    const inst = ctx.weapons.roll({ chapter: Math.max(0, ctx.run.chapter), progress, bonus: weaponProgressBonus(progress), minRarity: minRarity as Rarity });
+    const a = ctx.rng.next() * TAU;
+    _vel.set(Math.cos(a) * 1.4, 5.2, Math.sin(a) * 1.4);
+    _pos.copy(at);
+    _pos.y += 0.3;
+    this.weaponDrops.drop(_pos, inst, _vel);
   }
 
   /** 每把武器的（弹匣 + 备弹）都低于容量的 LOW_AMMO_FRAC：真的快没子弹了 */

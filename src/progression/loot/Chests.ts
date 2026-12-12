@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { GameContext, Interactable, InteractPrompt, RewardType } from '../../core/types';
+import { RARITY_NAMES } from '../../core/types';
 import { clamp01 } from '../../core/math';
 import { cssColor, makeBeam, makeChest, REWARD_COLORS } from './assets';
 import type { ChestModel } from './assets';
 import { facingTarget, facingToward, groundAt } from './physics';
-import { rewardKey, weaponRewardHintFor } from './rewardRules';
+import { rewardKey, scrollMinRarity, weaponRewardHintFor } from './rewardRules';
 import { getWeaponDef, hasWeaponDef } from '../../weapons/WeaponDefs';
 
 /**
@@ -196,8 +197,12 @@ export class ChestManager {
   private hint(reward: RewardType): string {
     const type = this.ctx.run.stage.type;
     switch (rewardKey(reward)) {
-      case 'scroll':
-        return type === 'elite' || type === 'boss' ? '从三个精良及以上的秘卷中选择一个' : '从三个秘卷中选择一个';
+      case 'scroll': {
+        // 'scroll:min=N'（写着武器的宝箱折过来的，rewardRules.chestReward）照它的保底；没写的精英 / 首领关保底精良（同 Loot.grant）
+        const min = scrollMinRarity(reward) ?? (type === 'elite' || type === 'boss' ? 1 : 0);
+        if (min <= 0) return '从三个秘卷中选择一个';
+        return min >= RARITY_NAMES.length - 1 ? `从三个${RARITY_NAMES[min]}秘卷中选择一个` : `从三个${RARITY_NAMES[min]}及以上的秘卷中选择一个`;
+      }
       case 'weapon':
         return weaponRewardHintFor(reward, type, Math.max(0, this.ctx.run.chapter), id => (hasWeaponDef(id) ? getWeaponDef(id).name : undefined));
       case 'coins':

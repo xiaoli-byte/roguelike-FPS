@@ -20,10 +20,10 @@ export interface StageRecipe {
   floor: WbMat;
   rock: WbMat;
   /**
-   * 主线上的房间，按顺序：module 给几个候选就随机挑一个（同一关里已经出过的先不挑，免得一关两间一样的房）；site = 这间打哪场仗的名字，
-   * reward = 清场宝箱（缺省：精英房 weapon:min=1，其余 scroll）；波次按模块出（rooms/play.ts）。不打仗的房间（起点、补给站、出口）不写 site
+   * 主线上的房间，按顺序：module 给几个候选就随机挑一个（同一关里已经出过的先不挑，免得一关两间一样的房）；site = 这间打哪场仗的名字；
+   * 波次按模块出（rooms/play.ts），清场宝箱一律是秘卷（精英房保底精良，rooms/play.ts）。不打仗的房间（起点、补给站、出口）不写 site
    */
-  rooms: { module: string[]; site?: string; reward?: string }[];
+  rooms: { module: string[]; site?: string }[];
   /**
    * 这张图的名字、母题、氛围一句话、太阳（方位 / 仰角）和风向：光影雾（redo/maps.ts 的 look）、特效、天气都是照这一句调的。
    * 2026-12-11 以前借这张图手写大图的同名字段，手写大图删了以后搬到这里
@@ -31,17 +31,17 @@ export interface StageRecipe {
   look: { name: string; motif: string; mood: string; sun: { azimuth: number; elevation: number }; wind: V2 };
 }
 
-/** 第一章各图的配方。据点名字、奖励和顺序沿用从前手写大图的（波次强度是照这个顺序往上排的），最后一间是这张图的高潮（精英场），前面放补给站 */
+/** 第一章各图的配方。据点名字和顺序沿用从前手写大图的（波次强度是照这个顺序往上排的），最后一间是这张图的高潮（精英场），前面放补给站 */
 export const RECIPES: Record<string, StageRecipe> = {
   '1-1': {
     theme: 'gobi', wall: 10, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['gravel-camp', 'karez-trench', 'dune-ridge'], site: '黑戈壁砾石滩', reward: 'weapon:beam' },
-      { module: ['yardang-field', 'buried-roofs', 'dune-ridge'], site: '雅丹石阵', reward: 'pet' },
-      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '烽燧台地', reward: 'weapon:swarm:1' },
+      { module: ['gravel-camp', 'karez-trench', 'dune-ridge'], site: '黑戈壁砾石滩' },
+      { module: ['yardang-field', 'buried-roofs', 'dune-ridge'], site: '雅丹石阵' },
+      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '烽燧台地' },
       { module: ['supply-yard'] },
-      { module: ['caravan-basin'], site: '驼队残骸营地', reward: 'scroll' },
+      { module: ['caravan-basin'], site: '驼队残骸营地' },
       { module: ['exit-yard'] },
     ],
     look: {
@@ -54,11 +54,11 @@ export const RECIPES: Record<string, StageRecipe> = {
     theme: 'yardang', wall: 12, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['yardang-field', 'dune-ridge', 'karez-trench'], site: '河口三叉', reward: 'weapon' },
-      { module: ['buried-roofs', 'yardang-field'], site: '屋脊之海', reward: 'scroll' },
-      { module: ['well-plaza', 'beacon-fort', 'karez-trench'], site: '岩拱门', reward: 'upgrade' },
+      { module: ['yardang-field', 'dune-ridge', 'karez-trench'], site: '河口三叉' },
+      { module: ['buried-roofs', 'yardang-field'], site: '屋脊之海' },
+      { module: ['well-plaza', 'beacon-fort', 'karez-trench'], site: '岩拱门' },
       { module: ['supply-yard'] },
-      { module: ['stupa-plaza'], site: '塔尖广场', reward: 'weapon:min=1' },
+      { module: ['stupa-plaza'], site: '塔尖广场' },
       { module: ['exit-yard'] },
     ],
     look: {
@@ -71,11 +71,11 @@ export const RECIPES: Record<string, StageRecipe> = {
     theme: 'city', wall: 9, floor: 'stone', rock: 'earth',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['buried-roofs', 'well-plaza'], site: '灌沙城门', reward: 'scroll' },
-      { module: ['ruin-street'], site: '三路长街', reward: 'weapon' },
-      { module: ['well-plaza', 'buried-roofs'], site: '集市井台', reward: 'scroll' },
+      { module: ['buried-roofs', 'well-plaza'], site: '灌沙城门' },
+      { module: ['ruin-street'], site: '三路长街' },
+      { module: ['well-plaza', 'buried-roofs'], site: '集市井台' },
       { module: ['supply-yard'] },
-      { module: ['temple-court'], site: '寺院前庭', reward: 'weapon:min=1' },
+      { module: ['temple-court'], site: '寺院前庭' },
       { module: ['exit-yard'] },
     ],
     look: {
@@ -88,11 +88,11 @@ export const RECIPES: Record<string, StageRecipe> = {
     theme: 'cliff', wall: 13, floor: 'gravel', rock: 'rock',
     rooms: [
       { module: ['start-yard'] },
-      { module: ['gravel-camp', 'karez-trench'], site: '河洲驼队', reward: 'upgrade' },
-      { module: ['yardang-field', 'well-plaza', 'dune-ridge'], site: '大佛窟前', reward: 'weapon' },
-      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '西崖窟檐', reward: 'scroll' },
+      { module: ['gravel-camp', 'karez-trench'], site: '河洲驼队' },
+      { module: ['yardang-field', 'well-plaza', 'dune-ridge'], site: '大佛窟前' },
+      { module: ['beacon-fort', 'karez-trench', 'gravel-camp'], site: '西崖窟檐' },
       { module: ['supply-yard'] },
-      { module: ['stupa-plaza', 'temple-court'], site: '崖顶塔院', reward: 'weapon:min=1' },
+      { module: ['stupa-plaza', 'temple-court'], site: '崖顶塔院' },
       { module: ['exit-yard'] },
     ],
     look: {

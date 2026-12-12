@@ -10,13 +10,14 @@ import { ChaseChallenge } from './chase';
 import type { RoomsLayout } from './generate';
 import { vaultPlan, type VaultPlan } from './play';
 import type { RoomCrack, RoomGate } from './types';
+import { runProgress, weaponProgressBonus } from '../../../progression/loot/rewardRules';
 
 /**
  * 房间链的运行时（2026-12-01）：场景搭好后挂上——
  *  - 结界：每间战斗房两头夹道口各一道。出口那道进关就封着（金色，不清场过不去），入口那道开打时在身后升起（转红），清场两道一起散；
  *  - 补给站：精英房前一间，商人和货摊（Loot.spawnShop）；
  *  - 金色裂缝（一关两条）：主线夹道墙上一块裂着金光的封石，打碎后按 F 进后面的挑战房。地窟考守陵 / 破瓮 / 点灯（rooms/play.ts），成了出宝箱和秘卷；
- *    天井贡场考追贡（rooms/chase.ts：限时杀掉驮着贡罐逃跑的贡鸵），成了出一箱兵器加一卷秘卷。
+ *    天井贡场考追贡（rooms/chase.ts：限时杀掉驮着贡罐逃跑的贡鸵），成了掉一把兵器（贡鸵驮的）加一箱秘卷。
  * 遭遇本身（波次、清场宝箱）还是关卡导演管；这里只看各间的 phase（ctx.stage.exploration.encounters）。
  * 检视页里没有完整的游戏上下文（没有 stage / loot / interact）：缺什么就不做什么，结界和裂缝照样画出来。
  */
@@ -608,14 +609,16 @@ function vaultPart(b: DesertBuild, spec: WhiteboxSpec, layout: RoomsLayout, crac
         endBusy?.();
         veil.set(false);
         if (killed) {
-          // 整驮贡品：岩台上一箱兵器、旁边一卷秘卷，再洒一把钱
+          // 整驮贡品：贡鸵驮的兵器落在岩台上（枪只从怪身上掉，2026-12-12；品质、词条随本局进度），旁边一箱秘卷，再洒一把钱
           const dx = chestAt.x - enterAt.x, dz = chestAt.z - enterAt.z, l = Math.hypot(dx, dz) || 1;
           const side: V2 = [chestAt.x - dz / l * 2.8, chestAt.z + dx / l * 2.8];
-          ctx.loot?.spawnChest?.(chestAt.clone(), 'weapon:min=1');
-          ctx.loot?.spawnChest?.(v3(side), 'scroll');
+          const progress = runProgress(ctx.run);
+          const gun = ctx.weapons?.roll?.({ chapter: Math.max(0, ctx.run?.chapter ?? 0), progress, bonus: weaponProgressBonus(progress), minRarity: 1 });
+          if (gun) ctx.loot?.dropWeapon?.(chestAt.clone().setY(chestAt.y + 0.6), gun);
+          ctx.loot?.spawnChest?.(v3(side), 'scroll:min=1');
           (ctx.loot as unknown as { dropCoins?(pos: THREE.Vector3, amount: number): void } | undefined)?.dropCoins?.(_v.copy(chestAt).setY(chestAt.y + 1), 60);
           ctx.fx?.ring?.(_v.copy(chestAt).setY(chestAt.y + 0.1), 7, 0xffc860, 1.2);
-          ctx.ui?.banner?.('贡品到手', '岩台上一箱兵器、一卷秘卷——拿了从洞口出去', 3.6);
+          ctx.ui?.banner?.('贡品到手', '贡鸵驮的兵器落在岩台上，旁边一箱秘卷——拿了从洞口出去', 3.6);
           ctx.audio?.play?.('stage_clear' as never);
         } else ctx.ui?.banner?.('贡鸵钻缝跑了', jars > 0 ? `只抢下 ${jars} 罐的钱——下回堵在它前面，或者上岩台打` : '一罐也没留下——下回堵在它前面，或者上岩台打', 3.4);
       });

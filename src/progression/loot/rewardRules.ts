@@ -23,9 +23,69 @@ export function weaponRewardHint(stageType: StageType, chapter: number): string 
 
 // ───────────── 奖励串（Unity RewardRegistry / WeaponReward）─────────────
 
-/** 奖励串的种类（第一段）：'weapon:min=3' → 'weapon'、'pet:rarity=2' → 'pet' */
+/** 奖励串的种类（第一段）：'weapon:min=3' → 'weapon'、'pet:rarity=2' → 'pet'、'scroll:min=1' → 'scroll' */
 export function rewardKey(reward: RewardType): RewardKey {
-  return reward.startsWith('weapon:') ? 'weapon' : reward.startsWith('pet:') ? 'pet' : reward as RewardKey;
+  return reward.startsWith('weapon:') ? 'weapon' : reward.startsWith('pet:') ? 'pet' : reward.startsWith('scroll:') ? 'scroll' : reward as RewardKey;
+}
+
+/** 'scroll:min=N' 的保底品质（0–4）；没写返回 undefined */
+export function scrollMinRarity(reward: RewardType): Rarity | undefined {
+  if (!reward.startsWith('scroll:')) return undefined;
+  for (const a of reward.split(':').slice(1)) {
+    const s = a.trim();
+    if (s.startsWith('min=') && INT.test(s.slice(4))) return clampRarity(Number(s.slice(4)));
+  }
+  return undefined;
+}
+
+/**
+ * 宝箱不出枪（2026-12-12 用户：「你给每个关卡的宝箱开出来的武器都是固定的了，这和肉鸽完全不符，每个关卡开出来的宝箱应该是密卷，
+ * 然后从怪物身上有几率掉落枪械」）：写着武器的奖励串（清场宝箱、首领宝箱、挑战房的兵器箱、旧图据点写死的 'weapon:beam'…）一律换成秘卷三选一，
+ * 武器那一档的保底（首领 / 精英 / 写死的 min=N / 固定品质）折成秘卷的保底品质。别的奖励（灵石、灵兽封印、强化、回复）原样。
+ * 枪从怪身上掉：{@link weaponDropChance}
+ */
+export function chestReward(reward: RewardType, stageType: StageType, chapter: number): RewardType {
+  if (rewardKey(reward) !== 'weapon') return reward;
+  const roll = weaponRewardRoll(reward, stageType, chapter);
+  const min = clampRarity(Math.max(roll.rarity ?? 0, roll.minRarity ?? 0));
+  return min > 0 ? `scroll:min=${min}` : 'scroll';
+}
+
+// ───────────── 怪身上掉枪 ─────────────
+
+/**
+ * 本局走到哪儿了：按章折算的小数（1-1 = 0、1-4 ≈ 0.6、2-1 = 1、3-1 = 2 …），取 run.difficulty（StagePlan.difficulty = 1 + 0.8 ×（章 − 1）+ 0.16 × 关序）
+ * 倒推；没有难度时退回章号。掉的枪的品质分布、词条条数和大小、出厂强化等级都随它往上走（{@link weaponProgressBonus}）
+ */
+export function runProgress(run: { chapter?: number; difficulty?: number } | null | undefined): number {
+  const d = run?.difficulty;
+  if (typeof d === 'number' && Number.isFinite(d) && d >= 1) return (d - 1) / 0.8;
+  return Math.max(0, run?.chapter ?? 0);
+}
+
+/**
+ * 进度给枪加的料（2026-12-12 用户：「枪械数值和词条随着游戏进程越来越丰富」）：
+ *  - extraAffixes：多抽几条词条——第二章起 +1，第三章起 +2（普通品质也有了），第四章 +3（再多就超出词条池，自然截住）；
+ *  - affixScale：词条数值 × (1 + 0.15 × 进度)，第四章约 × 1.5；
+ *  - level：出厂强化等级——第二章 +1、第三章 +2、第四章 +3（每级伤害 +12%，强化台还能往上强化到满级）。
+ * 1-1 到 1-4 掉的枪和从前一样（品质分布照样随关往上走，见 WeaponSystem.rollRarity）
+ */
+export function weaponProgressBonus(progress: number): { extraAffixes: number; affixScale: number; level: number } {
+  const p = Number.isFinite(progress) ? Math.max(0, progress) : 0;
+  const tier = Math.min(3, Math.floor(p + 0.001));
+  return { extraAffixes: tier, affixScale: 1 + 0.15 * Math.min(p, 3.5), level: tier };
+}
+
+/** 掉枪的概率：普通怪 / 精英的基础几率，每多杀一只没出枪的怪加多少（保底：久不出枪越来越容易出），一关最多掉几把（首领另算、必掉） */
+export const WEAPON_DROP = { normal: 0.02, elite: 0.2, pity: 0.004, perStage: 3 } as const;
+
+/**
+ * 这一只怪掉不掉枪的几率：sinceLast = 这一关上一次掉枪以后又杀了几只（算概率的怪）；factor = 这只怪的奖励倍率
+ * （据点加量的怪每只摊薄，同灵石，RewardScale）。首领不走这里（必掉）
+ */
+export function weaponDropChance(elite: boolean, sinceLast: number, factor = 1): number {
+  const base = elite ? WEAPON_DROP.elite : WEAPON_DROP.normal;
+  return Math.min(1, (base + WEAPON_DROP.pity * Math.max(0, sinceLast)) * Math.max(0, Math.min(1, factor)));
 }
 
 /** 解析后的武器奖励（Unity WeaponReward.Spec）：id = 指定武器（null = 随机）；rarity = 固定品质（null = 按章节表掷）；minRarity = 保底 */

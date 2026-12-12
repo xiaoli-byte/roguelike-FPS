@@ -8,6 +8,7 @@ import {
 import { clampToArena, facingTarget, facingToward, groundAt } from './physics';
 import { PriceTag } from './PriceTag';
 import { weaponPrompt } from './weaponPrompt';
+import { runProgress, weaponProgressBonus } from './rewardRules';
 import { buildShopLayout, SHOP_COUNTER_FRONT_DISTANCE } from './shopLayout';
 
 /**
@@ -100,8 +101,10 @@ export class ShopManager {
     const yaw = facingYaw !== undefined && Number.isFinite(facingYaw) ? facingYaw : facingToward(center, facingTarget(ctx));
 
     // 商品清单（玩家视角从左到右），强化台居中
-    const w1 = ctx.weapons.roll({ chapter });
-    const w2 = ctx.weapons.roll({ chapter, minRarity: (chapter >= 1 ? 2 : 1) as Rarity });
+    // 货架上的枪和怪身上掉的一样随本局进度变好（品质、词条、出厂强化等级：rewardRules.runProgress / weaponProgressBonus）
+    const progress = runProgress(ctx.run), bonus = weaponProgressBonus(progress);
+    const w1 = ctx.weapons.roll({ chapter, progress, bonus });
+    const w2 = ctx.weapons.roll({ chapter, progress, bonus, minRarity: (chapter >= 1 ? 2 : 1) as Rarity });
     const scrolls = ctx.scrolls.roll(ctx.rng.chance(0.5) ? 2 : 1);
     const scrollSpec = (s: ScrollDef): StallSpec => ({ kind: 'scroll', scroll: s, price: price(SCROLL_PRICES[s.rarity] ?? 150) });
 

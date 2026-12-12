@@ -252,16 +252,18 @@ function roundValue(a: AffixDef, v: number): number {
 /**
  * 为一把武器随机抽取词条（含传说特性）。
  * 结果顺序：固有词条（def.innate 原样拷贝：不占名额、不随稀有度放大、同 id 不会再被抽到）→ 按抽取顺序的词条 → 传说特性。
+ * bonus（掉落 / 商店随本局进度给的，rewardRules.weaponProgressBonus）：extraAffixes 多抽几条（池子抽空为止），
+ * affixScale 词条数值再乘一层（固定值的词条不乘）。开局武器、测试不给
  */
-export function rollAffixes(def: WeaponDef, rarity: Rarity, element: Element, rng: Rng): WeaponAffix[] {
+export function rollAffixes(def: WeaponDef, rarity: Rarity, element: Element, rng: Rng, bonus?: { extraAffixes?: number; affixScale?: number }): WeaponAffix[] {
   const out: WeaponAffix[] = [];
   const picked: string[] = [];
   for (const a of def.innate) {
     out.push({ id: a.id, value: a.value });
     picked.push(a.id);
   }
-  const count = AFFIX_COUNT[rarity] ?? 0;
-  const scale = rarityScale(rarity);
+  const count = (AFFIX_COUNT[rarity] ?? 0) + Math.max(0, Math.floor(bonus?.extraAffixes ?? 0));
+  const scale = rarityScale(rarity) * Math.max(1, bonus?.affixScale ?? 1);
   for (let i = 0; i < count; i++) {
     // 每抽一个词条都按当前 picked 重新过滤（抽到副元素词条后会解锁「化合」等反应类词条）
     const pool = AFFIXES.filter((x) => !picked.includes(x.id) && x.allow(def, element, picked));

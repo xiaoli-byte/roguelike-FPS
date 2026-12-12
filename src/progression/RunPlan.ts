@@ -319,7 +319,7 @@ export class RunPlanner implements IRunPlan {
   }
 
   rewardLabel(reward: RewardType): string {
-    // 带参数的武器奖励（'weapon:min=1'，Unity WeaponReward）按种类叫「武器」（同 rewardRules.rewardKey；这里不 import 它，测试按模块名打桩）
-    return REWARD_NAMES[(reward.startsWith('weapon:') ? 'weapon' : reward.startsWith('pet:') ? 'pet' : reward) as RewardKey] ?? '无';
+    // 带参数的奖励（'weapon:min=1'、'scroll:min=1'）按种类叫（同 rewardRules.rewardKey；这里不 import 它，测试按模块名打桩）
+    return REWARD_NAMES[(reward.startsWith('weapon:') ? 'weapon' : reward.startsWith('pet:') ? 'pet' : reward.startsWith('scroll:') ? 'scroll' : reward) as RewardKey] ?? '无';
   }
 }

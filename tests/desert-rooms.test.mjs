@@ -135,8 +135,8 @@ for (const id of Object.keys(RECIPES)) {
     assert.equal(play.encounters.length, fights.length);
     play.encounters.forEach((e, k) => {
       assert.equal(e.title, fights[k].title);
-      const slot = RECIPES[id].rooms.find(r => r.site === e.title);
-      assert.equal(e.reward, slot.reward, `${e.title} 的清场奖励照配方`);
+      // 清场宝箱一律是秘卷（2026-12-12 用户：「每个关卡开出来的宝箱应该是密卷」），精英房保底精良；枪从怪身上掉
+      assert.equal(e.reward, fights[k].kind === 'elite' ? 'scroll:min=1' : 'scroll', `${e.title} 的清场宝箱`);
       assert.deepEqual(e.requires, k ? [fights[k - 1].title] : []);
       assert.ok(e.waves.length >= 2, `${e.title} 只有 ${e.waves.length} 波`);
       for (const w of e.waves) {

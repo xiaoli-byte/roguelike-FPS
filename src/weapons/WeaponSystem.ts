@@ -367,20 +367,30 @@ export class WeaponSystem implements IWeaponSystem {
     }
   }
 
-  roll(opts?: { chapter?: number; rarity?: Rarity; minRarity?: Rarity; defId?: string }): WeaponInstance {
+  /**
+   * 掷一把武器。progress / bonus 给掉落和商店用（2026-12-12 用户：「枪械数值和词条随着游戏进程越来越丰富」）：
+   *  - progress：本局进度（按章折算的小数，progression/loot/rewardRules.runProgress）——品质表在两章之间按它插值，关越往后好枪越多；
+   *  - bonus：进度给的料（rewardRules.weaponProgressBonus）——多抽几条词条、词条数值放大、出厂就带强化等级。
+   * 开局武器、指定品质的不给（照旧）
+   */
+  roll(opts?: {
+    chapter?: number; rarity?: Rarity; minRarity?: Rarity; defId?: string;
+    progress?: number; bonus?: { extraAffixes?: number; affixScale?: number; level?: number };
+  }): WeaponInstance {
     const rng = this.ctx.rng;
     // 不指定 defId 时按 dropWeight 加权（新机制武器略低，减少旧内容被稀释）
     const defId = opts?.defId && hasWeaponDef(opts.defId) ? opts.defId : rng.weighted(WEAPON_DEFS, (d) => d.dropWeight).id;
     const def = getWeaponDef(defId);
     const minR = toRarity(opts?.minRarity ?? 0);
     const chapter = opts?.chapter ?? this.ctx.run.chapter;
-    let rarity: Rarity = opts?.rarity !== undefined ? toRarity(opts.rarity) : this.rollRarity(Number.isFinite(chapter) ? chapter : 0, minR);
+    const where = opts?.progress !== undefined && Number.isFinite(opts.progress) ? opts.progress : Number.isFinite(chapter) ? Math.floor(chapter) : 0;
+    let rarity: Rarity = opts?.rarity !== undefined ? toRarity(opts.rarity) : this.rollRarity(where, minR);
     if (rarity < minR) rarity = minR;
     let element: Element = def.element;
     if (element === 'none' && rarity >= 1 && rng.chance(RANDOM_ELEMENT_CHANCE)) element = rng.pick(RANDOM_ELEMENTS);
     const inst: WeaponInstance = {
-      uid: nextUid++, defId: def.id, rarity, element, level: 0, mag: 0, reserve: 0,
-      affixes: rollAffixes(def, rarity, element, rng),
+      uid: nextUid++, defId: def.id, rarity, element, level: clamp(Math.floor(opts?.bonus?.level ?? 0), 0, MAX_LEVEL - 1), mag: 0, reserve: 0,
+      affixes: rollAffixes(def, rarity, element, rng, opts?.bonus),
     };
     const R = this.resolve(inst);
     inst.mag = R.magCap;
@@ -1245,9 +1255,11 @@ export class WeaponSystem implements IWeaponSystem {
     return null;
   }
 
+  /** chapter 可以带小数（本局进度）：在相邻两章的品质表之间插值；整数时就是那一章的表 */
   private rollRarity(chapter: number, minRarity: number): Rarity {
-    const ch = clamp(Math.floor(chapter), 0, CHAPTER_RARITY.length - 1);
-    const base = CHAPTER_RARITY[ch];
+    const ch = clamp(chapter, 0, CHAPTER_RARITY.length - 1);
+    const i = Math.floor(ch), j = Math.min(CHAPTER_RARITY.length - 1, i + 1), t = ch - i;
+    const base = CHAPTER_RARITY[i].map((w, k) => w + (CHAPTER_RARITY[j][k] - w) * t);
     const luck = Math.max(0, this.ctx.player.stats.get('luck'));
     const r = this.ctx.rng.weighted(RARITIES, (x) => {
       if (x < minRarity) return 0;

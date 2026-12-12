@@ -189,9 +189,10 @@ export type StageType = 'combat' | 'elite' | 'treasure' | 'shop' | 'boss';
 export type RewardKey = 'scroll' | 'weapon' | 'coins' | 'heal' | 'upgrade' | 'pet' | 'none';
 /**
  * 宝箱奖励串：种类，或带参数的武器奖励（Unity WeaponReward）——'weapon:<id>'（指定武器、普通品质）/ 'weapon:<id>:<品质>' /
- * 'weapon:min=N'（保底）/ 'weapon:<id>:min=N'；解析见 progression/loot/rewardRules.parseWeaponReward
+ * 'weapon:min=N'（保底）/ 'weapon:<id>:min=N'；解析见 progression/loot/rewardRules.parseWeaponReward；
+ * 'scroll:min=N'：秘卷三选一、保底品质 N（宝箱不出枪，写着武器的宝箱折成它，见 rewardRules.chestReward）
  */
-export type RewardType = RewardKey | `weapon:${string}` | `pet:${string}`;
+export type RewardType = RewardKey | `weapon:${string}` | `pet:${string}` | `scroll:${string}`;
 export type ThemeId = 'desert' | 'frost' | 'inferno';
 
 export const CHAPTER_COUNT = 4;
@@ -564,7 +565,11 @@ export interface IWeaponSystem extends System {
   /** 按最大备弹的比例补充所有武器的备弹 */
   addAmmoFraction(frac: number): void;
   /** 随机生成武器。chapter 影响稀有度分布，luck 属性会自动计入 */
-  roll(opts?: { chapter?: number; rarity?: Rarity; minRarity?: Rarity; defId?: string }): WeaponInstance;
+  /** progress / bonus：本局进度和它给的料（掉落、商店用；见 progression/loot/rewardRules.runProgress / weaponProgressBonus） */
+  roll(opts?: {
+    chapter?: number; rarity?: Rarity; minRarity?: Rarity; defId?: string;
+    progress?: number; bonus?: { extraAffixes?: number; affixScale?: number; level?: number };
+  }): WeaponInstance;
   describe(inst: WeaponInstance): WeaponDescription;
   /** 世界中的掉落模型（新建对象，调用者负责加到场景/移除） */
   createWorldModel(inst: WeaponInstance): THREE.Object3D;
