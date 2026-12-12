@@ -1,7 +1,7 @@
 import type { QualityProfile } from './QualityTiers';
 
 /**
- * 按「图层」的距离剔除（Unity G/Core/CullLayers.cs 的网页版，I4；docs/performance-unity.md「剔除」；docs/threejs-migration.md 4.7）：
+ * 按「图层」的距离剔除（Unity G/Core/CullLayers.cs 的网页版，I4；docs/performance-unity.md「剔除」；docs/threejs-migration.md 4.7）：（已删，见 tag old-docs-final）
  * 关卡场景搭好后把小件和散布件分成两层，按画质档给这两层一个球面距离上限，远处的小东西不画；大件（建筑、崖壁、地标、远景）永远不剔。
  * 这是「远景 impostor」的替代：模型不减面、只发一级 LOD（2026-10-25），远处不换低模，只按距离不画小件。
  *   小件 {@link CullLayer.Detail}：包围盒最长边 ≤ {@link DETAIL_MAX_SIZE} m（碎石、罐子、灯笼、小摆件）；

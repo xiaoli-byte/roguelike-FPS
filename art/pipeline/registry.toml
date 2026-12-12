@@ -484,8 +484,8 @@ a rounded dark wooden back, four strings, a bent-back head with four chunky gold
 ornament with a flame crest on the head, a gold medallion and red tassel hanging below.
 """
 
-# ───────────── 第一章首领 · 旱魃（ART1，docs/unity-parity.md 第 5 节）─────────────
-# registry.d 拆分（W0-9）时整节搬到 registry.d/boss_hanba.toml。设计见 docs/level-design/unity-maps-v1.md 第 3 节，
+# ───────────── 第一章首领 · 旱魃（ART1，docs/unity-parity.md 第 5 节）─────────────（已删，见 tag old-docs-final）
+# registry.d 拆分（W0-9）时整节搬到 registry.d/boss_hanba.toml。设计见 docs/level-design/unity-maps-v1.md 第 3 节，（已删，见 tag old-docs-final）
 # 建模 / 绑骨记录见 docs/art/boss-hanba.md。
 [assets.SK_Boss_Hanba]
 # 旱魃（1-4 干涸月牙泉首领）。设计稿 / 四视图 art/source/characters/_design/desert/desert_hanba/（四视图是特效分离的底态）
@@ -1312,7 +1312,7 @@ keep_glow = "none"
 material = { roughness = 0.9, metallic = 0.0 }
 brief = """A massive tileable desert fortress rampart section 8m wide, 9m tall, 3m deep, a weathered variant of the same wall: battered sandstone base, thick upper wall with chunky crenellations along the top but two merlons broken off, two shallow buttress pilasters, NO painted plaster band; instead the plain weathered sandstone face carries one large carved sun-disc relief medallion in the middle at two thirds height and a few cracked, slightly displaced blocks. Both side ends are flat cut faces so it joins seamlessly with identical wall sections in a row. Warm ochre sandstone blocks, broad hand-painted planes, sparse chipped edges. Solid wall with no openings."""
 
-# ───────────── 第一章 · 赤沙古道地形件与地标（Unity 版，docs/level-design/unity-maps-v1.md 1-1 / 1-2 / 5）─────────────
+# ───────────── 第一章 · 赤沙古道地形件与地标（Unity 版，docs/level-design/unity-maps-v1.md 1-1 / 1-2 / 5）─────────────（已删，见 tag old-docs-final）
 # 2026-10-17 第一批概念（本机 Codex 四视图，待用户审稿后再进 Tripo Studio）；style_theme = "silkroad"（汉代戈壁丝路）。
 # 尺寸：烽燧 14 m（立在地形的 6 m 夯土台上）、汉长城残墙 8×3.5 m、雅丹中 9 m / 舰形 20 m 长、驼队残骸约 5 m。
 [assets.SM_Tripo_DesertBeaconTower]
@@ -1402,7 +1402,7 @@ material = { roughness = 0.9, metallic = 0.0 }
 brief = """An abandoned Silk Road caravan wreck 5m wide, 2.2m tall, 3.6m deep, half sunk in one low, compact sand drift mound that joins everything and does not spread beyond the parts. PROPORTIONS: a low, wide cluster only 2.2m tall including the cargo, so in the FRONT and BACK views it is drawn 2.3 times wider than tall and in the side views 1.6 times wider than tall; the cargo bundles sit low and squat on the cart bed. Draw every view small enough to leave wide empty grey gaps between neighbouring views; no view, wheel, shaft or sand edge may come near another view. Only four parts, all big and chunky: (1) one broken two-wheeled wooden cart, (2) two bulky cargo bundles on it, (3) one terracotta water jar, (4) one half-buried camel skeleton. FIXED LAYOUT as seen in the FRONT view: the cart fills the RIGHT and centre of the scene with its two thick shafts pointing straight toward the viewer, tilted forward so the shaft tips rest in the sand; the camel skeleton lies at the cart's LEFT-REAR corner, on the image-left and further back than the cart. The cart: a heavy plank box bed with low thick sides and two big solid wooden wheels with only four thick spokes each, both still upright on the axle, one on each side of the bed; on the bed one large terracotta-red cloth bundle and one large indigo-blue cloth bundle, each tied with two thick ropes, and exactly one round terracotta jar between them (no other jars). The camel skeleton: a short thick spine lying on the ground parallel to the cart's axle, only five or six very thick chunky ivory ribs arching up out of the sand like big curved bars (each rib as thick as a forearm, with wide gaps between them), and one large chunky camel skull lying on the sand at the outer left end of the spine. All four views must show this one layout exactly: FRONT view - cart on the right with its shafts toward the viewer, rib cage on the left seen from the side as a row of arches, skull at the far left; BACK view - mirrored, cart on the image-left showing its plank tailboard, rib cage on the image-right closest to the camera, skull at the far right; LEFT side view (looking from the cart's wheel side) - the cart in front with its shafts pointing to the image-left and one wheel seen face-on, the rib tops just visible behind the cart toward the image-right; RIGHT side view (looking from the skeleton side) - the rib cage seen end-on in front on the image-left with the skull facing the camera, the cart behind it with its shafts pointing to the image-right. Weathered grey-brown timber, faded terracotta and indigo cloth, pale ivory bone, sand-yellow drift. Chunky simplified shapes at Gunfire Reborn fidelity, broad faceted planes, two or three dominant colour blocks, no thin spokes, loose ropes, thin or fine bones, flags, cloth banners or scattered debris; everything touching as one solid connected cluster on a flat base."""
 
 
-# ───────────── 第一章地图件 A（ART3，docs/unity-parity.md 第 5 节）：1-1 收尾 + 1-2 雅丹迷城 ─────────────
+# ───────────── 第一章地图件 A（ART3，docs/unity-parity.md 第 5 节）：1-1 收尾 + 1-2 雅丹迷城 ─────────────（已删，见 tag old-docs-final）
 # 2026-10-20：Codex 概念 → Tripo Studio P2.0 智能网格（建筑约 8000 面、重复墙件约 4000 面、散布件约 1500 面）+ 纹理。
 # 摆放在地图单元 M11 / M12 做（LevelKit.PlaceOrBox 按这里的 ID 找 Prefab）；记录见 docs/art/ch1-map-kit.md。
 
@@ -1745,8 +1745,8 @@ material = { roughness = 0.95, metallic = 0.0 }
 brief = """A huge overhanging slab of layered ochre-red and sand-yellow sandstone forming one lip of a sunlit fissure in the roof of a giant desert cave, 26m long, 14m deep and 9m thick, meant to hang high overhead (two of these face each other with a gap between them to form the crack of daylight). The flat top is a gently uneven rock surface dusted with pale sand. The FRONT long side is the broken lip of the fissure: a steep jagged overhanging edge that juts outward toward the viewer at the top and steps back in big blocky strata ledges toward the bottom, with two or three large chunky blocks hanging lower than the rest. The underside bulges down in broad heavy rounded rock masses with horizontal strata bands, like the ceiling of a cave seen from below. The BACK long side and both short ends are rough vertical rock faces where the slab continues into the cave dome. Bold, perfectly horizontal sediment strata in alternating ochre-red and sand-yellow bands wrap around every side at the same heights. PROPORTIONS: FRONT and BACK views drawn almost three times as wide as tall, a long thick slab; the side views show its 14m-deep wedge profile with the overhanging lip on the front side, drawn about 1.5 times as wide as tall. Broad faceted hand-painted planes, chunky forms, no stalactites, thin spikes, vegetation or man-made parts. One solid rock mass; draw it resting on a flat base line."""
 
 
-# ───────────── 第二章地图件（ART5，docs/unity-parity.md 第 5 节）：2-1 冰瀑栈道 + 2-2 钟亭 / 挡土墙 + 2-3 湖心亭 + 2-5 冰窟边缘 ─────────────
-# 设计依据 docs/level-design/unity-maps-v1.md 第 2 节、plans-v2/frost.json。昆仑定稿风格（kunlun），冰窟边缘随北冥冰台（beiming）。
+# ───────────── 第二章地图件（ART5，docs/unity-parity.md 第 5 节）：2-1 冰瀑栈道 + 2-2 钟亭 / 挡土墙 + 2-3 湖心亭 + 2-5 冰窟边缘 ─────────────（已删，见 tag old-docs-final）
+# 设计依据 docs/level-design/unity-maps-v1.md 第 2 节、plans-v2/frost.json。昆仑定稿风格（kunlun），冰窟边缘随北冥冰台（beiming）。（已删，见 tag old-docs-final）
 # 冰一律画成不透明的冰川蓝实体（Tripo 不出透明），半透明交给 Unity 的冰着色器（L8）。
 # FrostTao（备选 B 寒山道观）不做：2026-10-10 用户定稿 A + C，B 只作存档（docs/art/enemy-roster-v2.md 第二章）。
 
@@ -2013,7 +2013,7 @@ keep_glow = "none"
 material = { roughness = 0.5, metallic = 0.0 }
 brief = """One segment of the jagged rim around a huge round hole broken through thick polar sea ice, 6m long, 2.2m tall and 4m deep; sixteen segments join into a ring. Along the FRONT side (it faces the hole) the ice is broken into big jagged upturned ice plates and chunky tilted blocks rising up to 2.2m, their broken faces showing thick horizontal layers of faceted glacier ice with dark ink-blue bands and a faint cold aqua glow in the deepest cracks; toward the BACK the slab slopes down to a flat low ice floor edge 0.3m thick with drifted snow. Both LEFT and RIGHT ends are flat cut faces so the segments join into a continuous ring. Opaque solid ice. PROPORTIONS: the FRONT and BACK views are drawn about 2.7 times as wide as tall (a long low ridge); the LEFT and RIGHT views about 1.8 times as wide as tall, a wedge high at the front and low at the back. Chunky broad facets, no tiny splinters, no water, no mist. One solid connected piece."""
 
-# ───────────── 第三章地图件（ART6，docs/unity-parity.md 第 5 节）：3-1 熔湖堤道 / 3-2 铸神井 / 3-3 铸范大坊·鼓风正殿 / 3-4 祝融炉心 ─────────────
+# ───────────── 第三章地图件（ART6，docs/unity-parity.md 第 5 节）：3-1 熔湖堤道 / 3-2 铸神井 / 3-3 铸范大坊·鼓风正殿 / 3-4 祝融炉心 ─────────────（已删，见 tag old-docs-final）
 # 设计依据旧 V2 白盒平面图 docs/level-design/plans-v2/inferno.json（2026-12-11 已删，tag open-world-final；3-3 合并了 V2 的铸范大坊和鼓风正殿）。风格 zhurong；熔岩 / 熔铜画成不透明的亮橙黄平面，
 # 自发光交给 Unity 的熔岩着色器（L7）。链条不走 Tripo：SM_Prop_InfernoChainLink 是 Blender 程序化的单个链环，运行时实例化成链。
 
@@ -2033,7 +2033,7 @@ keep_glow = "none"
 material = { roughness = 0.85, metallic = 0.05 }
 brief = """A tileable straight section of a massive basalt causeway crossing a lava lake, 12m long, 12m wide and 5m tall: a FLAT walkable top paved with big dark charcoal basalt slabs and a low kerb of square black iron-capped stones along both long edges; the two long sides are steep walls of chunky hexagonal basalt columns rising out of the lava, with a few thick black iron tie plates and rivets; along the bottom edge the columns are cracked and lit by a band of molten lava painted as opaque bright orange-yellow. The LEFT and RIGHT ends are flat cut faces showing the column cross-section so identical sections join seamlessly in a row. PROPORTIONS: all four views are drawn about 2.4 times as wide as tall; the FRONT and BACK views show a long side, the LEFT and RIGHT views show the end cut face. Broad faceted planes, no loose rubble, no smoke. One solid connected piece."""
 
-# 2026-11-03 弃用（docs/level-design/ch3-v2.md 第 6.1 节）：八角墩重复摆就是用户说的「圆墩」，岛台改成不规则地形 + 关楼 / 柱丛 / 镇湖鼎。
+# 2026-11-03 弃用（docs/level-design/ch3-v2.md 第 6.1 节）：八角墩重复摆就是用户说的「圆墩」，岛台改成不规则地形 + 关楼 / 柱丛 / 镇湖鼎。（已删，见 tag old-docs-final）
 # 登记和已过审的概念图留档，不进 Tripo、不发布；地图路不要再 PlaceOrBox 它。
 [assets.SM_Tripo_InfernoCausewayPier]
 display = "（弃用）堤墩（3-1 税关墩 / 锚链墩的岛台）"
@@ -2229,7 +2229,7 @@ brief = """A giant chain lock clasp mounted on a basalt wall, 2m wide, 2.4m tall
 display = "巨链链环（悬炉吊链、吊鼎四链、链桥；运行时实例化成链）"
 kind = "static"
 class = "prop"
-source_provider = "blender"  # 链条程序生成（unity-parity.md 第 6 节）：只出一个链环，长度和垂度由运行时决定
+source_provider = "blender"  # 链条程序生成（unity-parity.md 第 6 节）：只出一个链环，长度和垂度由运行时决定（已删，见 tag old-docs-final）
 blockout = { source = "scene", id = "inferno.chain.link" }
 reference_mode = "bounds_only"
 reference_dimensions = [0.65, 0.99, 0.19]
@@ -2303,7 +2303,7 @@ fx_points = [
 ]
 brief = """One curved segment, one eighth of the circular outer wall of a fire god's round forge hall, 18m wide, 22m tall and 5m deep, seen from INSIDE the hall, the companion of the plain wall segment with the same courses and bands: the FRONT face is gently concave, built of huge dark charcoal basalt blocks in horizontal courses, with a thick black iron pilaster with rivets at each end, a deep vermilion lacquered frieze band at 4m and a second iron band at 14m; at floor level in the middle a big round-arched furnace mouth 4m wide and 4m tall framed by a cast bronze beast face whose open jaws form the arch, the inside of the mouth filled with glowing coals and molten fire painted as opaque bright orange-yellow surfaces. The BACK is plain convex basalt. The LEFT and RIGHT ends are flat cut faces so the segments join into a full ring. PROPORTIONS: the FRONT and BACK views are drawn about 0.82 times as wide as tall; the LEFT and RIGHT views about 0.23 times as wide as tall. Broad faceted blocks, no smoke, no flames outside the mouth. One solid connected piece."""
 
-# ───────────── 第三章 v2 地图件（docs/level-design/ch3-v2.md 第 6.2 / 6.3 节，2026-11-03）─────────────
+# ───────────── 第三章 v2 地图件（docs/level-design/ch3-v2.md 第 6.2 / 6.3 节，2026-11-03）─────────────（已删，见 tag old-docs-final）
 # 必须的最小集 6 件（关楼、柱丛、栈架、铁桥、屋架、吊车）+ 锦上添花 6 件（炉窟门脸、兽首熔流口、神道铜人、断堤端头、熔泉喷口、工棚）。
 # 风格 zhurong：厚实大形、简化切面、玄武岩黑 + 黑铁 + 朱红漆 / 暗青铜两三个主色块，熔岩画成不透明亮橙黄（自发光交给着色器）。
 # 承重件（关楼城台、栈架、铁桥、吊车走道；以及 ART6 的悬炉锻台）顶面必须平，到货后实测顶面高度写进 docs/art/ch3-kit.md，地图路改构建器常数。
@@ -2819,7 +2819,7 @@ fx_points = [
 ]
 brief = """A wide cast bronze brazier: a shallow round bowl 1.6m across with a thick rolled rim and a band of large simple meander pattern, standing on three short thick beast-paw legs on a square black iron base plate; the bowl is filled with a heap of coals painted flat bright orange-yellow on top (no flames). Warm aged bronze with soot. The same from all four sides. PROPORTIONS: every view about 1.15 times as wide as tall."""
 
-# ───────────── 宝箱 / 商店 / 祭台道具（ART7，docs/unity-parity.md 第 5 节）─────────────
+# ───────────── 宝箱 / 商店 / 祭台道具（ART7，docs/unity-parity.md 第 5 节）─────────────（已删，见 tag old-docs-final）
 # 跨章节通用道具用 style_theme = "loot"；霜山商摊随第二章（kunlun）。宝箱盖子要能开：Tripo 出整只合着的箱子，
 # derive_chest_parts.py 按盖缝切成箱体 <ID>Body 和盖子 <ID>Lid（盖子原点 = 后沿铰链），只写进 manifest。
 # 商人 SK_Npc_Merchant 走角色路线（npc_designs_v1.json 设计稿 → 四视图 → Tripo → build_tripo_creature.py），见 docs/art/props-loot.md。

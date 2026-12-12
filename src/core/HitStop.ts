@@ -3,7 +3,7 @@ import { FEEL, type FeelProfile } from './FeelProfile';
 import { TimePriority, type TimeScaleArbiter, type TimeScaleHandle } from './TimeScaleArbiter';
 
 /**
- * 顿帧（Unity G/Core/HitStop.cs 照译，docs/unity-parity.md 3.2 / 3.13，F3）：
+ * 顿帧（Unity G/Core/HitStop.cs 照译，docs/unity-parity.md 3.2 / 3.13，F3）：（已删，见 tag old-docs-final）
  * 命中的一瞬间把时间压到 ×0.05 几十毫秒，让暴击、击杀、反应「咬」一下。
  * 只走 {@link TimeScaleArbiter}（优先级 HitStop：暂停、模态、过渡、阵亡慢动作、首领演出都压得过它）；计时用不受缩放的真实时间。
  * 频率上限（不能把战斗打成幻灯片）：

@@ -1,5 +1,5 @@
 /**
- * 画质档参数表（Unity G/Core/QualityProfile.cs 照译，F4；docs/unity-parity.md 3.13「画质档」；docs/threejs-migration.md 4.7）。
+ * 画质档参数表（Unity G/Core/QualityProfile.cs 照译，F4；docs/unity-parity.md 3.13「画质档」；docs/threejs-migration.md 4.7）。（已删，见 tag old-docs-final）
  * 三档（低 / 中 / 高）与设置里的「画质」同名同档：一档 = 一行参数。「高」= Unity 工程里 PC_RPAsset / PC 画质级的原值，中、低只往下砍。
  *
  * 网页怎么用这张表（{@link webQuality}，Game.applySettings / resize 执行）：

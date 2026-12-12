@@ -1,7 +1,7 @@
 """Procedural chapter-3 giant chain link (headless Blender): one black-iron link the runtime instances into chains.
 
 The hanging forge, the Qilin cauldron and the chain bridges all hang on giant chains whose length and sag are decided at
-runtime (docs/unity-parity.md §6: 链条程序生成), so the art is a single link, not a modelled chain. The link is a stadium
+runtime (docs/unity-parity.md §6: 链条程序生成), so the art is a single link, not a modelled chain. The link is a stadium（已删，见 tag old-docs-final）
 (two half circles joined by straight sides) swept with a round-cornered square section, with a riveted collar on each
 straight side; its long axis is glTF +Y (Blender +Z), so links stack along Y and every second one turns 90° about Y.
 

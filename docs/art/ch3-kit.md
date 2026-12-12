@@ -1,6 +1,6 @@
 # 第三章地图件（ART6 + 第三章 v2 新增件）
 
-2026-11-03 完成；11-04 按 M33 补件需求补了铁桥 3 m 栏杆缺口（部件，不花积分）和熔铁闸门专用门框 SM_Tripo_InfernoMoltenGateFrame（Tripo 130）。上位设计 [ch3-v2.md](../level-design/ch3-v2.md) 第 6 节；美术路 A3。
+2026-11-03 完成；11-04 按 M33 补件需求补了铁桥 3 m 栏杆缺口（部件，不花积分）和熔铁闸门专用门框 SM_Tripo_InfernoMoltenGateFrame（Tripo 130）。上位设计 ch3-v2.md 第 6 节；美术路 A3。（已删，见 tag `old-docs-final`）
 （2026-10-22 用户曾说「暂时不做第三章的新模型」，11-02 解除，11-03 第三章 v2 重做按第 6 节恢复 Tripo。）
 
 总览图：review/ch3-v2/kit/ch3-v2-kit-overview.jpg（25 件的 3/4 视图）。（截图已删，见 tag `old-docs-final`）

@@ -2,7 +2,7 @@
 
 用户原话（2026-11-15）：「把 unreal 的代码删除，把 unity 完全迁移到 threeJS 里，要使用 threeJS 一比一还原 unity 所做的。」
 
-本文是总计划：决定、现状盘点、数据管线、分期与进度、已知问题。和 [unity-parity.md](unity-parity.md)（2026-10-20，Three.js → Unity 方向）正好相反：这一次 **Unity 是规格，网页照着还原**。
+本文是总计划：决定、现状盘点、数据管线、分期与进度、已知问题。和 unity-parity.md（2026-10-20，Three.js → Unity 方向）正好相反：这一次 **Unity 是规格，网页照着还原**。（已删，见 tag `old-docs-final`）
 
 路径缩写：`G/` = `unity/Assets/Game/Scripts/`，`P/` = `unity/Assets/Pipeline/`，`S/` = `scripts/unity/`。
 

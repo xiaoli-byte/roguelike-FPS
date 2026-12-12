@@ -2,7 +2,7 @@ import type { GameState } from './types';
 import { TimePriority, type TimeScaleArbiter, type TimeScaleHandle } from './TimeScaleArbiter';
 
 /**
- * 状态机（Unity G/Core/GameState.cs 的 GameStateMachine 照译，docs/unity-parity.md 4.7）：
+ * 状态机（Unity G/Core/GameState.cs 的 GameStateMachine 照译，docs/unity-parity.md 4.7）：（已删，见 tag old-docs-final）
  * 一个底层状态（{@link setBase}：boot / menu / playing / transition / summary）+ 模态栈（{@link push} / {@link pop}）。
  * 每个栈项有一个 owner（谁打开的谁关），默认同时向 {@link TimeScaleArbiter} 申请停住时间（暂停用 Pause 优先级，其余用 Modal 优先级），
  * 弹出时撤销——所以「秘卷三选一叠在暂停菜单上，选完之后时间仍然停着」是自然成立的。

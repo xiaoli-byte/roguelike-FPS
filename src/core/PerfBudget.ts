@@ -1,5 +1,5 @@
 /**
- * 固定机位的性能预算（Unity G/Core/PerfBudget.cs 照译，I4；docs/performance-unity.md「预算」）：
+ * 固定机位的性能预算（Unity G/Core/PerfBudget.cs 照译，I4；docs/performance-unity.md「预算」）：（已删，见 tag old-docs-final）
  * 阈值是 Unity 参考机（RTX 3070 / Ryzen 7 3700X，2026-10-30）基线的最大值留余量（计数约 25%，时间约 50%）。
  * 网页的 ?perf=1 性能表（dev/PerformanceMeter）采到的绘制调用 / 三角面可以拿来对这一份；GPU / 主线程时间浏览器里量法不同，只作参考。
  * 换参考机或网页单独定预算时要重测再改。

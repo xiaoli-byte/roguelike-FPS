@@ -1,5 +1,5 @@
 /**
- * 手感总表（Unity G/Core/FeelProfile.cs，I7；docs/feel.md）：顿帧、清场慢动作、屏效、震屏曲线、手柄瞄准辅助集中在一处。
+ * 手感总表（Unity G/Core/FeelProfile.cs，I7；docs/feel.md）：顿帧、清场慢动作、屏效、震屏曲线、手柄瞄准辅助集中在一处。（已删，见 tag old-docs-final）
  * 按决定 D16「代码默认值优先」：字段的默认值就是定稿值。Unity 可以在 Resources/Feel/FeelProfile.asset 建一份覆盖，
  * 工程里没有这份资产，所以网页只有这一份默认表（{@link FEEL}）；调试时直接改它的字段。
  * 读的地方：core/HitStop（顿帧时长 / 缩放）、core/ClearSlowMo（清场慢动作）；屏效色差在 render/GameplayVolumes（同值，各写一份）、

@@ -1,5 +1,5 @@
 /**
- * 受击四层（Unity G/Enemies/HitReaction.cs + Poise.cs；第四章 combat 1.1，docs/unity-ch4-port.md 第 2 节契约）：
+ * 受击四层（Unity G/Enemies/HitReaction.cs + Poise.cs；第四章 combat 1.1，docs/unity-ch4-port.md 第 2 节契约）：（已删，见 tag old-docs-final）
  *   受击（闪白 + 数字）→ 抖动（韧性未破）→ 硬直（韧性破）→ 眩晕（反制 / 破防 / 封脉）。
  * 数值和韧性规则在这里（纯逻辑，tests/enemy-framework.test.mjs 直接加载）；状态和表现在 StandardEnemy：
  *   · 硬直 hitStagger(秒, 来向, 原因)：打断招式、撤预警、停摆；霸体（superArmor）时不进。

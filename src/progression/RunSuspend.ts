@@ -5,7 +5,7 @@ import { enterStage, inPlay, routeOf, specOf, stageCodeOf } from './RunPlan';
 import { canonical, ready, type StageSpec } from './StagePlan';
 
 /**
- * 中途续玩（Unity G/Core/RunSuspend.cs 照译，I5；docs/unity-parity.md 3.1「中途续玩」；docs/threejs-migration.md 4.7）：
+ * 中途续玩（Unity G/Core/RunSuspend.cs 照译，I5；docs/unity-parity.md 3.1「中途续玩」；docs/threejs-migration.md 4.7）：（已删，见 tag old-docs-final）
  * 每关开头把进关快照写进续玩档，主菜单「继续征程」从那一关开头接着打。
  *
  * 写：Game 每进一关（关卡搭好、玩家就位之后）拍一份进关快照（{@link RunState} 加上 scrolls / weapons / hp / shield）调 {@link write}：

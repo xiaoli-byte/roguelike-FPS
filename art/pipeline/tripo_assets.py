@@ -42,7 +42,7 @@ KEY_TOL = {"desert": 28.0, "silkroad": 28.0, "kunlun": 8.0, "taoist": 8.0, "beim
 # Per-chapter look, chosen by the registry entry's `style_theme` (default: the desert chapter's).
 SCENE_THEMES = {
     "desert": "East-Asian desert temple fantasy.",
-    # Chapter 1 Unity maps (赤沙古道, docs/level-design/unity-maps-v1.md): Han-dynasty Silk Road gobi terrain pieces.
+    # Chapter 1 Unity maps (赤沙古道, docs/level-design/unity-maps-v1.md): Han-dynasty Silk Road gobi terrain pieces.（已删，见 tag old-docs-final）
     "silkroad": ("East-Asian Silk Road frontier fantasy of the Han-dynasty Gobi desert: ochre-red sandstone and wind-carved "
                  "yardang rock with horizontal strata, pale sand-yellow rammed earth with reed layers, weathered grey-brown "
                  "timber, and only a few faded Dunhuang mural accents in malachite green, lapis blue and vermilion."),

@@ -1,6 +1,6 @@
 # 宝箱 / 商店 / 商人 / 祭台（ART7）
 
-2026-10-22 完成 [unity-parity.md](../unity-parity.md) 第 5 节的 ART7。替换现在的程序方块（程序宝箱、MarketStall / ForgeStall / PrayerTent 占位），玩法接入是 R1（宝箱）、R3（商店）、U6（选人祭台）。
+2026-10-22 完成 unity-parity.md 第 5 节的 ART7。替换现在的程序方块（程序宝箱、MarketStall / ForgeStall / PrayerTent 占位），玩法接入是 R1（宝箱）、R3（商店）、U6（选人祭台）。（已删，见 tag `old-docs-final`）
 
 所有件都有 Unity Prefab（道具在 `unity/Assets/Art/Props/<ID>/`，商人在 `unity/Assets/Art/Characters/SK_Npc_Merchant/`），ArtValidator 通过。
 

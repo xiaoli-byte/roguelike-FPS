@@ -1,5 +1,5 @@
 /**
- * 存档服务（Unity G/Core/SaveService.cs 照译，docs/unity-parity.md D22 / R2；docs/threejs-migration.md 4.7）。
+ * 存档服务（Unity G/Core/SaveService.cs 照译，docs/unity-parity.md D22 / R2；docs/threejs-migration.md 4.7）。（已删，见 tag old-docs-final）
  * Unity 写 persistentDataPath/save/ 下的几个 JSON 文件；网页写 localStorage，一个「文件」一个键（键名 = 根目录/文件名）：
  *   spiritfire.save/profile.json       正式档——魂晶、天赋、英雄、生涯…（按档区分的段）
  *   spiritfire.save/profile.dev.json   调试档——调试局（?debugStage）只碰它，永远不碰正式档

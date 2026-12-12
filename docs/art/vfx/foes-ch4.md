@@ -1,7 +1,7 @@
 # 第四章雷魅 · 招式动作与特效设计单（第四章移植 E 路，2026-10-31）
 
 第四章「雪域天路」的八只雷魅（+ 雷牦）和游猎精英穷奇，从网页可玩版（`src/world/plateau/play/`）移植进 Unity。
-网页版是参考、不是照抄（[unity-ch4-port.md](../../unity-ch4-port.md) C4-7、「Critical, not copy」）：**招式表、时间轴、判定数值照搬**（[chuanzang-combat-v1.md](../../level-design/chuanzang-combat-v1.md) 第 3 节、[ch4-move-events.json](../ch4-move-events.json)），**动作、特效、手感按 Unity 现行标准重做**（首领与精英动作调优那一套：设计单 → 手 K → 特效按风格准则 → 顿帧 / 震屏 / 特效对齐到释放帧）。
+网页版是参考、不是照抄（unity-ch4-port.md C4-7、「Critical, not copy」）：**招式表、时间轴、判定数值照搬**（[chuanzang-combat-v1.md](../../level-design/chuanzang-combat-v1.md) 第 3 节、[ch4-move-events.json](../ch4-move-events.json)），**动作、特效、手感按 Unity 现行标准重做**（首领与精英动作调优那一套：设计单 → 手 K → 特效按风格准则 → 顿帧 / 震屏 / 特效对齐到释放帧）。（已删，见 tag `old-docs-final`）
 
 ## 0. 总则
 

@@ -1,6 +1,6 @@
 # 旱魃本体 + 日轮（ART1，2026-10-20）
 
-第一章首领旱魃的正式美术：本体 `SK_Boss_Hanba` 和背后的白金日轮 `SM_BossPart_HanbaSunRing`。设计依据是 [unity-maps-v1.md](../level-design/unity-maps-v1.md) 第 3 节（悬浮的干瘦女神，身体约 4.5 米，日轮直径 6 米，焦黄残衣拖地，皮肤龟裂透白金光，心口「泉珠」是弱点），工作单元见 [unity-parity.md](../unity-parity.md) 第 5 节 ART1。动作不在这里，是 ART2。
+第一章首领旱魃的正式美术：本体 `SK_Boss_Hanba` 和背后的白金日轮 `SM_BossPart_HanbaSunRing`。设计依据是 unity-maps-v1.md 第 3 节（悬浮的干瘦女神，身体约 4.5 米，日轮直径 6 米，焦黄残衣拖地，皮肤龟裂透白金光，心口「泉珠」是弱点），工作单元见 unity-parity.md 第 5 节 ART1。动作不在这里，是 ART2。（已删，见 tag `old-docs-final`）
 
 审核图归档：[boss-hanba-design-v001.jpg](review/boss-hanba-design-v001.jpg)（设计稿 + 两套四视图）、boss-hanba-model-rig-v001.jpg（成品转台、权重分区、6 个审核姿势、日轮审核图）。（截图已删，见 tag `old-docs-final`）
 

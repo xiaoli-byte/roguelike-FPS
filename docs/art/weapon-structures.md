@@ -16,7 +16,7 @@
 
 设计稿：
 - `docs/art/concepts/weapon-structures/`：六种不同结构的示意，每张左边是第一人称游戏画面，右边是侧视握持图；
-- `docs/art/concepts/sample-weapon/`：早先按统一步枪结构画的白虎 / 鹏羽两版和持握结构图，留作对照，已不采用。
+- `docs/art/concepts/sample-weapon/`：早先按统一步枪结构画的白虎 / 鹏羽两版和持握结构图，留作对照，已不采用。（已删，见 tag `old-docs-final`）
 
 ## 1. 怎样看起来才奇幻
 

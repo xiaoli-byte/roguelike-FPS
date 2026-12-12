@@ -1,6 +1,6 @@
 # 第一章地图专用件（ART3 + ART4）
 
-2026-10-20 完成 [unity-parity.md](../unity-parity.md) 第 5 节的 ART3、ART4。设计依据是 [unity-maps-v1.md](../level-design/unity-maps-v1.md) 第 1、5 节。
+2026-10-20 完成 unity-parity.md 第 5 节的 ART3、ART4。设计依据是 unity-maps-v1.md 第 1、5 节。（已删，见 tag `old-docs-final`）
 
 清单里每一件都有 Unity Prefab（`unity/Assets/Art/Props/<ID>/`），并且通过了 ArtValidator（`bridge.sh sync`）。摆放不在这里做，由地图单元 M11–M14 负责：`LevelKit.PlaceOrBox` 按下表的 ID 找 Prefab。
 
@@ -128,6 +128,6 @@ Tripo Studio 计价：智能网格 100，纹理生成 30，导出免费。
 - **ART3 / ART4 清单内：没有剩余**，每一件都有 Prefab。
 - **摆放没做**：M11–M14 的关卡代码和场景都没动，现在各图仍用白盒。换成正式件需要关卡单元改 `PlaceOrBox` 的 ID，并按第 2 节的建议缩放。
 - **清单外**：
-  - unity-maps-v1 第 5 节的「莫高窟式崖壁石窟立面」不在 ART3 范围内，没做。
+  - unity-maps-v1 第 5 节的「莫高窟式崖壁石窟立面」不在 ART3 范围内，没做。（已删，见 tag `old-docs-final`）
   - 雅丹场大面积的岩墙按设计由地形高度场生成，不建模。
 - 1-3 的「坐姿沙王巨像」直接用 SM_Tripo_DesertSeatedColossus。旧的胡狼头 SM_Tripo_DesertColossus（V2）题材不对，应退役（W0-9 的 status 字段落地后标 retired）。

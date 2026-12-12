@@ -260,7 +260,7 @@
   - `boss-intro`；
   - `gallery-desert`（内含 `desert`）；
   - `fx`、`fx-style`、`telegraph-look`。
-- **`perf-fx` 压力项**（本次没有改它跑的代码路径，只作对照；基线是 performance-unity.md 第 2 节同一测法的 9.2–9.7 / 8.1–8.5 ms，主线程 7.4–7.6 / 6.3–6.6 ms）：
+- **`perf-fx` 压力项**（本次没有改它跑的代码路径，只作对照；基线是 performance-unity.md 第 2 节同一测法的 9.2–9.7 / 8.1–8.5 ms，主线程 7.4–7.6 / 6.3–6.6 ms）：（已删，见 tag `old-docs-final`）
 
   | 档位 | 帧时间 | 主线程 | GPU | 粒子峰值 |
   |---|---|---|---|---|

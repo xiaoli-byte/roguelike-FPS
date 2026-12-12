@@ -1,5 +1,5 @@
 /**
- * 4-1 三领主（夔、飞廉、化蛇）的定义底座（Unity Bosses/Lords/LordDef.cs；docs/unity-ch4-port.md C4-6、chuanzang-combat-v1.md 第 4 节「领主通用」）：
+ * 4-1 三领主（夔、飞廉、化蛇）的定义底座（Unity Bosses/Lords/LordDef.cs；docs/unity-ch4-port.md C4-6、chuanzang-combat-v1.md 第 4 节「领主通用」）：（已删，见 tag old-docs-final）
  *   · 4-1 的难度（RunPlan：1 + 0.8 × 3 = 3.4）下按 I3 参考秒伤定档，领主梯度（framework/LordScaling）在生成时再乘血量；
  *   · lordLevel = 「4-1」、转阶段只出横幅（phaseCinematic = false），阶段名写在阶段的 toast；
  *   · 一场领主战内部的节奏：二阶段收招 × tempo2、三阶段 × tempo3（网页 boss.ts tempo），再乘领主梯度；
@@ -107,7 +107,7 @@ export abstract class LordDef extends BossDef {
 
   /**
    * 模拟击杀用时（秒，登场结束到倒下）：tier 档的血量 ÷（参考秒伤 × 弱点加成）+ 两次转阶段的不可选中时间。
-   * 4-1 三领主每一档都要落在 60–120 s（docs/unity-parity.md 7.4），第 0 档在 65–85 s
+   * 4-1 三领主每一档都要落在 60–120 s（docs/unity-parity.md 7.4），第 0 档在 65–85 s（已删，见 tag old-docs-final）
    */
   estimateKillSeconds(tier: number): number {
     const t = new LordTier(tier);

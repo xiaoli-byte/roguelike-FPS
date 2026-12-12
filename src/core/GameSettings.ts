@@ -2,7 +2,7 @@ import type { Settings } from './types';
 import { SaveService, type SaveFile, type SaveSection } from './SaveService';
 
 /**
- * 设置表（Unity G/Core/GameSettings.cs 照译，docs/unity-parity.md 4.7；docs/threejs-migration.md 4.7）：
+ * 设置表（Unity G/Core/GameSettings.cs 照译，docs/unity-parity.md 4.7；docs/threejs-migration.md 4.7）：（已删，见 tag old-docs-final）
  * 每个设置项 = 键、类型、默认值、范围 / 步长、分组、显示名、选项名；值统一按数存（开关 0 / 1，多选一 = 下标）。
  * 设置页（ui/screens/SettingsScreen.ts）按这张表自动生成控件；ctx.settings 仍是带类型的那个对象（{@link Settings}），
  * 是这张表的活视图：画质 / 阴影精度在对象里是 'low' | 'medium' | 'high'，存档里是下标。

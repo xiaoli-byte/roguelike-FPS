@@ -5,8 +5,8 @@
 >
 > 状态：草案。凡是和现有关卡、怪物、首领设计冲突的地方，以那些设计文档为准，本稿跟着改。
 > 依据：[DESIGN.md](../DESIGN.md)、[art/enemy-roster-v2.md](art/enemy-roster-v2.md)（四章背景与邪火配色）、[level-design/maps/](level-design/maps/)（每关一句话）、
-> [level-design/ch3-v2.md](level-design/ch3-v2.md) 3.2 叙事动线、[level-design/chuanzang-v1.md](level-design/chuanzang-v1.md)（第四章章节叙事、宗教元素约束）、
-> [unity-ch4-port.md](unity-ch4-port.md) C4-1（第四章接在第三章后，雷泽雷神是终局首领）、[pet-system.md](pet-system.md)。
+> level-design/ch3-v2.md 3.2 叙事动线、[level-design/chuanzang-v1.md](level-design/chuanzang-v1.md)（第四章章节叙事、宗教元素约束）、（已删，见 tag `old-docs-final`）
+> unity-ch4-port.md C4-1（第四章接在第三章后，雷泽雷神是终局首领）、[pet-system.md](pet-system.md)。（已删，见 tag `old-docs-final`）
 
 ---
 

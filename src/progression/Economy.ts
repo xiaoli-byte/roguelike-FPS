@@ -2,7 +2,7 @@ import type { RunState } from '../core/types';
 import type { RunRng } from './RunRng';
 
 /**
- * 经济数值表（Unity EconomyConfig.cs 一比一，docs/unity-parity.md D16 / D24）。
+ * 经济数值表（Unity EconomyConfig.cs 一比一，docs/unity-parity.md D16 / D24）。（已删，见 tag old-docs-final）
  * 数值本来就照 Three.js Loot.ts / loot/rewardRules.ts / DESIGN.md 4 / 11 节定的；章一律从 0 起（第一章 = 0，同网页 run.chapter）。
  *   击杀灵石：EnemyDef.coins [lo, hi] 掷整数 × 精英 3 × (1 + 0.15 × 章)；首领没写时 60–100（首领包另加 2 弹药 + 2 生命）。
  *   一次性奖励（宝箱灵石、强化 / 秘卷满层转灵石）：× (1 + 0.35 × 章)；宝箱灵石 60–120，精英场 × 1.4。
