@@ -24,7 +24,7 @@
   - 叶卡背靠背两面，材质 alphaMode MASK、开背面剔除。
   - 骆驼刺的叶卡像鳞片一样贴在每个叶团球面上并向外翘，里面有一个低面内核挡住透视，法线从团心向外，所以每团读成一个实心圆块。
   - 每级 LOD 直接建模，LOD1 用更少、更大的叶卡。
-- 审核图：`docs/art/review/desert-camelthorn-v013.jpg`、`desert-tamarisk-v003.jpg`。对比图（概念 / Tripo / Blender）：`desert-plants-blender-v001.jpg`。
+- 审核图：`docs/art/review/desert-camelthorn-v013.jpg`、`desert-tamarisk-v003.jpg`。对比图（概念 / Tripo / Blender）：`desert-plants-blender-v001.jpg`。（截图已删，见 tag `old-docs-final`）
 
 ## 1. 生产路线
 

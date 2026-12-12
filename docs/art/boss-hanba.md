@@ -2,7 +2,7 @@
 
 第一章首领旱魃的正式美术：本体 `SK_Boss_Hanba` 和背后的白金日轮 `SM_BossPart_HanbaSunRing`。设计依据是 [unity-maps-v1.md](../level-design/unity-maps-v1.md) 第 3 节（悬浮的干瘦女神，身体约 4.5 米，日轮直径 6 米，焦黄残衣拖地，皮肤龟裂透白金光，心口「泉珠」是弱点），工作单元见 [unity-parity.md](../unity-parity.md) 第 5 节 ART1。动作不在这里，是 ART2。
 
-审核图归档：[boss-hanba-design-v001.jpg](review/boss-hanba-design-v001.jpg)（设计稿 + 两套四视图）、[boss-hanba-model-rig-v001.jpg](review/boss-hanba-model-rig-v001.jpg)（成品转台、权重分区、6 个审核姿势、日轮审核图）。
+审核图归档：[boss-hanba-design-v001.jpg](review/boss-hanba-design-v001.jpg)（设计稿 + 两套四视图）、boss-hanba-model-rig-v001.jpg（成品转台、权重分区、6 个审核姿势、日轮审核图）。（截图已删，见 tag `old-docs-final`）
 
 ## 1. 设计稿与四视图
 
@@ -110,7 +110,7 @@ Claude in Chrome 打开 Tripo Studio，**智能网格 · 多视图**（前 / 左
 
 - **Prefab 名固定**：`SK_Boss_Hanba`、`SM_BossPart_HanbaSunRing`，代码里的代理（SK_Enemy_Apsara 放大 3.5 倍）可以直接换成正式模型。
 - **挂点**：`socket_core` 在泉珠中心（弱点命中盒，半径约 0.12 米，离地 3.25 米），`socket_sunring` 在背后轮心（离地 3.45 米，身后 1.4 米）。日轮 Prefab 的 `ArtAssetInfo.bind = enemy / boss_hanba / sunring`：关卡生成器把它放进 `EnemyCatalog.attachments` 后，`EnemyRoster` 会按 `socket_sunring` 挂上（和邪飞天的琵琶同一套）。日轮旋转、升顶、挡在身前都由代码移动这个挂点或日轮本身。
-- **日轮不跟骨骼走（2026-10-23）**：`socket_sunring` 挂在 chest 上，弯腰、扭身、受击后仰、转头转腰都会带着 6 米的轮子扫进长发和身体，而且这根挂点骨进 Unity 后的朝向让轮面是水平的——旧挂法下日轮平躺着套在脖子上，每个动作都插进身体约 0.6 米。所以运行时 `SunRing.Bind` 把挂件从挂点上摘下来，换到首领根节点下的跟随支点「Sun Ring Follow」：轮心在模型根节点之上 4.0 米（头顶附近）、原点身后 1.8 米（长发背面之后再留约 0.6 米），位置滞后约 0.25 秒、只跟偏航（滞后约 0.35 秒），自己上下浮动 ±0.12 米、前后轻摆 ±1.2°，按地前冲、倒地时跟着骨盆的位移挪。每帧把身体骨骼（含衣 / 袖 / 发链的弹簧骨，按部位留皮肉余量）换到日轮坐标里，轮面范围内的点都必须在轮子前面，不够就把日轮往后推。挂点骨仍留在骨架里（Bind 用它定日轮的世界缩放）。验收：`bridge.sh playtest hanba-ring`（逐个状态 + 受击 / 急转身 / 后撤 / 实战 / 死亡，每帧烘焙身体网格量到日轮的距离），审核图 [boss-hanba-sunring-v001.jpg](review/boss-hanba-sunring-v001.jpg)（单张在 [review/boss-hanba-sunring/](review/boss-hanba-sunring/)，标 old 的是改之前的挂法对照）。
+- **日轮不跟骨骼走（2026-10-23）**：`socket_sunring` 挂在 chest 上，弯腰、扭身、受击后仰、转头转腰都会带着 6 米的轮子扫进长发和身体，而且这根挂点骨进 Unity 后的朝向让轮面是水平的——旧挂法下日轮平躺着套在脖子上，每个动作都插进身体约 0.6 米。所以运行时 `SunRing.Bind` 把挂件从挂点上摘下来，换到首领根节点下的跟随支点「Sun Ring Follow」：轮心在模型根节点之上 4.0 米（头顶附近）、原点身后 1.8 米（长发背面之后再留约 0.6 米），位置滞后约 0.25 秒、只跟偏航（滞后约 0.35 秒），自己上下浮动 ±0.12 米、前后轻摆 ±1.2°，按地前冲、倒地时跟着骨盆的位移挪。每帧把身体骨骼（含衣 / 袖 / 发链的弹簧骨，按部位留皮肉余量）换到日轮坐标里，轮面范围内的点都必须在轮子前面，不够就把日轮往后推。挂点骨仍留在骨架里（Bind 用它定日轮的世界缩放）。验收：`bridge.sh playtest hanba-ring`（逐个状态 + 受击 / 急转身 / 后撤 / 实战 / 死亡，每帧烘焙身体网格量到日轮的距离），审核图 boss-hanba-sunring-v001.jpg（单张在 review/boss-hanba-sunring/，标 old 的是改之前的挂法对照）。（截图已删，见 tag `old-docs-final`）
 - **泉珠发光**：`SK_Boss_Hanba_GlowShell`（材质 `M_Boss_Hanba_Glow`，叠加混合）只盖泉珠前半球，日蚀和施法后摇时由代码打开 / 调亮，其余时间关掉。裂缝的白金光（2026-10-31 第二批收尾 C 路）：`emission_mask.py` 按底色认出暗皮肤上的细金线（`thin` 规则，残衣同色的大色块不算）烘 `T_Boss_Hanba_E`，日轮另烘 `T_BossPart_HanbaSunRing_E`（轮体 / 火焰芒 / 轮毂三层），运行时 `GlowMask` 跟日轮炽度、日蚀、复燃点亮，见 [vfx/glow-masks-crack-ch3.md](vfx/glow-masks-crack-ch3.md)。
 - **悬浮高度**：模型的残衣下摆落在 z = 0，脚尖离地约 0 米。游戏里整体抬高约 0.5 米悬浮，下摆的弹簧骨会自然垂下。
 - **人形**：Unity 建 Humanoid（semantic 映射），绑定姿势是 A 字（非英雄不做 T-pose 修正），QA 会给「上臂与水平面夹角」一条警告，和举父一样；ART2 用 Blender 关键帧做动作时直接在这套骨架上做。
@@ -123,7 +123,7 @@ Claude in Chrome 打开 Tripo Studio，**智能网格 · 多视图**（前 / 左
 "D:/AI-Tools/Blender/blender-5.2.1-windows-x64/blender.exe" -b --factory-startup --python art/source/characters/SK_Boss_Hanba/anim/hanba_anims.py -- --review art/source/characters/SK_Boss_Hanba/_tmp/anim_keyposes.json
 ```
 
-产出 `unity/Assets/Art/Characters/SK_Boss_Hanba/Anim/Keyframed/<状态>.fbx`（不入库）和 `Anim/SK_Boss_Hanba.events.json`（入库，脚本生成，别手改），再 `bash scripts/unity/bridge.sh sync`：NativeClipBuilder 用本体的 Avatar（Copy From Other）导成人形片段，并进 `AC_SK_Boss_Hanba`（Prefab 的 Animator 已换成它）。审核图 [boss-hanba-anim-v001.jpg](review/boss-hanba-anim-v001.jpg) 是 Unity 里重定向之后的 AnimReviewSheet（每段 5 个时间点）。
+产出 `unity/Assets/Art/Characters/SK_Boss_Hanba/Anim/Keyframed/<状态>.fbx`（不入库）和 `Anim/SK_Boss_Hanba.events.json`（入库，脚本生成，别手改），再 `bash scripts/unity/bridge.sh sync`：NativeClipBuilder 用本体的 Avatar（Copy From Other）导成人形片段，并进 `AC_SK_Boss_Hanba`（Prefab 的 Animator 已换成它）。审核图 boss-hanba-anim-v001.jpg 是 Unity 里重定向之后的 AnimReviewSheet（每段 5 个时间点）。（截图已删，见 tag `old-docs-final`）
 
 | 状态 | 内容 | 时长 | 事件（秒） |
 |---|---|---|---|

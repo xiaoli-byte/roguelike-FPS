@@ -121,7 +121,7 @@
     任务 [c8eeaec6](https://studio.tripo3d.ai/workspace/generate/c8eeaec6-2511-4758-b071-27fe76545f36)。
   - 大剑 `20261106T171133_SM_BossWeapon_Greatsword.glb`：14,551 三角面、9,306 顶点；只有一把，不用拆；剑尖朝下竖直，同样三张图。
     任务 [e6e0b59d](https://studio.tripo3d.ai/workspace/generate/e6e0b59d-7eda-4059-8b56-5bb98e442b47)。
-- **自查**：五个角度的渲染见 [review/warlord-remodel/v006-tripo-models.jpg](review/warlord-remodel/v006-tripo-models.jpg)。
+- **自查**：五个角度的渲染见 review/warlord-remodel/v006-tripo-models.jpg。（截图已删，见 tag `old-docs-final`）
   - 本体对得上：月牙铜角、盔顶铜尖脊、面甲眼缝、兽首铜肩加红穗、圆护心镜和胸前竖裂、兽首铜扣挂环、前战旗火焰图腾、后披风、层叠甲裙、圆膝甲、岩靴。
   - 大剑对得上：宽岩刃、分叉的中线裂纹、刃尖崩口、十字铜格加中心圆环、红缠柄、铜环剑首挂红穗。
 - 绑骨、动作、Unity 交给 W1 线（第 4、5 节由 W1 补）。
@@ -138,8 +138,8 @@
 
 ### 4.1 v006 重建：绑骨、大剑、遮罩、动作（2026-11-07，W1）
 
-审阅图都在 [review/warlord-remodel/v006/](review/warlord-remodel/v006/)：发布版本体正 / 背 / 左 / 右（`front.jpg` 等）、大剑四视图 `greatsword.jpg`、
-和设定图逐项对照 `concept-vs-model.jpg`、发光遮罩叠在模型上 `glow-mask.jpg`、实战图 `ingame-*.jpg`。
+审阅图都在 review/warlord-remodel/v006/：发布版本体正 / 背 / 左 / 右（`front.jpg` 等）、大剑四视图 `greatsword.jpg`、（截图已删，见 tag `old-docs-final`）
+和设定图逐项对照 `concept-vs-model.jpg`、发光遮罩叠在模型上 `glow-mask.jpg`、实战图 `ingame-*.jpg`。（截图已删，见 tag `old-docs-final`）
 
 **源检查**：两件都和方案 4 对得上，没有明显缺件、没有画错——人剑分开，本体空手 A 字、手掌张开。
 
@@ -275,8 +275,8 @@ main 拿发布版和设定图逐项对过后，提了三处（都按「照用户
   拿新底色重烘 `T_Boss_Warlord_E`，R / G 覆盖和上一版差 0.4% 以内（只有熔岩缝边上的软边），一起提交。
 - Unity 材质没有额外去饱和、提亮：`_Desaturate` 0、`_Tint` / `_BaseColor` 白，和其他角色同一套默认值（`_ShadowLift` 0.2、`_SpecStrength` 0.45）。
 - 对照：
-  - [v006/recolor-before-after.jpg](review/warlord-remodel/v006/recolor-before-after.jpg)：上调色前、下调色后，中性日光、Standard 色彩；
-  - [v006/concept-vs-model.jpg](review/warlord-remodel/v006/concept-vs-model.jpg)：重渲；
+  - v006/recolor-before-after.jpg：上调色前、下调色后，中性日光、Standard 色彩；（截图已删，见 tag `old-docs-final`）
+  - v006/concept-vs-model.jpg：重渲；（截图已删，见 tag `old-docs-final`）
   - `front / left / back / right / head.jpg`。
 
 **2. 左手够不到剑柄 → 握法按手臂长度适配**（招式的意思、时机、事件帧都不变）
@@ -333,8 +333,8 @@ main 拿发布版和设定图逐项对过后，提了三处（都按「照用户
   - 轨道炮模型名被 Gunfire 换了；
   - 旱魃遮罩 `T_Boss_Hanba_E` 的导入上限被 `bridge.sh fx` 的 `FxBuilder.ConfigureMaskTextures` 统一改回 1024，测试要 2048。
 - `csc_check.py`：四个程序集全部通过。
-- 实战截图：[v006/ingame-combo.jpg](review/warlord-remodel/v006/ingame-combo.jpg)、`ingame-iai.jpg`、`ingame-spin.jpg`。
-  和 11-01 的对照拼在 [v006/ingame-compare.jpg](review/warlord-remodel/v006/ingame-compare.jpg)。
+- 实战截图：v006/ingame-combo.jpg、`ingame-iai.jpg`、`ingame-spin.jpg`。（截图已删，见 tag `old-docs-final`）
+  和 11-01 的对照拼在 v006/ingame-compare.jpg。（截图已删，见 tag `old-docs-final`）
 
 ### 5.2 二轮（4.2 节）的 Unity 验收（2026-11-07 晚）
 
@@ -351,4 +351,4 @@ main 拿发布版和设定图逐项对过后，提了三处（都按「照用户
   - 这一遍机器满载，帧时间 49.8 → 61.1 ms，事件偏差最大 266 ms，都是噪声，不能当验收数字；
   - 空闲时的数字以 5.1 节第二遍为准：最大 24 ms。
 - `csc_check.py`：四个程序集全部通过。
-- 实战截图换成二轮模型：`ingame-combo / iai / spin.jpg` 和 `ingame-compare.jpg`，另加一张登场咆哮的正面 `ingame-intro.jpg`，看得清古铜和绯红。
+- 实战截图换成二轮模型：`ingame-combo / iai / spin.jpg` 和 `ingame-compare.jpg`，另加一张登场咆哮的正面 `ingame-intro.jpg`，看得清古铜和绯红。（截图已删，见 tag `old-docs-final`）

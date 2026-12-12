@@ -106,9 +106,9 @@ Tripo Studio 路线脚本：[art/pipeline/tripo_studio/](../../art/pipeline/trip
 
 ## 7. 验收（2026-11-07）
 
-![概念图 v3（上）vs ZR31 主机位（下）](review/zhurong-kit-31/concept-vs-scene.jpg)
+概念图 v3（上）vs ZR31 主机位（下）（截图已删，见 tag `old-docs-final`）
 
-截图在 [review/zhurong-kit-31/](review/zhurong-kit-31/)（Concept / Spawn / Causeway / Ding / GateApproach / Statue / Aerial / Map / KitLarge / KitSmall），14 件的审核图总览 `kit-review-sheets.jpg`。
+截图在 review/zhurong-kit-31/（Concept / Spawn / Causeway / Ding / GateApproach / Statue / Aerial / Map / KitLarge / KitSmall），14 件的审核图总览 `kit-review-sheets.jpg`。（截图已删，见 tag `old-docs-final`）
 构建报告 `Assets/Art/_Review/zr31_report.txt`：0 不合格，14 件全部是正式 Prefab（没有白盒）。
 
 `composition_check.py`（第二轮；概念图本身一并量了做基准）：
@@ -163,8 +163,8 @@ Tripo 把紫色暗部当成固有色烘进底色，去光处理只去明暗不�
 核对过 29 件 Tripo 件的高模 current 全是原始生成，用户截图那四件的发布件和 Unity 底色紫偏 0–0.024（v002 是 0.31–0.77），游戏里用的是 v001。
 v002 只留入库的记录（积分、任务链接）和本机 gitignore 的 GLB，管线不会再取用。
 
-**结果**：13 件发布、Unity 重同步、ZR31 重建 0 不合格。对比图 [review/texture-clean/zr31-before-after.jpg](review/texture-clean/zr31-before-after.jpg)
-（概念图 / 去紫前 / 去紫后）、[review/texture-clean/inferno-v001-vs-v002.jpg](review/texture-clean/inferno-v001-vs-v002.jpg)（用户截图里那四件的原始贴图对今天的重贴图）。
+**结果**：13 件发布、Unity 重同步、ZR31 重建 0 不合格。对比图 review/texture-clean/zr31-before-after.jpg（截图已删，见 tag `old-docs-final`）
+（概念图 / 去紫前 / 去紫后）、review/texture-clean/inferno-v001-vs-v002.jpg（用户截图里那四件的原始贴图对今天的重贴图）。（截图已删，见 tag `old-docs-final`）
 主机位构成自检：颜色 低 / 固有 / 高 60 / 36 / 5 → 81 / 14 / 6（原来算进「固有色」的是紫，现在石头是中性的），
 明度跨度 28 → 39（暗部到亮部拉开了），密度 21 / 37 / 42。紫色现在只剩环境光和地形层。
 
@@ -189,7 +189,7 @@ v002 只留入库的记录（积分、任务链接）和本机 gitignore 的 GLB
 | 本轮后 | 43 / 49 / 8 | 52 / 41 / 6 / 1 | 24 / 58 / 19 |
 
 明度分布和概念图几乎一致，颜色、密度也都往概念图靠了；低饱和 43% 比 composition.md 的 45% 差一点（概念图本身 48%）。
-对比图：[review/zhurong-kit-31/atmosphere-before-after.jpg](review/zhurong-kit-31/atmosphere-before-after.jpg)（概念图 / 本轮前 / 本轮后）。
+对比图：review/zhurong-kit-31/atmosphere-before-after.jpg（概念图 / 本轮前 / 本轮后）。（截图已删，见 tag `old-docs-final`）
 
 还差的：概念图宫墙垛口上的火盆火焰、像的火焰光环是运行时 `EnvFlame` 特效，编辑器截图里没有；天上没有云层（SkyGradient 只有渐变）；体积光柱没有现成工具。
 
@@ -217,7 +217,7 @@ v002 只留入库的记录（积分、任务链接）和本机 gitignore 的 GLB
 - 税关墩是整座岛大的台子、四面垛墙只有正面台阶口 → 岛南、东两侧加 +2 的程序码头环，桥尾落环上，东堤从环东头出；环到正面台阶按剖面自动补石阶。
 - 熔岩爬出点先烘网格、从岛心往外推到离岸 4 m 再摆。
 结果：出生 → ① 6 m → 桥中 14 m → ② 47 m → 拐角 77 m → 台阶脚 97 m → ④ 119 m → 宫门 118 m，全通。
-路线俯视图当时存成 `review/zhurong-kit-31/route-map.jpg`，没有入库，换电脑后已经不在了。
+路线俯视图当时存成 `review/zhurong-kit-31/route-map.jpg`，没有入库，换电脑后已经不在了。（截图已删，见 tag `old-docs-final`）
 
 ## 11. 远景程序几何、程序结构贴图、自己的美术评审（2026-11-08）
 

@@ -39,7 +39,7 @@ Tripo 出的是整只合着的箱子，因为开着盖的箱子重建效果差�
 | 稀有 | SM_Prop_ChestRareBody / Lid | (0, 0.600, −0.270) | 0.60 |
 | 传说 | SM_Prop_ChestLegendaryBody / Lid | (0, 0.667, −0.204) | 0.58 |
 
-开盖审核图：[chests-open-v001.jpg](review/chests-open-v001.jpg)。合着的整箱 `SM_Prop_Chest*` 也保留发布，给永远不开的装饰箱用。重新发布宝箱后要重跑 `python art/pipeline/derive_chest_parts.py`。
+开盖审核图：chests-open-v001.jpg。合着的整箱 `SM_Prop_Chest*` 也保留发布，给永远不开的装饰箱用。重新发布宝箱后要重跑 `python art/pipeline/derive_chest_parts.py`。（截图已删，见 tag `old-docs-final`）
 
 ## 3. 商人 SK_Npc_Merchant（狸猫行商）
 
@@ -59,7 +59,7 @@ Tripo 出的是整只合着的箱子，因为开着盖的箱子重建效果差�
     - 构建时 LOD0 超预算会整体塌陷减面，细环的分段边最便宜，会先被减成八边形；所以脚本里先把主体减到「LOD0 预算 − 眼镜面数」，构建时 LOD0 不再减面。减面前按位置焊接 UV 接缝（以前直接对断开的网格减面，鼻子、嘴角有细缝，这次一并消掉），胡须等脸前小部件锁住不减，Tripo 原来的法线减面后按最近点还原。
   - 骨架里的 `source` 换成修过的 `..._eyefix.glb`，Tripo 原件记在 `source_original`。背篓、长袍、尾巴没动；斗笠只动了上面说的那一段帽檐。
   - 重建 v010 并发布，Idle / Talk 重新烘焙。审核姿势和关键姿势的拉伸与修复前持平或略低（wave p99 12.2 → 10.2，Talk p99 ≤ 2.15），眼镜整副跟头骨走，绑骨没有受影响。
-  - 改前 / 改后特写：[npc-merchant-eyes-v003.jpg](review/npc-merchant-eyes-v003.jpg)，上排是改前（v003），下排是改后（v010），从左到右依次为正面、3/4、左侧面、右侧面、斜上方、玩家视角。
+  - 改前 / 改后特写：npc-merchant-eyes-v003.jpg，上排是改前（v003），下排是改后（v010），从左到右依次为正面、3/4、左侧面、右侧面、斜上方、玩家视角。（截图已删，见 tag `old-docs-final`）
 - **绑骨**：`python art/pipeline/build_tripo_creature.py SK_Npc_Merchant --publish`，骨架 `art/pipeline/creature_rigs/SK_Npc_Merchant.json`，共 26 根骨。
   - 语义人形命名，Unity 建 Humanoid。
   - 尾巴 3 节，是运行时弹簧骨。
@@ -82,7 +82,7 @@ Tripo 出的是整只合着的箱子，因为开着盖的箱子重建效果差�
   - `NativeClipBuilder` 把它们并进 `AC_SK_Npc_Merchant`：Idle 是默认状态，说话用触发器 `act_Talk`。
   - ArtValidator 对商人只有一条警告：「上臂与水平面夹角 43.4°，不是 T-pose」，和旱魃一样。这条只影响套用 Mixamo 等外部人形动作时的重定向；Idle / Talk 是在它自己的骨架上做的关键帧，不受影响。
 
-审核图：[npc-merchant-v001.jpg](review/npc-merchant-v001.jpg)，上面是成品转台，下面是 Talk 的三个关键姿势，按主骨着色。
+审核图：npc-merchant-v001.jpg，上面是成品转台，下面是 Talk 的三个关键姿势，按主骨着色。（截图已删，见 tag `old-docs-final`）
 
 ## 4. 积分
 

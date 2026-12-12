@@ -503,7 +503,7 @@
 | `src/world/plateau/play/session.ts`、`game.ts` | 三张图共用的游玩会话（枪、技能、秘卷、元素、导体、演出、HUD）；4-1 的据点遇敌、灵火、穷奇游猎 |
 | `src/world/gorge/play.ts` | 4-2 大鹗领主战（雷桩、溜索、楔石、烽火、江嘴守卫） |
 | `src/world/haizi/leize.ts`、`play.ts` | 4-4 雷泽雷神（龙身拱段、腹鼓、神面、雷息）和导雷石柱、通电湖水 |
-| `scripts/plateau/playtest.mjs` | 脚本化试玩（无头 Chromium，固定步长推进）：每只怪的每个招式、每个领主的登场 / 每招 / 转阶段 / 破防 / 死亡，审阅总图存 `docs/art/review/ch4-combat/`；`export` 导出招式表和镜头表 |
+| `scripts/plateau/playtest.mjs` | 脚本化试玩（无头 Chromium，固定步长推进）：每只怪的每个招式、每个领主的登场 / 每招 / 转阶段 / 破防 / 死亡，审阅总图存 `docs/art/review/ch4-combat/`；`export` 导出招式表和镜头表 （截图已删，见 tag `old-docs-final`） |
 
 入口：4-1 `/plateau-lab.html?play`、4-2 `/plateau-lab.html?map=4-2&play`、4-4 `/plateau-lab.html?map=4-4&play`（`npm run dev`）。
 
@@ -561,7 +561,7 @@ node scripts/plateau/playtest.mjs export
 | 对象 | 覆盖 | 审阅总图 |
 |---|---|---|
 | 啸獭、天狗、獓狠、雷牦、举父、蛮蛮、连鼓灵、帝江、穷奇 | 每招前摇 / 出手 / 收招 + 普通、爆炸两种死法 | `foe-<种类>.jpg` |
-| 夔 | 登场 4 镜 → hop / leap / leapChain / turnLeap / knuckle / clap / drum / drum5 → 召鼓、风雨 → 破鼓 → 雷息，击败 | `lord-kui-show.jpg`、`lord-kui-moves.jpg` |
+| 夔 | 登场 4 镜 → hop / leap / leapChain / turnLeap / knuckle / clap / drum / drum5 → 召鼓、风雨 → 破鼓 → 雷息，击败 | `lord-kui-show.jpg`、`lord-kui-moves.jpg` （截图已删，见 tag `old-docs-final`） |
 | 飞廉 | gust / charge / blades / sidestep / tornado / wheel / stormburst → 龙卷、风眼 → 珠碎 → 风止，击败 | `lord-feilian-*.jpg` |
 | 化蛇 | spit / lunge / wingslap / roar / dive / tailsweep → 涨水、大水 → 噎住 → 水退，击败 | `lord-huashe-*.jpg` |
 | 大鹗 | dive / diveChain / feathers / perch / shake / nestGust（+ 实战里的 grab、flyTo）→ 撕桥、狂怒 → 坠江，击败 | `lord-dae-*.jpg` |
@@ -569,7 +569,7 @@ node scripts/plateau/playtest.mjs export
 
 - 登场交还误差：五个首领都是位置 0.0000 m、朝向 0.000°、视角 0.000°；落回段每帧最大位移 0.11–0.12 m；第二次登场按键后 0.83–1.53 秒滑回眼睛，误差同样为 0。
 - 没单独拍的：帝江 `swell` 的出手就是自爆（拍在死亡里）；举父 `fall` 要被打下屋顶才触发；大鹗 `grab` 要俯冲真抓到人；破防姿势在破防那一格里。
-- 原始逐帧截图在 `docs/art/review/ch4-combat/raw/`（不入库，重跑脚本生成）。
+- 原始逐帧截图在 `docs/art/review/ch4-combat/raw/`（不入库，重跑脚本生成）。（截图已删，见 tag `old-docs-final`）
 
 **这一轮试玩修掉的**：特效回调里新加的特效被吞掉（白色闪电越积越多）；脚本漏测穷奇（加了 `spawn('qiongqi')`）；很短的前摇在固定步长下截不到；化蛇「吼叫涨水」被当成演出姿势跳过；化蛇机位站在经幡上（落回镜头被挡）；雷泽雷神现身镜头被湖心岛的神龛挡住（改成绕开岛的机位）。
 

@@ -738,7 +738,7 @@ ART6 结果：保留 11、修改 1、弃用 1 → 进 Tripo 12 件，**1560 积�
 | S4 | 熔流闸 `LavaSluice`（射断吊钩 / 按 F 拉闸 → 沿一条折线放熔流 6 s：`LavaVolume.RiseTo` 一串段 + 预警；冷却、次数；浇包倾倒动画） | M33 | 新 `G/World/LavaSluice.cs`、新 partial `LevelKit.LavaSluice.cs` | 3-3、3-4 |
 | S5 | L5 新检查：`PacingCheck`（LevelSpec 声明 beats，按 NavMesh 量相邻事件间隔、出生到首战）、`CoverReachCheck`（场地可站立格离全遮 ≤ 8 m 的比例）；报告加「熔岩占场地比例」一行 | M34 | 新 `LevelChecks/PacingCheck.cs`、`CoverReachCheck.cs`；`LevelChecks/LevelSpec.cs` 追加 `beats` 字段（小块） | 全部 |
 | S6 | 青金引导灯 `LevelKit.GuideLamp`（替换 3-3 的橙色导向灯；主路岔口 / 场地出口 / 桥头） | M33 | 新 partial `LevelKit.Guide.cs` | 全部 |
-| S7 | 对比图：同机位改前 / 改后（沿用 `docs/art/review/1-4-dunes/` 的做法） | M34 出脚本，各图自己拍 | `scripts/unity/ch3_compare.py`（或复用 `ch4f_compare.py` 的写法） | 全部 |
+| S7 | 对比图：同机位改前 / 改后（沿用 `docs/art/review/1-4-dunes/` 的做法） | M34 出脚本，各图自己拍 | `scripts/unity/ch3_compare.py`（或复用 `ch4f_compare.py` 的写法） | 全部 （截图已删，见 tag `old-docs-final`） |
 
 规则：拥有者先交**接口**（S1 的 `Via(mode)` 和站位字段、S5 的 `beats` 字段），默认行为不变；别的路先用现有行为跑，接口落地后再切换。非拥有者要改共享文件，只改小块、`git add -p`，并在提交说明里写明。
 

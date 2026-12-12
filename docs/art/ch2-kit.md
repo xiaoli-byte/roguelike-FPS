@@ -70,7 +70,7 @@ Tripo 网格普遍比概念「瘦」。构建时按参考框等比对齐，取�
 - LOD1 去掉倒角、铜箍、钉帽和冰棱。贴图是一张 1024² 图集：8 条木板（钉帽按各件的梁位画）、2 条方木、端面、漆、铜、雪、冰、石，ORM 里有逐像素的粗糙度和金属度。
 - 校验豁免：「场景轴心居中」（原点是拼接点）、「LOD1 贴图色差」（小件去掉了）、「UV 利用率」（共用图集）。
 
-审核图：`docs/art/review/frost-plank-road-{straight,corner,broken,post}-v001.jpg`。
+审核图：`docs/art/review/frost-plank-road-{straight,corner,broken,post}-v001.jpg`（截图已删，见 tag `old-docs-final`）。
 
 ## 4. 修过的问题
 

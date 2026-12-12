@@ -223,8 +223,8 @@
 
 **已完成**
 - 第二版美术全部接通（见 7.1）：8 只都是正式管线的骨骼动画模型，带 ORM/AO 与远处低模，资产校验 0 错误；精卫的火石、应龙的宝珠是程序化
-  发光件（见 7.2）。同场景画风对比 [art/review/pets-unity-v002.jpg](art/review/pets-unity-v002.jpg)，实战截图
-  [art/review/pets-playtest-v002.jpg](art/review/pets-playtest-v002.jpg)。
+  发光件（见 7.2）。同场景画风对比 art/review/pets-unity-v002.jpg，实战截图（截图已删，见 tag `old-docs-final`）
+  art/review/pets-playtest-v002.jpg。（截图已删，见 tag `old-docs-final`）
 - 骨骼（发布版本）：当康 v006、讙 v006、精卫 v005、重明鸟 v006、狻猊 v006、狰 v006、白泽 v007、应龙 v007。
   讙实际 6 条尾、狰 7 条（Tripo 做成左右对称），每条一条骨链；几只加了只跟身体走的辅助骨（肩胛 / 胯 / 肋），防止腿摆动时撕开胸侧。
 - 2026-10-19 segments 权重先按顶点归一化再叠 `rigid` / `ground`（之前未归一化，软边被 1/d⁴ 原始权重淹没，只有 w = 1 的硬核心生效），
