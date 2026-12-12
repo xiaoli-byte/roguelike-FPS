@@ -38,7 +38,7 @@
   | 招式 | `Bosses/Reference/WarlordMoves.cs`、`Bosses/Warlord/Moves/WarlordChannelSurge.cs`。只把出手特效交给 WarlordBrain，判定、危险物、数值一行没动；危险物样机照旧走通用特效 |
   | 动作 | `art/source/characters/SK_Boss_Warlord/anim/warlord_anims.py` → `Anim/Keyframed/*.fbx`（不入库）+ `Anim/SK_Boss_Warlord.events.json` |
 
-- **对比拼图**：[review/boss-vfx/W/](../review/boss-vfx/W/) 的 `warlord-*.jpg`。
+- **对比拼图**：review/boss-vfx/W/ 的 `warlord-*.jpg`。（截图已删，见 tag `old-docs-final`）
   - 由 `bridge.sh playtest beats-warlord` 拍（`Testing/Suites/WarlordBeatsSuite.cs`）；
   - 用 `scripts/unity/beat_strips.py` 拼：上一行改前，下一行改后。
 
@@ -53,7 +53,7 @@
    - 这一步不改模型网格，只是把已经入库的挂件挂上去。
 2. **招牌招式改用 Blender 手 K 关键帧**。
    - 以前用的是从 Three.js 程序动画采样出来的片段，幅度很小，看不出起手和释放。
-   - 现在 20 段都是 Blender 脚本写的关键帧，同名覆盖采样片段（关键姿势总览 [warlord-keyposes.jpg](../review/boss-vfx/W/warlord-keyposes.jpg)）：
+   - 现在 20 段都是 Blender 脚本写的关键帧，同名覆盖采样片段（关键姿势总览 warlord-keyposes.jpg）：（截图已删，见 tag `old-docs-final`）
      - 横扫 4 段：`sweepReady` `sweep` `sweepReady2` `sweepBack`；
      - 连斩 3 段：`slashA` `slashB`，新增收尾刀 `slashC`；
      - 冲锋 4 段：`chargeReady` `charge` `crash`，新增刹停 `chargeStop`；
@@ -105,7 +105,7 @@
 - 池化：最多 10 道。
 
 > 通用刀光 `SlashArc` 是等宽的加法光带，在 3-3 的暗红打光里会叠成一片发白的浅带（改前的拼图里看得到），所以魔将不用它。
-> 它的顶点色也有同样的问题，已经一并改成按线性写（所有敌方刀光和玩家妖刀第三段的伸刃横扫都受影响），改前 / 改后见 `docs/art/review/boss-vfx/W/slash-linear-*.jpg`；
+> 它的顶点色也有同样的问题，已经一并改成按线性写（所有敌方刀光和玩家妖刀第三段的伸刃横扫都受影响），改前 / 改后见 `docs/art/review/boss-vfx/W/slash-linear-*.jpg`；（截图已删，见 tag `old-docs-final`）
 > 等宽加法光带这个形状问题还在，那是各章刀光自己的事。
 
 ### 1.4 次级：大剑拖影（`WarlordBlade`）
@@ -439,7 +439,7 @@
 
 ## 12. 第二批 B 路：双手持剑的待机 / 步态、登场落地停顿（2026-10-31）
 
-改前 / 改后节拍条：[review/batch2/B/](../review/batch2/B/) 的 `warlord-loco.jpg`、`warlord-intro.jpg`（`bridge.sh playtest beats-warlord` 新加的两行）。
+改前 / 改后节拍条：review/batch2/B/ 的 `warlord-loco.jpg`、`warlord-intro.jpg`（`bridge.sh playtest beats-warlord` 新加的两行）。（截图已删，见 tag `old-docs-final`）
 
 ### 12.1 底姿：双手斜持下段
 
@@ -492,8 +492,8 @@
 - 步态：慢走实测最高 2.3 m/s、疾行 4.6 m/s，和片段录制速度（混合树阈值）一致。
 - 招式首尾帧换成新底姿后，释放帧对齐不变：反手横扫 −19 / −19 / −10 ms、竖劈 +19 / +23 / +25 ms、跃击落地 +11 / +16 / +14 ms（目标 ≤ 33 ms）。
 - 状态机：新增 `introLand` 状态与 `act_introLand` 触发器（其余状态、过渡、混合树阈值不变）。
-- 节拍条：[review/batch2/B/](../review/batch2/B/) 的 `warlord-intro.jpg`、`warlord-loco.jpg`（招式间隙的节拍条机位离得远，持剑姿势看关键姿势总览 `warlord-keyposes.jpg` 更清楚，第一行是改前的平端底姿），
-  `warlord-warlord_sweep_p1.jpg`、`warlord-warlord_combo_p1.jpg`（起手第一帧从新底姿出发）。
+- 节拍条：review/batch2/B/ 的 `warlord-intro.jpg`、`warlord-loco.jpg`（招式间隙的节拍条机位离得远，持剑姿势看关键姿势总览 `warlord-keyposes.jpg` 更清楚，第一行是改前的平端底姿），（截图已删，见 tag `old-docs-final`）
+  `warlord-warlord_sweep_p1.jpg`、`warlord-warlord_combo_p1.jpg`（起手第一帧从新底姿出发）。（截图已删，见 tag `old-docs-final`）
 
 ### 12.5 本体甲缝熔铜（发光遮罩；C 路发现的老问题）
 
@@ -504,7 +504,7 @@
     G = 熔铜纹里最亮的芯（胸口地火之心、肩甲熔口，0.7%）；
   - 强度（`SeamGlow` / `CoreGlow`）：甲缝平时 0.45（一点余烬）、前摇按 18 rad/s 跳着烧到 ~2、狂怒常亮 +0.9；熔铜芯平时 0.12，前摇 +1.4、狂怒 +1.8 转白热；
     颜色走 `WarlordPalette`（甲缝熔铜 → 狂怒亮铜，芯白热铜 → 狂怒近白）；倒下后 2 s 内熄掉（溃散时甲缝里淌的熔铜由 `BodyStream` 接着演）。
-- 对比：[review/batch2/B/warlord-furyglow.jpg](../review/batch2/B/warlord-furyglow.jpg)——`beats-warlord` 在狂怒换挡前、后各拍一对近景，同一帧关掉 / 打开（`WarlordBrain.BodyGlowOff`，只给套件用）。
+- 对比：review/batch2/B/warlord-furyglow.jpg——`beats-warlord` 在狂怒换挡前、后各拍一对近景，同一帧关掉 / 打开（`WarlordBrain.BodyGlowOff`，只给套件用）。（截图已删，见 tag `old-docs-final`）
 - 冲锋刹停：剑尖犁地刹住的熔铜沟换成一小块第三章方形裂纹（`Fx.Ch3Crack` 1.3 m，C 路的裂纹贴花），和跃击 / 竖劈的大裂纹同一套语言；撞墙的冲击点在墙上半空，不留地面裂纹。
 
 ### 12.6 还缺的美术

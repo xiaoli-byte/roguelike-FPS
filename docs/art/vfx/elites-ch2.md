@@ -11,7 +11,7 @@
   - 形状：冰的**块面**（崩起的冰块）+ 金的**圆环**（精英印）；钳击是一对合拢的月牙（尖角 = 切割）；
   - 预警照旧走 TelegraphTone（第二章的电光蓝预警不动）。
 - **节拍条**：`bridge.sh playtest beats-frost-elite`（`Testing/Suites/FrostEliteBeatsSuite.cs`），测试场里逐种刷一只精英，按起手 / 预警 / 释放帧 / 收招 / 第一人称拍；
-  拼图 `docs/art/review/boss-vfx/K/elite-*.jpg`（改前 / 改后两行）。
+  拼图 `docs/art/review/boss-vfx/K/elite-*.jpg`（改前 / 改后两行）。（截图已删，见 tag `old-docs-final`）
 
 ## 0. 选哪三种：遭遇数据统计
 
@@ -78,8 +78,8 @@
 
 - **时机没变**：改前 / 改后实测前摇——夫诸冰光 1.21 / 1.21 s，旋龟起转 0.80 / 0.80 s，猛啄 0.45 / 0.45 s，巨蟹夹击 0.61 / 0.60 s，接招横扫 0.57 / 0.50 s
   （横扫两次都在 0.5 s 的设计值附近，差的是节拍条进拍时刻；代码里前摇、伤害、范围一行没动）。
-- **图**：`docs/art/review/boss-vfx/K/elite-<招式>.jpg`（fuzhu_beam / xuangui_spin / xuangui_peck / crab_grab / crab_sweep）：
+- **图**：`docs/art/review/boss-vfx/K/elite-<招式>.jpg`（fuzhu_beam / xuangui_spin / xuangui_peck / crab_grab / crab_sweep）：（截图已删，见 tag `old-docs-final`）
   上一行改前、下一行改后，前五格和改前同一机位（框住精英和玩家），后三格是改后加拍的近景（起手 / 预警 / 释放帧），看得清精英印、压低 / 前冲和金芯。
-- **回归**：`frost`、`gallery-frost`（`docs/art/review/boss-vfx/K/gallery-frost-{fuzhu,xuangui,frost_crab}.jpg`）、`fx`、`fx-style`、`fx-style-cold`、`telegraph-look` 全过；
+- **回归**：`frost`、`gallery-frost`（`docs/art/review/boss-vfx/K/gallery-frost-{fuzhu,xuangui,frost_crab}.jpg`）、`fx`、`fx-style`、`fx-style-cold`、`telegraph-look` 全过；（截图已删，见 tag `old-docs-final`）
   `perf-fx` 压力项高档主线程 7.59 → 7.12 ms、低档 6.78 → 6.40 ms（没有变差）。
 - 测试场是亮沙地面：金环靠暗衬的冰白内环托着，亮沙上读得出；第二章实际地面是雪和冰面，金色在冷色上更跳。

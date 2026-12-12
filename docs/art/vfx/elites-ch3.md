@@ -10,7 +10,7 @@
 - 代码：
   - 点缀入口：`unity/Assets/Game/Scripts/Fx/Fx.EliteCh3.cs`（`EliteCh3Glint / Crescent / Burst / Impact`），色阶和熔心魔将共用 `WarlordPalette`；
   - 接入：`Enemies/AI/Inferno/MamianAI.cs`、`FirecrackerAI.cs`、`IronOxAI.cs`，只在 `elite` 时生效：`EliteStrike.For` 对普通敌人返回 null，点缀都挂在它不为空的分支里。
-- 对比拼图：[review/boss-vfx/W/](../review/boss-vfx/W/) 的 `elite3-*.jpg`。
+- 对比拼图：review/boss-vfx/W/ 的 `elite3-*.jpg`。（截图已删，见 tag `old-docs-final`）
   - 由 `bridge.sh playtest beats-elite3` 拍（`Testing/Suites/WarlordBeatsSuite.cs` 里的 `InfernoEliteBeatsSuite`，测试场）；
   - 用 `scripts/unity/beat_strips.py` 拼：上一行改前，下一行改后。
 

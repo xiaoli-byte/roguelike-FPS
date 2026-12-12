@@ -192,7 +192,7 @@
 
 湿身判定用根节点（游动时在水面下 0.3 m）：身体中心在水面上，按中心判会一直算干。
 
-对比图：`docs/art/review/ch4-port/B1/huashe-web-vs-unity.jpg`，逐招节拍条 `huashe-<招式>.jpg`，关键姿势 `huashe-keyposes.jpg`。
+对比图：`docs/art/review/ch4-port/B1/huashe-web-vs-unity.jpg`，逐招节拍条 `huashe-<招式>.jpg`，关键姿势 `huashe-keyposes.jpg`。（截图已删，见 tag `old-docs-final`）
 
 ## 7. 还缺的美术
 

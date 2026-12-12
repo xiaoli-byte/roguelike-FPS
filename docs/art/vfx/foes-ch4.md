@@ -483,7 +483,7 @@
 | 特效 | `Fx/Fx.Plateau.cs`：`PlateauPalette`、三层雷刃 `PlateauBolt / Arc / SkyBolt`（`PlateauBoltFx` 池化网格）、贴地主形 `PlateauSigil / Field / Shadow / Scorch`（`PlateauShape`，带靛紫暗衬）、月牙 `PlateauCrescent / Claw`、雷球 `PlateauOrb`、`PlateauBallLightning / Scream / FaceFlash / Glint / Crackle / ArcRing / Dirt / Feathers / FurFlame / Sparks`，延时序列 `PlateauFxSeq`；全部过 `FxBudget` |
 | 动作 | 采样 `scripts/anim/bake/SK_Enemy_*.mjs`（`_plateau.mjs`）；手 K `art/source/characters/SK_Enemy_*/anim/*_anims.py`（共用 `_plateau/plateau_keys.py`）→ `Anim/Keyframed/*.fbx`；事件 `Anim/SK_Enemy_*.events.json` |
 | 测试 | `plateau-foes`（逐只招式、受击、死亡、带电互动、动画事件对时间轴误差）、`beats-ch4-foes`（节拍条）、EditMode `PlateauFoesTests`、`RegistryTests`（分章核对敌人数） |
-| 对比图 | `docs/art/review/ch4-port/E/`：网页（`review/ch4-combat/foe-*.jpg`）对 Unity 节拍条 |
+| 对比图 | `docs/art/review/ch4-port/E/`：网页（`review/ch4-combat/foe-*.jpg`）对 Unity 节拍条 （截图已删，见 tag `old-docs-final`） |
 
 ## 11. F 路接口（直接用，没有另起转接层）
 
@@ -512,7 +512,7 @@
 `beats-ch4-foes` 全部通过；`arena` 全部通过（连鼓灵占位体开火 8.4 s 被武器打死、帝江球雷自爆退场）；回归 `desert` `frost` `inferno` `fx` `fx-style` `telegraph-look` 全部通过。
 EditMode 全量 878 条全过（含 `PlateauFoesTests`、分章核对敌人数的 `RegistryTests`、试玩后单跑也稳定的 `EncounterTests`）。
 
-**对比图**：`docs/art/review/ch4-port/E/compare-<种类>.jpg`（上：网页审阅图；下：Unity 节拍条）、`keyposes-<种类>.jpg`（手 K 关键姿势侧视 / 3/4 视）。
+**对比图**：`docs/art/review/ch4-port/E/compare-<种类>.jpg`（上：网页审阅图；下：Unity 节拍条）、`keyposes-<种类>.jpg`（手 K 关键姿势侧视 / 3/4 视）。（截图已删，见 tag `old-docs-final`）
 
 **性能**（`perf-fx`，编辑器内同机，主线程平均 ms；基准 = 第四章移植开工前 10-31 13:32）：
 

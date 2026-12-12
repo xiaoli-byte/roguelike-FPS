@@ -18,7 +18,7 @@
   - 招式：`Bosses/KunPeng/Moves/*.cs`；场景特效 `KunPengFx`；化形、倒下、顿帧在 `KunPengBrain`；
   - 片段：`art/source/characters/SK_Boss_Kun/anim/kun_anims.py`、`SK_Boss_Peng/anim/peng_anims.py`（共用 `kunpeng_keys.py`）
     → `Anim/Keyframed/*.fbx` + 两份 `events.json` 里对应状态的条目；
-  - 节拍条：`bridge.sh playtest beats-kunpeng`（`Testing/Suites/KunPengBeatsSuite.cs`），拼图 `scripts/unity/beat_strips.py` → `docs/art/review/boss-vfx/K/`。
+  - 节拍条：`bridge.sh playtest beats-kunpeng`（`Testing/Suites/KunPengBeatsSuite.cs`），拼图 `scripts/unity/beat_strips.py` → `docs/art/review/boss-vfx/K/`。（截图已删，见 tag `old-docs-final`）
 
 ## 0. 通用做法
 
@@ -185,7 +185,7 @@
 
 ## 10. 验收
 
-- 节拍条：`docs/art/review/boss-vfx/K/kunpeng-<招式>.jpg`（改前 / 改后两行），化形、两种倒下各一张；图集对比 `docs/art/review/boss-vfx/K/gallery-kunpeng.jpg`。
+- 节拍条：`docs/art/review/boss-vfx/K/kunpeng-<招式>.jpg`（改前 / 改后两行），化形、两种倒下各一张；图集对比 `docs/art/review/boss-vfx/K/gallery-kunpeng.jpg`。（截图已删，见 tag `old-docs-final`）
 - 回归：`boss-kunpeng`、`boss-intro`、`frost`、`gallery-kunpeng`、`gallery-frost`、`fx`、`fx-style`、`telegraph-look`。
 - 结果见第 11 节。
 
@@ -199,7 +199,7 @@
   - 改前俯冲的 swoopReady 播完直接接 dive，鹏在预警还没填满前就摆出俯冲姿势（事件**早 28 帧**）；改后加了循环态 `swoopHold`，等 `act_dive`。
   - 潜袭 / 羽刃雨 / 落台用的仍是采样片段（只加了特效），事件差 0.08–0.15 s，大部分是释放帧顿帧把动画压慢造成的，判定照旧按时间。
 - **蒙皮拉伸**（`art/tools/review_native_creature.py`，各关键姿势相对绑定姿势）：鲲 30 个姿势 p99 中位数 1.30、最高 2.45（人立顶点）；鹏 39 个 p99 中位数 1.97、最高 3.03（狂风猛扇）。
-  和旱魃（中位数 2.9、最高 4.45）同一水平。鲲的鳍外张原来到 32°，鳍根被拉出一根细刺，压到 23° 以内。审核图 `docs/art/review/boss-vfx/K/kunpeng-keyposes-kun.jpg` / `-peng.jpg`。
+  和旱魃（中位数 2.9、最高 4.45）同一水平。鲲的鳍外张原来到 32°，鳍根被拉出一根细刺，压到 23° 以内。审核图 `docs/art/review/boss-vfx/K/kunpeng-keyposes-kun.jpg` / `-peng.jpg`。（截图已删，见 tag `old-docs-final`）
 - **硬约束**：四段鲲的片段每个关键姿势平切口在水面下 0.50–1.22 m；冰沿外入地最深 −0.56 m（压实、撑起两帧），触地那一帧 −0.10 m。
 - **预算**（同一套强制出招，高画质，含截图帧）：
 
@@ -218,8 +218,8 @@
   `fx`、`fx-style`、`fx-style-cold`、`telegraph-look` 全过。
 - **性能**（`playtest perf-fx` 压力项，同一会话先测改前再测改后）：高档主线程 7.59 → 7.12 ms、平均帧 9.51 → 8.98 ms、粒子峰值 381 → 392；
   低档主线程 6.78 → 6.40 ms、平均帧 8.76 → 8.24 ms、粒子峰值 196 → 196。压力项不含鲲鹏，主要说明共用特效没被拖慢；鲲鹏自己的数在上表。
-- **图**：节拍条 `docs/art/review/boss-vfx/K/kunpeng-<招式>.jpg`（slam / inhale / dive / spit / gust / swoop / rain / perch / transform / death_kun / death_peng / intro，上一行改前、下一行改后），
-  图集对比 `docs/art/review/boss-vfx/K/gallery-kunpeng.jpg`。
+- **图**：节拍条 `docs/art/review/boss-vfx/K/kunpeng-<招式>.jpg`（slam / inhale / dive / spit / gust / swoop / rain / perch / transform / death_kun / death_peng / intro，上一行改前、下一行改后），（截图已删，见 tag `old-docs-final`）
+  图集对比 `docs/art/review/boss-vfx/K/gallery-kunpeng.jpg`。（截图已删，见 tag `old-docs-final`）
 - **还缺的美术**：鹏的倒下没有专属片段（倒下时交叉淡入 roar，所以是展翅着坠落）；鲲的潜袭 / 吐冰、鹏的羽刃雨 / 落台 / 起飞仍是采样片段。
   （第二批 A 路已补，见第 12–18 节。）
 
@@ -387,6 +387,6 @@
 
   潜袭多出来的是潜游尾迹（白沫团每 0.05 s 4 颗 × 密度）和下潜 / 破水的白沫，离同屏上限（高 5000 / 低 1500）很远；涌流体积没有新增峰值（破水水柱替掉了原来释放帧的水柱）。
 - **回归**：`boss-kunpeng`（报错 0，代理模型 / 占位胶囊 / 虚拟冰窟 / Animator 关掉四种情形都能收招和倒下）、`beats-kunpeng`、`boss-intro`（2-4 北冥冰台）、`gallery-kunpeng`、`fx-style-cold`、`telegraph-look`、EditMode `KunPeng`（13 个）全过。
-- **图**（`docs/art/review/batch2/A/`）：节拍条 `kunpeng-dive.jpg` / `-spit.jpg` / `-rain.jpg` / `-perch.jpg` / `-death_peng.jpg`（上一行改前、下一行改后；
-  羽刃雨、落台的改后一行用特写机位——鹏盘旋的位置不定，和玩家同框时常常只剩一个小点）；关键姿势 `kunpeng-keyposes-kun.jpg` / `-peng.jpg`（Workbench 侧视 + 3/4 前视）。
+- **图**（`docs/art/review/batch2/A/`）：节拍条 `kunpeng-dive.jpg` / `-spit.jpg` / `-rain.jpg` / `-perch.jpg` / `-death_peng.jpg`（上一行改前、下一行改后；（截图已删，见 tag `old-docs-final`）
+  羽刃雨、落台的改后一行用特写机位——鹏盘旋的位置不定，和玩家同框时常常只剩一个小点）；关键姿势 `kunpeng-keyposes-kun.jpg` / `-peng.jpg`（Workbench 侧视 + 3/4 前视）。（截图已删，见 tag `old-docs-final`）
 - **还缺的**：鹏的撞柱（`crash`）、鲲的登场 / 化形长啸（`rise` / `roar`）仍是采样片段；鲲倒下沿用程序化下沉（只有一刀秒杀才走得到）。

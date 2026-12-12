@@ -3,7 +3,7 @@
 2026-11-03 完成；11-04 按 M33 补件需求补了铁桥 3 m 栏杆缺口（部件，不花积分）和熔铁闸门专用门框 SM_Tripo_InfernoMoltenGateFrame（Tripo 130）。上位设计 [ch3-v2.md](../level-design/ch3-v2.md) 第 6 节；美术路 A3。
 （2026-10-22 用户曾说「暂时不做第三章的新模型」，11-02 解除，11-03 第三章 v2 重做按第 6 节恢复 Tripo。）
 
-总览图：[review/ch3-v2/kit/ch3-v2-kit-overview.jpg](review/ch3-v2/kit/ch3-v2-kit-overview.jpg)（25 件的 3/4 视图）。
+总览图：review/ch3-v2/kit/ch3-v2-kit-overview.jpg（25 件的 3/4 视图）。（截图已删，见 tag `old-docs-final`）
 
 结果：ART6 12 件 + 必须 6 件 + 锦上添花 6 件 + 部件分离补的 1 件（绞盘 + 吊钩）= **25 件全部发布**，
 另外切出 13 个部件（11-03 的 11 个 + 11-04 M33 补件要的铁桥缺口 2 个，第 3 节）；11-04 补生成熔铁闸门门框 1 件，共 **26 件**。八角堤墩按第 6.1 节弃用。Tripo 共花 **3380** 积分，余额 3505 → **125**（第 5 节）。
@@ -110,7 +110,7 @@ Unity 里 X 取反）。每个部件各自一个 Prefab：`unity/Assets/Art/Pref
   | 东铸北桥封门（X ×1.2） | 12 × 9 | 1.44 / 1.02 | 20.0 × 12.2 | 9.2 |
   | 炉闸（×1.2） | 12 × 10.8 | 1.44 / 1.23 | 20.0 × 14.7 | 9.2 |
   | ③ 东壁铸门（×0.9） | 9 × 8.1 | 1.08 / 0.92 | 15.0 × 11.0 | 6.9 |
-  闸板关着时两角斜撑整个藏在闸板厚度里；开闸请往下沉进地面（3-4 的做法），往上提超过 3 m 闸板会从门楣顶上露出来。门框用网格碰撞体，开闸后柱脚箍带处是最窄的通道。10 × 9 闸板配 X 1.20 / Y 1.02 门框的样子：[review/ch3-v2/kit/ch3-v2-gate-frame-pair.jpg](review/ch3-v2/kit/ch3-v2-gate-frame-pair.jpg)。没有专用门框时的旧替代（SM_Tripo_InfernoGateway 门阙，门洞 6.6 × 6.67）不再需要。
+  闸板关着时两角斜撑整个藏在闸板厚度里；开闸请往下沉进地面（3-4 的做法），往上提超过 3 m 闸板会从门楣顶上露出来。门框用网格碰撞体，开闸后柱脚箍带处是最窄的通道。10 × 9 闸板配 X 1.20 / Y 1.02 门框的样子：review/ch3-v2/kit/ch3-v2-gate-frame-pair.jpg。没有专用门框时的旧替代（SM_Tripo_InfernoGateway 门阙，门洞 6.6 × 6.67）不再需要。（截图已删，见 tag `old-docs-final`）
 - **渡口关楼**：门洞是空的，闸门挂 `SOCKET_Gate`，复用熔铁闸板（X 缩放到门洞宽）。
 - **浇包吊车**：门架不带吊钩 / 绞盘 / 链（概念就这样画），吊钩件见上。
 - **兽首熔流口 / 炉窟门脸 / 圆殿炉口 / 工棚**：只有建筑，熔流和火都在挂点上由特效做。
@@ -330,7 +330,7 @@ registry `emissive_key = { hue = [0.02, 0.17], min_sat = 0.65, min_val = 0.85 }`
   - 新贴图里其他会被抠进去的亮橙红压暗到阈值以下；
   - 自发光覆盖和 v001 持平：圆殿墙 1.23 → 1.22%、柱丛 5.23 → 5.15%、岩肋 1.29 → 1.25%。
 - **网格**：尺寸、朝向、对齐 IoU 和 v001 完全一样。
-- **对比**：[review/ch3-v2/retexture/](review/ch3-v2/retexture/)，见那里的 README。
+- **对比**：review/ch3-v2/retexture/，见那里的 README。（截图已删，见 tag `old-docs-final`）
   - 单件转台用的是近似游戏里的材质压法；
   - 关卡里中距离的同机位对比要等 Unity 侧导入以后补。
 - **11-07 已退回 v001**（7.4）：三件都重新发布 build v001，发布件和 v001 导出逐字节一致。
@@ -352,15 +352,15 @@ registry `emissive_key = { hue = [0.02, 0.17], min_sat = 0.65, min_val = 0.85 }`
 - **处置**：
   - 41 件的新 build 不 approve、不 publish，review 记成 rejected。build 记录里加了 `rejected`（时间 + 原因），各阶段的 current 指回已发布的那一版，`assetctl publish` 不会误发。
   - 3 件试点的 build v002 / v003 一样标 rejected，current 指回 v001 后重新发布（publish v003 = build v001）。
-  - 退回前后的底色对比在 [review/ch3-v2/retexture/revert/](review/ch3-v2/retexture/revert/)，左边是试点、右边是 v001，下面一排是原尺寸裁切。
-  - 41 件的转台对比在 [review/ch3-v2/retexture/rollout/](review/ch3-v2/retexture/rollout/)：`overview_1..3.jpg` 每件一行，上改前、下改后；底色指标在 `bc_metrics.json`。
+  - 退回前后的底色对比在 review/ch3-v2/retexture/revert/，左边是试点、右边是 v001，下面一排是原尺寸裁切。（截图已删，见 tag `old-docs-final`）
+  - 41 件的转台对比在 review/ch3-v2/retexture/rollout/：`overview_1..3.jpg` 每件一行，上改前、下改后；底色指标在 `bc_metrics.json`。（截图已删，见 tag `old-docs-final`）
   - asset.json 和 03_work / 05_review 的 JSON 记录入库（积分、任务链接都在里面）。GLB 按 `.gitignore` 留在本机，以后要回看可以直接用。
 - **之后**：第三章件的固有色问题由另一条线用 `texture_clean.py` 在 v001 原始贴图上只调色解决：去紫、补斑、提固有色，不做任何平滑。
   3-4 收尾对炉口的处理只动自发光遮罩 T_*_E 和材质 / 光照参数，不重画底色，两边不会互相覆盖（[ch3-look.md](ch3-look.md)）。
 
 ### 7.5 3-4 美术收尾（11-07，接 M34 的复查）
 
-M34 的 3-4 复查（[review/ch3-v2/3-4/composition-check.md](review/ch3-v2/3-4/composition-check.md)）留下三件材质层面的事，加上构建器里写死的视觉参数。全部在原贴图上做，不走 Tripo、不做任何滤波：
+M34 的 3-4 复查（review/ch3-v2/3-4/composition-check.md）留下三件材质层面的事，加上构建器里写死的视觉参数。全部在原贴图上做，不走 Tripo、不做任何滤波：（截图已删，见 tag `old-docs-final`）
 
 - **构建器里写死的参数收进 `LevelKit.InfernoLook`**（[ch3-look.md](ch3-look.md) 第三节表格末三行）：
   - 主光：`Ch3RaiseSun(theme, InfernoLight.CraterSunPitch)`。只抬仰角到 55°，颜色、强度、方位照 `ShowcaseTheme.Inferno`，方位还是 30°，结果和原来一样。

@@ -7,7 +7,7 @@
   - 姿态层 / 顿帧 / 金光：`unity/Assets/Game/Scripts/Enemies/EliteStrike.cs`；
   - 特效入口：`Fx/Fx.EliteCh1.cs`；
   - 接入：`Enemies/ScorpionArcherAI.cs`、`TombBeastAI.cs`、`MirageToadAI.cs`（只在 `elite` 时生效）。
-- 对比拼图：[review/boss-vfx/H/](../review/boss-vfx/H/) 的 `elite1-*.jpg`，由 `bridge.sh playtest beats-elite1` 拍、`scripts/unity/beat_strips.py` 拼。
+- 对比拼图：review/boss-vfx/H/ 的 `elite1-*.jpg`，由 `bridge.sh playtest beats-elite1` 拍、`scripts/unity/beat_strips.py` 拼。（截图已删，见 tag `old-docs-final`）
 
 ## 1. 哪三种最常以精英出现
 
@@ -130,6 +130,6 @@
   - AI 的状态机时长、伤害、弹数一行没动；
   - 精英的「两趟冲锋 / 五支扇形 / 两颗火珠」本来就有。
 - **套件**：`desert`（第一章敌人冒烟）、`fx`、`fx-style`、`telegraph-look`。
-- **对比拼图**：`elite1-scorpion_volley.jpg`、`elite1-tomb_charge.jpg`、`elite1-tomb_stomp.jpg`、`elite1-toad_spit.jpg`，上改前、下改后。
+- **对比拼图**：`elite1-scorpion_volley.jpg`、`elite1-tomb_charge.jpg`、`elite1-tomb_stomp.jpg`、`elite1-toad_spit.jpg`，上改前、下改后。（截图已删，见 tag `old-docs-final`）
   - 改前那次蜃楼蟾的「蓄力顶点 / 收招 / 第一人称」没拍到：截图帧太长，越过了拍点。改后把拍点提前到鼓囊 0.8 s、收招 0.5 s。
   - 精英刷出来时带的词缀是随机的，两次的词缀色（金环里的内圈、身上的词缀着色）不一样，和本单无关。

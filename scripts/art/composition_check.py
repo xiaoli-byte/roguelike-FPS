@@ -9,7 +9,7 @@
     安静 / 中等 / 密集          → 细节密度三档，目标约 60 / 30 / 10；最密 / 最疏之比太小 = 没有疏密节奏
 
 用法：
-    python scripts/art/composition_check.py docs/art/review/ch3-v2/3-2/after                 # 整个目录
+    python scripts/art/composition_check.py docs/art/rhythm                                  # 整个目录
     python scripts/art/composition_check.py a.png b.jpg --out H:/tmp/check --md H:/tmp/check/summary.md
     python scripts/art/composition_check.py <目录> --no-sheet                                 # 只打印统计
 

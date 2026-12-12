@@ -6,7 +6,7 @@
 
 - 代码：`Bosses/Kui/**`（`KuiDef` / `KuiBrain` / `KuiIntro` / `KuiDrum` / `Moves/*`），三领主共用的底座在 `Bosses/Lords/**`；特效入口 `Fx/Fx.Kui.cs`（色板 `KuiPalette`）。
 - 动作：`art/source/characters/SK_Boss_Kui/anim/kui_anims.py`（Blender 手 K）→ `Anim/Keyframed/<状态>.fbx`，同名覆盖采样片段；事件 `Anim/SK_Boss_Kui.events.json`。
-- 节拍条：`bridge.sh playtest beats-ch4-lords`；对比图 `docs/art/review/ch4-port/B1/`。
+- 节拍条：`bridge.sh playtest beats-ch4-lords`；对比图 `docs/art/review/ch4-port/B1/`。（截图已删，见 tag `old-docs-final`）
 
 ## 0. 设定母题与形状语言
 
@@ -201,7 +201,7 @@
 
 顿帧（大跳落地 0.08 s、雷掌 0.06 s、捶胸每下 0.04 s）只压首领自己的 Animator：等这一帧 Animator 更新完（LateUpdate）再压到 ×0.05，之后 ×1.6 追回 0.95 × 停顿 ÷ 0.6，片段总长不变——同一帧压慢会把出手事件拖后 2–3 帧，捶胸后两下越拖越晚。
 
-对比图：`docs/art/review/ch4-port/B1/kui-web-vs-unity.jpg`（上：网页可玩版招式总图；下：Unity 节拍条），逐招节拍条 `kui-<招式>.jpg`，关键姿势 `kui-keyposes.jpg`，重蒙皮前后 `kui-reskin.jpg`。
+对比图：`docs/art/review/ch4-port/B1/kui-web-vs-unity.jpg`（上：网页可玩版招式总图；下：Unity 节拍条），逐招节拍条 `kui-<招式>.jpg`，关键姿势 `kui-keyposes.jpg`，重蒙皮前后 `kui-reskin.jpg`。（截图已删，见 tag `old-docs-final`）
 
 ## 7. 还缺的美术
 

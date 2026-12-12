@@ -2,7 +2,7 @@
 
 > 首领与精英动作 · 特效调优的 Q 路，2026-10-31。风格准则 [`fx-style.md`](../fx-style.md)；招式数值、判定见 `Bosses/Qilin/QilinDef.cs` 与 `Moves/*.cs`（本单不改判定和时长，只改动作、特效、时机对齐）。
 > 动作：`art/source/characters/SK_Boss_Qilin/anim/qilin_anims.py`（焚身 `SK_Boss_QilinBurn/anim/qilin_burn_anims.py`），Blender 手 K → `Anim/Keyframed/<状态>.fbx`，同名覆盖原生采样片段。
-> 特效：`Fx/Fx.Qilin.cs`（入口 + 色板 `QilinPalette`）、`Bosses/Qilin/QilinScaleCrown.cs`（张鳞的鳞冠）。节拍条 `bridge.sh playtest beats-qilin`，拼图 [`docs/art/review/boss-vfx/Q/`](../review/boss-vfx/Q/)。
+> 特效：`Fx/Fx.Qilin.cs`（入口 + 色板 `QilinPalette`）、`Bosses/Qilin/QilinScaleCrown.cs`（张鳞的鳞冠）。节拍条 `bridge.sh playtest beats-qilin`，拼图 `docs/art/review/boss-vfx/Q/`。（截图已删，见 tag `old-docs-final`）
 
 ## 0. 设定母题与两形态的形状语言
 
@@ -217,8 +217,8 @@
 第二批 B 路之后重测（`beats-qilin`，2026-10-31 晚）：张鳞 −0.6 帧、冲撞 0、麟火 0、踏云俯冲 0、吐息扫象限 +0.2 帧，仍在 ±1 帧以内；
 饮熔 `fx:qLeap` 在进前摇后 0.28 s（= `CrouchFrac`）、前蹄落地的 `hit` 在 1.00 s；鼎角砸中后 `fx:qStunHit` → `fx:qStunDown` 相隔 0.37 s（11 帧，片段原速）；
 空中绕殿、俯冲飞向落点、吐息前飞向对岸时都收到 `fx:qCloudH` / `fx:qCloudF`（蹄下火云跟着蹬踏出）。
-改前 / 改后节拍条：[review/batch2/B/](../review/batch2/B/) 的 `qilin-drink / corner_stun / sky_gait / burn_pant / transition / defeat.jpg`，
-关键姿势总览 `qilin-keyposes.jpg`（`qilin_anims.py --review`，侧视 + 三分之四）。
+改前 / 改后节拍条：review/batch2/B/ 的 `qilin-drink / corner_stun / sky_gait / burn_pant / transition / defeat.jpg`，（截图已删，见 tag `old-docs-final`）
+关键姿势总览 `qilin-keyposes.jpg`（`qilin_anims.py --review`，侧视 + 三分之四）。（截图已删，见 tag `old-docs-final`）
 
 ## 5. 预算与画质
 

@@ -1,7 +1,7 @@
 # 第三章（熔火 · 祝融火狱）美术方向：色彩脚本、631 规则与自检
 
 2026-11-04 起生效。用户原话「现在整个第三章的美术太脏了」，这一轮整章清理之后定下来的规则写在这里，各路（地图、套件、特效）都照它做。
-改前 / 改后对照、各视角的数字在 [review/ch3-v2/art-pass/](review/ch3-v2/art-pass/)。上位规范：[fx-style.md](fx-style.md) §2.2、[art/README.md](../../art/README.md)「当前美术目标」。
+改前 / 改后对照、各视角的数字在 review/ch3-v2/art-pass/。上位规范：[fx-style.md](fx-style.md) §2.2、[art/README.md](../../art/README.md)「当前美术目标」。（截图已删，见 tag `old-docs-final`）
 
 ## 一、为什么以前「脏」
 

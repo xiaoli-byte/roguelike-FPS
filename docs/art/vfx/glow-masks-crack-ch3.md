@@ -7,7 +7,7 @@
 3. 第三章砸地用的方形裂纹贴花（原来借通用裂纹 / 熔铜贴花）；
 4. 旱魃长发、残衣是运行时弹簧骨，人形手 K 片段里它们的关键帧在 Unity 里没播出来（[boss-hanba.md](../boss-hanba.md) §8「长发回垂与 Unity 的缺口」）。
 
-只改材质、贴图、着色器和导入 / 运行时管线，不动模型网格。改前 / 改后拼图在 [review/batch2/C/](../review/batch2/C/)，
+只改材质、贴图、着色器和导入 / 运行时管线，不动模型网格。改前 / 改后拼图在 review/batch2/C/，（截图已删，见 tag `old-docs-final`）
 由 `bridge.sh playtest review-glow`（`Testing/Suites/GlowCrackReviewSuite.cs`，测试场）在同一次运行里切开关拍改前、改后，
 `python scripts/unity/batch2c_sheets.py` 拼图；第三人称材质的改动在亮沙、雪、熔岩三种地面上各拍一行。
 
@@ -101,7 +101,7 @@
     按人形 Animator 采样死亡 / 焦裂片段，发链根节跟关键帧走（≤ 1.5°），离绑定姿势 68.0° / 31.3°（手 K 的回垂幅度）。
   - Play 模式 `review-glow`：真实的 Animator 停在回垂最大的那一帧（弹簧关），发链根节离绑定姿势 68.0°（死亡 3.23 s）/ 31.3°（焦裂 1.23 s），
     与关键帧的差 0.00°，同一帧脊柱对照 30.0° / 28.7°。
-  - 拼图 `hanba-hair.jpg`：弹簧开着、停在那一帧。改前 = 发链骨每帧压回绑定姿势（= 片段里没有这些曲线时的样子：死亡时整片长发翻到头顶），改后 = 现在的样子（长发垂在背后）。
+  - 拼图 `hanba-hair.jpg`：弹簧开着、停在那一帧。改前 = 发链骨每帧压回绑定姿势（= 片段里没有这些曲线时的样子：死亡时整片长发翻到头顶），改后 = 现在的样子（长发垂在背后）。（截图已删，见 tag `old-docs-final`）
 - **踩到的坑（记下来给以后的审阅套件）**：
   - 首领 Prefab 的 Animator 是 `CullUpdateTransforms`：没被任何相机看见时不写骨骼。审阅套件的临时相机在同一帧建、同一帧拍，不算「看见」——
     第一次核对就因此误报「运行时发链没跟关键帧」（连脊柱也没动）。审阅 / 核对时把 `cullingMode` 设成 `AlwaysAnimate`。
@@ -111,11 +111,11 @@
 
 ## 实测
 
-- **拼图**（[review/batch2/C/](../review/batch2/C/)，`review-glow` 同一次运行里切开关拍的改前 / 改后，同一机位、同一时刻）：
-  - `hanba-glow.jpg`：旱魃远景，平时 / 日蚀 / 复燃 × 亮沙 / 雪 / 熔岩。改前一列只停用发光遮罩、黑盘换回暖黑；黑盘挪到轮毂之前这一条两列都生效。
-  - `hanba-cracks-close.jpg`：同上的胸口近景，看皮肤上的龟裂；
-  - `hanba-hair.jpg`：死亡 / 焦裂停在回垂最大的那一帧（§4）；
-  - `warlord-blade.jpg`：魔将大剑平时 / 前摇烧亮 / 狂怒 × 三种地面；
+- **拼图**（review/batch2/C/，`review-glow` 同一次运行里切开关拍的改前 / 改后，同一机位、同一时刻）：（截图已删，见 tag `old-docs-final`）
+  - `hanba-glow.jpg`：旱魃远景，平时 / 日蚀 / 复燃 × 亮沙 / 雪 / 熔岩。改前一列只停用发光遮罩、黑盘换回暖黑；黑盘挪到轮毂之前这一条两列都生效。（截图已删，见 tag `old-docs-final`）
+  - `hanba-cracks-close.jpg`：同上的胸口近景，看皮肤上的龟裂；（截图已删，见 tag `old-docs-final`）
+  - `hanba-hair.jpg`：死亡 / 焦裂停在回垂最大的那一帧（§4）；（截图已删，见 tag `old-docs-final`）
+  - `warlord-blade.jpg`：魔将大剑平时 / 前摇烧亮 / 狂怒 × 三种地面；（截图已删，见 tag `old-docs-final`）
   - `crack-ch3.jpg`：魔将重击落地（4.6 m）+ 精英砸地（1.8 m）并排，砸下 0.25 s / 2.5 s 俯视 + 第一人称，再加一张狂怒 0.25 s。
 - **套件里的检查**（`review-glow`，全部通过）：旱魃挂上 2 张发光遮罩（本体 + 日轮）；日蚀时龟裂强度 ≥ 1.2；复燃后 0.08 s 峰值余量 ≥ 0.9；
   魔将大剑拿到 `T_BossWeapon_Greatsword_E`、狂怒时刃口强度 ≥ 1.5；砸地两处各贴上一块方形裂纹；长发核对见 §4。

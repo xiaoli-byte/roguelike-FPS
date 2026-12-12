@@ -191,7 +191,7 @@
 | 死亡 | 6.0 s，开头慢放 ✓，交还误差 0、落回段单帧最大 0.13 m；据点结算点亮灵火坛、不立出口；风场推力 / 步速还原、吸引点清空 |
 | 预算 | 单招粒子峰值 18–175（三阶段风雷爆叠龙卷时最高） |
 
-对比图：`docs/art/review/ch4-port/B1/feilian-web-vs-unity.jpg`，逐招节拍条 `feilian-<招式>.jpg`，关键姿势 `feilian-keyposes.jpg`。
+对比图：`docs/art/review/ch4-port/B1/feilian-web-vs-unity.jpg`，逐招节拍条 `feilian-<招式>.jpg`，关键姿势 `feilian-keyposes.jpg`。（截图已删，见 tag `old-docs-final`）
 
 ## 7. 还缺的美术
 

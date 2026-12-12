@@ -2,7 +2,7 @@
 
 > 首领与精英动作 · 特效调优的 Q 路，2026-10-31。范围：所有章节精英共用的「金环 + 词缀」这一层视觉；各章精英自己的攻击动作和特效归 H / K / W 三路，不在这里。
 > 风格准则见 [`fx-style.md`](../fx-style.md)。代码：`Enemies/EliteAura.cs`、`Enemies/Affixes/**`、`Fx/Fx.Elite.cs`、`Fx/EliteSigilTextures.cs`。
-> 节拍条：`bash scripts/unity/bridge.sh playtest beats-affix [场景]`（`Testing/Suites/QBeatSuites.cs`），拼图在 [`docs/art/review/boss-vfx/Q/`](../review/boss-vfx/Q/)。
+> 节拍条：`bash scripts/unity/bridge.sh playtest beats-affix [场景]`（`Testing/Suites/QBeatSuites.cs`），拼图在 `docs/art/review/boss-vfx/Q/`。（截图已删，见 tag `old-docs-final`）
 
 ## 0. 改之前的问题
 
@@ -115,8 +115,8 @@
 | 雪（2-1 冰瀑） | 墨边在雪上最显眼，金带不发白 |
 | 熔岩 / 暗玄武（3-1 栈道） | 金带和纹样自己发亮，和熔岩的橙拉得开；墨底在暗地上不显、也不需要 |
 
-拼图：[`elite-rings.jpg`](../review/boss-vfx/Q/elite-rings.jpg)（改前 / 改后）、[`elite-sigils-grounds.jpg`](../review/boss-vfx/Q/elite-sigils-grounds.jpg)（三章地面 × 四种词缀，第一人称 5 m）、
-[`affix-volatile.jpg`](../review/boss-vfx/Q/affix-volatile.jpg)（蓄 → 爆节拍条）、[`affix-frenzied.jpg`](../review/boss-vfx/Q/affix-frenzied.jpg)、[`affix-shielded.jpg`](../review/boss-vfx/Q/affix-shielded.jpg)。
+拼图：`elite-rings.jpg`（改前 / 改后）、`elite-sigils-grounds.jpg`（三章地面 × 四种词缀，第一人称 5 m）、（截图已删，见 tag `old-docs-final`）
+`affix-volatile.jpg`（蓄 → 爆节拍条）、`affix-frenzied.jpg`、`affix-shielded.jpg`。（截图已删，见 tag `old-docs-final`）
 
 准星、敌人轮廓：金环贴地、在脚下，不挡身体；纹样排在一般透明物前面但被预警贴花和火焰压住（预警永远在最上）。
 
@@ -128,7 +128,7 @@
 ## 7. 头顶印章与飞行精英的金环（第二批收尾 D 路，2026-10-31）
 
 代码：`UI/Widgets/EliteSeal.cs`、`UI/Widgets/EliteSealTextures.cs`（挂在 `EnemyBars` 的精英血条顶上）、`Enemies/EliteAura.cs`（飞行精英投地）。
-冒烟：`bash scripts/unity/bridge.sh playtest elite-read [场景]`（`Testing/Suites/EliteReadSuite.cs`，默认 1-1 亮沙），改前 / 改后拼图在 [`docs/art/review/batch2/D/`](../review/batch2/D/)。
+冒烟：`bash scripts/unity/bridge.sh playtest elite-read [场景]`（`Testing/Suites/EliteReadSuite.cs`，默认 1-1 亮沙），改前 / 改后拼图在 `docs/art/review/batch2/D/`。（截图已删，见 tag `old-docs-final`）
 
 ### 7.1 头顶印章
 
