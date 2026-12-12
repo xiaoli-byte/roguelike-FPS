@@ -1008,7 +1008,7 @@ W0-5 把约 30 处 `Hud.Instance.*` 调用机械替换成 `GameUI.*`，先转发
 
 ## 6. 美术长杆
 
-用户已说不必审查。概念图按推荐版本直接进 Tripo。生产路线：Codex 概念 / 四视图 → Tripo 网页 → `tripo_assets.py import` → publish → `unity_export.py`（见 [unity-art-pipeline.md](unity-art-pipeline.md)）。
+用户已说不必审查。概念图按推荐版本直接进 Tripo。生产路线：Codex 概念 / 四视图 → Tripo 网页 → `tripo_assets.py import` → publish → `unity_export.py`（见 `unity-art-pipeline.md`，2026-12-12 删了，原文在 tag `old-docs-final`）。
 
 | 资产 | 现状 | 路线 | 阻塞 | 占位（代码先跑） |
 |---|---|---|---|---|

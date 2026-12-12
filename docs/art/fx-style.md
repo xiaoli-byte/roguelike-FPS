@@ -4,7 +4,7 @@
 
 - [`art/README.md`](../../art/README.md) 的「当前美术目标」
 - `art/pipeline/pipeline.toml` 里的 `[concept].style`
-- [`docs/unity-art-pipeline.md`](../unity-art-pipeline.md) §4 风格化着色
+- Unity 时代的 `docs/unity-art-pipeline.md` §4 风格化着色（2026-12-12 删了，原文在 tag `old-docs-final`）
 
 新做或改动的特效，都要按本文末尾的清单自查。
 

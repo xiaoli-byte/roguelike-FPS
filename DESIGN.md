@@ -310,7 +310,7 @@
 
 #### 变更记录：碎刃 v2 重做（2026-10-06，`docs/demon-blade-v2.md`）
 
-用户要求按《刺客伍六七》原作从零重做碎刃，旧的双形态实现整体移除（归档在 `archive/demon-blade-v1/`）。下面的旧记录只作历史保留。
+用户要求按《刺客伍六七》原作从零重做碎刃，旧的双形态实现整体移除（原先归档在 `archive/demon-blade-v1/`，2026-12-12 从仓库删了，原文在 tag `old-docs-final`）。下面的旧记录只作历史保留。
 
 - `core/types.ts`
   - 删除 `WeaponForm`、`IWeaponSystem.activeForm / formMorphProgress / formStrikeTime / meleeInRange`、`WeaponDescription.formNames`、事件 `'weapon:formChanged' / 'weapon:skillImpale'`、`IBladeFx` 与 `IFx.blade`、`ProjectileVisual 'blade'`、`ProjectileSpec.bladeFragmentIndex / bladeWeaponUid` 及 `IProjectileSystem` 的碎片召回方法。
