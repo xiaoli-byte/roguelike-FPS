@@ -273,13 +273,14 @@ test('高度场参与地面移动和射线', async () => {
   const { CollisionWorld } = await import(`data:text/javascript;base64,${transform(collision)}`);
   const { sampleUnityHeight } = await import(heightUrl);
   const world = new CollisionWorld();
-  world.addHeightfield({ origin: new THREE.Vector3(0, 0, 0), scale: new THREE.Vector3(1, 1, 1), resolution: 2, heights: new Float32Array([0, 0, 0, 1]) });
-  assert.equal(sampleUnityHeight(world.heightfields[0], 0.75, 0.75), 0.5);
-  assert.equal(world.groundHeight(0.75, 0.75, 5), 0.5);
-  const position = new THREE.Vector3(0.75, 2, 0.75);
+  // 一格 2 m、对角抬 1 m（约 35°）：缓过坡度上限 45°（Collision.ts），落上去算站住
+  world.addHeightfield({ origin: new THREE.Vector3(0, 0, 0), scale: new THREE.Vector3(2, 1, 2), resolution: 2, heights: new Float32Array([0, 0, 0, 1]) });
+  assert.equal(sampleUnityHeight(world.heightfields[0], 1.5, 1.5), 0.5);
+  assert.equal(world.groundHeight(1.5, 1.5, 5), 0.5);
+  const position = new THREE.Vector3(1.5, 2, 1.5);
   const result = world.moveBody(position, 0.3, 1.8, new THREE.Vector3(0, -3, 0), false);
   assert.equal(result.onGround, true);
   assert.ok(Math.abs(position.y - 0.5001) < 1e-3);
-  const hit = world.raycast(new THREE.Vector3(0.75, 2, 0.75), new THREE.Vector3(0, -1, 0), 5);
+  const hit = world.raycast(new THREE.Vector3(1.5, 2, 1.5), new THREE.Vector3(0, -1, 0), 5);
   assert.ok(hit && Math.abs(hit.point.y - 0.5) < 1e-3);
 });

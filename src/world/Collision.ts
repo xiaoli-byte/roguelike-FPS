@@ -70,6 +70,21 @@ interface RayWindowInterval { window: WorldRayWindow; enter: number; exit: numbe
 
 const EPS = 1e-4;
 const CELL = 4;
+/**
+ * 高度场地形的坡度上限（Unity PlayerFactory：CharacterController.slopeLimit = 45；导航网格也按它烘）：陡过 45° 的地形走不上去、
+ * 落上去站不住（往下滑）。迁到网页时只剩「迈 0.45 m 台阶」——一帧只走十几厘米，0.45 m 的台阶等于七十多度的坡，
+ * 人能顺着房间的崖壁走上去、跳上去，翻过崖顶绕开结界（2026-12-12 用户：「我还能能够直接爬上垂直的墙壁，这也是不对的」）
+ */
+export const TERRAIN_SLOPE_LIMIT = 45;
+const SLOPE_TAN = Math.tan((TERRAIN_SLOPE_LIMIT * Math.PI) / 180);
+/** 地形上不看坡度、直接抬上去的小坎（腾空时擦过的地坎、高度场插值的毛刺） */
+const TERRAIN_LIP = 0.02;
+/**
+ * 量坡度的半跨度（米）：只量脚下这一点（高度场是一格两个三角面的折面，量的就是脚下那个面）。
+ * 量宽了站在崖脚的平地上也会量到旁边的崖壁，被当成站在陡坡上——原地抖、跳不起来
+ */
+const SLOPE_SPAN = 0.05;
+const _grad = new THREE.Vector2();
 
 function cellKey(ix: number, iz: number): number {
   return (ix + 32768) * 65536 + (iz + 32768);
@@ -218,6 +233,18 @@ export class CollisionWorld {
     let height = -Infinity;
     for (const field of this.heightfields) height = Math.max(height, this.terrainHeight(x, z, field));
     return height;
+  }
+
+  /**
+   * 脚下这一小片地形的坡度（梯度的模 = tan 坡角），out = 往上坡的梯度。没有高度场、或采样落到高度场外返回 0（不算陡）
+   */
+  terrainSlope(x: number, z: number, out: THREE.Vector2 = _grad): number {
+    const e = SLOPE_SPAN;
+    const xp = this.highestTerrain(x + e, z), xn = this.highestTerrain(x - e, z);
+    const zp = this.highestTerrain(x, z + e), zn = this.highestTerrain(x, z - e);
+    if (!Number.isFinite(xp + xn + zp + zn)) { out.set(0, 0); return 0; }
+    out.set((xp - xn) / (2 * e), (zp - zn) / (2 * e));
+    return out.length();
   }
 
   remove(b: StaticBox): void {
@@ -433,10 +460,11 @@ export class CollisionWorld {
       if (r.onGround) grounded = true;
     }
 
-    // 下台阶 / 下坡贴地
+    // 下台阶 / 下坡贴地（脚下是陡过坡度上限的地形时不贴：那是在往下滑，不算站着）
     if (wasOnGround && !r.onGround && delta.y <= 0 && !r.hitCeiling) {
       const gy = this.groundHeight(pos.x, pos.z, pos.y + 0.01, halfW - EPS * 10);
-      if (gy > -Infinity && pos.y - gy <= stepHeight + 0.05 && pos.y - gy >= -0.01) {
+      const steep = gy > -Infinity && this.highestTerrain(pos.x, pos.z) >= gy - 0.05 && this.terrainSlope(pos.x, pos.z) > SLOPE_TAN;
+      if (!steep && gy > -Infinity && pos.y - gy <= stepHeight + 0.05 && pos.y - gy >= -0.01) {
         if (!this.overlapsBody(pos.x, gy + EPS, pos.z, halfW, height)) {
           pos.y = gy + EPS;
           r.onGround = true;
@@ -487,6 +515,17 @@ export class CollisionWorld {
       if (axis === 1) {
         if (d < 0) {
           pos.y = b.maxY + EPS;
+          // 落在陡过坡度上限的地形上：站不住，顺着坡往下滑（竖直落多少、水平就按坡比滑多少），不算落地——
+          // 不然跳起来落在崖壁上就「站稳」了，再跳一下又高一截，一路跳上崖顶
+          if (b.minY === -Infinity) {
+            const g = this.terrainSlope(pos.x, pos.z, _grad);
+            if (g > SLOPE_TAN) {
+              const run = Math.min(0.5, Math.abs(d) / g + 0.02);
+              const nx = pos.x - (_grad.x / g) * run, nz = pos.z - (_grad.y / g) * run;
+              if (!this.overlaps(nx - hw, pos.y, nz - hw, nx + hw, pos.y + h, nz + hw)) { pos.x = nx; pos.z = nz; }
+              continue;
+            }
+          }
           r.onGround = true;
           r.groundY = b.maxY;
         } else {
@@ -498,6 +537,26 @@ export class CollisionWorld {
 
       // 水平：先尝试上台阶
       const rise = b.maxY - pos.y;
+      // 高度场地形：小坎直接抬上去；再高的看坡度——不陡过坡度上限才走得上去（着地时一步最多抬一个台阶高，腾空时只能擦着缓坡抬），
+      // 陡的退回这一步当撞墙。不走下面「上台阶」那条：台阶只给体块（台基、台阶件）用。
+      // overlapsBody 给的是以身体自己为中心的假盒子，不能照盒子边推出去（会把身体横着甩出两个半宽：腾空时擦过一道 2 厘米的地坎，
+      // 3 米的日丸一下被甩出 2.5 米），所以要么抬上去、要么退回这一步
+      if (b.minY === -Infinity) {
+        if (rise <= TERRAIN_LIP || (this.terrainSlope(pos.x, pos.z) <= SLOPE_TAN && rise <= (stepHeight > 0 ? stepHeight : Math.abs(d) * 2 + 0.05))) {
+          pos.y = b.maxY + EPS;
+          if (stepHeight > 0) {
+            r.stepped = true;
+            r.onGround = true;
+            r.groundY = b.maxY;
+          }
+          continue;
+        }
+        pos.set(previousX, previousY, previousZ);
+        r.hitWall = true;
+        if (axis === 0) r.wallNormal.x -= Math.sign(d);
+        else r.wallNormal.z -= Math.sign(d);
+        return;
+      }
       if (stepHeight > 0 && rise > 0 && rise <= stepHeight) {
         const ny = b.maxY + EPS;
         if (!this.overlapsBody(pos.x, ny, pos.z, hw, h)) {
@@ -507,21 +566,6 @@ export class CollisionWorld {
           r.groundY = b.maxY;
           continue;
         }
-      }
-
-      // 高度场地形：overlapsBody 给的是以身体自己为中心的假盒子，照盒子边推出去会把身体横着甩出两个半宽
-      // （腾空时擦过一道 2 厘米的地坎，3 米的日丸一下被甩出 2.5 米）。缓坡就把身体抬上去（不算落地，落地交给竖直那一步），
-      // 陡的退回这一步当撞墙
-      if (b.minY === -Infinity) {
-        if (rise <= Math.abs(d) * 2 + 0.05) {
-          pos.y = b.maxY + EPS;
-          continue;
-        }
-        pos.set(previousX, previousY, previousZ);
-        r.hitWall = true;
-        if (axis === 0) r.wallNormal.x -= Math.sign(d);
-        else r.wallNormal.z -= Math.sign(d);
-        return;
       }
 
       r.hitWall = true;
