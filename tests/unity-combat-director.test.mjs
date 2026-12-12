@@ -296,6 +296,21 @@ test('director: warm-up 25 s, packs of 3 from a hidden entry 22–75 m away, roa
   assert.equal(director.packs, 2, '补给营安全区附近不刷');
 });
 
+test('director: 房间链（host.roaming() = false）整张图不刷游荡怪，强制打开也不刷', () => {
+  // 2026-12-12 用户：「这个位置一直在给我刷怪，无限的刷怪」——房间链是一间房打一场的封闭关卡，怪只从房间的波次来
+  const ctx = context();
+  const entries = [{ position: [0, 0, -40], forward: [0, 0, 1], mode: 0, spread: 3, label: '入场点', from: null, flyersOnly: false }];
+  const closed = new CombatDirector(ctx, scene({ entries }), { type: 'combat' }, { ...host(), roaming: () => false });
+  CombatDirector.force = true;
+  step(closed, 600);
+  assert.equal(closed.packs, 0);
+  assert.equal(ctx.warnings.length + ctx.spawned.length, 0);
+  // 不给 roaming 的宿主（别的章的开放图）照旧刷
+  const open = new CombatDirector(context(), scene({ entries }), { type: 'combat' }, host());
+  step(open, WARMUP + 5);
+  assert.equal(open.packs, 1);
+});
+
 test('director: dev runs and boss stages never spawn; spawnNow works for debugging', () => {
   const ctx = context({ run: { seed: 1, difficulty: 1, dev: true } });
   const director = new CombatDirector(ctx, scene(), { type: 'combat' }, host());

@@ -84,6 +84,11 @@ export interface DesertMapArt {
   wind: [number, number];
   /** 基础风力（天气 baseWind，0..1） */
   windStrength?: number;
+  /**
+   * 房间链拼的图（第一章 1-1 / 1-2 / 1-3 / 1-A）：一间房打一场的封闭关卡，怪只从房间的波次来——关卡导演不开游荡怪群（CombatDirector）。
+   * 2026-12-12 用户：「这个位置一直在给我刷怪，无限的刷怪，有大问题」
+   */
+  rooms?: boolean;
   light?: DesertLight;
   /** 空气透视（在章节默认值上覆写） */
   atmosphere?: Partial<AtmosphereProfile>;

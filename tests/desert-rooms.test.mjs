@@ -254,3 +254,14 @@ test('地窟 / 天井挑战进行中算交战：关卡导演据此停游荡怪�
   const src = readFileSync(new URL('../src/world/StageDirector.ts', import.meta.url), 'utf8');
   assert.match(src, /siteActive: \(\) => .*roomChallengeActive\(\)/, '关卡导演的 siteActive 要读挑战状态');
 });
+
+test('房间链整张图不刷游荡怪：运行时给规格标 rooms，关卡导演据此关掉战斗导演的游荡怪群', () => {
+  // 2026-12-12 用户：「这个位置一直在给我刷怪，无限的刷怪，有大问题」
+  const runtime = readFileSync(new URL('../src/world/desert/redo/runtime.ts', import.meta.url), 'utf8');
+  assert.match(runtime, /rooms: !!spec\.rooms/, 'redoArt 要标出房间链的图');
+  const src = readFileSync(new URL('../src/world/StageDirector.ts', import.meta.url), 'utf8');
+  assert.match(src, /const closedRooms = !!desertArt\(unityDocument\.id\)\?\.rooms;/);
+  assert.match(src, /roaming: \(\) => !closedRooms/, '战斗导演的宿主要带 roaming');
+  const director = readFileSync(new URL('../src/world/CombatDirector.ts', import.meta.url), 'utf8');
+  assert.match(director, /if \(this\.host\.roaming\?\.\(\) === false\) return;/);
+});

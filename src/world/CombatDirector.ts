@@ -25,7 +25,8 @@ export type { SpawnMode } from './SpawnModes';
  *   · 据点加量（{@link CombatDirector.densify}）：据点开打时普通单位（非精英、条目 ≥ 2 只）× {@link SITE_DENSITY}，精英和单只重型不变。
  *   · 经济（docs/balance.md 第十二节）：据点加量后灵石 / 魂晶总量不变（每只按比例摊薄，RewardScale）；
  *     游荡怪照常掉，但每关游荡怪的灵石 / 魂晶有上限（Economy.roamingCoinCap / ROAMING_ESSENCE_PER_STAGE）。
- * 只在首领关以外的开放图里跑。调试局（?debugStage= 直接进关）缺省不跑；{@link CombatDirector.force}（网址 ?director=1 / 0）可以打开 / 关掉。
+ * 只在首领关以外的开放图里跑；第一章的房间链（封闭战斗房，{@link CombatDirectorHost.roaming} 返回 false）不跑，据点加量照旧。
+ * 调试局（?debugStage= 直接进关）缺省不跑；{@link CombatDirector.force}（网址 ?director=1 / 0）可以打开 / 关掉。
  *
  * 网页差异：入场方式的专属声光（门缝发光、熔岩鼓泡、炭堆、飞临叫声）和入场动作（跃下 / 飞临的弧线、熔岩爬出）
  * 还没有对应的网页特效（随 M4 遭遇 v2 的刷怪方式一起做），这里只保留各方式的预告时长和地面出生圈。
@@ -54,6 +55,8 @@ export interface CombatDirectorHost {
   siteActive(): boolean;
   /** 关卡目标完成 / 本关已完成（Unity LevelObjective.Complete、GameSession.Completed） */
   completed(): boolean;
+  /** 这张图刷不刷游荡怪群（缺省刷）：房间链是一间房打一场的封闭关卡，返回 false，强制打开（?director=1）也不刷 */
+  roaming?(): boolean;
 }
 
 /** 据点编制（网页 WavePlan 的子集：只看条目只数和精英） */
@@ -185,6 +188,7 @@ export class CombatDirector {
     if (this.pending && this.now >= this.pending.at) this.finishPack();
     const ctx = this.ctx;
     if (!CombatDirector.live(ctx.run) || this.stage.type === 'boss' || this.roster.length === 0 || this.pending) return;
+    if (this.host.roaming?.() === false) return;
     if (!ctx.player.alive || ctx.game.state !== 'playing' || this.host.completed()) return;
     const now = this.now;
     // 据点交战中、安全区附近：不刷，计时顺延（不攒着一起刷）

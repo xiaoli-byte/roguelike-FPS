@@ -205,7 +205,7 @@ export function redoArt(id: string): DesertMapArt | null {
   const spec = WHITEBOXES[id];
   if (!spec) return null;
   return {
-    id, mood: spec.mood, wind: spec.wind,
+    id, mood: spec.mood, wind: spec.wind, rooms: !!spec.rooms,
     patchDocument(doc: UnitySceneDocument): void {
       const c = compiled.get(id);
       if (!c) { console.error(`[desert/redo] ${id} 没有先 prepare`); return; }

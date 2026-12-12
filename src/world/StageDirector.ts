@@ -242,9 +242,12 @@ export class StageDirector implements IStageDirector {
     await prepareUnityScene(unityDocument);
     const objectives = await loadLevelObjectives(unityDocument.id);
     const L = unityLayout(unityDocument, stage, objectives);
+    // 房间链（第一章 1-1 / 1-2 / 1-3 / 1-A）是一间房打一场的封闭关卡：怪只从房间的波次来，不刷游荡怪群
+    // （2026-12-12 用户：「这个位置一直在给我刷怪，无限的刷怪」——开放大图那套每 10–22 s 一群在房间链里没有尽头）
+    const closedRooms = !!desertArt(unityDocument.id)?.rooms;
     this.director = new CombatDirector(ctx, unityDocument, stage, {
       // 房间链的地窟 / 天井挑战也算交战中：不刷游荡怪
-      siteActive: () => this.activeWhiteboxFight !== null || roomChallengeActive(), completed: () => this.cleared,
+      siteActive: () => this.activeWhiteboxFight !== null || roomChallengeActive(), completed: () => this.cleared, roaming: () => !closedRooms,
     }, layout.allEncounters);
     // 开打用的编制（加量、升精英、小队词缀）。升精英要敌人定义（Unity EnemyRoster.Get）：借战斗导演手里那份查询（缺省 enemies/Registry.getEnemyDef），
     // StageDirector 不另引敌人登记表（测试按模块名打桩；桩里的 CombatDirector 没有 defOf 就不升精英）；随机流按 Unity "encounter:" + 场地名，由 LevelLayout 给这一关的具名流
