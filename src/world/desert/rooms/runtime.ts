@@ -53,13 +53,15 @@ function softGlow(): THREE.Texture {
 
 const SEAL_VERT = /* glsl */`
 varying vec2 vUv;
-void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+varying float vDist;
+void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
 /** 沙之结界：斜织的金线网（像幡上的回纹）+ 往上飘的沙流 + 贴地最亮的一条，从地面往上长出来 */
 const SEAL_FRAG = /* glsl */`
 uniform float uTime, uAlpha, uPulse;
 uniform vec2 uSize;
 uniform vec3 uColor;
 varying vec2 vUv;
+varying float vDist;
 // 不用 sin 哈希：Windows 上 ANGLE/D3D 的编译器会把 dot(i + c, k) 拆开重排，相邻两格算同一个角点差一丁点、乘 43758 就成了两个数——噪声在格边断开、出硬边方块（2026-12-09 发布检查）
 float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float noise(vec2 p) {
@@ -67,7 +69,8 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void main() {
-  vec2 p = vUv * uSize;
+  // uv 先夹回 0..1：侧对镜头时多重采样把 uv 外推出去，下面 exp(-p.y) 一下就是上亿（同裂缝那条）
+  vec2 p = clamp(vUv, 0.0, 1.0) * uSize;
   vec2 q = vec2(p.x + p.y, p.x - p.y) * 0.8;
   vec2 cell = abs(fract(q) - 0.5);
   float line = smoothstep(0.455, 0.5, max(cell.x, cell.y));
@@ -77,11 +80,15 @@ void main() {
   float base = exp(-p.y * 1.5);
   float top = 1.0 - smoothstep(uSize.y * 0.5, uSize.y, p.y);
   float edge = smoothstep(0.0, 1.2, p.x) * smoothstep(0.0, 1.2, uSize.x - p.x);
-  float a = (0.07 + (line + knot) * (0.3 + 0.3 * sweep) + sand * 0.2 + base * 0.85) * top * edge;
+  float a = (0.05 + (line + knot) * (0.24 + 0.24 * sweep) + sand * 0.15 + base * 0.55) * top * edge;
   a += uPulse * 0.45 * top * edge;
-  a *= smoothstep(vUv.y - 0.12, vUv.y, uAlpha * 1.14);
+  a *= smoothstep(p.y / uSize.y - 0.12, p.y / uSize.y, uAlpha * 1.14);
+  a = min(a, 2.0);
+  // 离得越远越淡（2026-12-12 用户：「这个光很干扰我的视线，我明明离得很远还能看到这么大一坨」）：
+  // 结界是给身边的人看的——12 m 内照常亮，40 m 外只剩一层淡淡的轮廓，不在远处糊成一团光、挡住后面的路和怪
+  a *= 1.0 - 0.82 * smoothstep(12.0, 40.0, vDist);
   vec3 col = mix(uColor, vec3(1.0, 0.93, 0.78), clamp(base * 0.55 + knot * 0.35, 0.0, 1.0));
-  gl_FragColor = vec4(col * 1.15, a * min(1.0, uAlpha * 3.0));
+  gl_FragColor = vec4(col * 0.95, a * min(1.0, uAlpha * 3.0));
 }`;
 
 class SealWall {
@@ -163,7 +170,10 @@ class SealWall {
     this.mat.uniforms.uTime.value = t;
     this.mat.uniforms.uAlpha.value = this.alpha;
     this.mat.uniforms.uPulse.value = this.pulse;
-    this.stripMat.opacity = 0.55 * this.alpha + 0.3 * this.pulse * this.alpha;
+    // 贴地那条符线也跟着远淡（同着色器里的 12 → 40 m）
+    const cam = (this.ctx as unknown as { camera?: THREE.Camera }).camera?.position;
+    const k = cam ? Math.min(1, Math.max(0, (cam.distanceTo(this.center) - 12) / 28)) : 0;
+    this.stripMat.opacity = (0.45 * this.alpha + 0.3 * this.pulse * this.alpha) * (1 - 0.82 * k * k * (3 - 2 * k));
   }
 
   dispose(): void {
@@ -306,10 +316,14 @@ uniform float uOpen, uTime, uFlash;
 varying float vOrder;
 varying float vGlow;
 void main() {
-  float lit = smoothstep(vOrder - 0.08, vOrder, uOpen);
-  float beat = 0.72 + 0.28 * sin(uTime * 2.6 - vOrder * 5.0);
-  float a = vGlow * lit * beat + uFlash * vGlow;
-  gl_FragColor = vec4(mix(vec3(1.0, 0.62, 0.16), vec3(1.0, 0.95, 0.75), vGlow * vGlow) * 2.2, a);
+  // 插值量先夹回 0..1（2026-12-12）：远处几乎侧对镜头的细裂缝，多重采样时片元取到三角形外面，vGlow 被外推成几十上百——
+  // 颜色是 mix(橙, 浅黄, vGlow²)，红固定 1、绿蓝跟着 vGlow² 暴涨，HDR 目标里一个像素到了上万，泛光晕成一大团青光，
+  // 隔着几十米横在夹道口挡视线（用户：「这个光很干扰我的视线，我明明离得很远还能看到这么大一坨」）
+  float g = clamp(vGlow, 0.0, 1.0), o = clamp(vOrder, 0.0, 1.0);
+  float lit = smoothstep(o - 0.08, o, uOpen);
+  float beat = 0.72 + 0.28 * sin(uTime * 2.6 - o * 5.0);
+  float a = clamp(g * lit * beat + uFlash * g, 0.0, 2.0);
+  gl_FragColor = vec4(mix(vec3(1.0, 0.62, 0.16), vec3(1.0, 0.95, 0.75), g * g) * 2.2, a);
 }`;
 
 /** 封石上的裂纹：一条从脚到顶的主裂缝，沿途分叉。order = 离主裂缝根部多远（打得越多亮得越远） */
