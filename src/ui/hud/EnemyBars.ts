@@ -45,6 +45,7 @@ interface Slot {
   anchor: HTMLDivElement;
   bar: HTMLDivElement;
   nameRow: HTMLDivElement;
+  control: HTMLDivElement;
   status: HTMLDivElement;
   shieldRow: HTMLDivElement;
   shieldFill: HTMLDivElement;
@@ -93,7 +94,7 @@ const _p = { x: 0, y: 0, z: 0 };
 /** 头顶：身体顶上 + 0.3 m（Unity 用碰撞体包围盒顶） */
 export function headOf(e: IEnemy, out: THREE.Vector3): THREE.Vector3 {
   e.getHeadCenter(out);
-  const top = Math.max(out.y + 0.2, e.position.y + e.height);
+  const top = Math.max(out.y + 0.2, e.position.y + e.height + (e.barHeadroom ?? 0));
   out.y = top + HeadLift;
   return out;
 }
@@ -150,13 +151,16 @@ export class EnemyBars extends HudWidget {
       if (!e || !e.alive || e.isBoss || e.untargetable) continue;
       const elite = e.isElite;
       const damaged = e.hp < e.maxHp - 0.01 || e.shield < e.maxShield - 0.01 || e.armor < e.maxArmor - 0.01;
-      if (!elite && !damaged) continue;
+      // 完好的守军只在玩家瞄向它且有动作提示时显示，避免远处同时亮起整排文字。
+      const cue = e.def?.id?.startsWith('clay_') ? e.combatCue : undefined;
+      if (!elite && !damaged && !cue) continue;
 
       let slot = this.byEnemy.get(e) ?? null;
       headOf(e, _head);
       _rel.copy(_head).sub(camPos);
       const dist = _rel.length();
-      if (dist > MAX_DIST || _rel.dot(_fwd) < 0.2 * dist) continue;
+      const centered = _rel.dot(_fwd) > .986 * dist;
+      if (dist > MAX_DIST || _rel.dot(_fwd) < 0.2 * dist || (!elite && !damaged && !centered)) continue;
       if (!this.ctx.project(_head, _p)) continue;
       if (_p.x < -0.04 * size.x || _p.x > 1.04 * size.x || _p.y < -0.04 * size.y || _p.y > 1.05 * size.y) continue;
 
@@ -193,13 +197,13 @@ export class EnemyBars extends HudWidget {
         slot.occluded = ctx.world.segmentBlocked(camPos, _body);
       }
       const fade = dist > MAX_DIST - 6 ? Math.min(1, Math.max(0, (MAX_DIST - dist) / 6)) : 1;
-      const op = (slot.occluded ? 0.35 : 1) * fade;
+      const op = (slot.occluded ? elite || damaged ? 0.35 : 0 : 1) * fade;
       if (Math.abs(op - slot.opacity) > 0.02) {
         slot.opacity = op;
         setOpacity(slot.anchor, op);
       }
       this.syncLayers(slot, e, now, trailStep);
-      this.syncStatus(slot, e, now);
+      this.syncStatus(slot, e, now, centered && !slot.occluded ? cue : undefined);
     }
 
     // 回收本帧没用到的
@@ -255,7 +259,16 @@ export class EnemyBars extends HudWidget {
     }
   }
 
-  private syncStatus(s: Slot, e: IEnemy, now: number): void {
+  private syncStatus(s: Slot, e: IEnemy, now: number, cue?: string): void {
+    const left=Math.max(e.stunTime,e.dazedRemaining??0);
+    const palace=e.isElite&&this.game.stage?.stage?.map==='0-1';
+    const message=cue ? (left > 0 ? (e.stunTime>0?'眩晕':cue)+'  '+left.toFixed(1)+' s' : cue)
+      : !palace?'':left>0?'眩晕  '+(Math.ceil(left*10)/10).toFixed(1)+' s':
+      e.maxArmor>0&&e.armor<=0?'破甲':e.maxShield>0&&e.shield<=0?'破盾':'';
+    if(s.control.textContent!==message)s.control.textContent=message;
+    show(s.control,!!message);
+    toggle(s.bar,'is-bound',(palace||!!cue)&&left>0);
+    toggle(s.bar,'is-palace-elite',palace);
     let mask = 0, elems = 0;
     for (let i = 0; i < BADGES.length; i++) {
       const view = e.statuses.get(BADGES[i].id);
@@ -349,6 +362,8 @@ export class EnemyBars extends HudWidget {
     const affix = text('sf-ebar__affix', nameRow);
     show(affix, false);
     const nameText = text('sf-ebar__nametext', nameRow, '', UIFontRole.Title);
+    const control=text('sf-ebar__control',bar);
+    show(control,false);
     const status = el('sf-ebar__status', bar);
     const badges: HTMLDivElement[] = [], glows: HTMLDivElement[] = [], stacks: HTMLDivElement[] = [];
     for (const b of BADGES) {
@@ -377,7 +392,7 @@ export class EnemyBars extends HudWidget {
     paint(hpFill, barShade(HpHi));
     anchor.style.display = 'none';
     return {
-      anchor, bar, nameRow, status, shieldRow, shieldFill, armorRow, armorFill, hpRow, hpFill, hpTrail, nameText, affix, badges, glows, stacks,
+      anchor, bar, nameRow, control, status, shieldRow, shieldFill, armorRow, armorFill, hpRow, hpFill, hpTrail, nameText, affix, badges, glows, stacks,
       stackV: [-1, -1, -1, -1], enemy: null, stamp: 0, statusMask: -1, react: -1, x: NaN, y: 0, scale: -1, opacity: -1, shield: -1, armor: -1, hp: -1,
       trail: 1, trailHold: 0, occlNext: 0, hasShield: true, hasArmor: true, occluded: false, elite: false, name: '\0', affixId: '\0', seed: this.seedN++ * 7919, seal: new EliteSeal(bar), barH: 24,
     };

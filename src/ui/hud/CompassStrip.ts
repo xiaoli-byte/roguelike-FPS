@@ -146,7 +146,7 @@ export class CompassStrip extends HudWidget {
     const g = this.game;
     const p = g.player;
     const model = this.model;
-    const show = !!p && !!model && !this.bossShown();
+    const show = !!p && !!model && !this.bossShown() && g.stage?.stage?.map !== '0-1';
     this.visible = show;
     if (!show || !model) return;
     model.update(g);

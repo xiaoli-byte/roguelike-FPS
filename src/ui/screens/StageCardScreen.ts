@@ -73,10 +73,11 @@ export class StageCardScreen extends UIScreen {
     const root = (this.rootEl = el('sf-stagecard', null, 'stage-card'));
     el('sf-stagecard__bg', root);
     paint(el('sf-stagecard__glow', root), radialSoft(Gold));
-    this.panel = el('sf-stagecard__panel', root);
+    this.panel = el('sf-frame sf-stagecard__panel', root);
     this.chapter = text('sf-stagecard__chapter', this.panel, '');
-    this.title = text('sf-stagecard__title', this.panel, '', UIFontRole.Title);
-    text('sf-stagecard__done', this.panel, '完 成', UIFontRole.Title);
+    const titleRow = el('sf-stagecard__heading', this.panel);
+    this.title = text('sf-stagecard__title', titleRow, '', UIFontRole.Title);
+    text('sf-stagecard__done sf-seal', titleRow, '通关', UIFontRole.Title);
     this.stats = el('sf-stagecard__stats', this.panel);
     const next = el('sf-stagecard__next', this.panel);
     this.nextLabel = text('sf-stagecard__nextlabel', next, '下一关');

@@ -13,7 +13,7 @@ import { el, show, text, toggle } from '../toolkit/el';
 import { UIFontRole } from '../toolkit/UIFonts';
 import { type BlockState, UIScreen } from '../toolkit/UIRouter';
 import { GoldHi, css } from '../toolkit/UITheme';
-import { easeOut, gameModal, paintDots } from './ScreenKit';
+import { btn, easeOut, gameModal, paintDots } from './ScreenKit';
 
 export const MAP_ID = 'map';
 
@@ -35,6 +35,7 @@ export class MapScreen extends UIScreen {
   private frame!: HTMLDivElement;
   private box!: HTMLDivElement;
   private image!: HTMLDivElement;
+  private guide!: HTMLDivElement;
   private marksLayer!: HTMLDivElement;
   private player!: HTMLDivElement;
   private playerIcon!: HTMLDivElement;
@@ -43,6 +44,10 @@ export class MapScreen extends UIScreen {
   private sub!: HTMLDivElement;
   private targetLine!: HTMLDivElement;
   private empty!: HTMLDivElement;
+  private hint!: HTMLButtonElement;
+  private signal!: HTMLDivElement;
+  private signals!: HTMLDivElement;
+  private scaleBar!: HTMLDivElement;
   private readonly shownMarks: { marker: MapMarker; el: HTMLDivElement }[] = [];
   private openedAt = 0;
   private readonly modal = gameModal(() => this.ctx);
@@ -72,27 +77,37 @@ export class MapScreen extends UIScreen {
   protected build(): HTMLElement {
     const root = el('sf-map', null, 'map');
     el('sf-backdrop sf-map__backdrop', root);
-    this.frame = el('sf-map__frame', root);
+    this.frame = el('sf-frame sf-map__frame', root);
     const head = el('sf-map__head', this.frame);
-    this.title = text('sf-map__title', head, '行旅图', UIFontRole.Title);
+    text('sf-panel__title', head, '行旅图', UIFontRole.Title);
+    this.title = text('sf-map__title', head, '', UIFontRole.Title);
     this.sub = text('sf-map__sub', head, '');
     el('sf-grow', head);
-    text('sf-panel__hint', head, 'M / Esc 关闭');
-    this.box = el('sf-map__box', this.frame);
+    this.hint = btn(this.ctx, '关闭', 'sf-btn--ghost sf-btn--sm', head, () => this.close());
+    const body = el('sf-map__body', this.frame);
+    const maps = el('sf-map__panels', body);
+    this.box = el('sf-map__box', maps);
+    this.guide = el('sf-map__box', maps);
+    this.guide.classList.add('sf-map__guide');
     this.image = el('sf-map__image', this.box);
     this.empty = text('sf-map__empty', this.box, '本区域没有俯视图');
     this.marksLayer = el('sf-map__marks', this.box);
+    this.signals = el('sf-map__signals', this.marksLayer);
     this.ring = el('sf-map__ring', this.marksLayer);
     this.player = el('sf-map__player', this.marksLayer);
     this.playerIcon = el('sf-map__playericon', this.player);
     this.playerIcon.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(PLAYER_SVG)}")`;
     this.playerIcon.style.backgroundSize = '100% 100%';
-    const north = el('sf-map__north', this.box);
+    this.scaleBar = text('sf-map__scale', maps, '', UIFontRole.Number);
+    const north = el('sf-map__north', maps);
     text('sf-map__northglyph', north, '北', UIFontRole.Title);
     text('sf-map__northarrow', north, '▲');
-    const foot = el('sf-map__foot', this.frame);
+    const foot = el('sf-map__foot', body);
+    text('sf-section__title', el('sf-section', foot), '当前目标', UIFontRole.Title);
     this.targetLine = text('sf-map__target', foot, '', UIFontRole.Title);
+    this.signal = text('sf-map__signal', foot, '');
     el('sf-grow', foot);
+    text('sf-section__title', el('sf-section', foot), '图例', UIFontRole.Title);
     const legend = el('sf-map__legend', foot);
     const item = (glyph: string, color: string, label: string, done = false) => {
       const it = el('sf-map__legenditem', legend);
@@ -101,6 +116,7 @@ export class MapScreen extends UIScreen {
       text('sf-map__glyph', badge, glyph, UIFontRole.Title).style.color = color;
       text('sf-map__legendtext', it, label);
     };
+    item('▲', '#b8eaff', '你的位置');
     for (const k of LEGEND) item(markerGlyph(k), css(markerColor(k, 'idle')), kindName(k));
     item('战', css(markerColor('site', 'done')), '已完成', true);
     return root;
@@ -128,6 +144,7 @@ export class MapScreen extends UIScreen {
   /** 按当前状态重建：底图、范围、图框尺寸、地点、玩家 */
   rebuild(): void {
     const ctx = this.ctx;
+    this.hint.textContent = this.keys.label('map') + ' / Esc  关闭';
     const model = this.model;
     model.update(ctx);
     const mk = model.markers, snap = model.snap;
@@ -147,7 +164,27 @@ export class MapScreen extends UIScreen {
     if (s.total > 0) parts.push(`肃清 ${s.done}/${s.total}`);
     this.sub.textContent = parts.join(' · ');
 
-    this.boxSize = mapBoxSize(this.panel.x, this.panel.y, this.area);
+    // 侧栏固定，底图按原比例缩放。大地图和雷达都使用同一组世界坐标。
+    const width = Math.min(this.panel.x - 420, 1500);
+    const height = Math.min(this.panel.y, 1020);
+    this.boxSize = mapBoxSize(width, height, this.area);
+    const guide = ctx.stage?.exploration?.mapGuide?.();
+    show(this.guide, !!guide);
+    toggle(this.frame, 'has-guide', !!guide);
+    if (guide) {
+      // 地图保持原投影，局部图单独分配空间，不占用世界坐标。
+      const ratio = this.boxSize.w / this.boxSize.h;
+      const size = mapBoxSize(width - 14, height, [0, ratio + .92, 0, 1]);
+      this.boxSize = { w: Math.round(size.h * ratio), h: size.h };
+      this.guide.style.width = Math.round(size.h * .92) + 'px';
+      this.guide.style.height = size.h + 'px';
+      this.guide.style.background = `url("${guide}") center / contain no-repeat`;
+    } else this.guide.style.background = '';
+    const pixelsPerMeter = this.boxSize.w / Math.max(1, this.area[1] - this.area[0]);
+    const units = [1, 2, 5, 10, 20, 50, 100, 200].filter(n => n * pixelsPerMeter <= 142);
+    const meters = units.at(-1) ?? 1;
+    this.scaleBar.style.width = meters * pixelsPerMeter + 'px';
+    this.scaleBar.textContent = meters + ' 米';
     this.box.style.width = `${this.boxSize.w}px`;
     this.box.style.height = `${this.boxSize.h}px`;
     if (snap.image) {
@@ -165,7 +202,10 @@ export class MapScreen extends UIScreen {
       badge.style.borderColor = c;
       text('sf-map__glyph', badge, markerGlyph(k.kind), UIFontRole.Title).style.color = c;
       const label = text('sf-map__name', e, k.name);
+      // 有场地详图的关卡在总图边缘已标出房名，中心只保留状态徽记和玩家箭头。
+      if (guide && k.kind === 'site') show(label, false);
       toggle(e, 'is-done', k.state === 'done');
+      toggle(e, 'is-right', worldToMap(this.area, k.x, k.z).u > .65);
       toggle(e, 'is-target', k === mk.target);
       if (k === mk.target) label.style.color = css(GoldHi);
       this.place(e, k.x, k.z);
@@ -176,7 +216,25 @@ export class MapScreen extends UIScreen {
     const t = mk.target;
     show(this.ring, !!t);
     if (t) this.place(this.ring, t.x, t.z);
-    this.targetLine.textContent = !t ? '' : `目标　${mk.targetVerb ? mk.targetVerb + ' · ' : ''}${t.name} · ${Math.round(t.distance)} 米`;
+    const verb = mk.targetVerb;
+    const action = t && verb.endsWith(t.name) ? verb : [verb, t?.name].filter(Boolean).join(' · ');
+    this.targetLine.textContent = t ? `${action} · ${Math.round(t.distance)} 米` : '自由探索';
+
+    this.signals.replaceChildren();
+    const info = ctx.stage?.exploration;
+    const cue = info?.palaceSignal;
+    this.signal.textContent = cue?.label ?? '';
+    show(this.signal, !!cue);
+    for (const p of cue?.points ?? []) {
+      const pin = el('sf-map__pin', this.signals);
+      toggle(pin, 'is-active', !!cue?.active);
+      this.place(pin, p.x, p.z);
+    }
+    if (info?.unreadCrane) {
+      const p = info.unreadCrane;
+      const note = text('sf-map__note', this.signals, '笺', UIFontRole.Title);
+      this.place(note, p.x, p.z);
+    }
 
     show(this.player, !!pos);
     if (pos) {

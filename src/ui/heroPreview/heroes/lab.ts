@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { HEROES } from '../../../player/Heroes';
 import { getWeaponDef } from '../../../weapons/WeaponDefs';
-import { buildGunModel } from '../../../weapons/WeaponModels';
+import { buildDisplayProp } from './displayProp';
 import { buildHeroModel } from './index';
 import { AssetLibrary } from '../../../assets/AssetLibrary';
 import { heroWhiteReview } from '../../../dev/heroWhiteReview';
@@ -51,7 +51,7 @@ const rig = buildHeroModel(hero.id, hero.color);
 scene.add(rig.root);
 if (params.get('nogun') !== '1') {
   const def = getWeaponDef(hero.startingWeapon);
-  rig.hand.add(buildGunModel(def.id, 0, def.element).root);
+  rig.hand.add(buildDisplayProp(def.id));
 }
 // fid=序号&fu=秒：把待机小动作定格在某一帧（heroShows.ts 的 fidgets）
 if (params.has('fid')) rig.root.userData.forceFidget = { index: Number(params.get('fid')), u: Number(params.get('fu') ?? 1) };

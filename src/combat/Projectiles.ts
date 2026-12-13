@@ -1,3 +1,4 @@
+import type { IFxExtras } from '../fx/extras';
 /**
  * 投射物系统：对象池、运动（速度 + 重力 + 追踪）、逐帧线段检测防穿透、反弹 / 滚动、穿透、爆炸与回调。
  *
@@ -442,7 +443,7 @@ export class ProjectileSystem implements IProjectileSystem {
     // 敌方弩矢也带一条细拖尾：飞行方向一眼可读，方便侧移躲避
     const hostileArrow = p.owner === 'enemy' && (p.visual === 'arrow' || p.visual === 'bolt');
     if (
-      p.visual === 'rocket' || p.visual === 'grenade' || hostileArrow || p.visual === 'glaive' || p.visual === 'firebird'
+      p.visual === 'rocket' || p.visual === 'grenade' || hostileArrow || p.visual === 'glaive' || p.visual === 'firebird' || p.visual === 'windPearl'
       || (p.homing > 0 && p.visual !== 'arrow')
     ) {
       const trail = this.acquireTrail();
@@ -1132,6 +1133,9 @@ export class ProjectileSystem implements IProjectileSystem {
       req = { ...base, headshot: false, point: undefined, direction: undefined };
     } else {
       req = { base: 0, element: p.element, source: 'explosion' };
+    }
+    if (p.visual === 'windPearl') {
+      (this.ctx.fx as Partial<IFxExtras>).baihuRoar?.(center, p.explosionRadius, p.color);
     }
     this.ctx.combat.explode(center, p.explosionRadius, req, { playerDamage: p.selfDamage, color: p.color });
   }

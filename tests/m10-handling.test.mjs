@@ -746,6 +746,7 @@ async function weaponSystem() {
         init() {} setWeapon() {} prune() {} update() {} clearTransient() {} resetModels() {} setVisible() {} bladeView() { return null; }
         getMuzzleWorld(o) { return o; } onShot() {} dryKick() {} shellInserted() { this.shells++; } rack() { this.racks++; } }`),
     './WeaponDefs': defsUrl,
+    './PalaceSkills': await ts('../src/weapons/PalaceSkills.ts'),
     './demonBlade/DemonBlade': data('export class DemonBlade { constructor() { this.active = false; this.pose = {}; } init() {} tick() {} stow() {} resetForRun() {} }'),
     './WeaponModels': data('export function buildWorldModel() { return null; }'),
     './WeaponStats': await ts('../src/weapons/WeaponStats.ts', {

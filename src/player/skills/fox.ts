@@ -2,6 +2,7 @@
  * 燎 · 爆竹游侠（小熊猫）：燃爆雷（E）、尾焰火灵（Q）、余烬（被动）。
  */
 import * as THREE from 'three';
+import { rank } from './illumination';
 import type { GameContext, HeroDef, IEnemy } from '../../core/types';
 import { TAU } from '../../core/math';
 import {
@@ -24,7 +25,7 @@ const GRENADE_KNOCKBACK = 7;
 const FOXFIRE_COUNT = 9;
 const FOXFIRE_DURATION = 3;
 const FOXFIRE_FIRST = 0.3;
-const FOXFIRE_INTERVAL = (FOXFIRE_DURATION - FOXFIRE_FIRST) / (FOXFIRE_COUNT - 1);
+let foxCount=FOXFIRE_COUNT;
 const FOXFIRE_DAMAGE = 60;
 const FOXFIRE_SPEED = 17;
 const FOXFIRE_HOMING = 7;
@@ -121,7 +122,7 @@ const blazeGrenade: HeroSkillDef = {
     if (!ctx.player.alive) return false;
     handOrigin(ctx, _pos);
     throwVelocity(ctx, GRENADE_SPEED, GRENADE_LIFT, _vel);
-    const r = GRENADE_RADIUS * radiusScale(ctx);
+    const r = (GRENADE_RADIUS + .6*rank(ctx,'secondary')) * radiusScale(ctx);
     const damage = skillHit(GRENADE_DAMAGE, 'fire', 1);
     damage.knockback = GRENADE_KNOCKBACK;
     // 看得见的是爆竹模型（flyProp），结算伤害的投射物沿同一条抛物线飞、本身不可见
@@ -190,7 +191,7 @@ function ensureOrbs(): void {
   orbGlowMat = new THREE.MeshBasicMaterial({
     color: SKILL_COLORS.fire, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending,
   });
-  for (let i = 0; i < FOXFIRE_COUNT; i++) {
+  for (let i = 0; i < FOXFIRE_COUNT+6; i++) {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(orbCoreGeo, orbCoreMat));
     g.add(new THREE.Mesh(orbGlowGeo, orbGlowMat));
@@ -215,7 +216,7 @@ const foxSession = new EffectSession(() => {
 
 function orbPosition(ctx: GameContext, i: number, out: THREE.Vector3): THREE.Vector3 {
   const p = ctx.player;
-  const a = foxT * 2.6 + (i / FOXFIRE_COUNT) * TAU;
+  const a = foxT * 2.6 + (i / foxCount) * TAU;
   const r = 1.0 + 0.08 * Math.sin(foxT * 5 + i);
   return out.set(
     p.position.x + Math.sin(a) * r,
@@ -313,7 +314,8 @@ const nineTails: HeroSkillDef = {
     foxT = 0;
     foxLaunched = 0;
     foxTargeted.clear();
-    for (let i = 0; i < orbs.length; i++) {
+    foxCount=FOXFIRE_COUNT+rank(ctx,'primary')*2;
+    for (let i = 0; i < foxCount; i++) {
       const o = orbs[i];
       o.scale.setScalar(0.01);
       orbPosition(ctx, i, o.position);
@@ -342,15 +344,16 @@ const nineTails: HeroSkillDef = {
     }
     foxT += dt;
     const grow = Math.min(1, foxT / 0.25);
-    for (let i = foxLaunched; i < orbs.length; i++) {
+    for (let i = foxLaunched; i < foxCount; i++) {
       const o = orbs[i];
       orbPosition(ctx, i, o.position);
       o.scale.setScalar(grow * (0.9 + 0.15 * Math.sin(foxT * 12 + i * 2.1)));
     }
-    while (foxLaunched < FOXFIRE_COUNT && foxT >= FOXFIRE_FIRST + foxLaunched * FOXFIRE_INTERVAL) {
+    const interval=(FOXFIRE_DURATION-FOXFIRE_FIRST)/(foxCount-1);
+    while (foxLaunched < foxCount && foxT >= FOXFIRE_FIRST + foxLaunched * interval) {
       launchFoxfire(ctx, foxLaunched++);
     }
-    if (foxLaunched >= FOXFIRE_COUNT) foxSession.end();
+    if (foxLaunched >= foxCount) foxSession.end();
   },
   isActive: () => foxSession.active,
   reset: () => foxSession.end(),
@@ -373,8 +376,12 @@ export const FOX: HeroDef = {
     name: '余烬',
     description: `对处于灼烧状态的敌人造成的所有伤害提高 ${Math.round(EMBER_BONUS * 100)}%。`,
     apply(ctx) {
-      const off = ctx.combat.addOutgoingModifier((enemy) => (enemy.statuses.has('burn') ? 1 + EMBER_BONUS : 1));
-      return () => off();
+      const off = ctx.combat.addOutgoingModifier((enemy) => (enemy.statuses.has('burn') ? 1 + EMBER_BONUS + .08*rank(ctx,'passive') : 1));
+      const sparks=ctx.events.on('enemy:killed',({enemy,result})=>{
+        const tier=rank(ctx,'passive');
+        if(tier>=2&&ctx.player.alive&&!result.request?.tags?.includes('purge')&&enemy.statuses.has('burn'))ctx.player.addShield((tier-1)*3);
+      });
+      return () => {off();sparks();};
     },
   },
 };

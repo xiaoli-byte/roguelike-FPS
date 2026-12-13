@@ -1,3 +1,4 @@
+import { opening } from '../../player/skills/illumination';
 /**
  * 整局结算（照译 Unity G/UI/Screens/SummaryScreen.cs，样式 css/screens/menu.css 的 .sf-summary）：
  *   大字「胜利 / 败北」（逐字落墨）+ 题记、英雄徽记与止步关卡、六格数值（用时 / 清关 / 击杀 / 总伤害 / 灵石 / 获得魂晶，错开滚动计数）、
@@ -14,7 +15,8 @@ import { UIFontRole } from '../toolkit/UIFonts';
 import { UIIcon } from '../toolkit/UIIcons';
 import { type BlockState, UIScreen } from '../toolkit/UIRouter';
 import { Cinnabar, Gold, paint, radialSoft, rarityClass, withAlpha } from '../toolkit/UITheme';
-import { btn, clock, crest, easeOut, icon, num, setCrest } from './ScreenKit';
+import { HERO_SELECT_ID } from './MainMenuScreen';
+import { btn, clock, crest, easeOut, icon, num, scroll, setCrest } from './ScreenKit';
 
 export const SUMMARY_ID = 'summary';
 export const COUNT_TIME = 0.9, COUNT_DELAY = 0.35, COUNT_STAGGER = 0.09;
@@ -72,27 +74,36 @@ export class SummaryScreen extends UIScreen {
     el('sf-summary__bg', root);
     this.glow = el('sf-summary__glow', root);
     this.panel = el('sf-summary__panel', root);
-    const title = el('sf-summary__title', this.panel);
+    const verdict = el('sf-summary__verdict', this.panel);
+    const title = el('sf-summary__title', verdict);
     for (let i = 0; i < 2; i++) this.titleChars.push(text('sf-summary__char', title, '', UIFontRole.Title));
-    this.epitaph = text('sf-summary__epitaph', this.panel, '');
-    this.heroRow = el('sf-summary__hero', this.panel);
+    this.epitaph = text('sf-summary__epitaph', verdict, '');
+    const report = el('sf-summary__report', this.panel);
+    this.heroRow = el('sf-summary__hero', report);
     this.crestEl = crest(null, this.heroRow);
     const hi = el('sf-summary__heroinfo', this.heroRow);
     this.heroName = text('sf-summary__heroname', hi, '', UIFontRole.Title);
     this.reach = text('sf-summary__reach', hi, '');
-    this.stats = el('sf-summary__stats', this.panel);
-    this.essenceNoteEl = text('sf-summary__essence', this.panel, '');
-    const lists = el('sf-summary__lists', this.panel);
+    el('sf-grow', this.heroRow);
+    text('sf-summary__caption', this.heroRow, '征程战报', UIFontRole.Title);
+    this.stats = el('sf-summary__stats', report);
+    this.essenceNoteEl = text('sf-summary__essence', report, '');
+    const lists = el('sf-summary__lists', report);
     const sc = el('sf-summary__list', lists);
     text('sf-summary__listtitle', sc, '秘卷', UIFontRole.Title);
-    this.scrollChips = el('sf-chips', sc);
+    this.scrollChips = scroll('sf-chips', sc);
     const wc = el('sf-summary__list', lists);
     text('sf-summary__listtitle', wc, '武器', UIFontRole.Title);
     this.weaponChips = el('sf-chips', wc);
-    const foot = el('sf-summary__foot', this.panel);
+    const foot = el('sf-summary__foot', report);
     this.retryBtn = btn(ctx, '再来一局', 'sf-btn--primary sf-btn--wide sf-sound-confirm', foot, () => this.retry());
     this.retryBtn.dataset.name = 'summary-retry';
-    btn(ctx, '主菜单', 'sf-btn--ghost sf-btn--wide', foot, () => this.toMenu()).dataset.name = 'summary-menu';
+    btn(ctx, '重选英雄', 'sf-btn--wide', foot, () => {
+      const hero = this.summary?.heroId;
+      this.toMenu();
+      this.router?.open(HERO_SELECT_ID, hero);
+    }).dataset.name = 'summary-heroes';
+    btn(ctx, '主菜单', 'sf-btn--ghost', foot, () => this.toMenu()).dataset.name = 'summary-menu';
     return root;
   }
 
@@ -100,7 +111,7 @@ export class SummaryScreen extends UIScreen {
   retry(): void {
     const id = this.summary?.heroId ?? this.ctx.heroes[0]?.id ?? '';
     this.close();
-    this.ctx.game.startRun(id);
+    this.ctx.game.startRun(id, opening(this.ctx));
   }
 
   /** 「主菜单」（这一局已经结算过） */
@@ -118,6 +129,7 @@ export class SummaryScreen extends UIScreen {
     const s = (this.summary = (arg as RunSummary | null) ?? this.summary ?? ({ victory: false, heroId: '', chapter: 0, stageIndex: 0, stagesCleared: 0, kills: 0, damageDealt: 0, time: 0, coins: 0, essenceEarned: 0, scrolls: [], weapons: [] } as RunSummary));
     this.openedAt = this.now();
     const hero = this.ctx.heroes.find((h) => h.id === s.heroId) ?? null;
+    this.rootEl.dataset.hero = hero?.id ?? '';
     toggle(this.rootEl, 'sf-summary--victory', s.victory);
     toggle(this.rootEl, 'sf-summary--defeat', !s.victory);
     paint(this.glow, radialSoft(s.victory ? withAlpha(Gold, 0.32) : withAlpha(Cinnabar, 0.36)));
@@ -147,6 +159,7 @@ export class SummaryScreen extends UIScreen {
     this.essenceNoteEl.textContent = essenceNote(s.essenceEarned, s.victory ? VICTORY_BONUS : 0);
 
     this.scrollChips.replaceChildren();
+    this.scrollChips.scrollTop = 0;
     const list = (s.scrolls ?? []).slice().sort((a, b) => b.rarity - a.rarity);
     if (list.length === 0) text('sf-empty', this.scrollChips, '本局未获得秘卷');
     for (const e of list) {

@@ -32,11 +32,12 @@ export class UnitySceneView {
   mechanisms: MechanismSystem | null = null;
   /** 第一章美术重建层（src/world/desert/）：远景、沙丘脊、环境特效、补光、新模型 */
   desert: DesertArtLayer | null = null;
+  prologue?: import('./prologue/view').PalaceView;
 
   constructor(private readonly ctx: GameContext, private readonly document: UnitySceneDocument, features: { environment?: boolean; groundCover?: boolean; colliders?: boolean; mechanisms?: boolean; reportEnvironment?: (stage: string) => void } = {}) {
     this.group.name = `unity-scene-${document.id}`;
     const art = desertArt(document.id);
-    this.environment = features.environment === false ? null
+    this.environment = features.environment === false || document.prologue ? null
       : new UnityEnvironmentView(ctx, document.environment, this.group, features.reportEnvironment, {
         chapter: Number.parseInt(document.id, 10) || 1, baseY: unityAtmosphereBaseY(document),
         profile: art?.atmosphere, clouds: art?.clouds, shafts: art?.shafts, wind: art?.wind,
@@ -46,6 +47,13 @@ export class UnitySceneView {
       features.colliders === false ? Promise.resolve() : loadUnityColliders(document, ctx.world),
     ]).then(async () => {
       if (this.disposed) return;
+      if (document.prologue) {
+        const { PalaceView } = await import('./prologue/view');
+        if (this.disposed) return;
+        this.prologue = new PalaceView(ctx, document.prologue);
+        this.group.add(this.prologue.group);
+        return;
+      }
       const roots = new Map<string, THREE.Object3D[]>();
       const terrainMaterials: Promise<void>[] = [];
       await Promise.all(document.renderers.map(async renderer => {
@@ -143,6 +151,7 @@ export class UnitySceneView {
     this.activators?.update(dt);
     this.mechanisms?.update(dt);
     this.desert?.update(dt, t);
+    this.prologue?.update(dt, t);
     renderUnityWaterDepth(this.ctx, new Set([...this.animatedMaterials].filter(material => material.userData.unityWater)));
     for (const material of this.animatedMaterials) material.uniforms.uTime.value = t;
   }
@@ -151,6 +160,8 @@ export class UnitySceneView {
     this.disposed = true;
     if (this.mechanisms && fallRecoveryHooks.safe === this.mechanisms.safe) fallRecoveryHooks.safe = null;
     this.desert?.dispose();
+    this.prologue?.dispose();
+    this.prologue = undefined;
     this.desert = null;
     this.mechanisms?.dispose();
     this.mechanisms = null;

@@ -1,19 +1,21 @@
-/**
- * 局外天赋（照译 Unity G/UI/Screens/TalentScreen.cs，样式 css/screens/menu.css 的 .sf-talents）：花魂晶升级，对之后的每一局永久生效。
- * 两列天赋行：名字 + 等级、说明、等级菱形 +「当前 / 下一级」效果、购买按钮（魂晶图标 + 价格；不够时变暗、按了抖一下出拒绝音；满级禁用）。
- * 右上魂晶余额，页脚「已点亮 n / 总级数」。数据都来自 ctx.meta（存档与天赋表）。主菜单里打开，不挡游戏；返回回主菜单。
- */
+/** 局外天赋。等级、价格和成长总数直接读取存档与天赋表。 */
 import type { GameContext, TalentDef } from '../../core/types';
 import { talentRow, talentTotals } from '../ScreenData';
 import { sfx } from '../dom';
 import { fmtStat } from '../labels';
 import { el, text, toggle } from '../toolkit/el';
+import { mark, type Mark } from '../toolkit/Marks';
 import { UIFontRole } from '../toolkit/UIFonts';
 import { UIIcon } from '../toolkit/UIIcons';
 import { type BlockState, UIScreen } from '../toolkit/UIRouter';
 import { btn, card, easeOut, icon, num, scroll } from './ScreenKit';
 
 export const TALENTS_SCREEN_ID = 'talents';
+
+const TALENT_MARKS: Record<string, Mark> = {
+  vitality: 'hp', barrier: 'ward', mastery: 'metal', lethal: 'critical', swift: 'speed',
+  reload: 'resume', affinity: 'flame', haste: 'hour', wealth: 'coin', fortune: 'luck',
+};
 
 interface Row {
   def: TalentDef;
@@ -33,7 +35,7 @@ export class TalentScreen extends UIScreen {
     return false;
   }
   override get defaultFocus(): HTMLElement | null {
-    return this.rows[0]?.buy ?? this.backBtn;
+    return this.rows.find(r => !r.buy.disabled)?.buy ?? this.backBtn;
   }
 
   readonly rows: Row[] = [];
@@ -63,6 +65,7 @@ export class TalentScreen extends UIScreen {
     this.grid = el('sf-talents__grid', scroll('sf-talents__scroll', this.frame));
     const foot = el('sf-panel__foot', this.frame);
     this.total = text('sf-talents__total', foot, '', UIFontRole.Number);
+    el('sf-talents__progress', foot);
     el('sf-grow', foot);
     this.backBtn = btn(this.ctx, '返回', 'sf-btn--primary', foot, () => this.close());
     return root;
@@ -85,6 +88,7 @@ export class TalentScreen extends UIScreen {
     }
     for (const def of all) {
       const e = el('sf-talent', this.grid, 'talent-' + def.id);
+      mark(TALENT_MARKS[def.id] ?? 'talent', el('sf-talent__stamp', e));
       const info = el('sf-talent__info', e);
       const buy = card(this.ctx, 'sf-buy sf-silent', e, () => this.buy(def));
       buy.dataset.name = 'buy-' + def.id;
@@ -99,6 +103,7 @@ export class TalentScreen extends UIScreen {
     this.essence.textContent = num(have);
     const tt = talentTotals(meta.talents, (id) => meta.talentLevel(id));
     this.total.textContent = `已点亮 ${tt.owned} / ${tt.total}`;
+    this.frame.style.setProperty('--progress', (tt.owned / Math.max(tt.total, 1) * 100) + '%');
     for (const r of this.rows) {
       const t = r.def;
       const v = talentRow(t, meta.talentLevel(t.id), have, (x) => fmtStat(t.stat, x));
@@ -122,6 +127,8 @@ export class TalentScreen extends UIScreen {
         text('sf-buy__cost', r.buy, num(v.cost), UIFontRole.Number);
       }
       r.buy.title = v.tooltip;
+      r.buy.disabled = v.maxed;
+      r.buy.setAttribute('aria-label', t.name + '，' + v.tooltip);
     }
   }
 
@@ -140,7 +147,9 @@ export class TalentScreen extends UIScreen {
       else r.shakeAt = this.now();
     }
     sfx(this.ctx, ok ? 'ui_confirm' : 'ui_deny');
+    const hadFocus = r && r.buy === document.activeElement;
     this.refresh();
+    if (hadFocus && r.buy.disabled) this.defaultFocus?.focus();
     return ok;
   }
 

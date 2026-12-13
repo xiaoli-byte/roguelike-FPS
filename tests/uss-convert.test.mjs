@@ -7,9 +7,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const lf = (s) => s.replace(/\r\n/g, '\n');
 const decls = (css) => Object.fromEntries([...css.matchAll(/^\s+([-\w]+): ([^;]+);$/gm)].map((m) => [m[1], m[2]]));
-const SCREENS = ['theme', 'hud', 'menu', 'screens', 'dialog', 'map', 'codex', 'scrolls', 'stagecard'];
+const SCREENS = ['theme', 'hud', 'menu', 'heroes', 'trades', 'screens', 'dialog', 'map', 'codex', 'scrolls', 'stagecard', 'palace'];
 
-test('界面样式：screens/index.css 按 theme 在前的顺序引入全部九份，styles.css 引入 screens/index.css', () => {
+test('界面样式：screens/index.css 按 theme 在前的顺序引入全部界面样式，styles.css 引入 screens/index.css', () => {
   const index = lf(readFileSync(new URL('src/ui/css/screens/index.css', root), 'utf8'));
   assert.deepEqual([...index.matchAll(/@import '\.\/(\w+)\.css';/g)].map((m) => m[1]), SCREENS);
   for (const f of SCREENS) assert.ok(existsSync(new URL(`src/ui/css/screens/${f}.css`, root)), `${f}.css`);

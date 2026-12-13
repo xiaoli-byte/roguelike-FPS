@@ -83,6 +83,63 @@ test('屋里（indoor）把外面的雨嘶闷掉：更暗；头顶的雨（roof�
   assert.ok(roof.db > inside.db + 3, `roof ${roof.db} vs muffled ${inside.db}`);
 });
 
+test('北冥 · 远鲸音高受控，编钟有起音和自然衰减', () => {
+  const adult=render({wind:0,whale:1,whalePitch:.09},2,.97);
+  const calf=render({wind:0,whale:1,whalePitch:.87},2,.97);
+  const bell=render({wind:0,chime:1},2,0);
+  const tail=render({wind:0,chime:1},5.4,4.1);
+  for(const v of [adult,calf,bell]) {
+    assert.equal(v.bad,0);
+    assert.ok(v.db>-48&&v.peak<.39);
+  }
+  assert.ok(calf.bright>adult.bright*1.6);
+  assert.ok(bell.db>tail.db+22);
+});
+
+test('北冥 · 冻潮短声听得出左右，结冰比预告响，消融后恢复安静', () => {
+  const sample=(phase,pan=.8,gain=1)=>render({wind:0},1.3,.49,
+    [{at:.5,msg:{type:'ice',phase,pan,gain}}]);
+  const warning=sample('warn'),solid=sample('freeze'),thaw=sample('thaw');
+  for(const v of [warning,solid,thaw]){
+    assert.ok(v.bad===0 && v.peak<.68 && v.db>-44,JSON.stringify(v));
+  }
+  assert.ok(solid.peak>warning.peak);
+  assert.ok(sample('freeze',0,.25).db<solid.db-10);
+  for(const pan of [-.8,.8]){
+    const p=processor({wind:0});
+    const l=new Float32Array(128),r=new Float32Array(128);
+    p.port.onmessage({data:{type:'ice',phase:'thaw',pan,gain:1}});
+    let left=0,right=0;
+    for(let i=0;i<SR*1.6;i+=128){
+      p.process([],[[l,r]],{});
+      for(let j=0;j<l.length;j++){left+=l[j]**2;right+=r[j]**2;}
+    }
+    assert.ok(pan<0?left>right*4:right>left*4);
+    assert.ok([...l,...r].every(v=>Math.abs(v)<.0001));
+  }
+});
+
+test('照夜地宫 · 诱兽铃和残钟分出高低，链轮与震荡可闻，余音消散',()=>{
+  const sound=(sound,from=.22,to=.56,gain=1)=>render({wind:0},to,from,[
+    {at:.2,msg:{type:'bronze',sound,pan:0,gain}},
+  ]);
+  const bell=sound('bell'),chime=sound('chime'),end=sound('strike'),chain=sound('chain');
+  for(const r of [bell,chime,end,chain]){
+    assert.equal(r.bad,0);assert.ok(r.db>-41&&r.peak<.96,JSON.stringify(r));
+  }
+  assert.ok(chime.bright>bell.bright*1.5&&bell.bright>end.bright);
+  assert.ok(sound('bell',.22,.56,.2).db<bell.db-10);
+  assert.ok(sound('strike',5.7,6).db<-60);
+});
+
+test('旧关卡停止环境声时，处理器退出而不是继续在后台合成', () => {
+  const p = processor({ wind: 0.5, roar: 0.8 });
+  const out = [[new Float32Array(128), new Float32Array(128)]];
+  assert.equal(p.process([], out, {}), true);
+  p.port.onmessage({ data: { type: 'stop' } });
+  assert.equal(p.process([], out, {}), false);
+});
+
 test('雷：近雷比远雷响、远雷更低沉', () => {
   const near = render({ wind: 0 }, 9, 2, [{ at: 2, msg: { type: 'thunder', dist: 150, pan: 0 } }]);
   const far = render({ wind: 0 }, 9, 2, [{ at: 2, msg: { type: 'thunder', dist: 4000, pan: 0 } }]);

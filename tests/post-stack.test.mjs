@@ -26,7 +26,7 @@ const close = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg ?? ''
 // ───────────── 关卡 Volume 表 ─────────────
 
 test('Volume 表：每张图都有条目，用到的 Profile 都在，组件和参数都是网页认得的', () => {
-  assert.deepEqual(Object.keys(doc.scenes).sort(), ['1-1', '1-2', '1-3', '1-4', '1-A', '2-1', '2-2', '2-3', '2-4', '2-A', '3-1', '3-2', '3-3', '3-4', '3-A', '4-1', '4-3']);
+  assert.deepEqual(Object.keys(doc.scenes).sort(), ['0-1', '1-1', '1-2', '1-3', '1-4', '1-A', '2-1', '2-2', '2-3', '2-4', '2-A', '3-1', '3-2', '3-3', '3-4', '3-A', '4-1', '4-3']);
   const used = new Set();
   for (const [id, s] of Object.entries(doc.scenes)) {
     assert.ok(s.volumes.some(v => v.global), `${id} 至少一个全局 Volume`);

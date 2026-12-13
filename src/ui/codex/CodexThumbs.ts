@@ -4,7 +4,7 @@
  *     画完立刻还原渲染器状态（同一帧里，游戏画面不受影响）。
  *   · 机位：武器从右侧看枪身（枪口朝右，略带俯视）；敌人、首领、灵宠从前方偏右上 3/4 角看。正交相机按包围盒取景。
  *   · 模型：武器 = 武器系统的世界模型（ctx.weapons.createWorldModel）去掉掉落用的稀有度光晕（Unity 只实例化裸枪 prefab）；敌人 / 首领 = 美术资源库里绑定到它的模型（AssetLibrary，静止姿势）。
- *     秘卷没有模型；灵宠本体是 M9，没有模型来源时不拍（界面显示单字签）。
+ *     灵宠取同名绑定的骨骼模型，秘卷由界面用画轴和单字签展示。
  * 未收录的条目在界面上把同一张图压成黑色剪影（CSS filter）。
  * 网页差异：Unity 用差分抠像（URP 中间缓冲不保留 alpha），网页的渲染目标本来就带 alpha；敌人拍的是绑定姿势（Unity 先求动画第 0 帧）。
  */
@@ -13,6 +13,10 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import type { GameContext, WeaponInstance } from '../../core/types';
 import { AssetLibrary } from '../../assets/AssetLibrary';
 import type { CodexEntry } from './Codex';
+import { isClay } from '../../enemies/palace/ClayBody';
+import { clayPortrait } from '../../enemies/palace/ClayPose';
+import { equip } from '../../enemies/palace/Regalia';
+import { bindGalleryBody } from './ClayGallery';
 
 export const THUMB_SIZE = 256;
 const SUPER = 2;
@@ -63,8 +67,14 @@ export class CodexThumbs {
     const hit = this.cache.get(k);
     if (hit) return hit;
     let model: THREE.Object3D | null | 'later' = null;
+    let release: (() => void) | undefined;
     try {
-      model = this.build(e);
+      if (e.kind === 'enemy' && isClay(e.id)) {
+        if (!AssetLibrary.findBound('enemy', e.id) && AssetLibrary.request('enemy', e.id) && tries(this, e) < 1200) return null;
+        const rig = equip(e.id);
+        model = clayPortrait(e.id, rig);
+        release = bindGalleryBody(rig, e.id);
+      } else model = this.build(e);
     } catch (err) {
       console.warn(`[UI] 图鉴缩略图建不出模型 ${k}`, err);
     }
@@ -75,6 +85,8 @@ export class CodexThumbs {
         url = this.render(model, e.kind === 'weapon');
       } catch (err) {
         console.warn(`[UI] 图鉴缩略图拍不了 ${k}`, err);
+      } finally {
+        release?.();
       }
     }
     if (url) this.cache.set(k, url);
@@ -86,6 +98,7 @@ export class CodexThumbs {
   releaseRig(): void {
     this.target?.dispose();
     this.target = null;
+    this.pixels = this.frame = undefined;
     this.scene = null;
     this.cam = null;
   }
@@ -97,6 +110,11 @@ export class CodexThumbs {
       // 枪模也按需读：美术还没读到就等一等再拍（读不到 / 等太久就拍程序化的）
       if (!AssetLibrary.findBound('weapon', def.id) && AssetLibrary.request('weapon', def.id) && tries(this, e) < 1200) return 'later';
       return bareGun(this.ctx.weapons.createWorldModel(inst));
+    }
+    if (e.kind === 'pet') {
+      const asset = AssetLibrary.findBound('pet', e.id);
+      if (!asset) return AssetLibrary.enabled && AssetLibrary.request('pet', e.id) && tries(this, e) < 1200 ? 'later' : null;
+      return cloneSkinned(asset.gltf.scene);
     }
     if (e.kind === 'enemy') {
       const id = MODEL_OF[e.id] ?? e.id;
@@ -130,8 +148,50 @@ export class CodexThumbs {
     return { scene: this.scene, cam: this.cam, target: this.target };
   }
 
+  private pixels?: Uint8Array;
+  private frame?: ImageData;
+
+  /** 缩略图和近看共用离屏目标。拖动时复用像素缓冲，不为每个角度生成 PNG。 */
+  draw(scene: THREE.Scene, cam: THREE.Camera, canvas: HTMLCanvasElement, large = false): boolean {
+    const { target } = this.rig();
+    const r = this.ctx.renderer;
+    const prevTarget = r.getRenderTarget();
+    const prevColor = r.getClearColor(new THREE.Color());
+    const prevAlpha = r.getClearAlpha();
+    const prevTone = r.toneMapping;
+    const prevAuto = r.autoClear;
+    const n = THUMB_SIZE * SUPER * (large ? 2 : 1);
+    if (target.width !== n) {
+      target.setSize(n, n);
+      target.samples = large ? Math.min(4, r.capabilities.maxSamples) : 0;
+      this.pixels = this.frame = undefined;
+    }
+    const px = this.pixels ??= new Uint8Array(n * n * 4);
+    try {
+      r.toneMapping = THREE.NoToneMapping;
+      r.autoClear = true;
+      r.setRenderTarget(target);
+      r.setClearColor(0x000000, 0);
+      r.clear();
+      r.render(scene, cam);
+      r.readRenderTargetPixels(target, 0, 0, n, n, px);
+    } finally {
+      r.setRenderTarget(prevTarget);
+      r.setClearColor(prevColor, prevAlpha);
+      r.toneMapping = prevTone;
+      r.autoClear = prevAuto;
+    }
+    if (canvas.width !== n || canvas.height !== n) canvas.width = canvas.height = n;
+    const bg = canvas.getContext('2d');
+    if (!bg) return false;
+    const img = this.frame ??= bg.createImageData(n, n);
+    for (let y = 0; y < n; y++) img.data.set(px.subarray((n - 1 - y) * n * 4, (n - y) * n * 4), y * n * 4);
+    bg.putImageData(img, 0, 0);
+    return true;
+  }
+
   private render(model: THREE.Object3D, weapon: boolean): string | null {
-    const { scene, cam, target } = this.rig();
+    const { scene, cam } = this.rig();
     const holder = new THREE.Group();
     holder.add(model);
     scene.add(holder);
@@ -166,36 +226,8 @@ export class CodexThumbs {
       cam.far = radius * 8;
       cam.updateProjectionMatrix();
 
-      const r = this.ctx.renderer;
-      const prevTarget = r.getRenderTarget();
-      const prevColor = r.getClearColor(new THREE.Color());
-      const prevAlpha = r.getClearAlpha();
-      const prevTone = r.toneMapping;
-      const prevAuto = r.autoClear;
-      const n = THUMB_SIZE * SUPER;
-      const px = new Uint8Array(n * n * 4);
-      try {
-        r.toneMapping = THREE.NoToneMapping;
-        r.autoClear = true;
-        r.setRenderTarget(target);
-        r.setClearColor(0x000000, 0);
-        r.clear();
-        r.render(scene, cam);
-        r.readRenderTargetPixels(target, 0, 0, n, n, px);
-      } finally {
-        r.setRenderTarget(prevTarget);
-        r.setClearColor(prevColor, prevAlpha);
-        r.toneMapping = prevTone;
-        r.autoClear = prevAuto;
-      }
-      // 上下翻回来，缩到 256²
       const big = document.createElement('canvas');
-      big.width = big.height = n;
-      const bg = big.getContext('2d');
-      if (!bg) return null;
-      const img = bg.createImageData(n, n);
-      for (let y = 0; y < n; y++) img.data.set(px.subarray((n - 1 - y) * n * 4, (n - y) * n * 4), y * n * 4);
-      bg.putImageData(img, 0, 0);
+      if (!this.draw(scene, cam, big)) return null;
       const out = document.createElement('canvas');
       out.width = out.height = THUMB_SIZE;
       const og = out.getContext('2d');
@@ -211,14 +243,14 @@ export class CodexThumbs {
 
 /**
  * 掉落模型去掉稀有度光晕精灵，只留枪身（Unity CodexThumbs.Build：Instantiate(LootCatalog.WeaponModel(prefab)) + WeaponTint，没有光晕）。
- * 光晕不摘的话会一起画进缩略图，Box3.setFromObject 取景时也把它算进包围盒，枪在格子里被缩小。材质是 WeaponModels 共用的，只摘不释放
+ * Box3.setFromObject 也会计算隐藏的特效节点（例如回雪环刃的月尘）。只从供拍照的实例摘除，保留共用材质。
  */
 export function bareGun(model: THREE.Object3D): THREE.Object3D {
-  const halos: THREE.Object3D[] = [];
+  const excluded: THREE.Object3D[] = [];
   model.traverse((o) => {
-    if ((o as THREE.Sprite).isSprite) halos.push(o);
+    if (!o.visible || (o as THREE.Sprite).isSprite) excluded.push(o);
   });
-  for (const h of halos) h.removeFromParent();
+  for (const node of excluded) node.removeFromParent();
   return model;
 }
 

@@ -3,13 +3,14 @@
  * Game 在构造时调用一次；Boss 由 bosses/index.ts 另行注册。
  */
 import { registerEnemy } from './Registry';
+import { registerCourtGuard } from './palace/ClayGuard';
 import { APSARA_DEF, Apsara } from './types/Apsara';
 import { BAND_CAMEL_DEF, BAND_MUSICIAN_DEFS, BandCamel, BandMusician, type BandPart } from './types/BandCamel';
 import { NINE_DEER_DEF, NineDeer } from './types/NineDeer';
 import { YONG_DEF, Yong } from './types/Yong';
 import { FEIYI_DEF, Feiyi } from './types/Feiyi';
 import { ARCHER_DEF, Archer } from './types/Archer';
-import { BOMBER_DEF, Bomber } from './types/Bomber';
+import { BOMBER_DEF, GILT_BEETLE_DEF, Bomber } from './types/Bomber';
 import { BRUTE_DEF, Brute } from './types/Brute';
 import { FIRE_RAT_DEF, FireRat } from './types/FireRat';
 import { GRUNT_DEF, Grunt } from './types/Grunt';
@@ -37,10 +38,12 @@ let registered = false;
 export function registerStandardEnemies(): void {
   if (registered) return;
   registered = true;
+  registerCourtGuard();
   registerEnemy(GRUNT_DEF, (ctx, opts) => new Grunt(ctx, opts));
   registerEnemy(ARCHER_DEF, (ctx, opts) => new Archer(ctx, opts));
   registerEnemy(BRUTE_DEF, (ctx, opts) => new Brute(ctx, opts));
   registerEnemy(BOMBER_DEF, (ctx, opts) => new Bomber(ctx, opts));
+  registerEnemy(GILT_BEETLE_DEF, (ctx, opts) => new Bomber(ctx, opts, GILT_BEETLE_DEF));
   registerEnemy(WISP_DEF, (ctx, opts) => new Wisp(ctx, opts));
   registerEnemy(SHAMAN_DEF, (ctx, opts) => new Shaman(ctx, opts));
   registerEnemy(MORTAR_DEF, (ctx, opts) => new Mortar(ctx, opts));

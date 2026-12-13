@@ -1110,7 +1110,7 @@ export function weaponGlowColor(element: Element, rarity: Rarity, out = new THRE
 export function buildGunModel(defId: string, rarity: Rarity, element: Element, opts: { art?: boolean } = {}): GunModel {
   const def = getWeaponDef(defId);
   // 新画风的独立模型（weapons/styled）：读完了就整把用它；没读完先用下面的程序化枪模，读完后调用方原地换上
-  const styled = opts.art === false ? null : styledGunModel(def.id, rarity, element);
+  const styled = opts.art === false && def.id !== 'baihu' ? null : styledGunModel(def.id, rarity, element);
   if (styled) return styled;
   const pal = PALETTES[def.id] ?? PALETTES.smg;
   const b = new Builder(pal, rarity, element);

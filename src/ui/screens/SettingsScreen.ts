@@ -1,18 +1,11 @@
-/**
- * 设置（照译 Unity G/UI/Screens/SettingsScreen.cs）：叠在暂停菜单上，返回回去。
- * 控件按设置表（SETTING_DEFS，= Unity GameSettings.All 里网页有对应的项）自动生成：
- *   分组 → 页签（操作 / 画面 / 声音，按登记顺序），数值 → 滑条（方向键左右直接调）+ 读数，开关 → 拨钮，多选一 → 分段按钮。
- *   页签：点击，或 Q / E 切换。改动即时生效、自动保存（ctx.game.applySettings / saveSettings）。不挡游戏（叠在暂停上时由暂停挡着）。
- * 「按键」页（改键表，KeyBinds）：每个动作一行，点键位框后按下新键（Esc 取消）；「恢复默认」在本页恢复全部默认键位。
- * 网页差异：Unity 的显示模式 / 分辨率 / 垂直同步 / 手柄瞄准辅助在网页没有对应设置，不列；
- * 网页独有「阴影精度」放在画面页；改键页的手柄一列写「—」（没有手柄输入），鼠标键与暂停键写死（core/Input、Game）只显示不改。
- */
+/** 根据 GAME_SETTINGS 建立操作、画面、声音和按键页。设置即时预览，滑动结束时保存。 */
 import type { GameContext, Settings } from '../../core/types';
 import { DEFAULT_SETTINGS } from '../../core/settings';
 import { GAME_SETTINGS, settingDisplay } from '../../core/GameSettings';
 import { sfx } from '../dom';
 import { BIND_DEFS, type BindId, type KeyBinds, keyName } from '../KeyBinds';
 import { el, text, toggle } from '../toolkit/el';
+import { mark, type Mark } from '../toolkit/Marks';
 import { UIFontRole } from '../toolkit/UIFonts';
 import { type BlockState, UIScreen } from '../toolkit/UIRouter';
 import { btn, card, easeOut, scroll } from './ScreenKit';
@@ -38,9 +31,11 @@ export const SETTING_DEFS: Def[] = GAME_SETTINGS.map((d): Def => {
   return { key, label, group, type: 'choice', options, values: d.values ? [...d.values] : options.map((_, i) => i) };
 });
 
+const TAB_MARKS: Record<string, Mark> = { 操作: 'mouse', 画面: 'display', 声音: 'speaker', 按键: 'keys' };
 const NOTES: Record<string, string> = {
-  画面: '画质：高 = 原生分辨率 + 全部效果；中 / 低降渲染比例、阴影和粒子。画质为「低」时不渲染阴影。帧率上限在后台标签页不生效（浏览器自己限）。',
-  操作: '方向键移动焦点，左右键直接调滑条；Q / E 切换页签。',
+  画面: '高画质使用原生分辨率。降低画质可以提高流畅度，低画质会关闭阴影。',
+  操作: '灵敏度越高，同样的鼠标移动距离能转过越大的角度。反转 Y 轴会对调上下视角。',
+  声音: '松开滑条可试听对应的声音。音乐会随滑条实时变化。',
 };
 
 export class SettingsScreen extends UIScreen {
@@ -60,6 +55,7 @@ export class SettingsScreen extends UIScreen {
   private frame!: HTMLDivElement;
   private body!: HTMLDivElement;
   private backBtn: HTMLButtonElement | null = null;
+  private hint!: HTMLDivElement;
   private current = 0;
   private openedAt = 0;
   /** 自动生成的设置控件个数（测试用：= SETTING_DEFS 的条数） */
@@ -91,8 +87,9 @@ export class SettingsScreen extends UIScreen {
     text('sf-panel__title', head, '设置', UIFontRole.Title);
     text('sf-panel__sub', head, '改动即时生效，并自动保存');
 
-    const tabRow = el('sf-tabs', this.frame);
-    this.body = scroll('sf-settings__body', this.frame);
+    const layout = el('sf-settings__layout', this.frame);
+    const tabRow = el('sf-tabs sf-settings__tabs', layout);
+    this.body = scroll('sf-settings__body', layout);
     const groups: string[] = [];
     for (const d of SETTING_DEFS) if (!groups.includes(d.group)) groups.push(d.group);
     this.generated = 0;
@@ -120,7 +117,7 @@ export class SettingsScreen extends UIScreen {
       sfx(ctx, 'ui_confirm');
     });
     el('sf-grow', foot);
-    text('sf-panel__hint', foot, 'Q / E 切换页签');
+    this.hint = text('sf-panel__hint', foot, '');
     this.backBtn = btn(ctx, '返回', 'sf-btn--primary', foot, () => this.close());
     this.select(0);
     return root;
@@ -129,6 +126,7 @@ export class SettingsScreen extends UIScreen {
   private addTab(row: HTMLElement, name: string): HTMLDivElement {
     const index = this.tabs.length;
     const tab = card(this.ctx, 'sf-tab', row, () => this.select(index));
+    mark(TAB_MARKS[name] ?? 'settings', tab);
     text('sf-tab__label', tab, name, UIFontRole.Title);
     const page = el('sf-settings__page', this.body);
     this.tabs.push({ name, tab, page });
@@ -147,6 +145,7 @@ export class SettingsScreen extends UIScreen {
     this.current = ((i % this.tabs.length) + this.tabs.length) % this.tabs.length;
     this.tabs.forEach((t, k) => {
       toggle(t.tab, 'sf-tab--on', k === this.current);
+      t.tab.setAttribute('aria-pressed', String(k === this.current));
       t.page.style.display = k === this.current ? '' : 'none';
     });
     this.body.scrollTop = 0;
@@ -198,8 +197,11 @@ export class SettingsScreen extends UIScreen {
   onKey(code: string): boolean {
     if (this.waiting) return this.captureKey(code);
     const q = this.ctx.input.bindings.skillPrimary?.[0] ?? 'KeyQ', e = this.ctx.input.bindings.skillSecondary?.[0] ?? 'KeyE';
-    if (code === q) return this.select(this.current - 1);
-    if (code === e) return this.select(this.current + 1);
+    if (code === q || code === e) {
+      this.select(this.current + (code === q ? -1 : 1));
+      this.defaultFocus?.focus({ preventScroll: true });
+      return true;
+    }
     return false;
   }
 
@@ -211,35 +213,34 @@ export class SettingsScreen extends UIScreen {
   // ───────────── 按键页 ─────────────
 
   private buildKeys(page: HTMLElement): void {
-    const head = el('sf-keys__row sf-keys__row--head', page);
-    text('sf-keys__name', head, '动作');
-    text('sf-keys__col', head, '键鼠');
-    text('sf-keys__col', head, '手柄');
-    const fixedRow = el('sf-keys__row', page);
+    const grid = el('sf-keys__grid', page);
+    grid.style.setProperty('--rows', String(Math.ceil((BIND_DEFS.length + 1) / 2)));
+    const fixedRow = el('sf-keys__row', grid);
     text('sf-keys__name', fixedRow, '移动 / 视角');
     text('sf-keys__fixed', fixedRow, 'W A S D · 鼠标');
-    text('sf-keys__fixed', fixedRow, '—');
     for (const d of BIND_DEFS) {
-      const row = el('sf-keys__row', page);
+      const row = el('sf-keys__row', grid);
       text('sf-keys__name', row, d.label);
       const b = card(this.ctx, 'sf-bind', row, () => this.rebind(d.id));
       b.dataset.name = `bind-${d.id}`;
       const label = text('sf-bind__label', b, '', UIFontRole.Number);
       b.disabled = !!d.fixed;
       this.bindButtons.push({ b, label, id: d.id });
-      text('sf-keys__fixed', row, '—');
     }
-    text('sf-settings__note', page, '点击按键框后按下新的键（Esc 取消）。「恢复默认」在本页恢复全部默认键位。射击 / 瞄准的鼠标键与暂停键（Esc / P）不能改；网页版没有手柄。');
+    text('sf-settings__note', page, '选中键帽后按下新键，Esc 取消。灰色键位不可更改。此页的「恢复默认」只重置键位。');
   }
 
   private syncBindings(): void {
     const keys = this.keys;
+    this.hint.textContent = `${keys?.label('skillPrimary') ?? 'Q'} / ${keys?.label('skillSecondary') ?? 'E'}  切换页签    ·    ← →  调整滑条`;
     if (!keys) return;
     for (const { b, label, id } of this.bindButtons) {
       const d = BIND_DEFS.find((x) => x.id === id)!;
       // 写死的多键动作（暂停 Esc / P）把键都列出来；纯鼠标动作写鼠标键名
       const s = d.fixed ? (d.mouse ?? keys.codes(id).map(keyName).join(' / ')) : keys.label(id);
       label.textContent = s || '—';
+      b.setAttribute('aria-label', d.label + '，' + label.textContent);
+      toggle(b, 'sf-bind--changed', keys.isOverridden(id));
       toggle(b, 'sf-bind--waiting', false);
     }
   }
@@ -253,6 +254,7 @@ export class SettingsScreen extends UIScreen {
     this.waiting = id;
     toggle(hit.b, 'sf-bind--waiting', true);
     hit.label.textContent = '按下新按键…';
+    hit.b.setAttribute('aria-label', hit.label.textContent);
   }
 
   private finishRebind(code: string): void {
@@ -296,30 +298,34 @@ export class SettingsScreen extends UIScreen {
     const ctrl = this.row(page, d.label);
     if (d.type === 'float') {
       const slider = new Slider(d.min, d.max, d.step);
+      slider.el.setAttribute('aria-label', d.label);
       slider.el.dataset.name = 'setting-' + d.key;
       ctrl.appendChild(slider.el);
       const val = text('sf-setting__val', ctrl, '', UIFontRole.Number);
       slider.onInput = (v, done) => {
         s[d.key] = v;
         this.apply(done);
-        if (done && d.group === '声音') sfx(ctx, 'ui_confirm');
       };
       slider.onHover = () => ctx.audio.uiHover?.(slider.el);
       this.syncs.push(() => {
         const v = Number(s[d.key]);
         slider.value = v;
         val.textContent = d.display ? d.display(v) : String(v);
+        slider.el.setAttribute('aria-valuetext', val.textContent);
       });
     } else if (d.type === 'bool') {
       const sw = card(ctx, 'sf-switch', ctrl, () => {
         s[d.key] = !s[d.key];
         this.apply(true);
       });
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-label', d.label);
       sw.dataset.name = 'setting-' + d.key;
       el('sf-switch__knob', sw);
       const val = text('sf-setting__val', ctrl, '');
       this.syncs.push(() => {
         toggle(sw, 'sf-switch--on', !!s[d.key]);
+        sw.setAttribute('aria-checked', String(!!s[d.key]));
         val.textContent = s[d.key] ? '开启' : '关闭';
       });
     } else {
@@ -333,7 +339,13 @@ export class SettingsScreen extends UIScreen {
         text('sf-seg__label', b, label);
         return b;
       });
-      this.syncs.push(() => buttons.forEach((b, i) => toggle(b, 'sf-seg__opt--on', s[d.key] === d.values[i])));
+      seg.setAttribute('role', 'group');
+      seg.setAttribute('aria-label', d.label);
+      this.syncs.push(() => buttons.forEach((b, i) => {
+        const selected = s[d.key] === d.values[i];
+        toggle(b, 'sf-seg__opt--on', selected);
+        b.setAttribute('aria-pressed', String(selected));
+      }));
     }
   }
 }
@@ -354,6 +366,8 @@ export class Slider {
     this.el = el('sf-slider');
     this.el.tabIndex = 0;
     this.el.setAttribute('role', 'slider');
+    this.el.setAttribute('aria-valuemin', String(min));
+    this.el.setAttribute('aria-valuemax', String(max));
     this.container = el('sf-slider__drag-container', this.el);
     el('sf-slider__tracker', this.container);
     this.dragger = el('sf-slider__dragger', this.container);
@@ -393,6 +407,8 @@ export class Slider {
   set value(v: number) {
     this.v = Math.min(this.max, Math.max(this.min, Number.isFinite(v) ? v : this.min));
     const k = this.max > this.min ? (this.v - this.min) / (this.max - this.min) : 0;
+    this.el.style.setProperty('--progress', (k * 100).toFixed(2) + '%');
+    this.el.setAttribute('aria-valuenow', String(this.v));
     this.dragger.style.left = `calc(${(k * 100).toFixed(2)}% - 8px)`;
   }
 

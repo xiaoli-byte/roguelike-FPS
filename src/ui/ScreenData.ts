@@ -16,6 +16,7 @@ export function cnNum(n: number): string {
 
 /** 「第一章」（Unity GameSession.ChapterName；chapter 从 1 起） */
 export function chapterTitle(chapter: number): string {
+  if (chapter === 0) return '序章';
   return `第${cnNum(Math.max(1, chapter))}章`;
 }
 
@@ -58,6 +59,8 @@ export interface StageCardInfo {
   coins: number;
   scrolls: number;
   scrollsGained: number;
+  /** 序章的渡簿。只记录战中接回的灯，战后自动升起的灯不计入。 */
+  palace?: { cranes: number; lights: number; farewell: boolean };
   /** 下一关能加载（否则「继续」= 带着进度再走一遍本关） */
   nextReady: boolean;
 }
@@ -82,6 +85,7 @@ const clock = (seconds: number) => {
 
 export function stageCardView(info: StageCardInfo): StageCardView {
   const s = info.stage, n = info.next;
+  const palace = s?.chapter === 0 ? info.palace : undefined;
   const tags: { text: string; cls: string }[] = [];
   const tag = (text: string, cls = '') => tags.push({ text, cls });
   let nextLabel = '', nextTitle = '（没有下一关）', continueText = '再走一遍本关';
@@ -97,13 +101,15 @@ export function stageCardView(info: StageCardInfo): StageCardView {
     continueText = info.nextReady ? '继续' : '再走一遍本关';
   }
   return {
-    chapter: s ? `${chapterTitle(s.chapter)} · ${s.chapterName}` : '',
+    chapter: s ? `${chapterTitle(s.chapter)} · ${s.chapterName}` + (palace?.farewell ? '　·　“爹，到岸了。”' : '') : '',
     title: s ? s.label : info.title ?? '本关',
     stats: [
       { icon: 'hourglass', label: '用时', value: clock(info.time), sub: '' },
       { icon: 'skull', label: '击杀', value: fmtInt(info.kills), sub: '' },
       { icon: 'coin', label: '灵石', value: (info.coinsDelta >= 0 ? '+' : '−') + fmtInt(Math.abs(info.coinsDelta)), sub: `现有 ${fmtInt(info.coins)}` },
-      { icon: 'spark', label: '秘卷', value: `${info.scrolls} 层`, sub: info.scrollsGained > 0 ? `本关 +${info.scrollsGained}` : '本关未得' },
+      palace
+        ? { icon: 'spark', label: '纸鹤', value: `${palace.cranes} / 14`, sub: `战中接灯 ${palace.lights} / 12` }
+        : { icon: 'spark', label: '秘卷', value: `${info.scrolls} 层`, sub: info.scrollsGained > 0 ? `本关 +${info.scrollsGained}` : '本关未得' },
     ],
     nextLabel, nextTitle, tags, continueText, boss: !!n?.isBoss,
   };
@@ -183,7 +189,7 @@ export interface SuspendedLike {
  * 「开始游戏」写明会放弃它；没有时「继续征程」不显示
  */
 export function menuHints(s: SuspendedLike | null | undefined): { continueHint: string; startHint: string } {
-  if (!s) return { continueHint: '', startHint: '选择英雄，踏入第一章' };
+  if (!s) return { continueHint: '', startHint: '选择英雄，进入序章 · 照夜地宫' };
   return {
     continueHint: `${s.stageLabel} · ${s.heroName} · 用时 ${clockText(s.time)} · 灵石 ${fmtInt(s.coins)}`,
     startHint: '放弃未完成的征程，重新选择英雄',
@@ -194,7 +200,7 @@ export function menuHints(s: SuspendedLike | null | undefined): { continueHint: 
 export function forfeitConfirmText(stageCode: string): { title: string; message: string; detail: string; confirmText: string; cancelText: string } {
   return {
     title: '开始新征程',
-    message: `开始新征程会放弃当前的征程（第 ${stageCode} 关），确定吗？`,
+    message: `开始新征程会放弃当前的征程（${stageCode === '0-1' ? '序章' : `第 ${stageCode} 关`}），确定吗？`,
     detail: '放弃的征程按败北结算：已收集的魂晶照常入账，此操作不能撤销。',
     confirmText: '放弃并出征',
     cancelText: '取消',

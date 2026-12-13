@@ -436,17 +436,18 @@ test('RunPlanner: first career run uses the designed order, later runs a seeded 
   const first = fresh.createRun('fox', 5);
   assert.equal(first.route, undefined);
   assert.equal(first.dev, undefined);
-  assert.equal(fresh.firstStage(first).map, '1-1');
+  assert.equal(fresh.firstStage(first).map, '0-1');
+  assert.equal(fresh.nextOptions(first)[0].map, '1-1');
 
   let resolve;
   const late = new Promise(r => { resolve = r; });
   const veteran = new RunPlan.RunPlanner({ meta: { save: { stats: { runs: 3 } } } }, () => late);
   const run = veteran.createRun('fox', 20261116);
-  assert.deepEqual(run.route, [...RunRoute.build(20261116).maps], '清单读到之前按 UnityStages.ts 排');
+  assert.deepEqual(run.route, ['0-1', ...RunRoute.build(20261116).maps], '序章在主线最前，清单读到之前按 UnityStages.ts 排');
   const prepared = veteran.prepare(run);
   resolve(manifest.stages);
   await prepared;
-  assert.deepEqual(run.route, [...RunRoute.build(20261116).maps], '清单到了之后按清单重排（备选图可能进来）');
+  assert.deepEqual(run.route, ['0-1', ...RunRoute.build(20261116).maps], '清单到了之后保留序章，按清单重排主线');
   assert.equal(run.stage.map, RunPlan.routeOf(run).first.map.code);
   assert.equal(veteran.firstStage(run), run.stage);
   // 槽位编号 / 难度按位置，场景按地图
@@ -456,7 +457,7 @@ test('RunPlanner: first career run uses the designed order, later runs a seeded 
     assert.equal(node.map, spec.map.code);
     assert.equal(`${node.chapter + 1}-${node.index + 1}`, spec.code);
     near(veteran.difficultyFor(node), spec.difficulty, 1e-9);
-    assert.ok(veteran.stageLabel(node).startsWith(`${spec.code} · ${spec.title}`));
+    assert.ok(veteran.stageLabel(node).startsWith(`${spec.chapter === 0 ? '序章' : spec.code} · ${spec.title}`));
     run.stage = node;
     const next = veteran.nextOptions(run);
     assert.equal(veteran.isFinalStage(node), next.length === 0);
@@ -471,8 +472,8 @@ test('RunPlanner: first career run uses the designed order, later runs a seeded 
 test('the actual planner walks the Unity plan (first career run: designed order) through one exit regardless of seed or prior branch type', () => {
   Plan.setSceneReady(null);
   const planner = new RunPlan.RunPlanner({ meta: { save: { stats: { runs: 0 } } } });
-  // UnityStages.ts：前三章 12 关 + 第四章已建的 4-1、4-3
-  const codes = ['1-1', '1-2', '1-3', '1-4', '2-1', '2-2', '2-3', '2-4', '3-1', '3-2', '3-3', '3-4', '4-1', '4-3'];
+  // 第一个节点是序章。前三章 12 关 + 第四章已建的 4-1、4-3
+  const codes = ['0-1', '1-1', '1-2', '1-3', '1-4', '2-1', '2-2', '2-3', '2-4', '3-1', '3-2', '3-3', '3-4', '4-1', '4-3'];
   for (const seed of [0, 1, 20261005, 0xffffffff]) {
     const run = planner.createRun('fox', seed);
     assert.equal(run.route, undefined, 'first career run has no shuffled route');
@@ -492,7 +493,7 @@ test('the actual planner walks the Unity plan (first career run: designed order)
   }
   for (const type of ['elite', 'shop', 'treasure']) {
     const run = planner.createRun('fox', 20261005);
-    run.stage = { ...run.stage, index: 2, type, map: undefined };
+    run.stage = { ...run.stage, chapter: 0, index: 2, type, map: undefined };
     assert.deepEqual(planner.nextOptions(run).map(n => [n.index, n.type]), [[3, 'boss']], 'legacy branch advances back onto main sequence');
   }
   RunPlan.setCurrentRun(null);

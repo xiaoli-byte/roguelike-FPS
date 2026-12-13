@@ -183,6 +183,10 @@ export abstract class BossBrain extends BossBase implements MoveHost, SummonHost
     return this.staggerLeft > 0;
   }
 
+  protected get staggerRemaining(): number {
+    return this.staggerLeft;
+  }
+
   /** 距离计时狂怒还有多久（没有 / 已狂怒为 −1） */
   get enrageTimeLeft(): number {
     return this.bdef.enrageAfter > 0 && !this.enraged ? Math.max(0, this.bdef.enrageAfter - this.fightTime) : -1;

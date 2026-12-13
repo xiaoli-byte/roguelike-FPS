@@ -33,6 +33,11 @@ export const BOMBER_DEF: EnemyDef = {
   affixExclusions: ['volatile'],
 };
 
+/** 地宫转生只出一次的小型金甲虫，沿用爆骸虫的六足动作，独立登记以免递归转生。 */
+export const GILT_BEETLE_DEF: EnemyDef={
+  ...BOMBER_DEF,id:'gilt_beetle',name:'引灯金龟',hp:26,speed:6.9,damage:14,coins:[0,0],essence:0,
+  color:0xffc14d,role:'melee',placement:'flank',groundOnly:true,
+};
 const TRIGGER_RANGE = 2.5;
 const FUSE_TIME = 0.6;
 const BLAST_RADIUS = 4;
@@ -64,8 +69,8 @@ export class Bomber extends StandardEnemy {
   private clearTimer = 0;
   private pathClear = false;
 
-  constructor(ctx: GameContext, opts: SpawnOptions) {
-    super(ctx, BOMBER_DEF, opts);
+  constructor(ctx: GameContext, opts: SpawnOptions,def=BOMBER_DEF) {
+    super(ctx, def, opts);
     this.deathDuration = 0.35;
     this.accel = 36;
   }
@@ -75,14 +80,22 @@ export class Bomber extends StandardEnemy {
     const body = joint(root, 0, 0.42, 0);
     this.body = body;
     // 甲壳（压扁的二十面体）
-    const shell = part(body, Geo.ico(0.38), flat(C.shell), 0, 0, 0);
+    const gold=this.def===GILT_BEETLE_DEF;
+    const shell = part(body, Geo.ico(0.38), flat(gold?0x227875:C.shell), 0, 0, 0);
     shell.scale.set(1, 0.72, 1.3);
     part(body, Geo.box(0.46, 0.2, 0.62), flat(C.belly), 0, -0.12, 0);
     for (let i = 0; i < 3; i++) {
-      part(body, Geo.box(0.62 - i * 0.08, 0.06, 0.16), flat(C.plate), 0, 0.22 - i * 0.02, -0.28 + i * 0.2, 0.2, 0, 0);
+      part(body, Geo.box(0.62 - i * 0.08, 0.06, 0.16), flat(gold?0xffbe46:C.plate), 0, 0.22 - i * 0.02, -0.28 + i * 0.2, 0.2, 0, 0);
     }
     // 背上的爆囊（弱点）
-    this.sac = this.glowPart(body, Geo.ico(0.25, 1), C.sac, C.sacHot, 0, 0.3, -0.08);
+    this.sac = this.glowPart(body, Geo.ico(0.25, 1), gold?0xec8a23:C.sac, C.sacHot, 0, 0.3, -0.08);
+    if(gold){
+      part(body,Geo.cone(.102,.372,6),flat(0xffde83),0,.153,.636,.46,0,0);
+      for(const s of [-1,1]){
+        part(body,Geo.ico(.17,1),flat(0xd98823),s*.273,.052,-.055).scale.set(.73,.956,2.11);
+        part(body,Geo.box(.056,.059,.461),flat(0xffd971),s*.349,.127,-.041,-.13,0,-s*.26);
+      }
+    }
     this.setHeadAnchor(this.sac, 0, 0, 0);
     // 头部与颚
     const head = joint(body, 0, -0.02, 0.5);
@@ -110,7 +123,7 @@ export class Bomber extends StandardEnemy {
       case 'chase': {
         this.glowTarget[0] = 0.15 + 0.1 * Math.sin(this.age * 5);
         if (d <= TRIGGER_RANGE && this.verticalReach(2) && this.sees) {
-          this.fuseTime = this.windup(FUSE_TIME, 0.45);
+          this.fuseTime = this.def===GILT_BEETLE_DEF?.96:this.windup(FUSE_TIME, 0.45);
           this.setState('fuse');
           this.fuseWarning = this.ctx.fx.groundWarning(this.position.clone(), BLAST_RADIUS, this.fuseTime, 0xff4a1a);
           this.ctx.audio.play('telegraph', { position: this.position, volume: 0.9, pitch: 1.3 });

@@ -334,6 +334,7 @@ export interface UnityLevelLayout {
 }
 
 export interface UnitySceneDocument {
+  prologue?: import('./prologue/palace').Palace;
   schema: number;
   id: string;
   title: string;
@@ -400,7 +401,11 @@ class Library {
     return this.manifestPending;
   }
 
-  async scene(id: string): Promise<UnitySceneDocument | null> {
+  async scene(id: string, prologueStep = 0): Promise<UnitySceneDocument | null> {
+    if (id === '0-1') {
+      const { buildPalace } = await import('./prologue/palace');
+      return buildPalace(prologueStep);
+    }
     let pending = this.scenes.get(id);
     if (!pending) {
       pending = (async () => {

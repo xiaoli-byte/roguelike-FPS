@@ -1,9 +1,4 @@
-/**
- * 操作说明（照译 Unity G/UI/Screens/ControlsScreen.cs，样式 css/screens/menu.css 的 .sf-controls）：每个动作一行，键鼠一列、手柄一列——
- * 键位从改键表（KeyBinds）现取（改过键就显示改后的）。底下两条要诀。「改键」直接打开设置的「按键」页，回来按新键位重建。
- * 主菜单里打开，不挡游戏；0.28 s 淡入上移。
- * 网页差异：没有手柄输入，手柄一列写「—」。
- */
+/** 键鼠操作说明。从设置返回时，按最新的绑定重绘键帽。 */
 import type { GameContext } from '../../core/types';
 import { CONTROL_ROWS, type KeyBinds } from '../KeyBinds';
 import { el, text } from '../toolkit/el';
@@ -48,15 +43,12 @@ export class ControlsScreen extends UIScreen {
     this.frame = el('sf-frame sf-controls', root);
     const head = el('sf-panel__head', this.frame);
     text('sf-panel__title', head, '操作说明', UIFontRole.Title);
-    text('sf-panel__sub', head, '键位随设置里的改键实时变化；Esc 暂停并放开鼠标。');
-    const cols = el('sf-controls__row sf-controls__row--head', this.frame);
-    text('sf-controls__action', cols, '动作');
-    text('sf-controls__keys', cols, '键鼠');
-    text('sf-controls__keys', cols, '手柄');
+    text('sf-panel__sub', head, '按 Esc 暂停并释放鼠标。在「改键」中可调整常用按键。');
     this.list = el('sf-controls__list', scroll('sf-controls__scroll', this.frame));
+    this.list.style.setProperty('--rows', String(Math.ceil(CONTROL_ROWS.length / 2)));
     const tips = el('sf-controls__tips', this.frame);
     text('sf-controls__tip', tips, '爆头即暴击。敌人的强力攻击都有前摇与地面预警，留意并闪避。');
-    text('sf-controls__tip', tips, '肃清据点后开启出口；途中留意宝箱、灵兽封印与补给营，地图是开放的，据点顺序随你。');
+    text('sf-controls__tip', tips, '清场后留意宝箱和补给站，跟随目标指引前往下一间战斗房。');
     const foot = el('sf-panel__foot', this.frame);
     btn(ctx, '改键', 'sf-btn--ghost', foot, () => this.router?.open(SETTINGS_ID, KEYS_TAB));
     el('sf-grow', foot);
@@ -84,10 +76,10 @@ export class ControlsScreen extends UIScreen {
     this.list.replaceChildren();
     for (const r of CONTROL_ROWS) {
       const row = el('sf-controls__row', this.list);
-      text('sf-controls__action', row, r.label);
+      const label = r.id === 'swapWeapon' ? `切换武器（也可 ${this.keys.label('weapon1')} / ${this.keys.label('weapon2')}、滚轮）` : r.label;
+      text('sf-controls__action', row, label);
       // 组合绑定（移动 / 视角）按空格拆成几个键帽；其余是一个绑定一个键帽
       keyCaps(row, r.id ? [this.keys.label(r.id)] : (r.fixedKb ?? '').split(' '));
-      keyCaps(row, ['—']);
     }
   }
 

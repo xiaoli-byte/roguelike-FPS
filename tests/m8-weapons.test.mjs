@@ -389,6 +389,7 @@ test('bear: numbers, grounded-snap leap, dash lock and the bastion projectile wa
   const bast = K['Skills/BearSkills.cs#BearBastion'];
   const hide = K['Skills/BearSkills.cs#passive'];
   const bear = await import(await ts('../src/player/skills/bear.ts', {
+    './illumination': await ts('../src/player/skills/illumination.ts', { './trades': await ts('../src/player/skills/trades.ts') }),
     './common': data(`export class EffectSession { constructor(f) { this.f = f; } begin() {} end() {} track() {} get active() { return false; } }
       export const SKILL_COLORS = { earth: 1, gold: 2 }; export function cancelDash() {} export function radiusScale() { return 1; } export function shockwave() { return 0; }`),
     '../../fx/extras': data('export function fxExtras() { return null; }'),

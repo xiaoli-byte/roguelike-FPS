@@ -64,6 +64,11 @@ async function launchOnce({ width = 1280, height = 720, port = 9300, headless = 
   let id = 0;
   const pending = new Map();
   const logs = [];
+  // Chrome 可在回复 Browser.close 前关掉连接。让等待中的实机检查走完 finally 和临时目录清理。
+  ws.onclose = () => {
+    for (const {rej} of pending.values()) rej(new Error('Chromium 已断开'));
+    pending.clear();
+  };
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.id && pending.has(msg.id)) {
@@ -77,6 +82,7 @@ async function launchOnce({ width = 1280, height = 720, port = 9300, headless = 
     }
   };
   const send = (method, params = {}) => new Promise((res, rej) => {
+    if (ws.readyState !== WebSocket.OPEN) return rej(new Error('Chromium 已断开'));
     const n = ++id;
     pending.set(n, { res, rej });
     ws.send(JSON.stringify({ id: n, method, params }));

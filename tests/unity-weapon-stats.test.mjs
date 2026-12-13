@@ -111,7 +111,7 @@ test('秒伤：perShot = 伤害 × 弹丸 × 弹体；dps = perShot × 射速 ×
     // Unity 的 18 把不许带这些字段——带了就不再是 Unity 的公式。2026-12-01 删掉的两把枪的机制字段（ramp / cracker）谁都不该再带
     const returning = (d.projectile?.returnAfter ?? 0) > 0;
     const mechanism = returning || !!d.chain;
-    assert.equal(mechanism, WEB_ONLY_IDS.has(d.id), `${d.id}：只有登记过的网页原创枪带机制字段`);
+    assert.equal(mechanism, WEB_ONLY_IDS.has(d.id) && ['arcchain', 'glaive'].includes(d.id), `${d.id}：连跳与回旋才带这两个机制字段`);
     assert.deepEqual(['ramp' in d, 'cracker' in d], [false, false], `${d.id}：ramp / cracker 字段已删`);
     if (returning) dps *= 2;
     same(r.dps, dps, `${d.id} dps`);

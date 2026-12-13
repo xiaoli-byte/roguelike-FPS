@@ -166,6 +166,54 @@ async function resume(game) {
   await until(() => game.state === 'playing', '继续征程进关');
 }
 
+test('序章传送门写入分区入口快照，暂离后按原分区继续，正篇关号不偏移', async () => {
+  const { store, game, ctx } = fresh();
+  await startRun(game);
+  const stages = RunPlan.playable().map(s => s.code);
+  assert.deepEqual(stages.slice(0, 2), ['0-1', '1-1']);
+  for (let step = 1; step <= 5; step++) {
+    const loads = ctx.stage.loads.length;
+    ctx.run.flags.prologueStep = step;
+    ctx.run.coins = step * 10;
+    game.advance(ctx.run.stage);
+    await until(() => game.state === 'playing' && ctx.stage.loads.length > loads, '序章传送');
+    assert.equal(disk(store).stage, '0-1');
+    assert.equal(game.suspendRun(), true);
+    await resume(game);
+    assert.equal(ctx.run.stage.map, '0-1');
+    assert.equal(ctx.run.flags.prologueStep, step);
+    assert.equal(ctx.run.coins, step * 10);
+    assert.equal(ctx.run.stagesCleared, 0);
+  }
+  await advance(game);
+  assert.equal(ctx.run.stage.map, '1-1');
+  assert.deepEqual(RunPlan.playable().map(s => s.code), stages);
+});
+
+test('祭台到古井只做一次同场景过渡，不重复结算、读图或写入进关快照', async () => {
+  const {store,game,ctx}=fresh();
+  await startRun(game);
+  ctx.run.flags.prologueStep=5;
+  const before=disk(store),loads=ctx.stage.loads.length;
+  const calls=[];
+  let finish;
+  ctx.ui.journey=(node,well)=>{
+    calls.push([node.map,well]);
+    return new Promise(resolve=>{finish=resolve;});
+  };
+  game.crossPass(()=>calls.push('arrived'));
+  game.crossPass(()=>calls.push('again'));
+  assert.equal(game.state,'transition');
+  assert.equal(ctx.input.enabled,false);
+  assert.deepEqual(calls,[['0-1',true]]);
+  finish();
+  await until(()=>game.state==='playing','进入赤沙古道');
+  assert.deepEqual(calls,[['0-1',true],'arrived']);
+  assert.equal(ctx.input.enabled,true);
+  assert.equal(ctx.stage.loads.length,loads);
+  assert.deepEqual(disk(store),before);
+});
+
 // ───────────── 阵亡（Unity GameSession.OnDied：当场结算）─────────────
 
 test('阵亡当场结算（Unity OnDied → Bank(false)）：慢动作里已经删了续玩档、不能暂离也打不开暂停，暂停「返回主菜单」→「继续征程」免死的路堵死', async () => {
@@ -227,7 +275,7 @@ test('进关快照拍在 stage:loaded 之前：聚宝盆入账、每关补的备
   assert.equal(ctx.run.coins, 100 + bowl, '进关时聚宝盆入账一次');
   assert.equal(ctx.weapons.slots[0].reserve, 20 + 63, '进关时补 35% 备弹一次');
   const saved = disk(store);
-  assert.equal(saved.stage, '1-2');
+  assert.equal(saved.stage, '1-1');
   assert.equal(saved.run.coins, 100, '续玩档是进关发放之前的');
   assert.equal(saved.run.weapons[0].reserve, 20);
   assert.deepEqual(saved.run.scrolls, { treasure_bowl: 1 });
@@ -279,9 +327,9 @@ test('换关时下一关搭不起来：回主菜单不结算，上一关的续�
   globalThis.__failLoad = null;
   assert.deepEqual([career().runs, essence()], [0, 0], '没有按失败结算');
   assert.deepEqual(disk(store), before, '续玩档还是上一关的');
-  assert.equal(game.suspendedRun().stageLabel, StagePlan.canonical('1-1').label);
+  assert.equal(game.suspendedRun().stageLabel, '序章 · 照夜地宫');
   await resume(game);
-  assert.equal(RunPlan.stageCodeOf(ctx.run), '1-1');
+  assert.equal(RunPlan.stageCodeOf(ctx.run), '0-1');
 });
 
 /**
@@ -414,7 +462,7 @@ test('生涯第一局暂离后确认开新局：先放弃旧征程（记一局�
   await until(() => game.state === 'playing', '确认后出征');
   assert.equal(career().runs, 1, '旧征程按败北记了一局');
   assert.equal(ctx.run.heroId, 'bear');
-  assert.deepEqual(ctx.run.route, [...RunRoute.build(ctx.run.seed).maps], '新局按放弃之后的生涯洗牌');
+  assert.deepEqual(ctx.run.route, ['0-1', ...RunRoute.build(ctx.run.seed).maps], '新局固定序章，主线按放弃之后的生涯洗牌');
   assert.equal(ctx.stage.loads.at(-1), ctx.run.stage, '进的是新路线的第一关');
   assert.equal(ctx.run.stage.map, RunPlan.routeOf(ctx.run).first.map.code);
   assert.deepEqual(disk(store).run.route, ctx.run.route, '续玩档带着新局的路线');
@@ -432,7 +480,7 @@ test('「继续征程」/「开始游戏」的小字与开新局的确认框文�
   assert.deepEqual(SD.menuHints({ stageLabel: '1-2 · 雅丹迷城', heroName: '狐', time: 3725.9, coins: 12345 }),
     { continueHint: '1-2 · 雅丹迷城 · 狐 · 用时 1:02:05 · 灵石 12,345', startHint: '放弃未完成的征程，重新选择英雄' });
   assert.equal(SD.menuHints({ stageLabel: '1-1', heroName: '熊', time: 59.9, coins: 0 }).continueHint, '1-1 · 熊 · 用时 0:59 · 灵石 0');
-  assert.deepEqual(SD.menuHints(null), { continueHint: '', startHint: '选择英雄，踏入第一章' });
+  assert.deepEqual(SD.menuHints(null), { continueHint: '', startHint: '选择英雄，进入序章 · 照夜地宫' });
 
   // Unity MenuFlow.StartRun 的确认框（冻结在 ui-screens.json 的 forfeitConfirm）
   const unity = spec('ui-screens').forfeitConfirm;
@@ -447,15 +495,15 @@ test('开新局有未完成的征程时先弹确认框（MenuFlow.StartRun）：
   const { store, game, ctx } = fresh();
   await startRun(game);
   ctx.run.essence = 12;
-  await advance(game); // 1-2 的进关快照带着这 12 魂晶
+  await advance(game); // 1-1 的进关快照带着这 12 魂晶
   assert.equal(game.suspendRun(), true);
-  assert.equal(game.suspendedRun().stageCode, '1-2');
+  assert.equal(game.suspendedRun().stageCode, '1-1');
   const router = confirmRouter();
 
   assert.equal(startNewRun(ctx, router, 'bear'), false, '先确认');
   const [id, req] = router.opened;
   assert.equal(id, 'confirm');
-  assert.equal(req.message, '开始新征程会放弃当前的征程（第 1-2 关），确定吗？');
+  assert.equal(req.message, '开始新征程会放弃当前的征程（第 1-1 关），确定吗？');
   assert.equal(req.confirmText, '放弃并出征');
   assert.equal(game.state, 'menu', '确认之前不开局');
   assert.equal(disk(store).run.heroId, 'fox', '旧征程还在');

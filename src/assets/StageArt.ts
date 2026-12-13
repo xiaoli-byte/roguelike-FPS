@@ -62,13 +62,16 @@ export const stageMapId = (stage: StageNode): string => stage.map ?? `${stage.ch
  * 读这一关会出现的敌人 / 首领与 weapons 里的枪模，释放其余按需读的资产。在上一关的敌人清掉之后、这一关刷怪之前调（Game.loadStage）。
  * 返回读进来的敌人绑定 id（检视 / 测试用）。出错不抛：敌人退回程序化模型，关卡照常进
  */
-export async function prepareStageArt(stage: StageNode, weapons: readonly string[] = []): Promise<string[]> {
+export async function prepareStageArt(stage: StageNode, weapons: readonly string[] = [], prologueStep = 0): Promise<string[]> {
   if (!AssetLibrary.enabled) return [];
   const mapId = stageMapId(stage);
   await AssetLibrary.preload('core');
   // 第一章：先把这张图按本局种子拼好（编好就缓存，进关时 StageDirector 直接取），看实际会刷哪些敌人
   const ch1Enemies = stage.chapter === 0 ? await ch1StageEnemies(mapId).catch((err) => { console.warn('[assets] 第一章本关敌人算不出，整章精英都读', err); return null; }) : null;
-  const ids = stageEnemyIds({
+  const palace = mapId === '0-1' ? await import('../world/prologue/palace') : null;
+  const step = palace?.palaceStep(prologueStep) ?? 0;
+  if (palace?.ARMS[step]) weapons = [...weapons, palace.ARMS[step]];
+  const ids = palace ? palace.roster(step)  : stageEnemyIds({
     mapId, chapter: stage.chapter + 1, rosters: STAGE_ROSTERS, ch1Enemies,
     known: new Set(AssetLibrary.knownBindIds('enemy')), skip: new Set<string>(PLATEAU_ENEMY_IDS),
   });

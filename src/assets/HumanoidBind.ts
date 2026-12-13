@@ -27,6 +27,10 @@ export function applyBindPose(rig: HumanoidRig, spreadL = BIND_ARM_SPREAD, sprea
   rig.hips.position.y = rig.hipY;
   rig.armL.rotation.z = spreadL;
   rig.armR.rotation.z = -spreadR;
+  if (rig.bindExtras) for (const {joint, rest} of Object.values(rig.bindExtras)) {
+    joint.position.copy(rest);
+    joint.rotation.set(0, 0, 0);
+  }
 }
 
 export function isHumanoidRig(x: unknown): x is HumanoidRig {

@@ -121,6 +121,8 @@ export function isBossId(id: string): boolean {
 }
 interface PendingSpawn {
   warnAt: number; at: number; warned: boolean; id: string; elite: boolean;
+  /** 冲到远程预警圈时只补选一次，避免追着预警跑导致波次不结束。 */
+  repositioned?: boolean;
   affix: string | undefined; boss: boolean; pos: THREE.Vector3 | null;
   placement: EnemyPlacement; lane: number; arrivalDelay: number; spaceBlocked: boolean; cancelWarning?: () => void;
   /** 条目要的出场方式（WaveEntry.via；白盒场地恒为现身） */
@@ -134,7 +136,7 @@ interface PendingSpawn {
   /** 实际出场方式与起点（Unity Pending.present / aux）：熔岩冒出点、飞临入场点、跃下起跳点、增援门门后出生点；现身为 null */
   present: SpawnMode; aux: THREE.Vector3 | null;
 }
-interface Selected { pos: THREE.Vector3; placement: EnemyPlacement }
+interface Selected { pos: THREE.Vector3; placement: EnemyPlacement; backline?: boolean }
 /** 场景据点最近选过的点（Unity SpawnStations.Recent：每次 Choose 成功记一笔，跨波、跨重选都算，6 s 后删） */
 interface Recent extends Selected { time: number }
 interface Station { point: THREE.Vector3; anchor: ArenaSpawnAnchor | null; elevated: boolean }
@@ -235,7 +237,7 @@ export class WaveRunner {
         if (!p.boss && !p.warned && fightAlive(ctx.enemies) + warning >= cap) { p.spaceBlocked = false; p.warnAt = t + RETRY_DELAY; p.at = p.warnAt + this.lead(p); continue; }
       } else if (!p.boss && fightAlive(ctx.enemies) >= cap) { p.spaceBlocked = false; this.defer(p, t); continue; }
       if (!p.warned) {
-        if ((!p.boss || this.spawnRegion?.contains) && (!p.pos || !this.pointSafe(p.pos, p, t))) this.choose(p, t);
+        if ((!p.boss || this.spawnRegion?.contains) && (!p.pos || !this.pointSafe(p.pos, p, t) || this.tooClose(p))) this.choose(p, t);
         if (!p.pos) { p.spaceBlocked = true; if (p.blockedSince < 0) p.blockedSince = t; this.defer(p, t); continue; }
         // 网页差异：选上了也不清卡住计时（Unity 这里清成 -1）。Unity 预警结束的复检回到严格的距离带，放宽后才选上的点永远过不了复检，
         // 玩家站着不动时会一直换点重新预警；这里复检沿用选点时的放宽，出生后整条 pending 就删了
@@ -259,6 +261,18 @@ export class WaveRunner {
         p.warnAt = t + (p.pos ? 0 : RETRY_DELAY); p.at = p.warnAt + this.lead(p);
         continue;
       }
+      if (!p.repositioned && p.pos && this.tooClose(p)) {
+        p.repositioned = true;
+        const alternative = this.pickPoint(p, t);
+        const player = ctx.player.position;
+        const distance = (q: THREE.Vector3) => Math.hypot(q.x - player.x, q.z - player.z);
+        if (alternative && distance(alternative.point) > distance(p.pos) + 4) {
+          p.cancelWarning?.(); p.cancelWarning = undefined; p.warned = false; warning--;
+          this.setStation(p, alternative, t);
+          p.warnAt = t;
+          continue;
+        }
+      }
       const last = this.pending.pop();
       if (last && last !== p) this.pending[i] = last;
       p.cancelWarning?.(); warning--;
@@ -271,6 +285,7 @@ export class WaveRunner {
    */
   private lead(p: PendingSpawn): number {
     if (p.boss) return BOSS_LEAD;
+    if (this.spawnRegion?.site?.authoredLanes) return 1.2;
     if (p.present === 'appear') return WARN_LEAD;
     return p.present === 'drop' ? DROP_LEAD : cueTime(p.present);
   }
@@ -340,7 +355,7 @@ export class WaveRunner {
         p.pos = this.bossPoint.clone();
         if (bosses++ > 0) { p.pos.x += Math.sin(bosses * 2.4) * 5; p.pos.z += Math.cos(bosses * 2.4) * 5; this.ctx.nav.nearestWalkable(p.pos, p.pos); }
       } else this.choose(p, t, selected);
-      if (p.pos && !m.boss) selected.push({ pos: p.pos, placement: m.placement });
+      if (p.pos && !m.boss) selected.push({ pos: p.pos, placement: m.placement, backline: !!getEnemyDef(m.id)?.standoff });
       p.at = warnAt + this.lead(p);
       this.pending.push(p);
       // 场景据点：同一条目的间隔已在 delay 里（k × stagger），条目之间不再加随机间隔
@@ -361,6 +376,7 @@ export class WaveRunner {
       min = Math.max(0, finiteOr(site.minPlayerDistance, SITE_MIN_DIST));
       max = Math.max(min, finiteOr(site.maxPlayerDistance, SITE_MAX_DIST));
     }
+    if (site.authoredLanes) return { min, max, partialOk: false };
     return { min: wide ? Math.min(WIDE_MIN, min) : min, max: wide ? Math.max(WIDE_MAX, max) : max, partialOk: stalled > PARTIAL_AFTER };
   }
   /** Same full safety test for initial selection, warning and actual arrival. */
@@ -375,11 +391,19 @@ export class WaveRunner {
     const def = getEnemyDef(enemy.id), scale = ((def as { scale?: number } | undefined)?.scale ?? 1) * (enemy.elite ? 1.25 : 1);
     // NavGrid's player-sized foot is narrower than shields and elite bodies.
     // Reserve the full enemy radius plus clearance, rather than its .85 movement collider.
-    const halfW = (def?.radius ?? .9) * scale + .15, height = (def?.height ?? 2.5) * scale + .1;
+    const bodyRadius = (def?.radius ?? .9) * scale;
+    const halfW = bodyRadius + .15, height = (def?.height ?? 2.5) * scale + .1;
     const P = this.ctx.player.position, region = this.spawnRegion, site = this.siteFor(enemy);
     const distance = Math.hypot(point.x - P.x, point.z - P.z);
     let partialOk = false;
     if (site) {
+      // 在导航吸附之后校验完整体型，换线、散开和等待重选也不能把大怪塞回门廊或台阶。
+      const court = site.largeGround;
+      if (court !== undefined && !def?.flying && (def?.charger || def?.needsCourt || bodyRadius >= 1)) {
+        if (!court || Math.abs(point.y - site.y) > .12) return false;
+        const turn = halfW + 1.4;
+        if (Math.abs(point.x - court.x) + turn > court.w / 2 || Math.abs(point.z - court.z) + turn > court.d / 2) return false;
+      }
       // 场景据点：离玩家要在出生距离带里（Unity SpawnStations.Safe；网页不吸附导航网格，直接按严格的带判）
       const band = this.band(enemy, site, t);
       if (distance < band.min || distance > band.max) return false;
@@ -422,7 +446,42 @@ export class WaveRunner {
     return true;
   }
   private pointKey(p: THREE.Vector3): string { return p.x.toFixed(2) + '/' + p.z.toFixed(2); }
-  private stationScore(point: THREE.Vector3, role: EnemyPlacement, lane: number, t: number, selected: readonly Selected[]): number {
+  private tooClose(p: PendingSpawn): boolean {
+    const band = getEnemyDef(p.id)?.standoff, player = this.ctx.player.position;
+    return !!(band && p.pos && Math.hypot(p.pos.x - player.x, p.pos.z - player.z) < Math.min(14, band[0] * .74));
+  }
+
+  // 尽量在能开火的远端落位。距离是偏好而非硬门槛，窄廊只有一个合法点时照常开波。
+  private backlineScore(point: THREE.Vector3, p: PendingSpawn, d: number): number {
+    const def = getEnemyDef(p.id), band = def?.standoff;
+    if (!def || !band) return 0;
+    const [near, far, reach] = band;
+    const ideal = far * .85 + near * .15;
+    const delta = Math.abs(ideal - d);
+    let score = -delta * .39 - Math.max(0, near - d) * 2.15 - Math.max(0, d - reach + 1) * 2.4;
+    if (typeof this.ctx.world.segmentBlocked === 'function') {
+      const P = this.ctx.player.position;
+      const scale = ((def as { scale?: number }).scale ?? 1) * (p.elite ? 1.25 : 1);
+      const height = def.flying ? Math.max(3.8, def.height * scale) : def.height * scale * .75;
+      // 飞行单位的锚点在地面或台面。近身能看到头顶、看不到胸口也要让位给无遮挡的后排。
+      this.eye.set(point.x, point.y + height, point.z);
+      this.target.set(P.x, P.y + 1.15, P.z);
+      if (this.ctx.world.segmentBlocked(this.eye, this.target)) score -= p.placement === 'artillery' ? 9 : 21;
+    }
+    return score;
+  }
+
+  // 同波射手优先错开，两个相邻散布点仍属同一射界。只有一个落点时仍然可以开波。
+  private crossfirePenalty(point: THREE.Vector3, other: THREE.Vector3, distance: number): number {
+    const player = this.ctx.player.position;
+    const ax = point.x - player.x, az = point.z - player.z;
+    const bx = other.x - player.x, bz = other.z - player.z;
+    const dot = (ax * bx + az * bz) / Math.max(1, Math.hypot(ax, az) * Math.hypot(bx, bz));
+    return Math.max(0, 6 - distance) * 2.9 + Math.max(0, dot - .94) * 65;
+  }
+
+  private stationScore(point: THREE.Vector3, p: PendingSpawn, t: number, selected: readonly Selected[]): number {
+    const { placement: role, lane } = p;
     const P = this.ctx.player.position, center = this.spawnRegion?.center ?? this.arena.center, profile = PROFILE[role];
     const d = Math.hypot(point.x - P.x, point.z - P.z);
     let score = -Math.abs(d - (profile.min + profile.max) / 2) * .13;
@@ -435,9 +494,11 @@ export class WaveRunner {
     for (const other of selected) {
       const distance = Math.hypot(point.x - other.pos.x, point.z - other.pos.z);
       if (distance < 4) score -= (4 - distance) * 1.4;
+      if (other.backline && getEnemyDef(p.id)?.standoff) score -= this.crossfirePenalty(point, other.pos, distance);
       if (other.placement === 'assault' || other.placement === 'flank') friend = Math.min(friend, distance);
     }
     if (role === 'support' && Number.isFinite(friend)) score -= Math.max(0, friend - 8) * .3;
+    if (getEnemyDef(p.id)?.standoff) return score + this.backlineScore(point, p, d);
     if ((role === 'ranged' || role === 'precision') && typeof this.ctx.world.segmentBlocked === 'function') {
       this.eye.set(point.x, point.y + 1.7, point.z); this.target.set(P.x, P.y + 1.5, P.z);
       if (this.ctx.world.segmentBlocked(this.eye, this.target)) score -= 2;
@@ -465,7 +526,7 @@ export class WaveRunner {
    * 场景据点候选点本身的分（Unity SpawnStations.Score，SpawnStations.cs:268-289）：距离带中点、方向（离中心 0.5 m 以上才算，冲锋型 ×2.4）、
    * 场地级 recent（2.5 s 内用过的点 0.75 m 内 −1.5、4 s 内的同伴 4 m 内按距离扣、辅助离前排太远扣）、远程 / 狙击看不到玩家 −2
    */
-  private siteScore(point: THREE.Vector3, p: Pick<PendingSpawn, 'placement'>, profile: Profile, charger: boolean, desired: number, t: number): number {
+  private siteScore(point: THREE.Vector3, p: PendingSpawn, profile: Profile, charger: boolean, desired: number, t: number): number {
     const P = this.ctx.player.position, center = this.spawnRegion?.center ?? this.arena.center, role = p.placement;
     const d = Math.hypot(point.x - P.x, point.z - P.z);
     let score = -Math.abs(d - (profile.min + profile.max) / 2) * .13;
@@ -475,10 +536,12 @@ export class WaveRunner {
     for (const r of this.recent) {
       const age = t - r.time, distance = Math.hypot(point.x - r.pos.x, point.z - r.pos.z);
       if (age < RECENT_USED_AGE && distance < RECENT_USED_DIST) score -= 1.5;
+      if (r.backline && age < RECENT_CROWD_AGE && getEnemyDef(p.id)?.standoff) score -= this.crossfirePenalty(point, r.pos, distance);
       if (age < RECENT_CROWD_AGE && distance < RECENT_CROWD_DIST) score -= (RECENT_CROWD_DIST - distance) * 1.4;
       if (r.placement === 'assault' || r.placement === 'flank') friend = Math.min(friend, distance);
     }
     if (role === 'support' && Number.isFinite(friend)) score -= Math.max(0, friend - 8) * .3;
+    if (getEnemyDef(p.id)?.standoff) return score + this.backlineScore(point, p, d);
     if ((role === 'ranged' || role === 'precision') && typeof this.ctx.world.segmentBlocked === 'function') {
       this.eye.set(point.x, point.y + 1.7, point.z); this.target.set(P.x, P.y + 1.5, P.z);
       if (this.ctx.world.segmentBlocked(this.eye, this.target)) score -= 2;
@@ -504,10 +567,12 @@ export class WaveRunner {
   }
   /** 选站位并定实际出场方式（Unity EncounterSite.Choose + ResolvePresent）；选不到时 p.pos = null。场景据点选上了记进 recent（Choose:598） */
   private choose(p: PendingSpawn, t: number, selected: readonly Selected[] = []): void {
-    const station = this.pickPoint(p, t, selected);
+    this.setStation(p, this.pickPoint(p, t, selected), t);
+  }
+  private setStation(p: PendingSpawn, station: Station | null, t: number): void {
     p.pos = station?.point ?? null; p.anchor = station?.anchor ?? null; p.elevated = station?.elevated ?? false;
     this.resolvePresent(p);
-    if (station && this.siteFor(p)) this.recent.push({ pos: station.point.clone(), placement: p.placement, time: t });
+    if (station && this.siteFor(p)) this.recent.push({ pos: station.point.clone(), placement: p.placement, time: t, backline: !!getEnemyDef(p.id)?.standoff });
   }
   /**
    * 选好站位后定实际的出场方式（Unity EncounterSite.ResolvePresent，EncounterSite.cs:606-655）：站位是这种方式的才用；
@@ -579,9 +644,9 @@ export class WaveRunner {
     for (const a of anchors) {
       // 只站地面的敌人不占高台站位（Unity SpawnStations.Pick：elevated && GroundOnly 跳过）
       if (a.elevated && groundOnly) continue;
-      candidates.push({ point: a.position, anchor: a, score: this.stationScore(a.position, role, lane, t, selected) + anchorBonus(a.role, a.lane, a.elevated === true, role, lane) });
+      candidates.push({ point: a.position, anchor: a, score: this.stationScore(a.position, p, t, selected) + anchorBonus(a.role, a.lane, a.elevated === true, role, lane) });
     }
-    for (const point of this.arena.spawnPoints) candidates.push({ point, anchor: null, score: this.stationScore(point, role, lane, t, selected) });
+    for (const point of this.arena.spawnPoints) candidates.push({ point, anchor: null, score: this.stationScore(point, p, t, selected) });
     // Ground stations win first, while legacy rings still have role/direction scores.
     candidates.sort((a, b) => b.score - a.score);
     for (const c of candidates) {
@@ -627,7 +692,10 @@ export class WaveRunner {
       if (!acceptsMode(spawnModeOf(a.mode), want, anyOfWant)) continue;
       const elevated = a.elevated === true;
       if (elevated && groundOnly) continue;
-      const bonus = anchorBonus(a.role, a.lane, elevated, p.placement, p.lane), c = a.position;
+      // 飞临、跃下等脚本入口和专用高台保留路线。其余射手在本室合法锚点内让射界优先。
+      const mobile = getEnemyDef(p.id)?.standoff && p.mode === 'appear' && !(p.lane >= 5 && p.id === 'qingniao');
+      const bonus = anchorBonus(a.role, a.lane, elevated, p.placement, p.lane) * (mobile ? .52 : 1)
+        + (site.authoredLanes && a.lane === p.lane ? (mobile ? 1.5 : 1000) : 0), c = a.position;
       candidates.push({ point: c, anchor: a, elevated, score: this.siteScore(c, p, profile, charger, desired, t) + bonus });
       const spread = Math.max(0, finiteOr(a.spread, 0));
       if (spread <= MIN_SPREAD) continue;
@@ -650,6 +718,8 @@ export class WaveRunner {
         const at = this.siteSafe(c.point, c.elevated, p, site, t);
         if (at) return { point: at, anchor: c.anchor, elevated: c.elevated };
       }
+      // 设计过换线的关卡不能向半径内的其他房间补怪，稍后重新检查六个口。
+      if (site.authoredLanes) return null;
       // 兜底：中心 = 场地自己的位置（Unity Query.center = transform.position，含高度 site.y；不是关卡出生点高度 floorY），半径 = arenaRadius
       const region = this.spawnRegion, rng = this.ctx.rng, radius = Math.max(0, region?.maxRadius ?? 0);
       const cx = region?.center.x ?? this.arena.center.x, cz = region?.center.z ?? this.arena.center.z;

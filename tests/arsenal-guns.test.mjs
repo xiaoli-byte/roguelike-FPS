@@ -1,5 +1,4 @@
-// 网页原创枪（连珠雷铳 arcchain / 回雪环刃 glaive）。2026-12-01 用户删掉了另外两把（爆竹钉铳 firecracker、逐日机铳 sunchaser），
-// 它们的用例小节和四把共用用例里的相应部分一起删了；武器表只剩哪 9 把由下面第一条用例和 tests/handling.test.mjs 钉住。
+// 网页原创枪（连珠雷铳 arcchain / 回雪环刃 glaive / 白虎·裂天 baihu）。
 // Unity 没有这两把，没有 C# 可对：这里直接验网页自己的约定——定义表、名称 / 持握 / 枪模 / 弹体外观的登记、机制模块的纯函数、
 // 与 WeaponSystem / ProjectileSystem 的接线。各把枪的机制做完后把自己的用例加在本文件末尾对应的小节里（每节互不相干，免得合并打架）。
 //
@@ -51,6 +50,7 @@ const { Rng } = await load('core/Rng.ts');
 const T = await load('core/types.ts');
 
 const GUNS = ['arcchain', 'glaive'];
+const WEB_GUNS = [...GUNS, 'baihu'];
 const def = id => W.getWeaponDef(id);
 let uid = 9000;
 /** 一把没有词条的实例（弹匣 / 备弹装满） */
@@ -226,19 +226,20 @@ async function gunModel(id, element = def(id).element) {
 
 // ───────────── 定义表与登记 ─────────────
 
-test('两把原创枪在武器表尾，id / 类别 / 开火模式照设计，字段合法', () => {
+test('原创枪在武器表尾，id / 类别 / 开火模式照设计，字段合法', () => {
   const ids = W.WEAPON_DEFS.map(d => d.id);
-  assert.deepEqual(ids, ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade', 'arcchain', 'glaive'], '2026-12-01 起武器表是这 9 把');
-  assert.deepEqual(ids.slice(-GUNS.length), GUNS, '排在表尾，顺序固定');
-  assert.deepEqual(webOnlyIds('weapons'), GUNS, 'scripts/web/defs-parity.mjs 的 WEB_ONLY 登记了同样的两把');
-  assert.equal(WEB_ONLY.length, GUNS.length);
+  assert.deepEqual(ids, ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade', ...WEB_GUNS]);
+  assert.deepEqual(ids.slice(-WEB_GUNS.length), WEB_GUNS, '排在表尾，顺序固定');
+  assert.deepEqual(webOnlyIds('weapons'), WEB_GUNS);
+  assert.equal(WEB_ONLY.length, WEB_GUNS.length);
   const want = {
     arcchain: ['连珠雷铳', '雷铳', 'rifle', 'semi', 'shock', false],
     glaive: ['回雪环刃', '环刃', 'launcher', 'semi', 'none', true],
+    baihu: ['白虎·裂天', '虎炮', 'launcher', 'semi', 'none', true],
   };
   const sfxIds = new Set([...src('core/types.ts').match(/export type SfxId =([\s\S]*?);/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]));
   const visuals = new Set([...src('core/types.ts').match(/export type ProjectileVisual = ([^;]+);/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]));
-  for (const id of GUNS) {
+  for (const id of WEB_GUNS) {
     assert.ok(W.hasWeaponDef(id), id);
     const d = def(id);
     const [name, category, kind, mode, element, projectile] = want[id];
@@ -263,7 +264,7 @@ test('两把原创枪在武器表尾，id / 类别 / 开火模式照设计，字
   assert.deepEqual([g.visual, g.pierceAll, g.returnAfter, g.explosionRadius, g.count], ['glaive', true, 24, 0, 1]);
   assert.ok(g.returnSpeedMult >= 1);
   // Unity 表里留下的那几把不带这些字段
-  for (const d of W.WEAPON_DEFS.slice(0, -GUNS.length)) {
+  for (const d of W.WEAPON_DEFS.slice(0, -WEB_GUNS.length)) {
     assert.deepEqual([d.chain, d.sfxPitch], [null, 1], d.id);
     if (d.projectile) assert.deepEqual([d.projectile.pierceAll, d.projectile.returnAfter, d.projectile.returnSpeedMult], [false, 0, 1], d.id);
   }

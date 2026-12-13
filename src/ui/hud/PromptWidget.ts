@@ -82,6 +82,7 @@ export class PromptWidget extends HudWidget {
   }
 
   private sync(p: InteractPrompt, now: number): void {
+    toggle(this.card, 'is-reading', !!p.reading);
     setText(this.title, p.title ?? '');
     const c = p.color || css(GoldHi);
     this.title.style.color = c;

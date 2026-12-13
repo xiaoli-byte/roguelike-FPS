@@ -50,6 +50,25 @@ test('web-only weapons: exactly the WEB_ONLY list, appended after the Unity rows
   assert.deepEqual([...new Set(WEB_ONLY.map((e) => e.table))], ['weapons']);
 });
 
+test('楼台三位原角色保留各自身份，鼯和磐的描述匹配新技能', () => {
+  const actual = ['fox', 'falcon', 'bear'].map(id => {
+    const { name, title, color, description } = web.heroes[id];
+    const { role, tip, tags } = web.meta[id];
+    return [name, title, color, role, [...tags], description, tip];
+  });
+  assert.deepEqual(actual, [
+    ['燎', '爆竹游侠', 0xff6a1f, '火焰爆发', ['灼烧', '范围', '爆发'],
+      '丝路上最爱显摆的小熊猫游侠，斜挎一排爆竹手雷，腰挂一盏火折子灯，玩火从不怕烫。冲锋枪一路压制，燃爆雷炸开成群的敌人，再甩尾放出追踪火灵收割——火烧得越旺，燎的枪口就越致命。',
+      '先用燃爆雷点燃敌群，再借余烬被动收割'],
+    ['鼯', '雷鼓机关师', 0x6fd8ff, '雷电机动', ['雷殛', '聚敌', '滞空'],
+      '墨家机关坊里最毛手毛脚的鼯鼠学徒，护腕线圈总在冒火花。鼯把雷鼓的引线缠上了梭子，再从屋檐一跃而下。师父还没来得及骂，整条巷子的机关就都亮了。',
+      '在窄路拉起红线，再把敌人拽回线上。'],
+    ['磐', '工匠武僧', 0xc9a36b, '近战坦克', ['护盾', '回复', '反震'],
+      '修了一辈子山门石阶的穿山甲武僧，慢吞吞、推不动，一身鳞甲就是最好的盾。磐还管着寺里的斋堂。下山那天，他把蒸笼绑在行囊上，说路上要是碰见赶夜路的，起码有口热的。',
+      '吃下热包子积蓄火候，揭锅盖时追加震荡。'],
+  ]);
+});
+
 for (const [table, fields] of [['weapons', WEAPON_FIELDS], ['enemies', ENEMY_FIELDS], ['heroes', HERO_FIELDS]]) {
   test(`${table}: every mapped field equals Unity (${fields.length} columns)`, () => {
     const open = result.diffs.filter((d) => d.table === table && !d.reason);

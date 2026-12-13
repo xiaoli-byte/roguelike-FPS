@@ -141,7 +141,8 @@ export function tailOffset(kind: ProjectileVisual): number {
 }
 
 /** 全部造型（换关时逐一预热；新增造型记得加进来） */
-export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame', 'glaive', 'firebird'];
+export const PROJECTILE_VISUALS: readonly ProjectileVisual[] = ['orb', 'bolt', 'rocket', 'arrow', 'grenade', 'shard', 'flame', 'glaive', 'firebird', 'windPearl'];
+const windBlade = lazy(() => crescent(1.33, 1.27, 0.28, 24).rotateX(Math.PI / 2));
 
 // ───────────────────────────── 投射物外观 ─────────────────────────────
 
@@ -196,6 +197,19 @@ export class ProjectileView {
 
   private build(): void {
     switch (this.kind) {
+      case 'windPearl': {
+        this.coreWhiten = 0.68;
+        this.mesh(G.sphereLow(), this.coreMat).scale.setScalar(0.62);
+        this.glow = this.mesh(G.sphereLow(), this.glowMat);
+        this.glowOpacity = 0.6;
+        this.haloScale = 5.8;
+        for (let i = 0; i < 3; i++) {
+          const blade = this.mesh(windBlade(), this.accentMat);
+          blade.rotation.set(0.55, 0.2, i * TAU / 3, 'ZXY');
+          blade.scale.set(1, 0.68, 1);
+        }
+        break;
+      }
       case 'orb': {
         this.coreWhiten = 0.55;
         this.mesh(G.sphere(), this.coreMat).scale.setScalar(0.55);
@@ -340,6 +354,11 @@ export class ProjectileView {
     let grow = 1;
 
     switch (kind) {
+      case 'windPearl':
+        this.spin.rotation.z = age * 12;
+        this.glow!.scale.setScalar(0.88 + 0.07 * Math.sin(age * 32));
+        grow = 0.36 + 0.64 * Math.min(1, age / 0.12);
+        break;
       case 'orb': {
         const s = 1 + 0.12 * Math.sin(age * 18 + this.phase);
         this.glow!.scale.setScalar(s);

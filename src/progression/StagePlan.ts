@@ -91,7 +91,7 @@ export class StageSpec {
   }
 
   /** 「1-1 · 古道穿越戈壁」 */
-  get label(): string { return `${this.code} · ${stageTitleFor(this.map?.code ?? this.code, this.title)}`; }
+  get label(): string { return `${this.chapter === 0 ? '序章' : this.code} · ${stageTitleFor(this.map?.code ?? this.code, this.title)}`; }
   get isBoss(): boolean { return this.kind === 'boss'; }
   toString(): string { return this.label; }
 }
@@ -105,6 +105,7 @@ export const DEMO_END_ARG = 'demoEnd', DEMO_ARG = 'demo';
 
 /** 难度 = 1 + 0.8 ×（章 − 1）+ 0.16 × 关序（章从 1 起，关序从 0 起；网页用双精度，和原 RunPlanner.difficultyFor 一致） */
 export function difficulty(chapter: number, index: number): number {
+  if (chapter === 0) return .8;
   return 1 + CHAPTER_SLOPE * (chapter - 1) + STAGE_SLOPE * index;
 }
 
@@ -160,13 +161,15 @@ function buildPool(): StageSpec[] {
 
 /** 全部关卡（主线顺序，整表 16 关，不受试玩开关和场景有没有建好影响：经济投影用） */
 export const STAGES: readonly StageSpec[] = build();
+// 序章只有一张连续地图。排在 1-1 之前，既不占用主线槽位，也不参加洗牌、改变原有存档的顺序。
+export const PROLOGUE = StageSpec.table(-1, 0, 0, '照夜地宫', '月落石门', 'Prologue/Palace', 'field', 'calm', 'scroll', true);
 /**
  * 备选图（每章多出来的开放图，{@link StageSpec.alt}）：每局路线洗牌时和本章主图一起抽，抽满本章的开放图槽位
  * （槽位数 = 本章建好的主图数）。不在主线上：经济投影、规划表原顺序都不算它们
  */
 export const POOL: readonly StageSpec[] = buildPool();
 /** 主线 + 备选图（按编号 / 场景查图用） */
-export const ALL_MAPS: readonly StageSpec[] = [...STAGES, ...POOL];
+export const ALL_MAPS: readonly StageSpec[] = [PROLOGUE, ...STAGES, ...POOL];
 
 // ───────────── 场景建好了没有（Unity：SceneFlow.CanLoad = 构建设置里有）─────────────
 
@@ -203,6 +206,7 @@ const REDO_CODES = ['1-1', '1-2', '1-3', '1-4', '1-A'];
 
 /** 缺省判定：场景清单里导出了这张图（清单读到之前按 UnityStages.ts；备选图只认清单里 pool: true 的） */
 export function sceneExported(s: StageSpec): boolean {
+  if (s.map === PROLOGUE) return true;
   // 第一章重做版：浏览器里场景由白盒编出来，不看 Unity 导出的清单（同 src/world/desert/redo/active.ts；这里内联，
   // 关卡排程的测试把本文件当内联模块加载，不能再引别的文件）
   if (REDO_CODES.includes(s.map.code) && typeof location !== 'undefined') return true;

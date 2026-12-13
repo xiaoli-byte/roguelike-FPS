@@ -23,6 +23,8 @@ export interface BossBarSource {
   readonly barHealth: IEnemy | null;
   readonly barTitle: string;
   readonly barSubtitle: string | null;
+  /** 提供此值的敌人用副标题显示招式。正值为当前安全追击的剩余时间。 */
+  readonly barCounterSeconds?: number;
   /** 阶段阈值（生命比例 0..1） */
   readonly barThresholds: readonly number[];
   readonly barInvulnerable: boolean;
@@ -31,6 +33,8 @@ export interface BossBarSource {
 }
 
 interface FrameworkBoss {
+  readonly combatCue?: string;
+  readonly counterSeconds?: number;
   bdef?: { name?: string; title?: string | null; barTicks?: readonly number[] };
   form?: { name?: string } | null;
   breakBar?: { fill: number; broken: boolean; def?: { label?: string } } | null;
@@ -50,7 +54,10 @@ export function bossSource(enemy: IEnemy): BossBarSource {
       return enemy.displayName || enemy.def.name;
     },
     get barSubtitle() {
-      return b.bdef?.title ?? null;
+      return (b.alive && b.combatCue) || b.bdef?.title || null;
+    },
+    get barCounterSeconds() {
+      return b.alive ? b.counterSeconds : undefined;
     },
     get barThresholds() {
       return b.bdef?.barTicks ?? (Array.isArray(b.thresholds) ? b.thresholds : []);
@@ -115,6 +122,7 @@ export class BossBar extends HudWidget {
   private layerText = '';
   private titleText = '';
   private subText = '';
+  private counterTicks = -1;
   private panelW = -1;
 
   /** 当前数据源 / 首领（「已击破」收起期间仍是死去的那个） */
@@ -251,6 +259,15 @@ export class BossBar extends HudWidget {
       this.subText = s;
       this.subLabel.textContent = s;
       show(this.subLabel, s.length > 0);
+    }
+    const left = this.source?.barCounterSeconds;
+    // 不用 UI 的墙钟。顿帧、暂停、破招和换形与战斗模拟同帧生效。
+    const ticks = left === undefined || !s ? -1 : Math.ceil(Math.max(0, left) * 10);
+    if (ticks !== this.counterTicks) {
+      this.counterTicks = ticks;
+      toggle(this.subLabel, 'is-combat', ticks >= 0);
+      if (ticks > 0) this.subLabel.dataset.seconds = (ticks / 10).toFixed(1) + ' 秒';
+      else delete this.subLabel.dataset.seconds;
     }
   }
 

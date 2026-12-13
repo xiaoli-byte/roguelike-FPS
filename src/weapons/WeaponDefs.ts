@@ -511,6 +511,19 @@ export const WEAPON_DEFS: readonly WeaponDef[] = [
     description: '银月牙之间悬着一枚月轮，掷出去贯穿敌阵，再像回风卷雪一样飞回手里。',
     notes: ['环刃穿透所有敌人，飞出约 24 米或撞墙后折返', '回程能再次命中（去程打过的也算）', '接住飞回的环刃返还 1 发弹药'],
   }),
+  def({
+    id: 'baihu', name: '白虎·裂天', category: '虎炮', kind: 'launcher', mode: 'semi',
+    damage: 162, fireRate: 1.6, mag: 1, reserve: 24, reloadTime: 1.42, reloadStyle: 'cell',
+    spreadTs: { hip: 0.006, aim: 0.002, perShot: 0.01, max: 0.02, recovery: 0.2 },
+    recoil: { pitch: 0.02, yaw: 0.003, bias: 0, climb: 0 },
+    critMult: 1.5, range: 52,
+    projectile: { speed: 26, radius: 0.23, explosionRadius: 4.8, lifetime: 2, visual: 'windPearl', explodeOnExpire: true, color: 0xffad36 },
+    elementChance: 0.25, aimFov: -7, sfx: 'shot_launcher', sfxPitch: 0.78, sfxVolume: 0.78, knockback: 4,
+    tracerWidth: 0, impactSize: 1, kick: { back: 0.1, rot: 0.15 }, shake: 0.12, flash: 0.15,
+    viewOffset: [0.53, -0.28, -0.55], aimOffset: [0, -0.43, -0.67], worldScale: 1.25, dropWeight: 0.8,
+    description: '白虎衔珠，啸动山河。虎符聚起罡风，风珠碎处显出白虎之相。',
+    notes: ['风珠命中或飞行 2 秒后炸开，掀起环形冲击波', '虎符回气时金纹渐亮，虎眼亮起即可再度虎啸'],
+  }),
 ];
 
 export const WEAPON_IDS: readonly string[] = WEAPON_DEFS.map((d) => d.id);

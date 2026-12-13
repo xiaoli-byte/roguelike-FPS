@@ -49,10 +49,9 @@ test('double-barrel animation partitions existing art without losing triangles o
 });
 
 test('all weapons have handling profiles and finite, continuous loading paths', () => {
-  // 持握表与武器表一一对应：新枪漏登记持握、删了枪没删持握都红。2026-11-30 起是用户留下的 11 把；
-  // 2026-12-01 又删掉爆竹钉铳、逐日机铳两把网页原创枪，现为 9 把
+  // 持握表和武器表要一一对应，包括序章奖励。
   assert.deepEqual(Object.keys(WEAPON_HANDLING).sort(), WEAPON_DEFS.map(d => d.id).sort());
-  assert.deepEqual(WEAPON_DEFS.map(d => d.id), ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade', 'arcchain', 'glaive']);
+  assert.deepEqual(WEAPON_DEFS.map(d => d.id), ['revolver', 'smg', 'beam', 'swarm', 'flamer', 'trinity', 'demon_blade', 'arcchain', 'glaive', 'baihu']);
   for (const def of WEAPON_DEFS) {
     const profile = WEAPON_HANDLING[def.id];
     assert.ok(profile, def.id);
@@ -72,7 +71,7 @@ test('all weapons have handling profiles and finite, continuous loading paths', 
 });
 
 test('detached magazines, cells and drums carry the hand with the actual moving part', () => {
-  for (const id of ['smg', 'beam', 'swarm', 'flamer', 'arcchain', 'glaive']) {
+  for (const id of ['smg', 'beam', 'swarm', 'flamer', 'arcchain', 'glaive', 'baihu']) {
     const contact = [-0.08, -0.15, -0.06];
     const out = {};
     sampleLoadingHand(WEAPON_HANDLING[id], 0.5, [0, 0, -0.25], contact, out);

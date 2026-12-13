@@ -76,4 +76,38 @@ export function buildWarlordIntro(arenaCenter: THREE.Vector3 | null = null): Bos
   return s;
 }
 
+/** 残月祭台专用。先沿渡灯看向观星仪的缺口，再跟着落地的封印拉到正脸。 */
+export function buildPalaceIntro(): BossIntroScript {
+  const s=new BossIntroScript();
+  s.id='boss_warlord';
+  s.spawnAt=1.42;
+  s.epithet='序章 · 照夜地宫 · 残月祭台';
+  s.landSeconds=1.13;
+  s.shots.push(IntroShot.make('lanterns',1.8)
+    .move(at(Anchors.Spawn,-8.1,1.37,-13),at(Anchors.Spawn,-3.23,1.13,-16.1))
+    .look(at(Anchors.Spawn,0,3.24,5.6),at(Anchors.Spawn,0,10.92,.3))
+    .fov(64,58).ease('out').blend(.51));
+  s.shots.push(IntroShot.make('seal',1.41)
+    .move(at(Anchors.Spawn,3.51,1.18,-13.3),at(Anchors.Spawn,1.74,1.48,-7.1))
+    .look(at(Anchors.Model,0,-1.78,0),at(Anchors.Model,0,.77,0))
+    .fov(61,48).ease('out').hand(.15));
+  s.shots.push(IntroShot.make('oath',2.12)
+    .move(sized(Anchors.Head,-1.76,.54,-6.83),sized(Anchors.Head,.94,.29,-5.36))
+    .look(at(Anchors.Head,0,-.5,0),at(Anchors.Head,0,-.25,0))
+    .fov(44,39).hand(.16));
+  s.cues.push(Cue.sfx(.47,'pipa_hit',Anchors.Spawn,.83,.67));
+  s.cues.push(Cue.sfx(1.33,'skill_fire',Anchors.Spawn,.53,.74));
+  s.cues.push(Cue.every(.32,2.4,.18,'wick',c=>{
+    const a=c.elapsed*4.9;
+    for(const side of [-1,1]) {
+      const q=c.spawn.clone().add(new THREE.Vector3(3.11*side*Math.sin(a),.25,side*3.11*Math.cos(a)));
+      c.fx?.burst(q,COPPER,6,1.93,1.21,.141,-3);
+    }
+  }));
+  s.cues.push(Cue.shake(2.47,.34,.54));
+  s.cues.push(Cue.slowMo(2.49,.24,.5));
+  s.cues.push(Cue.nameCard(3.35,2.31));
+  return s;
+}
+
 export const warlordIntro = buildWarlordIntro();

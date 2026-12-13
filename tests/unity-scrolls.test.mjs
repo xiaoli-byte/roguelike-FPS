@@ -60,8 +60,10 @@ const delta = (before, after) => Object.fromEntries(Object.keys(before).filter(k
 
 // ───────────── 定义表 ─────────────
 
-/** 已知的文案 / 标签差异：M13 对出来的货币叫法 / 战鼓 / 回春 / 标签顺序 / 高风险卷都已照 Unity 改齐，现在一张都不许不同 */
-const KNOWN = {};
+// 磐的「熔岩撼地」改与揭锅盖联动，其余仍对照原版说明。
+const REVISED_SKILLS = {
+  bear_magma: '揭锅盖命中的敌人依次附加灼烧与蚀化（强度为该次伤害的 40%），引发「熔金」；「熔金」伤害每层 +10%。',
+};
 
 test('119 张秘卷：id 集合同 Unity（M8 补上了「破绽」）', () => {
   assert.equal(SCROLL_DEFS.length, 119);
@@ -88,7 +90,8 @@ test('每张秘卷的名字 / 稀有度 / 层数上限 / 标签 / 专属英雄 /
     if (bad.length) issues[id] = bad.map(b => b.split('：')[0]).sort();
     for (const b of bad) if (!/^(tags|description)$/.test(b)) assert.fail(`${id} ${b}`);
   }
-  assert.deepEqual(issues, KNOWN, '标签 / 描述逐字同 Unity');
+  assert.deepEqual(issues, Object.fromEntries(Object.keys(REVISED_SKILLS).map(id => [id, ['description']])));
+  for (const [id, text] of Object.entries(REVISED_SKILLS)) assert.equal(tsById.get(id).description, text, id);
   assert.ok(descriptions >= 95, `逐字比过描述的有 ${descriptions} 张`);
 });
 

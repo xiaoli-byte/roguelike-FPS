@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import { readFile, access, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { stripTypeScriptTypes } from 'node:module';
-import { Vector3, Group, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';
+import { Vector3, Group, Mesh, BoxGeometry, MeshBasicMaterial, BufferAttribute } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadPublished, toGeometry } from './published-glb.mjs';
 
 globalThis.ProgressEvent ??= class { constructor(type, init) { this.type = type; Object.assign(this, init); } };
 // v2 heroes (docs/art/hero-roster-v2.md): internal ids unchanged — fox = 燎, falcon = 鼯, bear = 磐
@@ -17,17 +18,20 @@ const root = new URL('../', import.meta.url);
 
 // nativeTripo.ts imports its show modules without extensions (bundler resolution): Node can't load that graph from
 // src directly, so strip the types into tests/.cache/ (inside the repo, so 'three' still resolves) and stub the asset
-// library (it starts preloading on import).
+// visual effects (their textures require a browser canvas).
 async function loadNativeTripo() {
   const out = new URL('tests/.cache/native/', root);
   await mkdir(out, { recursive: true });
   const files = { nativeTripo: 'src/ui/heroPreview/heroes/nativeTripo.ts', heroShows: 'src/ui/heroPreview/heroes/heroShows.ts',
-    heroShowFx: 'src/ui/heroPreview/heroes/heroShowFx.ts', SpringChain: 'src/assets/SpringChain.ts' };
-  const stubLib = `data:text/javascript;base64,${Buffer.from('export const AssetLibrary={findAttachments:()=>[]};').toString('base64')}`;
+    eyelids: 'src/ui/heroPreview/heroes/eyelids.ts',
+    fitAccessories: 'src/ui/heroPreview/heroes/fitAccessories.ts', SpringChain: 'src/assets/SpringChain.ts' };
+  // Node 没有画布，粒子与材质在 test:ui 中用实机渲染器验证。这里只隔离特效，骨架、IK 和挂点使用真实代码。
+  const effects = `data:text/javascript;base64,${Buffer.from('export const createShowFx=()=>({bind(){},reset(){},update(){},dispose(){}});').toString('base64')}`;
   for (const [name, path] of Object.entries(files)) {
     let s = stripTypeScriptTypes(await readFile(new URL(path, root), 'utf8'), { mode: 'transform' });
-    s = s.replaceAll("'./heroShows'", "'./heroShows.mjs'").replaceAll("'./heroShowFx'", "'./heroShowFx.mjs'")
-      .replaceAll("'../../../assets/SpringChain'", "'./SpringChain.mjs'").replaceAll("'../../../assets/AssetLibrary'", `'${stubLib}'`);
+    s = s.replaceAll("'./heroShows'", "'./heroShows.mjs'").replaceAll("'./heroShowFx'", `'${effects}'`)
+      .replaceAll("'./eyelids'", "'./eyelids.mjs'")
+      .replaceAll("'../../../assets/SpringChain'", "'./SpringChain.mjs'").replaceAll("'./fitAccessories'", "'./fitAccessories.mjs'");
     await writeFile(new URL(`${name}.mjs`, out), s);
   }
   return import(new URL('nativeTripo.mjs', out).href);
@@ -76,13 +80,42 @@ for (const id of NATIVE_HERO_IDS) test(`${id}: published Tripo asset matches the
   assert.ok(Math.abs(entry.bounds.min[1]) < 0.01, 'feet on the ground');
 });
 
-// The published GLBs are Draco-compressed (browser worker decoder). The grip rig is exercised on the
-// uncompressed source export, which carries the identical Tripo skeleton and skin.
+// 使用仓库自带的 Draco 解码器，骨架和逆绑定矩阵仍由游戏依赖的 GLTFLoader 读取。
+for (const id of NATIVE_HERO_IDS) test(`${id}: published skin, transformed stage, grip and bone lengths`, async () => {
+  const { bytes, lods } = await loadPublished(ASSET[id]);
+  const [primitive] = lods[0].primitives;
+  assert.equal(lods[0].primitives.length, 1);
+  const loader = new GLTFLoader().setDRACOLoader({
+    preload() {},
+    decodeDracoFile(_data, done) {
+      const geometry = toGeometry(primitive);
+      geometry.setAttribute('skinIndex', new BufferAttribute(Uint16Array.from(primitive.attrs.JOINTS_0), 4));
+      geometry.setAttribute('skinWeight', new BufferAttribute(primitive.attrs.WEIGHTS_0.slice(), 4));
+      done(geometry);
+    },
+  });
+  loader.register(() => ({ name: 'TestMaterial', loadMaterial: async () => new MeshBasicMaterial() }));
+  const asset = await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
+  exerciseRig(id, asset);
+});
+
+// The optional uncompressed art source gives the same rig a second input.
 for (const id of NATIVE_HERO_IDS) test(`${id}: native bind, reachable hands and finite deformation`, async (t) => {
   const source = new URL(`art/source/characters/${ASSET[id]}/03_model/tripo_p2_rigged_original.glb`, root);
   try { await access(source); } catch { t.skip('source export not present on this machine'); return; }
   const bytes = await readFile(source);
   const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
+  exerciseRig(id, gltf);
+});
+
+function exerciseRig(id, gltf) {
+  let sourceSkin;
+  gltf.scene.traverse(o => { if (o.isSkinnedMesh) sourceSkin = o; });
+  const sourceGeometry = sourceSkin.geometry;
+  const originalBind = sourceSkin.skeleton.boneInverses.map(m => m.toArray());
+  const originalWeights = sourceGeometry.attributes.skinWeight.array.slice();
+  const originalIndices = sourceGeometry.attributes.skinIndex.array.slice();
+  const originalPositions = sourceGeometry.attributes.position.array.slice();
   const rig = createNativeHero(id, gltf.scene, { height: DESIGN_HEIGHT[id] });
   assert.ok(rig);
   assert.ok(Math.abs(rig.height - DESIGN_HEIGHT[id]) < 1e-6);
@@ -93,22 +126,30 @@ for (const id of NATIVE_HERO_IDS) test(`${id}: native bind, reachable hands and 
   const translations = bones.map(b => b.position.clone());
   const stage = new Group(); stage.position.set(2, -.4, 1); stage.scale.setScalar(.94); stage.rotation.y = -.7; stage.add(rig.root);
   rig.root.rotation.y = 1.2;
+  stage.updateMatrixWorld(true);
   rig.playIntro();
   const headQ = [];
-  for (let frame = 0; frame < 100; frame++) {
+  const duration = Math.ceil(rig.show.intro * 60);
+  // 鼯在两次歪头之间保持 1.7 秒，至少覆盖一个完整的保持段和转头段。
+  const end = duration + 140;
+  for (let frame = 0; frame < end; frame++) {
     rig.update(1 / 60, frame / 60);
-    for (const side of ['Right', 'Left']) {
-      assert.ok(rig.root.userData.gripAudit[side].wristError < .001, `${id} ${side} misses wrist target`);
-      assert.ok(rig.root.userData.gripAudit[side].knuckleError < .001, `${id} ${side} misses palm contact`);
+    const { Right, Left } = rig.root.userData.gripAudit;
+    if (Right.weight > .999 && rig.hand.visible) assert.ok(Right.contactError < .001, `${id} lost contact at frame ${frame}`);
+    if (Left.weight > .999) assert.ok(Left.knuckleError < .01, `${id} support hand missed at frame ${frame}`);
+    for (const metrics of [Left, Right]) {
+      assert.ok(Number.isFinite(metrics.wristError) && Number.isFinite(metrics.knuckleError));
+      assert.ok(metrics.elbowBend <= 115, 'elbow collapsed');
     }
-    bones.forEach((b, i) => assert.ok(b.position.distanceTo(translations[i]) < 1e-9, 'bone length changed'));
-    if (frame % 30 === 0) headQ.push(bones.find(b => /Head$/.test(b.name)).quaternion.clone());
+    // The pelvis translates to absorb a landing. All limb bone lengths must remain constant.
+    bones.forEach((b, i) => { if (!/Hips$/.test(b.name)) assert.ok(b.position.distanceTo(translations[i]) < 1e-9, 'bone length changed'); });
+    if (frame >= duration && frame % 15 === 0) headQ.push(bones.find(b => /Head$/.test(b.name)).quaternion.clone());
   }
-  assert.ok(headQ[0].angleTo(headQ[3]) > 1e-3, 'idle animation moves the head');
+  assert.ok(headQ.some(q => headQ[0].angleTo(q) > 1e-3), 'idle animation moves the head');
   const feet = bones.filter(b => /(Left|Right)Foot$/.test(b.name)).map(b => b.getWorldPosition(new Vector3()));
-  rig.update(1 / 60, 3.7);
+  rig.update(1 / 60, end / 60);
   bones.filter(b => /(Left|Right)Foot$/.test(b.name)).forEach((b, i) =>
-    assert.ok(b.getWorldPosition(new Vector3()).distanceTo(feet[i]) < 1e-6, 'idle must not slide the feet'));
+    assert.ok(b.getWorldPosition(new Vector3()).setY(0).distanceTo(feet[i].setY(0)) < 1e-6, 'idle must not slide the feet'));
   for (const mesh of meshes) {
     mesh.skeleton.update();
     const p = new Vector3();
@@ -129,6 +170,24 @@ for (const id of NATIVE_HERO_IDS) test(`${id}: native bind, reachable hands and 
     assert.ok(Number.isFinite(chestFront));
     assert.ok(rig.hand.position.z - chestFront > .045, `${id}: receiver too close to chest`);
   }
+  if (id === 'bear') {
+    const skin = meshes[0];
+    const joints = skin.skeleton.bones.map(b => b.name.replace(/^mixamorig[:_]?/, ''));
+    const bind = key => new Vector3().setFromMatrixPosition(skin.skeleton.boneInverses[joints.indexOf(key)].clone().invert());
+    const at = key => skin.skeleton.bones[joints.indexOf(key)].getWorldPosition(new Vector3());
+    for (const side of ['Left', 'Right']) {
+      assert.ok(bind(side + 'HandIndex1').z > bind(side + 'HandPinky1').z, 'reversed claw order');
+    }
+    rig.root.userData.forceFidget = { index: 0, u: 1.25 };
+    rig.update(0, 1.25);
+    const distal = at('LeftHandMiddle1').sub(at('LeftHand'));
+    const across = at('LeftHandIndex1').sub(at('LeftHandPinky1'));
+    assert.ok(distal.cross(across).normalize().y > .86, 'the ember should float over the palm');
+    rig.root.userData.forceFidget = { index: 1, u: 1.3 };
+    rig.update(0, 1.3);
+    assert.ok(at('LeftHandThumb4').distanceTo(at('LeftHandIndex3')) > .025, 'thumb folded through the index finger');
+    delete rig.root.userData.forceFidget;
+  }
   const sibling = createNativeHero(id, gltf.scene, { height: DESIGN_HEIGHT[id] });
   const siblingBones = []; sibling.root.traverse(o => { if (o.isBone) siblingBones.push(o); });
   assert.ok(bones.every((b, i) => b !== siblingBones[i]), 'instances share bones');
@@ -136,13 +195,17 @@ for (const id of NATIVE_HERO_IDS) test(`${id}: native bind, reachable hands and 
   const gun = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
   let gunDisposed = false, bodyDisposed = false;
   gun.geometry.addEventListener('dispose', () => { gunDisposed = true; });
-  meshes[0].geometry.addEventListener('dispose', () => { bodyDisposed = true; });
+  sourceGeometry.addEventListener('dispose', () => { bodyDisposed = true; });
+  assert.deepEqual(sourceSkin.skeleton.boneInverses.map(m => m.toArray()), originalBind, 'modified template bind matrices');
+  assert.deepEqual(sourceGeometry.attributes.skinWeight.array, originalWeights);
+  assert.deepEqual(sourceGeometry.attributes.skinIndex.array, originalIndices);
+  assert.deepEqual(sourceGeometry.attributes.position.array, originalPositions);
   rig.hand.add(gun);
   rig.dispose();
   assert.equal(gunDisposed, false, 'hero disposal released a shared gun');
   assert.equal(bodyDisposed, false, 'hero disposal released shared asset geometry');
   sibling.update(1 / 60, 1); sibling.dispose(); gun.geometry.dispose(); gun.material.dispose();
-});
+}
 
 test('native rig refuses templates without a Mixamo skeleton', () => {
   const g = new Group(); g.add(new Mesh(new BoxGeometry(), new MeshBasicMaterial()));

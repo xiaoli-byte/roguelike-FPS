@@ -15,6 +15,7 @@
  * 只在 shoot() 的分派链里把「这一发怎么打出去」交给 Arsenal（照火焰锥的做法），另有每帧推进、第一人称状态几个钩子
  * （清单见 arsenal/Arsenal.ts 文件头）。本文件新 import 的模块必须能在 node 里无 DOM 顶层加载，测试还会按模块名给它们打桩。
  */
+import { PalaceSkills } from './PalaceSkills';
 import * as THREE from 'three';
 import type {
   BladeHudState, Element, GameContext, IWeaponSystem, Rarity, WeaponDescription, WeaponInstance, WeaponSkillState,
@@ -142,6 +143,7 @@ export class WeaponSystem implements IWeaponSystem {
   /** 本轮实际弹体数 */
   private volleyCount = 0;
   /** 碎刃 v2 控制器（刃群 / 特效常驻，冷却与杀意不论当前武器逐帧推进） */
+  private readonly palaceSkills = new PalaceSkills();
   private readonly blade: DemonBlade;
   /** 喷火器的火焰锥（Unity FlameCone） */
   private readonly flame: FlameCone;
@@ -225,7 +227,8 @@ export class WeaponSystem implements IWeaponSystem {
   /** 当前武器的武器技能状态（复用对象；当前武器没有武器技能时为 null） */
   get weaponSkill(): WeaponSkillState | null {
     const inst = this.active;
-    return inst && getWeaponDef(inst.defId).blade ? this.blade.skillState() : null;
+    if (!inst) return null;
+    return getWeaponDef(inst.defId).blade ? this.blade.skillState() : this.palaceSkills.state(this.ctx, inst.defId);
   }
 
   /** 当前武器是碎刃时的 HUD 状态 */
@@ -308,6 +311,7 @@ export class WeaponSystem implements IWeaponSystem {
   resetForRun(startingWeaponId: string): void {
     this.clear();
     this.blade.resetForRun();
+    this.palaceSkills.reset();
     this.vm.resetModels();
     const inst = this.roll({ defId: hasWeaponDef(startingWeaponId) ? startingWeaponId : 'smg', rarity: 0 });
     this.slots = [inst, null];
@@ -401,12 +405,14 @@ export class WeaponSystem implements IWeaponSystem {
   /** 返回的对象会被缓存复用（武器或玩家属性变化时重建），调用方只读不改 */
   describe(inst: WeaponInstance): WeaponDescription {
     const R = this.resolve(inst);
+    const palaceArt = this.palaceSkills.describe(this.ctx, inst.defId);
     const c = this.descCache.get(inst);
-    if (c && c.R === R && c.version === R.kVersion && c.level === inst.level && c.rarity === inst.rarity
+    if (c && (!palaceArt || c.desc.skill === palaceArt) && c.R === R && c.version === R.kVersion && c.level === inst.level && c.rarity === inst.rarity
       && c.affixes === inst.affixes.length && c.element === inst.element) {
       return c.desc;
     }
     const desc = describeWeapon(inst, R);
+    if (palaceArt) desc.skill = palaceArt;
     this.descCache.set(inst, { R, version: R.kVersion, level: inst.level, rarity: inst.rarity, affixes: inst.affixes.length, element: inst.element, desc });
     return desc;
   }
@@ -442,6 +448,7 @@ export class WeaponSystem implements IWeaponSystem {
     this.cooldown -= dt;
     // 碎刃：冷却 / 杀意 / 人刀合一计时（不论当前武器）
     this.blade.tick(dt);
+    this.palaceSkills.tick(dt);
 
     const inst = this.active;
     if (!inst) {
@@ -485,6 +492,9 @@ export class WeaponSystem implements IWeaponSystem {
       return;
     }
     if (this.blade.active) this.blade.stow();
+    if (inputOk && !dashing && !this.reloading && this.switchTimer <= 0 && ctx.input.pressed('weaponSkill')) {
+      this.palaceSkills.cast(ctx, inst, R.damage);
+    }
     // 开镜（Unity WeaponController）：换弹 / 切枪 / 冲刺时不开镜；开镜程度线性每秒 7，视角层 = 武器 aimFov × 开镜程度
     // （原来只有狙击换弹时退镜、按每把枪的 aimSpeed 指数逼近；镜头的 FOV 平滑在 CameraRig）
     const wantAim = aimAllowed({ aimInput: inputOk && ctx.input.down('aim'), takeover: false, reloading: this.reloading, switchTimer: this.switchTimer, dashing });

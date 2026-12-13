@@ -1,6 +1,6 @@
 /**
  * Tab 行囊面板（照译 Unity G/UI/Screens/InventoryPanel.cs + WeaponCard.cs，样式 css/screens/screens.css 的 .sf-inv / .sf-arm / .sf-petcard）：
- *   「行囊」页三栏——已获得秘卷（带当前层数下的说明）、属性网格（关键属性 + 所有偏离基础值的）、两把武器卡
+ *   「行囊」页三栏——已获得秘卷（带当前层数下的说明）、属性网格（关键属性 + 所有偏离基础值的）、两格武器与防身手枪
  *   （槽位、名字 + 强化、品质 · 类别 · 元素、数值格、特性与词条）；
  *   「灵宠」页——结契灵宠的品阶、称号、灵契等级与经验、攻击方式、被动、灵技、觉醒（没有灵宠时写怎么结契）。
  * Tab 开 / 关，开着时停住游戏（Game 的 modal 状态）。关：Tab / Esc。页签：点击，或 Q / E。打开时按当前状态重建。
@@ -8,7 +8,14 @@
  *   灵宠本体是 M9，数据走 PetSource，没接时灵宠页是空态。
  */
 import type { GameContext, StatKey, WeaponInstance } from '../../core/types';
+import { lights, opening } from '../../player/skills/illumination';
+import { book, learned, signature, unspent } from '../../player/skills/trades';
+import { cooldownFor, maxChargesFor } from '../../player/SkillController';
+import { skillText } from './skillText';
+import { TradeBook } from './TradeBook';
 import { ELEMENT_NAMES, RARITY_NAMES } from '../../core/types';
+import type { CodexEntry } from '../codex/Codex';
+import type { CodexThumbs } from '../codex/CodexThumbs';
 import type { KeyBinds } from '../KeyBinds';
 import { type PetSource, petStateText, petXpRatio } from '../PetData';
 import { ELEMENT_GLYPH } from '../labels';
@@ -16,7 +23,7 @@ import { el, show, text, toggle } from '../toolkit/el';
 import { UIFontRole } from '../toolkit/UIFonts';
 import { type BlockState, UIScreen } from '../toolkit/UIRouter';
 import { css, elementColor, lerpColor, rarityColor, rgb } from '../toolkit/UITheme';
-import { card, easeOut, gameModal, num, num1, renderScrollList, renderStatGrid, scroll } from './ScreenKit';
+import { card, crest, easeOut, gameModal, num, num1, renderScrollList, renderStatGrid, scroll, setCrest } from './ScreenKit';
 
 export const INVENTORY_ID = 'inventory';
 export const BAG_TAB = '行囊', PET_TAB = '灵宠';
@@ -38,8 +45,15 @@ export class InventoryScreen extends UIScreen {
 
   private readonly tabs: { name: string; tab: HTMLButtonElement; page: HTMLDivElement }[] = [];
   private frame!: HTMLDivElement;
+  private hint!: HTMLDivElement;
+  private portrait!: HTMLDivElement;
+  private heroName!: HTMLDivElement;
+  private readonly pending: { entry: CodexEntry; target: HTMLElement }[] = [];
   private scrollsList!: HTMLDivElement;
   private statsGrid!: HTMLDivElement;
+  private lampBook!: HTMLDivElement;
+  private craft!:TradeBook;
+  private count!:HTMLDivElement;
   private arms!: HTMLDivElement;
   private petPage!: HTMLDivElement;
   private scrollCount!: HTMLDivElement;
@@ -50,7 +64,11 @@ export class InventoryScreen extends UIScreen {
   scrollRows = 0;
   weaponCards = 0;
 
-  constructor(private readonly ctx: GameContext, private readonly keys: KeyBinds, private readonly pets: () => PetSource, private readonly now: () => number) {
+  constructor(
+    private readonly ctx: GameContext, private readonly keys: KeyBinds, private readonly pets: () => PetSource,
+    private readonly now: () => number, private readonly thumbs?: CodexThumbs,
+    private readonly findEntry?: (kind: 'weapon' | 'pet', id: string) => CodexEntry | null,
+  ) {
     super();
   }
 
@@ -63,9 +81,11 @@ export class InventoryScreen extends UIScreen {
     el('sf-backdrop sf-inv__backdrop', root);
     this.frame = el('sf-frame sf-inv__frame', root);
     const head = el('sf-inv__head', this.frame);
+    this.portrait = crest(null, head);
+    this.heroName = text('sf-inv__heroname', head, '', UIFontRole.Title);
     const tabRow = el('sf-tabs sf-tabs--inline', head);
     el('sf-grow', head);
-    text('sf-panel__hint', head, 'Tab / Esc 关闭　·　Q / E 切换');
+    this.hint = text('sf-panel__hint', head, '');
 
     const bag = this.addTab(tabRow, BAG_TAB);
     bag.classList.add('sf-inv__bag');
@@ -76,15 +96,70 @@ export class InventoryScreen extends UIScreen {
     this.scrollsList = el('sf-inv__list', scroll('sf-inv__scroll', colS));
     const colT = el('sf-inv__col sf-inv__col--stats', bag);
     text('sf-section__title', el('sf-section', colT), '属性', UIFontRole.Title);
-    this.statsGrid = el('sf-statgrid', scroll('sf-inv__scroll', colT));
+    const statsPage=scroll('sf-inv__scroll',colT);
+    this.lampBook=el('sf-lights-log',statsPage);
+    this.statsGrid=el('sf-statgrid',statsPage);
     const colA = el('sf-inv__col sf-inv__col--arms', bag);
     text('sf-section__title', el('sf-section', colA), '武器', UIFontRole.Title);
     this.arms = el('sf-inv__arms', scroll('sf-inv__scroll', colA));
 
     this.petPage = this.addTab(tabRow, PET_TAB);
     this.petPage.classList.add('sf-inv__petpage');
+    const paper=this.addTab(tabRow,'手艺');
+    this.count=el('sf-trade-count',this.tabs.at(-1)!.tab);
+    this.craft=new TradeBook(this.ctx,paper,()=>{this.refreshCount();this.refreshBuild();});
     this.select(0);
     return root;
+  }
+
+  /** Rebuild just the loadout after learning a trick. Keep keyboard focus in the trade book. */
+  private refreshBuild(){
+    const ctx=this.ctx, hero=ctx.player?.hero;
+    const page=this.lampBook;
+    const expanded=page.querySelector('[data-name="build-skills"]')?.getAttribute('aria-expanded')==='true';
+    page.replaceChildren();
+    const known=lights(ctx).filter(a=>a.level);
+    const active=book(ctx.run.heroId).filter(q=>learned(ctx,q[0]));
+    const main=active.find(signature);
+    show(page,known.length>0||active.length>0);
+    if(!hero||(!known.length&&!active.length))return;
+    const heading=el('sf-build-row',page);
+    text('sf-lights-log__title',heading,'本局流派',UIFontRole.Title);
+    const expand=card(ctx,'sf-build-more',heading,()=>setOpen(!details.classList.contains('is-open')));
+    expand.dataset.name='build-skills';
+    if(main)text('sf-build-master',page,'绝活　'+main[1]+'　·　'+main[3]);
+    const details=el('sf-build-details',page);
+    const label=text('',expand,'');
+    function setOpen(open:boolean){
+      expand.setAttribute('aria-expanded',String(open));
+      details.classList.toggle('is-open',open);
+      label.textContent=open?'收起招式  ▴':'查看招式  ▾';
+    }
+    setOpen(expanded);
+    const desc=skillText(hero,ctx);
+    for(const [i,slot] of (['primary','secondary'] as const).entries()){
+      const def=hero[slot], stats=ctx.player.stats;
+      const cd=Number(cooldownFor(ctx,stats,def).toFixed(2));
+      const cap=maxChargesFor(ctx,stats,def,slot);
+      const binding=this.keys.label(i?'skillSecondary':'skillPrimary');
+      text('sf-lights-log__name',details,binding+'　'+def.name+'  ·  '+cd+' 秒  ·  '+cap+' 次充能');
+      text('sf-lights-log__detail',details,desc[i]);
+    }
+    text('sf-lights-log__name',details,'被动　'+hero.passive.name);
+    text('sf-lights-log__detail',details,desc[2]);
+    const normal=active.filter(q=>!signature(q));
+    if(normal.length)text('sf-build-levels',details,normal.map(q=>q[1]+(learned(ctx,q[0])===2?' Ⅱ':' Ⅰ')).join('　'));
+    for(const a of known){
+      const first=book(ctx.run.heroId).length>0&&a.path===opening(ctx)&&ctx.run.flags['tingyu.open.'+ctx.run.heroId];
+      text('sf-lights-log__name',page,a.name+'  '+a.level+' 阶 · '+(first?'起手':a.source));
+      for(const line of a.steps.slice(0,a.level))text('sf-lights-log__detail',page,line);
+    }
+  }
+
+  private refreshCount(){
+    const n=unspent(this.ctx);
+    this.count.textContent=n?'+'+n:'';
+    this.count.hidden=!n;
   }
 
   private addTab(row: HTMLElement, name: string): HTMLDivElement {
@@ -100,9 +175,12 @@ export class InventoryScreen extends UIScreen {
   /** 切到第 i 个页签 */
   select(i: number): void {
     if (this.tabs.length === 0) return;
-    this.current = ((i % this.tabs.length) + this.tabs.length) % this.tabs.length;
+    const length = book(this.ctx.run?.heroId).length ? this.tabs.length : 2;
+    show(this.tabs[2].tab, length === 3);
+    this.current = ((i % length) + length) % length;
     this.tabs.forEach((t, k) => {
       toggle(t.tab, 'sf-tab--on', k === this.current);
+      t.tab.setAttribute('aria-pressed', String(k === this.current));
       show(t.page, k === this.current);
     });
   }
@@ -110,6 +188,7 @@ export class InventoryScreen extends UIScreen {
   override onOpen(arg?: unknown): void {
     this.openedAt = this.now();
     this.modal.open();
+    this.select(0);
     if (typeof arg === 'string') {
       const k = this.tabs.findIndex((t) => t.name === arg);
       if (k >= 0) this.select(k);
@@ -120,11 +199,19 @@ export class InventoryScreen extends UIScreen {
   }
 
   override onClose(): void {
+    this.pending.length = 0;
+    this.thumbs?.releaseRig();
     this.modal.close();
   }
 
   /** Tab 再按一次关；Q / E 切页签（改过的键也认） */
   onKey(code: string): boolean {
+    if(this.keys.matches('trade',code)&&book(this.ctx.run.heroId).length){
+      if(this.currentTab==='手艺')this.close();
+      else{this.select(2);this.craft.focusFirst();}
+      return true;
+    }
+    if(this.currentTab==='手艺'&&this.craft.key(code))return true;
     if (this.keys.matches('inventory', code)) {
       this.close();
       return true;
@@ -132,6 +219,7 @@ export class InventoryScreen extends UIScreen {
     if (this.keys.matches('skillPrimary', code)) this.select(this.current - 1);
     else if (this.keys.matches('skillSecondary', code)) this.select(this.current + 1);
     else return false;
+    this.defaultFocus?.focus({ preventScroll: true });
     return true;
   }
 
@@ -140,11 +228,36 @@ export class InventoryScreen extends UIScreen {
     this.frame.style.opacity = k.toFixed(3);
     const s = 0.985 + 0.015 * k;
     this.frame.style.scale = `${s.toFixed(4)} ${s.toFixed(4)}`;
+    // 优先拍当前页的图，每帧最多生成一张。共享图鉴的缓存。
+    const i = this.pending.findIndex(p => (p.entry.kind === 'pet') === (this.currentTab === PET_TAB));
+    if (i < 0 || !this.thumbs) return;
+    const { entry, target } = this.pending.splice(i, 1)[0];
+    const url = this.thumbs.get(entry);
+    if (url) {
+      target.style.backgroundImage = `url("${url}")`;
+      target.hidden = false;
+    } else if (!this.thumbs.ready(entry)) this.pending.push({ entry, target });
+  }
+
+  private addThumb(kind: 'weapon' | 'pet', id: string, parent: HTMLElement): void {
+    const entry = this.findEntry?.(kind, id);
+    if (!entry || !this.thumbs) return;
+    const target = el('sf-inv__image sf-inv__image--' + kind, parent);
+    target.hidden = true;
+    this.pending.push({ target, entry });
   }
 
   /** 按当前状态重建三栏和灵宠页 */
   rebuild(): void {
     const ctx = this.ctx;
+    const hero = ctx.player?.hero ?? ctx.heroes.find(h => h.id === ctx.run?.heroId) ?? null;
+    setCrest(this.portrait, hero);
+    this.heroName.textContent = hero ? `${hero.name} · ${hero.title}` : '';
+    this.refreshCount();
+    if (book(ctx.run.heroId).length) this.craft.draw();
+    this.hint.textContent = `${this.keys.label('skillPrimary')} / ${this.keys.label('skillSecondary')}  切换    ·    ${this.keys.label('inventory')} / Esc  关闭`;
+    this.pending.length = 0;
+    for (const list of this.frame.querySelectorAll('.sf-scrollview')) list.scrollTop = 0;
     try {
       const n = renderScrollList(ctx, this.scrollsList, true);
       this.scrollRows = n;
@@ -154,6 +267,7 @@ export class InventoryScreen extends UIScreen {
     }
     try {
       renderStatGrid(ctx, this.statsGrid, KEY_STATS, true);
+      this.refreshBuild();
     } catch (err) {
       console.error('[UI] 行囊属性失败', err);
     }
@@ -180,8 +294,11 @@ export class InventoryScreen extends UIScreen {
       return;
     }
     ws.slots.forEach((w, i) => {
-      weaponCard(this.ctx, this.arms, w, i, i === ws.activeSlot);
-      if (w) this.weaponCards++;
+      const card = weaponCard(this.ctx, this.arms, w, i, w === ws.active, this.keys.label(i === 0 ? 'weapon1' : 'weapon2'));
+      if (w) {
+        this.weaponCards++;
+        this.addThumb('weapon', w.defId, card);
+      }
     });
   }
 
@@ -194,13 +311,14 @@ export class InventoryScreen extends UIScreen {
     if (!pet) {
       const empty = el('sf-pet-empty', page);
       text('sf-pet-empty__title', empty, '尚未结契灵宠', UIFontRole.Title);
-      text('sf-pet-empty__text', empty, '击败灵兽或打开宝箱掉出灵兽封印后，走近按 F 结契。灵宠跟随作战、升级觉醒，跨关一直陪着你。');
+      text('sf-pet-empty__text', empty, `击败灵兽或开宝箱获得灵兽封印。走近封印按 ${this.keys.label('interact')} 结契，灵宠就会随你出战，在战斗中升级、觉醒。`);
       return;
     }
     const def = pet.def;
     const rc = rgb(def.rarityColor);
     const c = el('sf-petcard', page);
     c.style.borderLeftColor = css(rc);
+    this.addThumb('pet', def.id, c);
     const head = el('sf-petcard__head', c);
     text('sf-petcard__name', head, def.name, UIFontRole.Title).style.color = css(rc);
     text('sf-petcard__sub', head, `${def.rarityName} · ${def.title}${def.role ? ' · ' + def.role : ''}`);
@@ -231,10 +349,14 @@ function petBlock(parent: HTMLElement, label: string, name: string | undefined, 
 }
 
 /** 武器卡（Unity WeaponCard.Build）：空槽写「空槽」 */
-export function weaponCard(ctx: GameContext, parent: HTMLElement, w: WeaponInstance | null, slot: number, active: boolean): HTMLDivElement {
+export function weaponCard(ctx: GameContext, parent: HTMLElement, w: WeaponInstance | null, slot: number, active: boolean, key = String(slot + 1)): HTMLDivElement {
   const c = el('sf-arm', parent, 'weapon-' + (slot + 1));
   toggle(c, 'sf-arm--active', active);
-  text('sf-arm__slot', c, String(slot + 1), UIFontRole.Number);
+  const slotKey = text('sf-arm__slot', c, key, UIFontRole.Number);
+  if (key.length > 2) {
+    slotKey.classList.add('sf-arm__slot--long');
+    slotKey.title = key;
+  }
   if (!w) {
     c.classList.add('sf-arm--empty');
     text('sf-arm__name', c, '空槽', UIFontRole.Title);

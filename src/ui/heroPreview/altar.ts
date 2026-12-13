@@ -3,7 +3,7 @@
  * 顶面英雄色符文环（缓慢旋转 + 呼吸）、颈部符文带，以及环绕英雄的淡光柱。
  * 英雄站在祭台顶面（y = 0）上，台座向下延伸到 y = −0.6（取景时下半部分通常出画 / 被名牌盖住）。
  *
- * 光柱分前后两半：平时只显示后半圈（在英雄身后衬出剪影，永远不会盖住英雄正面），
+ * 光柱分前后两半：平时隐去，
  * surge() 时前后两半一起闪亮、符文环增亮并向外扩散一圈光环（切换英雄的「从光中升起」）。
  * 所有几何体 / 材质均为自建，dispose 时释放；传入的贴图由调用方管理。
  */
@@ -117,7 +117,7 @@ export function buildAltar(runeTex: THREE.Texture, pillarTex: THREE.Texture, glo
   burst.visible = false;
   group.add(burst);
 
-  // 自符文环升起的光柱：后半圈常亮（很淡），前半圈只在闪光时出现
+  // 自符文环升起的光柱：前后两面仅在换人时闪现，待机时不留圆柱的轮廓
   const pillarGeo = own(new THREE.CylinderGeometry(0.66, 0.78, PILLAR_H, 28, 1, true));
   const pillarBackMat = own(new THREE.MeshBasicMaterial({ map: pillarTex, color: 0xffffff, opacity: 0.08, side: THREE.BackSide, ...additive }));
   const pillarFrontMat = own(new THREE.MeshBasicMaterial({ map: pillarTex, color: 0xffffff, opacity: 0, side: THREE.FrontSide, ...additive }));
@@ -160,7 +160,8 @@ export function buildAltar(runeTex: THREE.Texture, pillarTex: THREE.Texture, glo
       const breath = calm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 1.6);
       runeMat.opacity = Math.min(1, 0.5 + 0.24 * breath + 0.5 * flare);
       glowMat.opacity = Math.min(1, 0.2 + 0.12 * breath + 0.55 * flare);
-      pillarBackMat.opacity = 0.06 + 0.03 * breath + 0.42 * flare;
+      pillarBack.visible = flare > 0.004;
+      pillarBackMat.opacity = 0.34 * flare;
       pillarFrontMat.opacity = 0.34 * flare;
       pillarFront.visible = flare > 0.004;
       rune.scale.setScalar(1 + 0.05 * flare);

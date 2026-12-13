@@ -1,39 +1,15 @@
 /**
- * 英雄选择界面的 3D 预览台（独立的小 WebGLRenderer，只在英雄选择页可见时渲染）。
- * 契约（HeroSelect 依赖）：
- *  - new HeroPreview(ctx, host)：host 为预览容器，canvas 由本类创建并挂入 host。
- *  - supported：WebGL 不可用时为 false，此时所有方法均为空操作（界面用 2D 徽记兜底）。
- *  - setHero(hero)：切换展示的英雄——该英雄的 3D 角色模型（heroPreview/heroes 的 HeroRig）右手持初始武器，
- *    站在祭台上作为舞台主角，配英雄主题氛围；旧英雄沉入祭台淡出，符文环与光柱闪亮，新英雄自光中升起并亮相。
- *  - start() / stop()：开始 / 停止渲染循环（停止时不再渲染；约 1 秒后绘制缓冲缩到 1×1，再开始时恢复）。
- *    可重复调用；停止后再开始会重播一次登场亮相。
- *  - prewarm(heroes)：可选。当前英雄亮相结束后趁空闲预先搭建其余英雄并预编译着色器，首次切换不卡顿。
- *  - dispose()：释放本类自建的所有资源（英雄模型调用 rig.dispose()；不释放 WeaponModels / enemies/Models 的共享缓存）。
- *
- * 场景：低多边形石质祭台（heroPreview/altar）顶面（y = 0）站着英雄，周围是英雄主题氛围（heroPreview/ambience）。
- * 英雄默认右前 3/4 侧对镜头（BASE_YAW：持枪的右手与尾巴 / 翅膀都看得到），待机时很慢地左右轻摆 ±4°；
- * 可拖拽绕 Y 旋转（带惯性），松手约 1.6 秒后开始平滑转回、约 3 秒回到默认朝向——不会持续自转。
- * 取景（syncCamera）：全身入画，英雄约占画面高度 74–83%（身高差略有保留）；机位在腰下、注视胸口（略微仰拍），
- * 再用镜头平移（setViewOffset）把脚底放在底部名牌之上；画面过窄时拉远相机保证左右放得下。
- * 英雄的尺寸在搭建时逐顶点实测（ExtentProbe，含蒙皮尾巴；并把亮相动作快进一遍量它伸展多远），
- * 亮相时若伸出待机取景（狐尾火焰升高、雷隼展翅），相机按包络临时拉远、动作结束推回，脚底位置不变。
- * 资源约定：
- *  - 英雄模型由 buildHeroModel 每次新建（按 id 缓存，最多 MAX_SLOTS 个）；rig.materials 归模型所有，这里直接改
- *    transparent / opacity 做淡入淡出，释放时调用 rig.dispose()。模型里不在 rig.materials 中的材质（共享缓存）
- *    一律克隆后再改，只释放克隆体。
- *  - 手持枪模（buildGunModel）的几何体 / 材质是 WeaponModels 的模块级共享缓存：同样克隆材质、只释放克隆体；
- *    释放英雄前先把枪模从 rig.hand 上摘下，避免共享几何体被模型的 dispose 波及。
- *  - 祭台 / 氛围 / 贴图 / 环境贴图均为自建，dispose 时释放。
- * canvas 绝对定位铺满 host（host 尺寸由 CSS 决定，ResizeObserver 跟随），背景透明，舞台底色由 host 的 CSS 负责。
- * host CSS 变量：按取景写入 --gf-stage-horizon（视平线）、--gf-stage-feet（脚底）、--gf-stage-focus（胸口）
- * （px，自 host 顶边起算，供舞台背景对齐）；读取 --gf-stage-plate（底部名牌占用的高度，px）。
+ * 主菜单、选将、结算共用的实时演武台。与战斗复用一个 WebGLRenderer，由 Game.render 独占绘制该帧。
+ * 角色在同一场景内换位，镜头按实测的待机和亮相范围跟拍。模型自有材质和共享资源的克隆由舞台释放。
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { GameContext, HeroDef, Settings } from '../core/types';
 import { DEG, angleDiff, clamp, clamp01, damp, lerp } from '../core/math';
 import { getWeaponDef, hasWeaponDef } from '../weapons/WeaponDefs';
-import { buildGunModel } from '../weapons/WeaponModels';
+import { preloadStyledModels } from '../weapons/styled/StyledWeapons';
+import { buildDisplayProp, cloneDisplayMaterial } from './heroPreview/heroes/displayProp';
+import { SkyCourt } from './heroPreview/SkyCourt';
 import { buildAltar, type Altar } from './heroPreview/altar';
 import { ambienceKind, createAmbience, type Ambience, type AmbienceFrame, type AmbienceKind } from './heroPreview/ambience';
 import { buildHeroModel, type HeroRig } from './heroPreview/heroes/index';
@@ -49,18 +25,10 @@ const TAN_HALF_FOV = Math.tan((FOV * DEG) / 2);
 /** 机位高度与注视点高度（占英雄身高的比例）：机位在腰下、注视胸口 → 略微仰拍 */
 const CAM_Y = 0.36;
 const AIM_Y = 0.68;
-/** 头顶留白：占画面高度的比例（不少于 TOP_MIN px） */
-const TOP_FRAC = 0.085;
-const TOP_MIN = 14;
+const TOP_FRAC = .085;
 /** 身高差保留（SIZE_KEEP）让高个子英雄变大时，最高点至少离顶边这么多（占画面高度） */
 const TOP_HARD = 0.065;
-/**
- * 脚底留白：占画面高度的比例，且不少于底部名牌的高度 + PLATE_GAP（名牌高度读自 host 的 --gf-stage-plate，
- * 读不到时用 PLATE_RESERVE）。脚底以下的祭台台座向下出画 / 被名牌盖住。
- */
-const FEET_FRAC = 0.14;
-const PLATE_RESERVE = 66;
-const PLATE_GAP = 6;
+const FEET_FRAC = .14;
 /** 身高差保留：英雄在画面中的高度 ∝ (身高 / REF_H)^SIZE_KEEP（0 = 人人一样高，1 = 按真实比例） */
 const REF_H = 1.95;
 const SIZE_KEEP = 0.3;
@@ -79,15 +47,13 @@ const PULL_IN_B = 0.3;
 const PULL_HOLD = 1.0;
 const PULL_OUT = 1.7;
 const PULL_RELEASE = 5;
-/** 舞台背景的英雄色柔光对准的高度（占身高） */
-const FOCUS_Y = 0.62;
 /** 环境反射强度（金属部件没有环境贴图时几乎是黑的） */
 const ENV_INTENSITY = 0.45;
 
 // ───────────────────────────── 动画 ─────────────────────────────
 
-/** 默认朝向：正面转向画面右侧约 27°，右手（本地 −X，持枪侧）朝向镜头 */
-const BASE_YAW = 27 * DEG;
+/** 默认朝向：配合右前方的镜头，将脸和肩饰分开 */
+const BASE_YAW = 5 * DEG;
 /** 待机轻摆：幅度与角频率（rad/s，周期约 12.6 秒） */
 const SWAY_AMP = 4 * DEG;
 const SWAY_RATE = 0.5;
@@ -98,7 +64,7 @@ const INERTIA_DECAY = 4;
 const RETURN_OMEGA = 4.2;
 /** 松手后多久开始转回默认朝向（秒）；回正弹簧约 1.1 秒到位，松手后约 3 秒回到默认朝向 */
 const RETURN_DELAY = 1.6;
-/** 新英雄升起前的等待（先让旧英雄下沉、光柱亮起）、升起与下沉时长（秒） */
+/** 英雄入场前等待、淡入与淡出时长（秒） */
 const ENTER_DELAY = 0.12;
 const IN_DELAY = 0.16;
 const IN_TIME = 0.6;
@@ -115,13 +81,6 @@ const MAX_DT = 0.05;
 const MAX_SLOTS = 3;
 /** 预热（prewarm）两步之间至少间隔多久（秒）：一步搭建一位英雄，下一步预编译它的着色器 */
 const WARM_GAP = 0.45;
-/**
- * stop() 之后多久把绘制缓冲缩到 1×1（毫秒）：释放全尺寸的多重采样颜色 / 深度缓冲（高 DPR 下可达数十 MB）。
- * 要晚于菜单面板的淡出（Presence 300ms），否则缩小时画布被清空，淡出中的舞台会先变空。
- */
-const RELEASE_DELAY = 1000;
-
-const PIXEL_RATIO_CAP: Record<Settings['quality'], number> = { low: 1, medium: 1.25, high: 2 };
 const DENSITY: Record<Settings['quality'], number> = { low: 0.55, medium: 0.8, high: 1 };
 
 // ───────────────────────────── 灯光 ─────────────────────────────
@@ -147,12 +106,13 @@ interface Pose {
 }
 
 const REST: Readonly<Pose> = { y: 0, s: 1, o: 1, r: 0 };
-const SUNK: Readonly<Pose> = { y: -0.5, s: 0.94, o: 0, r: -0.5 };
+const FADED: Readonly<Pose> = { y: .14, s: .98, o: 0, r: -.27 };
+const HIDDEN_NATIVE: Readonly<Pose> = { ...REST, o: 0 };
 
 interface FadeMat {
   readonly mat: THREE.Material;
   /** 原始不透明度与 transparent 标记（完全显现时恢复） */
-  readonly base: number;
+  base: number;
   readonly transparent: boolean;
 }
 
@@ -166,7 +126,7 @@ interface HeroSlot {
   /** 位置（升降）/ 朝向 / 缩放；rig.root 挂在下面，本类不改 rig.root 的变换 */
   readonly pivot: THREE.Group;
   /** 挂在 rig.hand 上的枪模根节点（释放前先摘下） */
-  readonly gun: THREE.Object3D | null;
+  readonly gun: ReturnType<typeof buildDisplayProp> | null;
   /** 参与淡入淡出的材质：rig.materials + 克隆体 */
   readonly fades: FadeMat[];
   /** 本类克隆的材质（共享缓存的替身），释放时只释放这些 */
@@ -189,7 +149,7 @@ interface HeroSlot {
   /** 氛围：包围盒中心高度、身体半宽 */
   readonly cy: number;
   readonly halfW: number;
-  /** 过渡：从 from 缓动到 REST（showing）或 SUNK */
+  /** 过渡：从 from 缓动到 REST（showing）或 FADED */
   readonly from: Pose;
   readonly cur: Pose;
   showing: boolean;
@@ -197,7 +157,6 @@ interface HeroSlot {
   dur: number;
   /** 当前是否处于半透明（材质已切到 transparent） */
   fading: boolean;
-  appliedO: number;
   /** 到位后播放亮相动作 */
   introPending: boolean;
   /** 模型 update / playIntro 抛过异常：之后不再调用，避免每帧刷屏 */
@@ -331,46 +290,44 @@ function approach(v: number, target: number, step: number): number {
   return v < target ? Math.min(target, v + step) : Math.max(target, v - step);
 }
 
-/** 探测 WebGL2（three r163+ 只支持 WebGL2）；结果缓存，探测用的上下文立即释放 */
-let webglProbe: boolean | null = null;
-function probeWebGL(): boolean {
-  if (webglProbe !== null) return webglProbe;
-  try {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2');
-    webglProbe = !!gl;
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch {
-    webglProbe = false;
-  }
-  return webglProbe;
-}
+export type StageView = 'home' | 'select' | 'summary';
 
 export class HeroPreview {
-  supported: boolean;
-
-  private canvas: HTMLCanvasElement | null = null;
-  private renderer: THREE.WebGLRenderer | null = null;
+  private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 30);
-  private ro: ResizeObserver | null = null;
+  private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 180);
+  private scenery: SkyCourt | null = null;
   private motionQuery: MediaQueryList | null = null;
   private reduced = false;
   private disposed = false;
   private running = false;
   private lost = false;
-  private raf = 0;
-  /** stop() 后延迟缩小绘制缓冲的定时器（见 RELEASE_DELAY） */
-  private releaseTimer = 0;
-  private lastNow = -1;
-  /** 真实累计时间 */
   private time = 0;
-  private width = 0;
-  private height = 0;
-  private pixelRatio = 0;
-  private sizeDirty = true;
-  private cameraDirty = true;
-  private plateReserve = PLATE_RESERVE;
+  private width = 1;
+  private height = 1;
+  private mode: StageView = 'home';
+  private home = 1;
+  private showcasing = false;
+  private gallery = 0;
+  /** 切人至首次可见帧期间收到的点播。只保留当前英雄的最后一次请求。 */
+  private pendingMotion: number | null = null;
+  private freeze = false;
+  private steps = 0;
+  private rate = 1;
+  private report = 0;
+  private zoom = 0;
+  private zoomGoal = 0;
+  private tilt = 0;
+  private tiltGoal = 0;
+  private dragY = 0;
+  private lookX = 0;
+  private lookY = 0;
+  private pointerX = 0;
+  private pointerY = 0;
+  private loadingAssets = false;
+  private assetsReady = false;
+  private portraits = new Set<string>();
+  onZoom: ((close: boolean) => void) | null = null;
 
   /** 目标英雄（start 之前设置也有效，场景建好后再搭建） */
   private hero: HeroDef | null = null;
@@ -415,17 +372,7 @@ export class HeroPreview {
   private fitR = 0.7;
   private fitCy = 0.95;
   private fitHalfW = 0.4;
-  private framedH = -1;
-  private framedIntroTop = -1;
-  private framedIntroHW = -1;
-  private framedR = -1;
-  /** 亮相拉远量（0–1）与上次取景所用的值 */
   private introPull = 0;
-  private framedPull = 0;
-  /** 已写入 host 的 CSS 变量（px），变化不足 0.5px 时不重写 */
-  private cssHorizon = NaN;
-  private cssFeet = NaN;
-  private cssFocus = NaN;
 
   // 交互（拖拽旋转 + 惯性 + 回正）
   private yaw = BASE_YAW;
@@ -434,76 +381,46 @@ export class HeroPreview {
   private dragId: number | null = null;
   private dragX = 0;
   private dragAcc = 0;
-  private dragDist = 0;
-  private suppressClick = false;
 
   constructor(private readonly ctx: GameContext, private readonly host: HTMLElement) {
     this.frameInfo = { dt: 0, t: 0, calm: false, yaw: BASE_YAW, cy: this.fitCy, halfW: this.fitHalfW, height: this.fitH, theme: this.theme };
-    this.supported = probeWebGL();
-    if (!this.supported) return;
-
-    const c = document.createElement('canvas');
-    c.className = 'gf-hero-preview__canvas';
-    const st = c.style;
-    st.position = 'absolute';
-    st.left = '0';
-    st.top = '0';
-    st.width = '100%';
-    st.height = '100%';
-    st.display = 'block';
-    st.cursor = 'grab';
-    // 横向拖拽旋转，竖向滑动仍可滚动页面
-    st.touchAction = 'pan-y';
-    st.userSelect = 'none';
-    c.setAttribute('aria-hidden', 'true');
-    host.prepend(c);
-    this.canvas = c;
-
-    c.addEventListener('pointerdown', this.onPointerDown);
-    c.addEventListener('pointermove', this.onPointerMove);
-    c.addEventListener('pointerup', this.onPointerUp);
-    c.addEventListener('pointercancel', this.onPointerUp);
-    c.addEventListener('lostpointercapture', this.onPointerUp);
-    c.addEventListener('click', this.onClick);
-    c.addEventListener('webglcontextlost', this.onContextLost);
-    c.addEventListener('webglcontextrestored', this.onContextRestored);
-
-    if (typeof ResizeObserver !== 'undefined') {
-      this.ro = new ResizeObserver(this.onResize);
-      this.ro.observe(host);
-    }
+    this.renderer = ctx.renderer;
+    host.addEventListener('pointerdown', this.onPointerDown);
+    host.addEventListener('pointermove', this.onPointerMove);
+    host.addEventListener('pointerup', this.onPointerUp);
+    host.addEventListener('pointercancel', this.onPointerUp);
+    host.addEventListener('lostpointercapture', this.onPointerUp);
+    host.addEventListener('wheel', this.onWheel, { passive: false });
+    host.addEventListener('dblclick', this.onDoubleClick);
+    ctx.dom.canvas.addEventListener('webglcontextlost', this.onContextLost);
+    ctx.dom.canvas.addEventListener('webglcontextrestored', this.onContextRestored);
     if (typeof window.matchMedia === 'function') {
       this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
       this.reduced = this.motionQuery.matches;
       this.motionQuery.addEventListener?.('change', this.onMotionPref);
     }
-    // A cold launch can build the stage before GLBs finish. Replace cached fallback
-    // slots once the hero assets arrive so the selection screen shows the new art.
-    // 枪模按需读（AssetLibrary 的 weapons 范围）：各英雄的初始武器在这里读，读到后手里还是程序化枪模的也重建
+  }
+
+  private loadModels(): void {
+    if (this.loadingAssets) return;
+    this.loadingAssets = true;
     const starting = [...new Set(this.ctx.heroes.map((h) => h.startingWeapon).filter((id) => hasWeaponDef(id)).map((id) => getWeaponDef(id).id))];
-    const startingOf = (heroId: string): string | null => {
-      const id = this.ctx.heroes.find((h) => h.id === heroId)?.startingWeapon;
-      return id && hasWeaponDef(id) ? getWeaponDef(id).id : null;
-    };
-    void Promise.all([AssetLibrary.preload(), AssetLibrary.ensureBound('weapon', starting)]).then(() => {
-      if (!this.usable() || !this.built || !this.hero) return;
-      const stale = (s: HeroSlot): boolean => (!s.art && !!AssetLibrary.findBound('hero', s.id))
-        || (!s.gunArt && !!AssetLibrary.findBound('weapon', startingOf(s.id) ?? ''));
-      if (!this.slotList.some(stale)) return;
-      for (const slot of this.slotList) this.disposeSlot(slot);
-      this.slots.clear();
-      this.slotList.length = 0;
-      this.current = null;
-      this.warmPending = null;
-      this.applyHero(this.hero);
-    });
+    this.host.classList.add('is-loading');
+    void Promise.all([AssetLibrary.preload(), AssetLibrary.ensureBound('weapon', starting), preloadStyledModels(starting)])
+      .catch(err => console.warn('[HeroPreview] 载入英雄资产失败，使用程序化模型', err))
+      .then(() => {
+        if (this.disposed) return;
+        this.assetsReady = true;
+        this.host.classList.remove('is-loading');
+        if (this.running && this.hero) this.applyHero(this.hero);
+      });
   }
 
   setHero(hero: HeroDef): void {
-    if (!this.usable()) return;
+    if (this.disposed) return;
     if (this.hero && this.hero.id === hero.id) return;
     this.hero = hero;
-    if (this.built) this.applyHero(hero);
+    if (this.assetsReady && this.running) this.applyHero(hero);
   }
 
   /**
@@ -511,7 +428,7 @@ export class HeroPreview {
    * 半透明两种变体），首次切换到他们时不再卡顿。总数受 MAX_SLOTS 限制。可重复调用。
    */
   prewarm(heroes: readonly HeroDef[]): void {
-    if (!this.usable()) return;
+    if (this.disposed) return;
     for (const hero of heroes) {
       if (this.slots.size + this.warmQueue.length >= MAX_SLOTS) break;
       if (this.slots.has(hero.id) || this.warmQueue.some((q) => q.id === hero.id)) continue;
@@ -520,53 +437,115 @@ export class HeroPreview {
     }
   }
 
+  setView(mode: StageView): void {
+    this.endDrag();
+    this.setShowcase(false);
+    this.mode = mode;
+    this.host.dataset.view = mode;
+    this.tiltGoal = this.pointerX = this.pointerY = 0;
+    this.idle = RETURN_DELAY;
+    this.setZoom(0);
+    if (!this.running || this.reduced) {
+      this.gallery = 0;
+      this.home = mode === 'home' ? 1 : 0;
+      this.report = mode === 'summary' ? 1 : 0;
+      this.yaw = this.restYaw;
+      this.zoom = this.tilt = this.spinVel = 0;
+    }
+  }
+
+  private get restYaw(): number { return lerp(BASE_YAW - this.zoom * .17, -25 * DEG, this.home); }
+
+  setShowcase(value: boolean): void {
+    this.showcasing = value;
+    if (!value) {
+      this.pendingMotion = null;
+      this.resumeMotion();
+      this.rate = 1;
+    }
+    for (const slot of this.slotList) if (slot.rig.show) slot.rig.show.manual = value;
+    if (!value) {
+      this.idle = RETURN_DELAY;
+      this.tiltGoal = 0;
+    }
+  }
+
+  get show(): HeroRig['show'] { return this.current?.rig.show; }
+
+  get frozen(): boolean { return this.freeze; }
+  get playbackRate(): number { return this.rate; }
+
+  /** 鉴赏只控制骨架时间。场景、旋转、缩放和按钮继续响应。 */
+  toggleFreeze(): void {
+    if (!this.showcasing) return;
+    this.freeze = !this.freeze;
+    this.steps = 0;
+  }
+
+  slowMotion(): void {
+    if (!this.showcasing) return;
+    this.rate = this.rate === 1 ? .5 : this.rate === .5 ? .25 : 1;
+  }
+
+  stepMotion(): void {
+    if (!this.showcasing) return;
+    this.freeze = true;
+    this.steps++;
+  }
+
+  private resumeMotion(): void {
+    this.freeze = false;
+    this.steps = 0;
+  }
+
+  get motionIndex(): number {
+    return this.pendingMotion ?? (this.current?.introPending ? 0 : this.show?.motion ?? 0);
+  }
+
+  get motionProgress(): number {
+    return this.current?.introPending ? 0 : this.show?.progress ?? 1;
+  }
+
+  playMotion(index: number): void {
+    if (!this.running || !this.showcasing) return;
+    this.resumeMotion();
+    if (index === 0) this.replay();
+    else if (this.current?.introPending) this.pendingMotion = index;
+    else this.show?.cue(index - 2);
+  }
+
+  /** 同一位英雄的远、近景切换；滚轮允许取中间的距离。 */
+  setZoom(amount: number): void {
+    this.zoomGoal = clamp01(amount);
+    this.onZoom?.(this.zoomGoal > .45);
+  }
+
   start(): void {
-    if (!this.usable() || this.running) return;
-    this.cancelRelease();
-    const wasBuilt = this.built;
-    if (!this.ensureRenderer()) return;
-    this.attachCanvas();
+    if (this.running || this.disposed) return;
+    if (!this.built) this.buildScene(this.renderer);
     this.running = true;
-    this.lastNow = -1;
-    this.setViewport(this.host.clientWidth, this.host.clientHeight);
-    // 重新进入本页：英雄再从光中登场一次（首次进入由 buildScene → applyHero 负责）
-    if (wasBuilt) this.replayEntrance();
-    this.raf = requestAnimationFrame(this.frame);
+    if (!this.assetsReady) this.loadModels();
+    else if (this.hero && this.current?.id !== this.hero.id) this.applyHero(this.hero);
+    else if (this.mode === 'home') this.replayEntrance();
   }
 
   stop(): void {
-    const wasRunning = this.running;
     this.running = false;
-    if (this.raf) cancelAnimationFrame(this.raf);
-    this.raf = 0;
     this.endDrag();
-    // 页面淡出后再缩小绘制缓冲（离开本页期间——包括整局游戏——不再占着全尺寸的多重采样缓冲）
-    if (wasRunning && this.renderer && !this.disposed && !this.releaseTimer)
-      this.releaseTimer = window.setTimeout(this.releaseBuffers, RELEASE_DELAY);
   }
 
-  private cancelRelease(): void {
-    if (!this.releaseTimer) return;
-    clearTimeout(this.releaseTimer);
-    this.releaseTimer = 0;
+  /** 重播角色自己的亮相，继续使用原模型和骨骼。 */
+  replay(): void {
+    if (!this.running || !this.current) return;
+    this.setZoom(0);
+    this.tiltGoal = 0;
+    this.replayEntrance();
   }
-
-  /** 停止后把绘制缓冲缩到 1×1；下次 start() 的首帧由 syncSize 按当前尺寸恢复 */
-  private readonly releaseBuffers = (): void => {
-    this.releaseTimer = 0;
-    const r = this.renderer;
-    if (this.running || this.disposed || !r) return;
-    r.setSize(1, 1, false);
-    this.sizeDirty = true;
-  };
 
   dispose(): void {
     if (this.disposed) return;
     this.stop();
-    this.cancelRelease();
     this.disposed = true;
-    this.ro?.disconnect();
-    this.ro = null;
     this.motionQuery?.removeEventListener?.('change', this.onMotionPref);
     this.motionQuery = null;
 
@@ -596,68 +575,21 @@ export class HeroPreview {
     this.scene.environment = null;
     this.scene.clear();
 
-    const st = this.host.style;
-    st.removeProperty('--gf-stage-horizon');
-    st.removeProperty('--gf-stage-feet');
-    st.removeProperty('--gf-stage-focus');
-
-    const r = this.renderer;
-    this.renderer = null;
-    const c = this.canvas;
-    if (c) {
-      c.removeEventListener('pointerdown', this.onPointerDown);
-      c.removeEventListener('pointermove', this.onPointerMove);
-      c.removeEventListener('pointerup', this.onPointerUp);
-      c.removeEventListener('pointercancel', this.onPointerUp);
-      c.removeEventListener('lostpointercapture', this.onPointerUp);
-      c.removeEventListener('click', this.onClick);
-      c.removeEventListener('webglcontextlost', this.onContextLost);
-      c.removeEventListener('webglcontextrestored', this.onContextRestored);
-    }
-    if (r) {
-      r.dispose();
-      r.forceContextLoss();
-    }
-    c?.remove();
-    this.canvas = null;
+    this.key.shadow.dispose();
+    this.scenery?.dispose();
+    this.scenery = null;
+    const c = this.host;
+    c.removeEventListener('pointerdown', this.onPointerDown);
+    c.removeEventListener('pointermove', this.onPointerMove);
+    c.removeEventListener('pointerup', this.onPointerUp);
+    c.removeEventListener('pointercancel', this.onPointerUp);
+    c.removeEventListener('lostpointercapture', this.onPointerUp);
+    c.removeEventListener('wheel', this.onWheel);
+    c.removeEventListener('dblclick', this.onDoubleClick);
+    this.ctx.dom.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.ctx.dom.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.built = false;
     this.hero = null;
-    this.supported = false;
-  }
-
-  // ───────────────────────────── 初始化 ─────────────────────────────
-
-  private usable(): boolean {
-    return this.supported && !this.disposed;
-  }
-
-  /** 确保 canvas 仍在 host 内（外部可能清空过 host），且 host 能作为绝对定位的参照 */
-  private attachCanvas(): void {
-    const c = this.canvas;
-    if (!c) return;
-    if (c.parentElement !== this.host) this.host.prepend(c);
-    if (this.host.isConnected && getComputedStyle(this.host).position === 'static') this.host.style.position = 'relative';
-  }
-
-  private ensureRenderer(): boolean {
-    if (this.renderer) return true;
-    const canvas = this.canvas;
-    if (!canvas) return false;
-    try {
-      const r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      r.setClearColor(0x000000, 0);
-      r.outputColorSpace = THREE.SRGBColorSpace;
-      r.toneMapping = THREE.ACESFilmicToneMapping;
-      r.toneMappingExposure = 1.05;
-      this.renderer = r;
-    } catch (err) {
-      // 上下文创建失败（数量上限、驱动问题等）：退回 2D 兜底，之后所有方法空操作
-      console.warn('[HeroPreview] WebGL 初始化失败，改用 2D 徽记', err);
-      this.dispose();
-      return false;
-    }
-    this.buildScene(this.renderer);
-    return true;
   }
 
   /** 用 RoomEnvironment 生成柔和的环境反射（只影响本预览场景） */
@@ -694,8 +626,18 @@ export class HeroPreview {
     this.scene.add(this.altar.group);
 
     // 主光在镜头右前上方（英雄面朝画面右侧，正脸受光）；补光在镜头左侧（持枪手一侧不至于死黑）；
-    // 两盏英雄色轮廓光在身后左上 / 右下，把剪影从深色背景里勾出来；点光源贴着符文环，给脚下一点英雄色反光。不开阴影。
+    // 两盏英雄色轮廓光在身后左上 / 右下，把剪影从深色背景里勾出来；点光源贴着符文环，给脚下一点英雄色反光。
     this.key.position.set(2.2, 3.8, 4.2);
+    // 只让角色向台面投影。阴影相机只覆盖舞台，低画质沿用游戏的全局关闭设置。
+    this.key.castShadow = true;
+    this.key.shadow.mapSize.set(1024, 1024);
+    Object.assign(this.key.shadow.camera, { left: -1.8, right: 1.8, top: 2.4, bottom: -1.2, near: 2, far: 10 });
+    this.key.shadow.camera.updateProjectionMatrix();
+    this.key.shadow.bias = -.00055;
+    this.key.shadow.normalBias = .008;
+    this.altar.group.traverse(o => {
+      if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial) o.receiveShadow = true;
+    });
     this.fill.position.set(-3.6, 1.4, 2.2);
     this.rimA.position.set(-2.8, 2.8, -3.4);
     this.rimB.position.set(3.0, 1.5, -3.0);
@@ -703,14 +645,14 @@ export class HeroPreview {
     this.scene.add(this.hemi, this.key, this.fill, this.rimA, this.rimB, this.point);
 
     this.built = true;
-    if (this.hero) this.applyHero(this.hero);
+    this.scenery = new SkyCourt(this.scene, glow);
   }
 
-  /** 切到某位英雄：主题色、英雄模型（旧沉新升 + 光柱闪亮）、氛围（交叉淡入淡出） */
+  /** 切到某位英雄：主题色、英雄模型与祭台灯光、氛围（交叉淡入淡出） */
   private applyHero(hero: HeroDef): void {
     const first = !this.shownOnce;
     this.shownOnce = true;
-    const instant = this.reduced;
+    const instant = this.reduced || this.mode === 'summary';
 
     this.themeTarget.setHex(hero.color);
     if (first || instant) this.theme.copy(this.themeTarget);
@@ -723,7 +665,14 @@ export class HeroPreview {
     }
     for (const s of this.slotList) if (s !== slot) this.retarget(s, false, 0, instant);
     this.retarget(slot, true, first ? ENTER_DELAY : IN_DELAY, instant);
+    this.pendingMotion = null;
+    this.resumeMotion();
     this.current = slot;
+    if (this.showcasing && this.dragId === null) {
+      this.yaw = this.restYaw;
+      this.spinVel = 0;
+    }
+    if (slot.rig.show) slot.rig.show.manual = this.showcasing;
     this.trimSlots();
     if (first || instant) this.snapFit(slot);
     if (!instant) this.altar?.surge(1);
@@ -760,9 +709,10 @@ export class HeroPreview {
   /** 预热一步（见 prewarm）：只在舞台安静时做——当前英雄已到位、亮相结束，且没有别的英雄在过渡中 */
   private warmStep(): void {
     if (!this.warmPending && this.warmQueue.length === 0) return;
-    if (this.time - this.warmAt < WARM_GAP) return;
+    if (this.time - this.warmAt < (this.portraits.size < MAX_SLOTS ? .12 : WARM_GAP)) return;
     const cur = this.current;
-    if (!cur || !cur.showing || cur.t < cur.dur || cur.introPending || cur.introT >= 0 || this.dragId !== null) return;
+    if (!cur || !cur.showing || this.dragId !== null) return;
+    if (this.portraits.size >= MAX_SLOTS && (cur.t < cur.dur || cur.introPending || cur.introT >= 0)) return;
     for (const s of this.slotList) if (s !== cur && s.pivot.parent) return;
     this.warmAt = this.time;
     const pending = this.warmPending;
@@ -805,8 +755,10 @@ export class HeroPreview {
     }
   }
 
-  /** 重新进入本页：其他英雄立即隐藏，当前英雄回到默认朝向并重新从光中升起、亮相 */
+  /** 重新进入本页：其他英雄立即隐藏，当前英雄回到默认朝向并重新亮相 */
   private replayEntrance(): void {
+    this.pendingMotion = null;
+    this.resumeMotion();
     const cur = this.current;
     if (!cur) return;
     for (const s of this.slotList) {
@@ -814,19 +766,19 @@ export class HeroPreview {
       s.introT = -1;
       if (s === cur) continue;
       s.showing = false;
-      copyPose(s.cur, SUNK);
+      copyPose(s.cur, FADED);
       s.pivot.visible = false;
       this.scene.remove(s.pivot);
     }
-    for (const a of this.ambienceList) a.vis = a.target;
+    for (const a of this.ambienceList) a.vis = this.showcasing ? 0 : a.target;
     this.theme.copy(this.themeTarget);
     this.snapFit(cur);
-    this.yaw = BASE_YAW;
+    if (!this.showcasing) this.yaw = this.restYaw;
     this.spinVel = 0;
     this.idle = RETURN_DELAY;
-    if (this.reduced) return;
+    if (this.reduced && !this.showcasing) return;
     cur.showing = false;
-    copyPose(cur.cur, SUNK);
+    copyPose(cur.cur, FADED);
     this.retarget(cur, true, ENTER_DELAY, false);
     this.altar?.surge(0.85);
   }
@@ -849,11 +801,10 @@ export class HeroPreview {
     pivot.add(rig.root);
 
     // 手持初始武器：第一人称枪模（米制，原点在握把顶部、枪管沿 −Z），与 rig.hand 的约定一致，直接挂上
-    let gun: THREE.Object3D | null = null;
+    let gun: ReturnType<typeof buildDisplayProp> | null = null;
     if (hasWeaponDef(hero.startingWeapon)) {
       try {
-        const def = getWeaponDef(hero.startingWeapon);
-        gun = buildGunModel(def.id, 0, def.element).root;
+        gun = buildDisplayProp(hero.startingWeapon);
         rig.hand.add(gun);
       } catch (err) {
         console.warn('[HeroPreview] 初始武器模型创建失败', hero.startingWeapon, err);
@@ -875,7 +826,7 @@ export class HeroPreview {
       if (owned.has(m)) return m;
       let c = cloneOf.get(m);
       if (!c) {
-        c = m.clone();
+        c = cloneDisplayMaterial(m);
         cloneOf.set(m, c);
         clones.push(c);
         track(c);
@@ -887,6 +838,7 @@ export class HeroPreview {
       const m = holder.material;
       if (!m) return;
       holder.material = Array.isArray(m) ? m.map(adopt) : adopt(m);
+      if (o instanceof THREE.Mesh && !(Array.isArray(m) ? m.every(mat => mat.transparent) : m.transparent)) o.castShadow = true;
     });
 
     // 量尺寸：取景用逐顶点测量（含蒙皮形变）——先跑几帧待机量最高点 / 水平半径 / 头顶前探，再把亮相动作快进一遍
@@ -944,6 +896,7 @@ export class HeroPreview {
     // 取景高度取实测（rig.height 的 0.9–1.2 倍之间）：狐尾尖的火焰高过耳尖、岩熊的头前倾，雷隼的冠羽后掠显得矮些
     const frameH = ext ? clamp(probe.top, height * 0.9, height * 1.2) : height;
 
+    this.capturePortrait(pivot, hero.id, height);
     return {
       id: hero.id,
       rig,
@@ -964,13 +917,12 @@ export class HeroPreview {
       introOut: rig.show ? rig.show.intro + 0.2 : PULL_OUT,
       cy: hasBox ? clamp((minY + maxY) / 2, height * 0.3, height * 0.7) : height * 0.5,
       halfW: clamp(hasBox ? (maxX - minX) / 2 : height * 0.25, height * 0.2, height * 0.42),
-      from: { ...SUNK },
-      cur: { ...SUNK },
+      from: { ...FADED },
+      cur: { ...FADED },
       showing: false,
       t: 0,
       dur: IN_TIME,
       fading: false,
-      appliedO: -1,
       introPending: false,
       broken: false,
       used: this.time,
@@ -983,18 +935,19 @@ export class HeroPreview {
     s.showing = show;
     copyPose(s.from, s.cur);
     s.dur = show ? IN_TIME : OUT_TIME;
-    if (show && s.rig.show?.entrance === 'self' && !instant) {
-      // 模型自己入场（空降 / 滑翔）：不从光柱升起，只用很短的淡入
+    if (show && s.rig.show && !instant) {
+      // 原生动作内已经处理了起落，舞台只能淡入。否则脚底锁住后整个角色仍会滑动。
       copyPose(s.from, REST);
       s.from.o = s.cur.o;
-      s.dur = SELF_FADE;
+      s.dur = s.rig.show.entrance === 'self' ? SELF_FADE : .24;
     }
     s.t = instant ? s.dur : show && s.cur.o < 0.02 ? -delay : 0;
     s.used = this.time;
     if (show) {
-      s.introPending = !instant;
-      // 沿用上一次亮相的计时会让拉远包络一帧跳变、并在到位重播亮相时再推拉一轮：作废它，到位后从 0 重新开始
-      s.introT = -1;
+      // 快速切回仍在淡出的角色时延续当前姿势，不能在半透明时突然跳回起跳点。
+      const resuming = !!s.rig.show && s.cur.o >= .02;
+      s.introPending = !instant && !resuming;
+      if (!resuming) s.introT = -1;
       if (!s.pivot.parent) this.scene.add(s.pivot);
     }
   }
@@ -1017,6 +970,7 @@ export class HeroPreview {
     this.scene.remove(s.pivot);
     // 先摘下枪模：它的几何体是 WeaponModels 的共享缓存，不能被模型的 dispose 波及
     s.gun?.removeFromParent();
+    s.gun?.releasePreview();
     try {
       s.rig.dispose();
     } catch (err) {
@@ -1037,7 +991,6 @@ export class HeroPreview {
     this.fitCy = s.cy;
     this.fitHalfW = s.halfW;
     this.introPull = 0;
-    this.cameraDirty = true;
   }
 
   /** 取景平滑跟随当前英雄的尺寸（岩熊更高更宽，切换时镜头随之推拉） */
@@ -1050,48 +1003,55 @@ export class HeroPreview {
     this.fitR += (s.radius - this.fitR) * k;
     this.fitCy += (s.cy - this.fitCy) * k;
     this.fitHalfW += (s.halfW - this.fitHalfW) * k;
-    if (
-      Math.abs(this.fitFrameH - this.framedH) > 1e-4 ||
-      Math.abs(this.fitIntroTop - this.framedIntroTop) > 1e-4 ||
-      Math.abs(this.fitIntroHW - this.framedIntroHW) > 1e-4 ||
-      Math.abs(this.fitR - this.framedR) > 1e-4
-    )
-      this.cameraDirty = true;
   }
 
-  // ───────────────────────────── 尺寸 / 取景 ─────────────────────────────
-
-  private readonly onResize = (): void => {
-    this.setViewport(this.host.clientWidth, this.host.clientHeight);
-  };
-
-  private setViewport(w: number, h: number): void {
-    if (w === this.width && h === this.height) return;
-    this.width = w;
-    this.height = h;
-    this.sizeDirty = true;
-  }
-
-  /** 按画质封顶像素比；尺寸变化时更新绘制缓冲、重读名牌高度并标记重新取景 */
-  private syncSize(r: THREE.WebGLRenderer): void {
-    const cap = PIXEL_RATIO_CAP[this.ctx.settings.quality] ?? 2;
-    const pr = Math.min(window.devicePixelRatio || 1, cap);
-    if (pr !== this.pixelRatio) {
-      this.pixelRatio = pr;
-      r.setPixelRatio(pr);
-      this.sizeDirty = true;
-    }
-    if (!this.sizeDirty) return;
-    this.sizeDirty = false;
-    r.setSize(this.width, this.height, false);
-    let plate = NaN;
+  /** 名录和 HUD 用相同模型在待机姿态下拍一次头像，不向主镜头拷贝任何图片。 */
+  private capturePortrait(pivot: THREE.Group, id: string, height: number): void {
+    if (!['fox', 'falcon', 'bear'].includes(id) || this.portraits.has(id)) return;
+    const r = this.renderer;
+    const side = 192;
+    const rt = new THREE.WebGLRenderTarget(side, side, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+    const prior = r.getRenderTarget();
+    const stage = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(24, 1, .05, 12);
+    const faceY = height * (id === 'bear' ? .74 : .762);
+    camera.position.set(0, faceY + .06, height * 1.27);
+    camera.lookAt(0, faceY, 0);
+    stage.environment = this.scene.environment;
+    stage.environmentIntensity = .38;
+    stage.background = new THREE.Color(0x1a3033);
+    const main = new THREE.DirectionalLight(0xffe8c7, 2.35);
+    const edge = new THREE.DirectionalLight(0xffc177, 3.1);
+    main.position.set(2, 4, 4);
+    edge.position.set(-2, 3, -1);
+    stage.add(new THREE.HemisphereLight(0xfff8ef, 0x746177, 1.42), main, edge, pivot);
+    pivot.visible = true;
+    pivot.rotation.y = -.12;
     try {
-      plate = parseFloat(getComputedStyle(this.host).getPropertyValue('--gf-stage-plate'));
-    } catch {
-      /* 读不到就用默认值 */
+      r.setRenderTarget(rt);
+      r.clear();
+      r.render(stage, camera);
+      const data = new Uint8Array(side * side * 4);
+      r.readRenderTargetPixels(rt, 0, 0, side, side, data);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = side;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      const img = context.createImageData(side, side);
+      for (let y = 0; y < side; y++) {
+        const row = (side - 1 - y) * side * 4;
+        img.data.set(data.subarray(row, row + side * 4), y * side * 4);
+      }
+      context.putImageData(img, 0, 0);
+      this.ctx.dom.ui.style.setProperty('--portrait-' + id, `url("${canvas.toDataURL('image/webp', .94)}")`);
+      this.portraits.add(id);
+    } finally {
+      stage.remove(pivot);
+      pivot.rotation.y = 0;
+      pivot.visible = false;
+      r.setRenderTarget(prior);
+      rt.dispose();
     }
-    this.plateReserve = Number.isFinite(plate) && plate >= 0 ? plate : PLATE_RESERVE;
-    this.cameraDirty = true;
   }
 
   /** 相机在 (0, yc, d) 注视 (0, yt, 0) 时，点 (0, y, z) 在像平面（焦距 = 1）上的竖直坐标 */
@@ -1114,113 +1074,80 @@ export class HeroPreview {
     return d;
   }
 
-  /**
-   * 取景：相机在 (0, CAM_Y·Hb, d) 注视 (0, AIM_Y·Hb, 0)（Hb = 身高）。先按「最高点 / 脚底应落在画面的哪一行」
-   * 解出距离 d（最高点取实测的等效高度：含狐尾火焰、岩熊前倾的头），画面太窄放不下英雄的水平半径时再拉远；
-   * 最后用竖直镜头平移把脚底精确放到名牌之上。竖直构图与宽高比无关，所以窄屏时头和脚都不会出画。
-   * 亮相动作伸展得更开（狐尾火焰升高、雷隼展翅）时，按 introPull（0–1 的包络）把相机临时拉远到「亮相范围也放得下」
-   * 的距离，脚底所在行不变——英雄以脚为基点略微缩小，动作结束后再推回待机取景。舞台背景的 CSS 变量始终按待机取景写。
-   */
-  private syncCamera(): void {
-    this.cameraDirty = false;
-    const w = this.width;
-    const h = this.height;
-    if (w <= 0 || h <= 0) return;
-    this.framedH = this.fitFrameH;
-    this.framedIntroTop = this.fitIntroTop;
-    this.framedIntroHW = this.fitIntroHW;
-    this.framedR = this.fitR;
-    this.framedPull = this.introPull;
-    const Hb = Math.max(0.5, this.fitH);
+  /** 根据骨骼外沿解出机位，再用偏轴投影留出操作区。场景与人物始终在同一透视中。 */
+  private syncCamera(dt: number): void {
+    const w = this.width, h = this.height, aspect = w / h;
+    const blend = (v: number, to: number, speed: number) => this.reduced ? to : damp(v, to, speed, dt);
+    this.zoom = blend(this.zoom, this.zoomGoal, 8);
+    this.tilt = blend(this.tilt, this.tiltGoal, 12);
+    this.lookX = blend(this.lookX, this.reduced ? 0 : this.pointerX, 3);
+    this.lookY = blend(this.lookY, this.reduced ? 0 : this.pointerY, 3);
+
+    this.gallery = blend(this.gallery, this.showcasing ? 1 : 0, 7.5);
+    const gallery = this.gallery;
+    const portrait = aspect <= 1;
+    const home = this.home, report = this.report;
+    const wide = aspect > 1.9;
+    const sheet = (wide ? 670 : aspect <= 1.4 ? 690 : 620) / Math.max(1920, 1080 * aspect);
+    const listAxis = (1 - sheet - .0375) / 2 + .038;
+    const x = lerp(portrait ? .53 : lerp(lerp(listAxis, .694, home), .28, report), portrait ? .505 : .525, gallery);
+    const Hb = Math.max(.5, this.fitH);
     const H0 = Math.max(Hb, this.fitFrameH);
-    const R = Math.max(0.2, this.fitR);
-    const aspect = w / h;
-    const yc = CAM_Y * Hb;
-    const yt = AIM_Y * Hb;
     const k2 = 2 * TAN_HALF_FOV;
-
-    // 画面上脚底 / 最高点所在的行（px，自顶边起）；身高差保留不会把最高点推到 TOP_HARD 以上
-    const feetPx = h - Math.max(FEET_FRAC * h, this.plateReserve + PLATE_GAP);
-    const topPx = Math.max(TOP_FRAC * h, TOP_MIN);
-    const topHard = Math.max(TOP_HARD * h, TOP_MIN);
-    const span = clamp((feetPx - topPx) * Math.pow(H0 / REF_H, SIZE_KEEP), 24, Math.max(24, feetPx - topHard));
-
-    // 待机取景
-    const d0 = Math.max(
-      HeroPreview.solveDist((span / h) * k2, H0, yc, yt),
-      R / (TAN_HALF_FOV * aspect * WIDTH_FILL),
-      H0 * 0.8,
+    const zoom = this.zoom * (1 - this.introPull);
+    const top = lerp(portrait ? .018 : lerp(lerp(TOP_FRAC, .134, home), .048, report), .045, gallery);
+    const baseFeet = portrait ? lerp(aspect < .5 ? .408 : .341, .33, home) : lerp(lerp(1 - FEET_FRAC, .831, home), .806, report);
+    // 接近方形的窗口，播放控件正好在台沿下方。给鞋尖留出旋转余量。
+    const galleryFeet = portrait ? .789 - .05 * THREE.MathUtils.smoothstep(aspect, .79, 1) : .869;
+    const feet = lerp(baseFeet, galleryFeet, gallery);
+    const span = Math.min(feet - (portrait ? .008 : TOP_HARD), (feet - top) * Math.pow(H0 / REF_H, SIZE_KEEP));
+    const yc = (lerp(CAM_Y, .71, zoom) + this.lookY * .025 + this.tilt) * Hb;
+    const yt = lerp(AIM_Y * Hb, .705 * H0, zoom);
+    const wideRoom = aspect * lerp(portrait ? .85 : Math.min(.57, 1.15 / aspect), portrait ? .94 : .73, gallery);
+    const full = Math.max(
+      HeroPreview.solveDist(span * k2, H0, yc, yt),
+      this.fitR / (TAN_HALF_FOV * wideRoom * WIDTH_FILL),
+      H0 * .8,
     );
-    // 因画面过窄而拉远时英雄变矮：把多出来的空白上下均分（脚底只会上移，不会压到名牌）
-    const shrink = span - (HeroPreview.spanAt(d0, H0, yc, yt) / k2) * h;
-    const feetRow = feetPx - Math.max(0, shrink) / 2;
-
-    // 亮相取景：最高点离顶边至少 INTRO_EDGE，水平伸展至多占半宽的 INTRO_WIDTH_FILL
-    let d = d0;
-    if (this.introPull > 0) {
-      const introEdge = Math.max(INTRO_EDGE * h, 4);
-      const room = Math.max(24, feetRow - introEdge);
-      const d1 = Math.max(
-        d0,
-        HeroPreview.solveDist((room / h) * k2, Math.max(H0, this.fitIntroTop), yc, yt),
-        this.fitIntroHW / (TAN_HALF_FOV * aspect * INTRO_WIDTH_FILL),
-      );
-      d = d0 + (d1 - d0) * this.introPull;
-    }
-
-    // 画面中心在像平面上的位置：让脚底落在 feetRow
-    const c = HeroPreview.projectY(d, yc, yt, 0, 0) - (1 - (2 * feetRow) / h) * TAN_HALF_FOV;
-
+    const extra = Math.max(0, span - HeroPreview.spanAt(full, H0, yc, yt) / k2);
+    const feetRow = feet - extra * .5;
+    const intro = Math.max(
+      full,
+      HeroPreview.solveDist((feetRow - (portrait ? .012 : INTRO_EDGE)) * k2, Math.max(H0, this.fitIntroTop), yc, yt),
+      this.fitIntroHW / (TAN_HALF_FOV * wideRoom * INTRO_WIDTH_FILL),
+    );
+    const distance = lerp(full, intro, this.introPull) * (1 - .428 * zoom);
+    const offset = HeroPreview.projectY(distance, yc, yt, 0, 0) - (.5 - feetRow) * k2;
+    const closeCentre = portrait ? lerp(feet / 2, .425, gallery) : .517;
+    const shift = lerp(offset, (closeCentre - .5) * k2, zoom);
+    const travel = this.reduced ? 0 : Math.sin(this.time * .24) * .027 + this.lookX * .047;
+    const angle = travel + lerp(.09, -.165, home) + gallery * (.15 * Math.sin(this.yaw) + this.lookX * .07);
     const cam = this.camera;
-    cam.fov = FOV;
-    cam.aspect = aspect;
-    cam.near = 0.1;
-    cam.far = d + 10;
-    cam.position.set(0, yc, d);
+    cam.position.set(distance * Math.sin(angle), yc, distance * Math.cos(angle));
     cam.lookAt(0, yt, 0);
-    cam.setViewOffset(w, h, 0, (-c * h) / k2, w, h);
-    cam.updateProjectionMatrix();
-
-    // 舞台背景按待机取景对齐（亮相拉远的一秒里背景不跟着动）；视平线是水平方向无穷远处（像平面坐标 −tanP）
-    const c0 = d === d0 ? c : HeroPreview.projectY(d0, yc, yt, 0, 0) - (1 - (2 * feetRow) / h) * TAN_HALF_FOV;
-    const row = (u: number): number => (h / 2) * (1 - (u - c0) / TAN_HALF_FOV);
-    this.writeStageVars(row(-(yt - yc) / d0), feetRow, row(HeroPreview.projectY(d0, yc, yt, FOCUS_Y * Hb, 0)));
+    cam.setViewOffset(w, h, (.5 - x) * w, -shift * h / k2, w, h);
   }
 
-  private writeStageVars(horizon: number, feet: number, focus: number): void {
-    const st = this.host.style;
-    if (!(Math.abs(horizon - this.cssHorizon) < 0.5)) {
-      this.cssHorizon = horizon;
-      st.setProperty('--gf-stage-horizon', `${horizon.toFixed(1)}px`);
-    }
-    if (!(Math.abs(feet - this.cssFeet) < 0.5)) {
-      this.cssFeet = feet;
-      st.setProperty('--gf-stage-feet', `${feet.toFixed(1)}px`);
-    }
-    if (!(Math.abs(focus - this.cssFocus) < 0.5)) {
-      this.cssFocus = focus;
-      st.setProperty('--gf-stage-focus', `${focus.toFixed(1)}px`);
-    }
-  }
-
-  // ───────────────────────────── 循环 ─────────────────────────────
-
-  private readonly frame = (now: number): void => {
-    if (!this.running) return;
-    this.raf = requestAnimationFrame(this.frame);
-    const prev = this.lastNow;
-    this.lastNow = now;
+  /** 由 Game.render 驱动。复用游戏画布，不改设备像素比、帧率及后处理状态。 */
+  render(rawDt: number): boolean {
+    if (!this.running || this.disposed || this.lost || !this.built) return false;
     const r = this.renderer;
-    if (!r || this.lost || document.hidden || !this.host.isConnected || !r.domElement.isConnected) return;
-    if (!this.ro) this.setViewport(this.host.clientWidth, this.host.clientHeight);
-    if (this.width <= 0 || this.height <= 0) return;
-    const dt = prev < 0 ? 0 : Math.min(MAX_DT, Math.max(0, (now - prev) / 1000));
+    const canvas = r.domElement;
+    if (!canvas.width || !canvas.height) return false;
+    this.width = canvas.width;
+    this.height = canvas.height;
+    const dt = Math.min(MAX_DT, Math.max(0, rawDt));
     if (this.envDirty) this.buildEnvironment(r);
-    this.syncSize(r);
+    this.home = this.reduced ? +(this.mode === 'home') : damp(this.home, +(this.mode === 'home'), 5.5, dt);
+    this.report = this.reduced ? +(this.mode === 'summary') : damp(this.report, +(this.mode === 'summary'), 6, dt);
     this.tick(dt);
-    if (this.cameraDirty) this.syncCamera();
+    this.syncCamera(dt);
+    this.scenery?.update(this.time, this.theme, this.altar?.flare ?? 0, this.home, this.reduced);
+    r.clear();
+    this.scenery?.draw(r, this.camera, this.zoom, this.ctx.settings.quality);
     r.render(this.scene, this.camera);
-  };
+    return true;
+  }
 
   private tick(dt: number): void {
     const calm = this.reduced;
@@ -1235,7 +1162,11 @@ export class HeroPreview {
     const cur = this.current;
     if (cur) this.followFit(cur, dt, calm);
     const slots = this.slotList;
-    for (let i = 0; i < slots.length; i++) this.updateSlot(slots[i], dt, dt * motion);
+    const moving = this.freeze ? (this.steps > 0 ? 1 / 60 : 0) : dt * this.rate;
+    for (const slot of slots) {
+      this.updateSlot(slot, dt, this.showcasing && slot === cur ? moving : dt * motion);
+    }
+    if (this.steps > 0 && cur?.pivot.visible && !cur.introPending) this.steps--;
     this.warmStep();
 
     // 亮相拉远：包络本身是平滑的，亮相中直接跟随；切走英雄等导致目标骤降时按 PULL_RELEASE 平滑推回
@@ -1246,7 +1177,6 @@ export class HeroPreview {
     let pull = follow ? pullTarget : damp(this.introPull, pullTarget, PULL_RELEASE, dt);
     if (pull < 1e-3) pull = 0;
     this.introPull = pull;
-    if (Math.abs(pull - this.framedPull) > 1e-4) this.cameraDirty = true;
 
     // 氛围
     const f = this.frameInfo;
@@ -1261,7 +1191,9 @@ export class HeroPreview {
     const ambs = this.ambienceList;
     for (let i = 0; i < ambs.length; i++) {
       const a = ambs[i];
-      if (a.vis !== a.target) a.vis = calm ? a.target : approach(a.vis, a.target, dt / AMB_FADE);
+      // 鉴赏时撤去游离的前景浮石与电弧，保留动作本身的粒子和角色光。
+      const visibility = this.showcasing ? 0 : a.target;
+      if (a.vis !== visibility) a.vis = calm ? visibility : approach(a.vis, visibility, dt / AMB_FADE);
       const visible = a.vis > 0.001;
       a.amb.group.visible = visible;
       if (!visible) continue;
@@ -1293,27 +1225,30 @@ export class HeroPreview {
       this.dragAcc = 0;
     } else {
       this.idle += dt;
-      if (this.idle < RETURN_DELAY) {
+      if (this.idle < RETURN_DELAY || this.showcasing) {
         this.spinVel *= Math.exp(-(calm ? 8 : INERTIA_DECAY) * dt);
         this.yaw += this.spinVel * dt;
       } else {
         const sway = calm ? 0 : Math.sin(this.time * SWAY_RATE) * SWAY_AMP;
-        const target = this.yaw + angleDiff(this.yaw, BASE_YAW + sway);
+        const target = this.yaw + angleDiff(this.yaw, this.restYaw + sway);
         const w = RETURN_OMEGA;
         this.spinVel += (w * w * (target - this.yaw) - 2 * w * this.spinVel) * dt;
         this.yaw += this.spinVel * dt;
       }
     }
     // 规约到默认朝向附近（旋转是周期的，不产生跳变）
-    const rel = this.yaw - BASE_YAW;
-    if (rel > Math.PI || rel < -Math.PI) this.yaw = BASE_YAW + angleDiff(0, rel);
+    if (this.idle > RETURN_DELAY && this.dragId === null && !this.showcasing && this.zoomGoal < .05) {
+      this.tiltGoal = damp(this.tiltGoal, 0, 4, dt);
+    }
+    const rel = this.yaw - this.restYaw;
+    if (rel > Math.PI || rel < -Math.PI) this.yaw = this.restYaw + angleDiff(0, rel);
   }
 
   private updateSlot(s: HeroSlot, dt: number, rigDt: number): void {
     if (!s.pivot.parent) return;
     s.t += dt;
     const k = clamp01(s.t / s.dur);
-    const to = s.showing ? REST : SUNK;
+    const to = s.showing ? REST : s.rig.show ? HIDDEN_NATIVE : FADED;
     const c = s.cur;
     let arrived = false;
     if (k >= 1) {
@@ -1330,13 +1265,13 @@ export class HeroPreview {
       let ey: number;
       let eo: number;
       if (s.showing) {
-        // 升起：位移 ease-out（三次），不透明度更早到位
+        // 入场时先恢复不透明度，再缓动到位
         const u = 1 - k;
         ey = 1 - u * u * u;
         const ko = Math.min(1, k * 1.6);
         eo = 1 - (1 - ko) * (1 - ko);
       } else {
-        // 沉入：加速下沉，不透明度略快于位移地线性淡出
+        // 原生角色原地淡出，兼容模型轻微上提。
         ey = k * k;
         eo = Math.min(1, k * 1.25);
       }
@@ -1359,16 +1294,22 @@ export class HeroPreview {
     // 免得自带入场的英雄先在原地以待机姿势闪一帧；旧模型到位后再亮相
     if (s.introPending && s.showing && (s.rig.show ? s.t >= 0 : arrived)) {
       s.introPending = false;
-      if (!this.reduced && !s.broken) {
+      if ((!this.reduced || this.showcasing) && !s.broken) {
         try {
           s.rig.playIntro();
           s.introT = 0;
+          if (s === this.current && this.pendingMotion !== null) {
+            s.rig.show?.cue(this.pendingMotion - 2);
+            this.pendingMotion = null;
+          }
         } catch (err) {
           console.error('[HeroPreview] 英雄亮相动作出错', s.id, err);
         }
       }
     }
-    if (p.visible && !s.broken) {
+    // 先撤销上一帧的整组淡出，再由骨架写当前帧的火花、裂纹等动态透明度。
+    if (s.fading) for (const f of s.fades) f.mat.opacity = f.base;
+    if (p.visible && !s.broken && (rigDt > 0 || s.introT === 0)) {
       try {
         s.clock += rigDt;
         s.rig.update(rigDt, s.clock);
@@ -1377,7 +1318,7 @@ export class HeroPreview {
         console.error('[HeroPreview] 英雄模型 update 出错，已停止其动画', s.id, err);
       }
     }
-    // 在 rig.update 之后写不透明度（过渡期间覆盖模型自己的不透明度动画）
+    // 过渡透明度与当前帧的特效强度相乘。
     this.applyFade(s, c.o);
   }
 
@@ -1399,47 +1340,39 @@ export class HeroPreview {
         }
       }
     }
-    if (!fading && s.appliedO === 1) return;
-    const v = fading ? o : 1;
-    s.appliedO = v;
-    const fades = s.fades;
-    for (let i = 0; i < fades.length; i++) fades[i].mat.opacity = fades[i].base * v;
+    if (fading) for (const f of s.fades) {
+      f.base = f.mat.opacity;
+      f.mat.opacity *= o;
+    }
   }
 
   // ───────────────────────────── 事件 ─────────────────────────────
 
   private readonly onPointerDown = (e: PointerEvent): void => {
-    if (this.dragId !== null || !this.canvas) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (this.dragId !== null || e.button !== 0) return;
     this.dragId = e.pointerId;
     this.dragX = e.clientX;
-    this.dragAcc = 0;
-    this.dragDist = 0;
-    this.suppressClick = false;
-    this.idle = 0;
-    try {
-      this.canvas.setPointerCapture(e.pointerId);
-    } catch {
-      /* 指针已失效 */
-    }
-    this.canvas.style.cursor = 'grabbing';
-    if (e.pointerType === 'mouse') e.preventDefault();
+    this.dragY = e.clientY;
+    this.dragAcc = this.spinVel = this.idle = 0;
+    this.host.setPointerCapture(e.pointerId);
+    this.host.style.cursor = 'grabbing';
+    e.preventDefault();
   };
 
   private readonly onPointerMove = (e: PointerEvent): void => {
+    this.pointerX = (2 * e.clientX / window.innerWidth) - 1;
+    this.pointerY = (2 * e.clientY / window.innerHeight) - 1;
     if (e.pointerId !== this.dragId) return;
-    const dx = e.clientX - this.dragX;
+    const dx = (e.clientX - this.dragX) * DRAG_YAW;
+    this.tiltGoal = clamp(this.tiltGoal + (e.clientY - this.dragY) * .0018, -.21, .48);
     this.dragX = e.clientX;
-    this.dragDist += Math.abs(dx);
-    const d = dx * DRAG_YAW;
-    this.yaw += d;
-    this.dragAcc += d;
+    this.dragY = e.clientY;
+    this.yaw += dx;
+    this.dragAcc += dx;
   };
 
   private readonly onPointerUp = (e: PointerEvent): void => {
-    if (e.pointerId !== this.dragId) return;
-    if (this.dragDist > 6) this.suppressClick = true;
-    this.endDrag();
+    if (e.pointerId === this.dragId) this.endDrag();
   };
 
   private endDrag(): void {
@@ -1447,22 +1380,19 @@ export class HeroPreview {
     const id = this.dragId;
     this.dragId = null;
     this.idle = 0;
-    const c = this.canvas;
-    if (!c) return;
-    c.style.cursor = 'grab';
-    try {
-      if (c.hasPointerCapture(id)) c.releasePointerCapture(id);
-    } catch {
-      /* 指针已失效 */
-    }
+    this.host.style.cursor = '';
+    if (this.host.hasPointerCapture(id)) this.host.releasePointerCapture(id);
   }
 
-  /** 拖拽结束后的 click 不再冒泡（避免触发外层的点击 / 双击逻辑） */
-  private readonly onClick = (e: MouseEvent): void => {
-    if (!this.suppressClick) return;
-    this.suppressClick = false;
-    e.stopPropagation();
+  private readonly onWheel = (e: WheelEvent): void => {
+    if (e.ctrlKey || this.mode === 'summary') return;
     e.preventDefault();
+    const delta = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 180 : 1);
+    this.setZoom(this.zoomGoal - clamp(delta * .0025, -.4, .4));
+  };
+
+  private readonly onDoubleClick = (): void => {
+    if (this.mode !== 'summary') this.replay();
   };
 
   private readonly onContextLost = (e: Event): void => {
@@ -1472,8 +1402,6 @@ export class HeroPreview {
 
   private readonly onContextRestored = (): void => {
     this.lost = false;
-    this.pixelRatio = 0;
-    this.sizeDirty = true;
     // PMREM 是 GPU 渲染出来的，上下文丢失后内容无法自动恢复；下一帧（three 自身完成恢复后）重建
     this.envDirty = true;
   };

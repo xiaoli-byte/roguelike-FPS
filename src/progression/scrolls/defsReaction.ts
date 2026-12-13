@@ -352,24 +352,25 @@ export const REACTION_SCROLLS: ScrollDef[] = [
   ),
   scroll({
     id: 'bear_magma', name: '熔岩撼地', rarity: 2, maxStacks: 3, heroOnly: 'bear', tags: ['英雄', '反应', '熔金', '技能'],
-    description: '裂地重击（E）命中的敌人依次附加灼烧与蚀化（强度为该次伤害的 40%），引发「熔金」；「熔金」伤害每层 +10%。',
+    description: '揭锅盖命中的敌人依次附加灼烧与蚀化（强度为该次伤害的 40%），引发「熔金」；「熔金」伤害每层 +10%。',
     setup: (s, n, ctx) => {
       // E 先跃起、落地才砸（最长约 1.8 秒）：释放后 2.2 秒内的第一次物理技能命中开一个 0.05 秒窗口，
       // 窗口内（同一次砸地的全部命中）都附加灼烧 + 蚀化，窗口过后解除
       let armedUntil = -1;
       let windowEnd = -1;
       s.on('skill:used', ({ slot }) => {
-        if (slot !== 'secondary') return;
+        if (slot !== 'secondary' || ctx.player.hero?.secondary?.id === 'bear_bun') return;
         armedUntil = ctx.time.now + 2.2;
         windowEnd = -1;
       });
       s.on('enemy:damaged', ({ enemy, result }) => {
         const now = ctx.time.now;
-        if (now >= armedUntil) return;
         const req = result.request;
+        const steam = req?.tags?.includes('steam');
+        if (!steam && now >= armedUntil) return;
         if (!isSkillReq(req) || req.element !== 'none' || result.killed || !enemy.alive) return;
-        if (windowEnd < 0) windowEnd = now + 0.05;
-        if (now > windowEnd) {
+        if (!steam && windowEnd < 0) windowEnd = now + 0.05;
+        if (!steam && now > windowEnd) {
           armedUntil = -1;
           return;
         }

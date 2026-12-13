@@ -15572,6 +15572,174 @@
         "checkpoint": "salt_pillar@1"
       },
       "license": "project-original procedural model (art/pipeline/blender/bl_proc_saltlake.py)"
+    },
+    "SK_Enemy_ClayGuard": {
+      "url": "assets/characters/SK_Enemy_ClayGuard.glb",
+      "kind": "skeletal",
+      "class": "enemy_standard",
+      "bind": {
+        "source": "enemy",
+        "id": "clay_guard"
+      },
+      "keepGlow": "attachments",
+      "lodDistance": [
+        0
+      ],
+      "bindPose": {
+        "armSpreadL": 0.592,
+        "armSpreadR": 0.592
+      },
+      "bounds": {
+        "min": [
+          -0.9050677418708801,
+          0,
+          -0.4619477391242981
+        ],
+        "max": [
+          0.9050677418708801,
+          2.376579999923706,
+          0.39869803190231323
+        ]
+      },
+      "version": {
+        "concept": 1,
+        "highpoly": 1,
+        "build": 1
+      },
+      "sha256": "67975617f7cfb24df9d1066b2d218c6ffd8cd95681bc1126c3766deffae30d8e",
+      "bytes": 160172,
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "image_to_model",
+        "checkpoint": "Smart Mesh P1"
+      },
+      "license": "Tripo Studio output, subject to the generating account’s terms"
+    },
+    "SK_Enemy_ClayArcher": {
+      "url": "assets/characters/SK_Enemy_ClayArcher.glb",
+      "kind": "skeletal",
+      "class": "enemy_standard",
+      "bind": {
+        "source": "enemy",
+        "id": "clay_archer"
+      },
+      "keepGlow": "attachments",
+      "lodDistance": [
+        0
+      ],
+      "bindPose": {
+        "armSpreadL": 0.568,
+        "armSpreadR": 0.568
+      },
+      "bounds": {
+        "min": [
+          -0.8824816346168518,
+          0,
+          -0.6822960376739502
+        ],
+        "max": [
+          0.8824816346168518,
+          2.600059986114502,
+          0.3930072784423828
+        ]
+      },
+      "version": {
+        "concept": 1,
+        "highpoly": 1,
+        "build": 1
+      },
+      "sha256": "01299305d888988d598dcf987da930ed6cf0ab1f074737a066ab586bb7e2ad0e",
+      "bytes": 148024,
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "image_to_model",
+        "checkpoint": "Smart Mesh P1"
+      },
+      "license": "Tripo Studio output, subject to the generating account’s terms"
+    },
+    "SK_Enemy_ClayHurler": {
+      "url": "assets/characters/SK_Enemy_ClayHurler.glb",
+      "kind": "skeletal",
+      "class": "enemy_standard",
+      "bind": {
+        "source": "enemy",
+        "id": "clay_hurler"
+      },
+      "keepGlow": "attachments",
+      "lodDistance": [
+        0
+      ],
+      "bindPose": {
+        "armSpreadL": 0.625,
+        "armSpreadR": 0.625
+      },
+      "bounds": {
+        "min": [
+          -0.8440901637077332,
+          0,
+          -0.32059720158576965
+        ],
+        "max": [
+          0.8440901637077332,
+          2.2369399070739746,
+          0.3951564133167267
+        ]
+      },
+      "version": {
+        "concept": 1,
+        "highpoly": 1,
+        "build": 1
+      },
+      "sha256": "e48e27adb20f96225477d75c4600c22833425b93df4b5b1670aea19e628233f1",
+      "bytes": 192056,
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "image_to_model",
+        "checkpoint": "Smart Mesh P1"
+      },
+      "license": "Tripo Studio output, subject to the generating account’s terms"
+    },
+    "SK_Enemy_ClayBulwark": {
+      "url": "assets/characters/SK_Enemy_ClayBulwark.glb",
+      "kind": "skeletal",
+      "class": "enemy_large",
+      "bind": {
+        "source": "enemy",
+        "id": "clay_bulwark"
+      },
+      "keepGlow": "attachments",
+      "lodDistance": [
+        0
+      ],
+      "bindPose": {
+        "armSpreadL": 0.446,
+        "armSpreadR": 0.446
+      },
+      "bounds": {
+        "min": [
+          -0.9237163662910461,
+          0,
+          -0.36125093698501587
+        ],
+        "max": [
+          0.9237163662910461,
+          2.2114601135253906,
+          0.46954065561294556
+        ]
+      },
+      "version": {
+        "concept": 1,
+        "highpoly": 1,
+        "build": 1
+      },
+      "sha256": "9413af495f487947e9faf53c2b71e1790ceea3c8a8b4c1f9fb2d0e0a6c3aaa34",
+      "bytes": 341588,
+      "generator": {
+        "tool": "Tripo Studio",
+        "mode": "image_to_model",
+        "checkpoint": "Smart Mesh P1"
+      },
+      "license": "Tripo Studio output, subject to the generating account’s terms"
     }
   },
   "updated": "2026-12-09 22:29:01"

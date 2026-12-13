@@ -1,10 +1,4 @@
-/*
- * 界面容器 ctx.dom.ui（UI.ts 给它加 .gf-ui）的文字基准。
- * 只管不在 .sf-root 里的 DOM：首领登场的字幕 / 黑边（bosses/intro/CinematicOverlay）、主菜单的 CSS 远景（menu-backdrop.css）。
- * Unity 界面（.sf-root 下面）的基准在 sf-base.css 与 unity/theme.css，这里的值继承不进去（.sf-root 自己设了字体、字号、行高、颜色）。
- * M11c 第二期删掉了旧 gf-* 界面的设计令牌、全局 button / 标题 / 段落重置（`.gf-ui button { font: inherit }` 会盖住 USS 按钮的字号与颜色）、
- * 内联图标与滚动条样式——新界面都不用了。
- */
+/* .gf-ui 也包含独立的首领登场字幕与主菜单远景。缩放界面 .sf-root 另在 sf-base.css 定义基准。 */
 .gf-ui {
   font-family: var(--sf-font-body);
   color: #efe4cc;

@@ -67,6 +67,7 @@ export class WaveRunner {
   update() {} cancel() {}
 }`);
 const directorUrl = await ts('../src/world/StageDirector.ts', {
+  '../player/skills/trades': await ts('../src/player/skills/trades.ts'),
   './CombatDirector': combatDirectorUrl,
   './LevelLayout': levelLayoutUrl,
   './objectives/LevelObjectives': levelObjectivesUrl,

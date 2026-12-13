@@ -1,13 +1,20 @@
+import { artisanStatus } from '../../player/skills/artistry';
+import { round, unspent } from '../../player/skills/trades';
+import type { KeyBinds } from '../KeyBinds';
+import { fieldStatus } from '../../player/skills/waystation';
+import { opening, schools } from '../../player/skills/illumination';
+import { schoolStatus } from '../../player/skills/schoolEffects';
 /**
  * 技能盘（照译 Unity G/UI/Widgets/SkillWidget.cs 的 SkillDisc + SkillWidget，与 Weapons/DemonBlade/BladeSkillWidget.cs）：
  *   SkillDisc：64 px 墨色圆盘 + 冷却环（12 点起顺时针）+ 单字 + 冷却秒数 + 充能角标（最大充能 > 1 才显示）+ 顶上的键帽 + 下方技能名。
  *     状态：冷却（单字淡到 0.25、环转灰）、生效中（金圈 0.8 s 呼吸）、放出（亮一下、放大 1.12 回弹 0.32 s）、拒绝（框闪红 + 左右抖 0.3 s）。
  *   SkillWidget：底部居中 Q / E 盘 + 冲刺充能格（1–6 格，每格按回充进度从中心长满，满格发青光）。
  *     放出闪光听 skill:used；拒绝闪红：Unity 由技能系统调 GameUI.SkillDenied，网页的技能系统没有这个钩子——按下技能键时没有充能就闪红。
- *   BladeSkillWidget：武器技能 V 盘（碎刃「杀气爆发 / 人刀合一」），排在技能栏右边，右侧两根竖条：杀意（满时转金）与刃气。
+ *   BladeSkillWidget：武器技能 V 盘（碎刃），排在技能栏右边，右侧两根竖条：杀意和刃气。
  */
 import type { SkillState } from '../../core/types';
 import { cooldownText, el, setBorderColor, setOpacity, setScale, setText, setTranslate, show, text, toggle } from '../toolkit/el';
+import { mark, skillMark } from '../toolkit/Marks';
 import { UIFontRole } from '../toolkit/UIFonts';
 import { Gold, GoldHi, Paper3, type RGBA, css, glow, lerpColor, paint, rgb } from '../toolkit/UITheme';
 import { type HudFrame, HudWidget, keyLabel } from './HudWidget';
@@ -64,11 +71,15 @@ export class SkillDisc {
     setText(this.key, v ?? '');
   }
 
-  /** 技能名（单字取首字） */
-  setSkill(name: string, glyphText?: string | null): void {
+  /** 英雄战技与选择页共用纹样，其他技能保留自己的字标。 */
+  setSkill(name: string, glyphText?: string | null, skillId = ''): void {
     name = name || '技能';
     setText(this.nameLabel, name);
-    setText(this.glyph, glyphText || name.charAt(0));
+    const symbol = skillMark(skillId);
+    if (symbol) {
+      this.glyph.replaceChildren();
+      mark(symbol, this.glyph);
+    } else setText(this.glyph, glyphText || name.charAt(0));
   }
 
   /** 环与描边的强调色（灵宠技按品阶色） */
@@ -151,6 +162,10 @@ export class SkillWidget extends HudWidget {
   q!: SkillDisc;
   e!: SkillDisc;
   private dash!: HTMLDivElement;
+  private tactic!: HTMLDivElement;
+  private prize!:HTMLDivElement;
+  private runKey = '';
+  private tacticText = '';
   private readonly pips: { pip: HTMLDivElement; fill: HTMLDivElement }[] = [];
   private readonly pipQ: number[] = [-1, -1, -1, -1, -1, -1];
   private maxPips = -1;
@@ -159,11 +174,14 @@ export class SkillWidget extends HudWidget {
 
   protected build(): HTMLElement {
     const root = el('sf-skillbar');
+    this.prize = el('sf-trade-ready',root);
+    this.tactic = el('sf-field-state',root);
     const row = el('sf-skills', root);
-    this.q = new SkillDisc('Q');
-    this.e = new SkillDisc('E');
+    this.q = new SkillDisc('Q', 76);
+    this.e = new SkillDisc('E', 76);
     row.append(this.q.el, this.e.el);
     this.dash = el('sf-dash', root);
+    mark('speed', this.dash);
     return root;
   }
 
@@ -185,6 +203,25 @@ export class SkillWidget extends HudWidget {
     this.shownQ = this.sync(this.q, p.skills.primary, this.shownQ, 'skillPrimary', now, f.playing && input.pressed('skillPrimary'));
     this.shownE = this.sync(this.e, p.skills.secondary, this.shownE, 'skillSecondary', now, f.playing && input.pressed('skillSecondary'));
     this.updateDash();
+    if(this.game.run?.flags){
+      const id=this.game.run.heroId;
+      const path=opening(this.game);
+      const key=id+path+!!this.game.run.flags['tingyu.open.'+id];
+      if(key!==this.runKey){
+        this.runKey=key;
+        this.tacticText=this.game.run.flags['tingyu.open.'+id]?schools(id).find(a=>a.path===path)?.name??'':'';
+      }
+      const points=unspent(this.game);
+      const bind=points?(this.game.ui as {keys?:KeyBinds}).keys?.label('trade')??'J':'';
+      const tip=points?bind+'   '+(round(this.game)===4?'选择绝活':'领悟手艺')+(points>1?' × '+points:''):'';
+      if(tip!==this.prize.textContent)this.prize.textContent=tip;
+      const status=[fieldStatus(this.game),schoolStatus(this.game),artisanStatus(this.game)].filter(Boolean).join('  ·  ');
+      const line=status||this.tacticText;
+      if(line!==this.tactic.textContent){
+        this.tactic.textContent=line;
+        this.tactic.classList.toggle('is-active',!!status);
+      }
+    }
   }
 
   private sync(disc: SkillDisc, sk: SkillState | null, shown: string | null, action: 'skillPrimary' | 'skillSecondary', now: number, pressed: boolean): string | null {
@@ -192,7 +229,10 @@ export class SkillWidget extends HudWidget {
     if (!sk) return shown;
     if (sk.def.id !== shown) {
       shown = sk.def.id;
-      disc.setSkill(sk.def.name);
+      disc.setSkill(sk.def.name, null, sk.def.id);
+      const hero = this.game.player.hero;
+      disc.el.dataset.hero = hero?.id ?? '';
+      disc.Accent = hero ? lerpColor(rgb(hero.color), [1, 1, 1, 1], .32) : Gold;
     }
     disc.Key = keyLabel(this.game, action, now);
     const rem = Math.max(0, sk.cooldownRemaining);
@@ -240,7 +280,7 @@ export class SkillWidget extends HudWidget {
 }
 
 /** Unity BladeSkillWidget：V 盘 + 杀意 / 刃气两根竖条（握着有武器技能的武器时显示） */
-const DiscSize = 64, BarH = 64, BarW = 5;
+const DiscSize = 76, BarH = 76, BarW = 5;
 const IntentColor = rgb(0xb07cff), IntentFull = rgb(0xf4d893), QiColor = rgb(0xd8c2ff);
 
 export class BladeSkillWidget extends HudWidget {
@@ -258,13 +298,6 @@ export class BladeSkillWidget extends HudWidget {
 
   protected build(): HTMLElement {
     const root = el('sf-blade-skill');
-    root.style.position = 'absolute';
-    root.style.left = '50%';
-    // 技能栏：Q / E 各 76 px + 左右 10 px 居中排开，E 的右缘在中线右侧 96 px；技能栏底 20 px + 冲刺格 21 px
-    root.style.marginLeft = '100px';
-    root.style.bottom = '41px';
-    root.style.flexDirection = 'row';
-    root.style.alignItems = 'flex-start';
     this.disc = new SkillDisc('V', DiscSize);
     root.appendChild(this.disc.el);
     const bars = el(null, root);
@@ -300,10 +333,10 @@ export class BladeSkillWidget extends HudWidget {
       this.disc.setSkill(s.name, s.glyph);
       this.disc.Accent = s.id.includes('union') || s.glyph === '合' ? GoldHi : Gold;
     }
-    this.disc.Key = s.key || keyLabel(this.game, 'weaponSkill', now);
+    this.disc.Key = keyLabel(this.game, 'weaponSkill', now);
     const left = Math.max(0, s.cooldownRemaining), total = Math.max(0.1, s.cooldownTotal);
     const prog = left > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1;
-    if (f.playing && this.game.input.pressed('weaponSkill') && left > 0) this.disc.Deny(now);
+    if (f.playing && this.game.input.pressed('weaponSkill') && this.lastRem > 0 && left > 0 && left <= this.lastRem) this.disc.Deny(now);
     if (this.lastRem > 0 && left <= 0) this.disc.Flash(now);
     this.lastRem = left;
     this.disc.set(prog, left, left > 0 ? 0 : 1, 1, !!s.active, now);

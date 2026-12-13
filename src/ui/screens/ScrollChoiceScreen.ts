@@ -14,14 +14,15 @@ import { scrollCardView } from '../ScreenData';
 import { sfx } from '../dom';
 import { tagName } from '../labels';
 import { el, text } from '../toolkit/el';
+import { scrollEmblem } from '../toolkit/ScrollEmblems';
 import { UIFontRole, warmup } from '../toolkit/UIFonts';
 import { type BlockState, UIScreen } from '../toolkit/UIRouter';
 import { GoldHi, type RGBA, css, fadeBoth, glow, lerpColor, paint, rarityColor, vignette, withAlpha } from '../toolkit/UITheme';
-import { card, easeOut, paintDots } from './ScreenKit';
+import { card, easeOut, paintDots, scrollPainting } from './ScreenKit';
 
 export const SCROLL_CHOICE_ID = 'scroll-choice';
 export const CHOICE_GUARD = 0.25;
-const Stagger = 0.12, DropTime = 0.5, UnrollDelay = 0.18, UnrollTime = 0.75, UnrollMax = 620, LeaveTime = 0.36;
+const Stagger = 0.12, DropTime = 0.5, UnrollDelay = 0.18, UnrollTime = 0.75, UnrollMax = 790, LeaveTime = 0.36;
 const BROWN: RGBA = [0.23, 0.13, 0.06, 1];
 
 export interface ScrollChoiceArgs {
@@ -97,7 +98,7 @@ export class ScrollChoiceScreen extends UIScreen {
     root.classList.remove('sf-choice--leaving');
     root.style.opacity = '1';
     const n = this.args.choices.length;
-    this.sub.textContent = `点击卡片，或按 ${Array.from({ length: n }, (_, i) => i + 1).join(' / ')} 选择　·　← → 选择、回车确认`;
+    this.sub.textContent = `点击秘卷或按 ${Array.from({ length: n }, (_, i) => i + 1).join(' / ')} 领取　·　← → 切换，回车确认`;
     this.cardsRow.replaceChildren();
     this.cards.length = 0;
     this.args.choices.forEach((def, i) => this.cards.push(this.buildCard(def, i)));
@@ -219,6 +220,7 @@ export class ScrollChoiceScreen extends UIScreen {
     const epic = def.rarity >= 3, legend = def.rarity >= 4;
     const button = card(this.ctx, `sf-scroll sf-scroll--r${Math.min(4, Math.max(0, def.rarity))} sf-silent`, this.cardsRow, () => this.choose(i, false));
     button.dataset.name = 'scroll-card-' + (i + 1);
+    button.setAttribute('aria-keyshortcuts', String(i + 1));
     const body = el('sf-scroll__body', button);
     body.style.opacity = '0';
     const c: Card = { def, button, body, roll: null!, shimmer: null, glow: null, nextPips: [] };
@@ -242,10 +244,13 @@ export class ScrollChoiceScreen extends UIScreen {
       paint(c.shimmer, fadeBoth([1, 0.96, 0.82, 0.42]));
     }
     const paper = el('sf-scroll__paper', silk);
+    scrollPainting(el('sf-scroll__art', paper), def.rarity);
     el('sf-scroll__frame', paper);
     text('sf-scroll__rarity', paper, v.rarityVertical, UIFontRole.Title).style.backgroundColor = css(lerpColor(rc, [0.23, 0.05, 0.03, 1], 0.28));
     text('sf-scroll__state', paper, v.state);
-    text('sf-scroll__name', paper, def.name, UIFontRole.Title);
+    const title = el('sf-scroll__caption', paper);
+    scrollEmblem(title, def.id);
+    text('sf-scroll__name', title, def.name, UIFontRole.Title);
     paint(el('sf-scroll__rule', paper), fadeBoth(lerpColor(rc, BROWN, 0.4)));
     text('sf-scroll__desc', paper, v.upside, UIFontRole.Body, true);
     if (v.downside) {

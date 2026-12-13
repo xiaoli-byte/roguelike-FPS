@@ -5,7 +5,7 @@
  *            提示卡、反应教学、罗盘条、秘卷触发弹字、灵宠面板）
  *   Overlay  横幅、全屏闪光、中央大字、秘卷三选一选中后的离场卡面
  *   Modal    路由界面（toolkit/UIRouter）：主菜单、选英雄、天赋、图鉴、设置、操作说明、确认框、暂停、行囊、全图、关卡卡片、秘卷三选一、整局结算；
- *            最下面垫着主菜单的 CSS 远景（MenuBackdrop，网页没有菜单场景）
+ *            主菜单、选将和结算共用主画布上的实时演武台
  *   Toast    提示队列、黑幕
  * 全部界面的层位登记在 SCREEN_SLOTS。监听 game:stateChanged 管理各界面显隐；所有 DOM 挂在 ctx.dom.ui 下。
  * 局内热键（Unity ScreenHotkeys）：Tab 开行囊、M 开全图——只在正常游玩时响应，关掉由界面自己处理。
@@ -14,6 +14,7 @@ import type * as THREE from 'three';
 import type { DamageNumberOpts, GameContext, GameState, IEnemy, InteractPrompt, IUI, RunSummary, ScrollDef, StageNode } from '../core/types';
 import { RARITY_NAMES } from '../core/types';
 import { allEnemyIds, getEnemyDef } from '../enemies/Registry';
+import { trades } from '../player/skills/trades';
 import { specOf } from '../progression/RunPlan';
 import { WEAPON_DEFS } from '../weapons/WeaponDefs';
 import { KeyBinds } from './KeyBinds';
@@ -46,6 +47,8 @@ import { MAP_ID, MapScreen } from './screens/MapScreen';
 import { MenuBackdrop } from './screens/MenuBackdrop';
 import { PAUSE_ID, PauseScreen } from './screens/PauseScreen';
 import { SCROLL_CHOICE_ID, ScrollChoiceScreen } from './screens/ScrollChoiceScreen';
+import { PALACE_ID, PalaceScreen } from './screens/PalaceScreen';
+import { journeyPage } from './Journey';
 import { SETTINGS_ID, SettingsScreen } from './screens/SettingsScreen';
 import { STAGE_CARD_ID, StageCardScreen } from './screens/StageCardScreen';
 import { SUMMARY_ID, SummaryScreen } from './screens/SummaryScreen';
@@ -65,6 +68,7 @@ export const SCREEN_SLOTS: { id: string; layer: UILayer; title: string; done: bo
   { id: TALENTS_SCREEN_ID, layer: UILayer.Modal, title: '天赋', done: true },
   { id: SUMMARY_ID, layer: UILayer.Modal, title: '整局结算', done: true },
   { id: SCROLL_CHOICE_ID, layer: UILayer.Modal, title: '秘卷三选一', done: true },
+  { id: PALACE_ID, layer: UILayer.Modal, title: '照夜灯火与交易', done: true },
   { id: INVENTORY_ID, layer: UILayer.Modal, title: 'Tab 行囊（含灵宠页）', done: true },
   { id: 'pet-panel', layer: UILayer.Hud, title: '灵宠面板（HUD 部件；数据等 M9）', done: true },
   { id: 'elite-seal', layer: UILayer.Hud, title: '精英灵契（头顶血条上的印章）', done: true },
@@ -119,7 +123,7 @@ export class UIManager implements IUI {
     this.codex = new Codex(storage);
     this.thumbs = new CodexThumbs(ctx);
     this.tracker = new CodexTracker(ctx, this.codex, () => this.catalog, () => this.pets);
-    this.backdrop = new MenuBackdrop(this.root.host(UILayer.Modal));
+    this.backdrop = new MenuBackdrop(ctx, this.root.host(UILayer.Modal));
 
     const router = this.root.router;
     const now = realNow;
@@ -130,12 +134,18 @@ export class UIManager implements IUI {
     router.register(new CodexScreen(ctx, this.codex, () => this.catalog, this.thumbs, now));
     router.register(new MapScreen(ctx, this.map, this.keys, this.root.panel, now));
     router.register(new StageCardScreen(ctx, this.keys, now));
-    router.register(new MainMenuScreen(ctx, this.codex, () => this.catalog, now));
-    this.heroSelect = router.register(new HeroSelectScreen(ctx, (t, c) => this.toast(t, c), now)) as HeroSelectScreen;
+    router.register(new MainMenuScreen(ctx, this.codex, () => this.catalog));
+    this.heroSelect = router.register(new HeroSelectScreen(
+      ctx, (t, c) => this.toast(t, c), this.keys, this.thumbs, id => this.catalog.find('weapon', id), this.backdrop.preview,
+    )) as HeroSelectScreen;
+
     router.register(new TalentScreen(ctx, now));
     router.register(new SummaryScreen(ctx, now));
     this.choice = router.register(new ScrollChoiceScreen(ctx, () => this.root.layer(UILayer.Overlay), now)) as ScrollChoiceScreen;
-    router.register(new InventoryScreen(ctx, this.keys, () => this.pets, now));
+    router.register(new PalaceScreen(ctx,now));
+    router.register(new InventoryScreen(
+      ctx, this.keys, () => this.pets, now, this.thumbs, (kind, id) => this.catalog.find(kind, id),
+    ));
 
     const boss = () => this.hud.widget(BossBar)?.enemy ?? null;
     const info = this.hud.widget(InfoWidget);
@@ -223,10 +233,15 @@ export class UIManager implements IUI {
 
   // ───────────── IUI ─────────────
 
+  /** 由 Game.render 驱动，跟随游戏分辨率、帧率和画质。 */
+  renderStage(): boolean {
+    return this.backdrop.visible && this.backdrop.preview.render(this.ctx.time.rawDt ?? this.ctx.time.dt);
+  }
+
   showMainMenu(): void {
     const router = this.root.router;
     router.closeAll();
-    this.backdrop.setVisible(true);
+    this.backdrop.show('home');
     router.open(MAIN_MENU_ID);
   }
 
@@ -252,9 +267,18 @@ export class UIManager implements IUI {
     this.showPause(false);
     const router = this.root.router;
     router.closeAll();
+    this.backdrop.show('summary', summary.heroId);
     router.open(SUMMARY_ID, summary);
     // 结算层在黑幕之下：若仍有残留黑幕则淡出
     if (this.root.curtain.opacity > 0.01) void this.root.curtain.fadeTo(0, 0.4);
+  }
+
+  showPalace(visit:import('../core/types').PalaceVisit):boolean {
+    if(this.ctx.game.state!=='playing'||!this.ctx.player.alive)return false;
+    this.ctx.game.openModal();
+    if(this.root.router.open(PALACE_ID,visit))return true;
+    this.ctx.game.closeModal();
+    return false;
   }
 
   showScrollChoice(options: ScrollDef[], onPick: (s: ScrollDef) => void): void {
@@ -298,8 +322,27 @@ export class UIManager implements IUI {
     this.hud.widget(PromptWidget)?.set(p);
   }
 
+  private artwork?:HTMLDivElement;
+  journey(next:StageNode,toWell=false){
+    this.artwork?.remove();
+    this.artwork=undefined;
+    try{
+      this.artwork=journeyPage(this.root.curtain.el,this.ctx,next,toWell);
+      // 预热和读图与展示并行。快速载入时也留一眼看清节点的时间。
+      if(this.artwork)return new Promise<void>(resolve=>window.setTimeout(resolve,1450));
+    }catch(error){
+      console.warn('[旅程] 画卷未能绘制，沿用载入幕',error);
+    }
+  }
+
   fade(to: number, duration: number): Promise<void> {
-    return this.root.curtain.fadeTo(to, duration);
+    const page=this.artwork;
+    return this.root.curtain.fadeTo(to, duration).then(()=>{
+      if(to===0&&page&&page===this.artwork&&this.root.curtain.opacity<.001){
+        page.remove();
+        this.artwork=undefined;
+      }
+    });
   }
 
   /** 伤害数字（combat/Feedback 调；opts.target = 挨打的敌人，按目标合并） */
@@ -333,6 +376,12 @@ export class UIManager implements IUI {
         time: Math.max(0, run.time - this.entry.time), kills: Math.max(0, run.kills - this.entry.kills),
         coinsDelta: run.coins - this.entry.coins, coins: run.coins, scrolls, scrollsGained: Math.max(0, scrolls - this.entry.scrolls), nextReady: true,
       };
+      if (run.stage?.map === '0-1') {
+        info.palace = {
+          cranes: Object.keys(run.flags).filter(k => k.startsWith('palace.read.') && run.flags[k]).length,
+          lights: run.flags['palace.lights'] ?? 0, farewell: !!run.flags['palace.farewell'],
+        };
+      }
       return this.root.router.open(STAGE_CARD_ID, { info, onContinue: proceed });
     } catch (err) {
       console.error('[UI] 关卡卡片打不开，直接换关', err);
@@ -408,6 +457,11 @@ export class UIManager implements IUI {
 
   private snapshotEntry(): void {
     const run = this.ctx.run;
+    // 蓝门只切换序章分段。首关从零起算，从中途的进关快照续玩也要保留前几段的成绩。
+    if (run?.stage?.map === '0-1') {
+      this.entry = { time: 0, kills: 0, coins: 0, scrolls: 0 };
+      return;
+    }
     this.entry = { time: run?.time ?? 0, kills: run?.kills ?? 0, coins: run?.coins ?? 0, scrolls: this.scrollLayers() };
   }
 
@@ -431,13 +485,14 @@ export class UIManager implements IUI {
 
   private onState(_from: GameState, to: GameState): void {
     const router = this.root.router;
-    if (to !== 'menu') this.backdrop.setVisible(false);
+    if (to !== 'menu' && to !== 'summary') this.backdrop.hide();
     switch (to) {
       case 'playing':
         this.showPause(false);
         for (const id of MENU_SCREENS) router.close(id);
         // 选了之后三选一自己关；没选就回到游戏的直接收起
         if (this.choice.pending) router.close(SCROLL_CHOICE_ID);
+        router.close(PALACE_ID);
         blurActive();
         break;
       case 'transition':
@@ -448,7 +503,6 @@ export class UIManager implements IUI {
       case 'menu':
         this.showPause(false);
         router.closeAll();
-        this.backdrop.setVisible(true);
         // 上一局残留的 toast / 横幅不应带进主菜单
         this.clearMessages();
         this.hud.widget(CenterTextWidget)?.set(null);
@@ -495,6 +549,7 @@ export class UIManager implements IUI {
     const ctx = this.ctx;
     if (ctx.game.state !== 'playing' || !(ctx.player?.hp > 0)) return false;
     if (this.keys.matches('inventory', code)) return this.root.router.open(INVENTORY_ID);
+    if (this.keys.matches('trade', code) && trades(ctx.run.heroId)) return this.root.router.open(INVENTORY_ID, '手艺');
     if (this.keys.matches('map', code)) return this.root.router.open(MAP_ID);
     return false;
   }

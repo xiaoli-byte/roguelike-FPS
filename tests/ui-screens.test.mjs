@@ -79,7 +79,8 @@ test('UI.ts 的层位表登记了注册的每个路由界面和四个 HUD 部件
   const registered = [...ui.matchAll(/router\.register\(new (\w+)\(/g)].map((m) => m[1]);
   const idConst = Object.fromEntries([...ui.matchAll(/import \{ (\w+_ID), (\w+) \} from '\.\/screens\/\w+'/g)].map((m) => [m[2], m[1]]));
   const slots = [...ui.matchAll(/\{ id: ([\w'-]+), layer: UILayer\.(\w+), title: '([^']+)', done: (true|false) \}/g)].map((m) => ({ id: m[1], layer: m[2], title: m[3], done: m[4] === 'true' }));
-  assert.equal(registered.length, 13);
+  assert.equal(registered.length, SCREEN_PAIRS.length + 1);
+  assert.ok(registered.includes('PalaceScreen'));
   for (const cls of registered) {
     const slot = slots.find((s) => s.id === idConst[cls]);
     assert.ok(slot, `${cls} 没登记层位`);
@@ -97,6 +98,7 @@ test('局内热键照 Unity ScreenHotkeys：只在游玩中响应，行囊键开
   const ui = await read('../src/ui/UI.ts');
   const web = [...ui.matchAll(/this\.keys\.matches\('(\w+)', code\)\) return this\.root\.router\.open\((\w+)\)/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(web, [['inventory', 'INVENTORY_ID'], ['map', 'MAP_ID']]);
+  assert.ok(ui.includes("this.keys.matches('trade', code) && trades(ctx.run.heroId)) return this.root.router.open(INVENTORY_ID, '手艺')"));
   assert.match(ui, /private hotkey\(code: string\): boolean \{\s*const ctx = this\.ctx;\s*if \(ctx\.game\.state !== 'playing' \|\| !\(ctx\.player\?\.hp > 0\)\) return false;/);
 });
 
@@ -110,6 +112,7 @@ const codeOf = (k) => ({ space: 'Space', leftShift: 'ShiftLeft', rightShift: 'Sh
 test('改键页动作表照 Unity SettingsScreen.Actions（顺序、名字），缺省键照 GameInput 的键盘绑定', async () => {
   const actions = UI_SPEC.binds.map((b) => ({ id: ACTION_OF[b.action], label: b.label, keyboard: b.keyboard, mouse: b.mouse }));
   assert.equal(actions.length, 16);
+  actions.splice(actions.findIndex(a => a.id === 'map'), 0, { id: 'trade', label: '行当手艺', keyboard: ['j'] });
   assert.deepEqual(KB.BIND_DEFS.map((d) => [d.id, d.label]), actions.map((a) => [a.id, a.label]));
 
   for (const a of actions) {
@@ -127,6 +130,7 @@ test('改键页动作表照 Unity SettingsScreen.Actions（顺序、名字），
 test('按键说明照 Unity ControlsScreen.Rows（顺序、说明文字、固定键帽）', async () => {
   const rows = UI_SPEC.controlRows.map((r) => ({ id: r.action ? ACTION_OF[r.action] : null, label: r.label, ...(r.fixedKb ? { fixedKb: r.fixedKb } : {}) }));
   assert.equal(rows.length, 16);
+  rows.splice(rows.findIndex(r => r.id === 'map'), 0, { id: 'trade', label: '手艺：挑选新招、查看本局绝活' });
   assert.deepEqual(KB.CONTROL_ROWS.map((r) => ({ ...r })), rows);
 });
 

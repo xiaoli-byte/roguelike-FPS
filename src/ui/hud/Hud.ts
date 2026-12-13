@@ -20,6 +20,7 @@ import { EnemyBars } from './EnemyBars';
 import { type HudFrame, HudContext, type HudWidget } from './HudWidget';
 import { HurtWidget } from './HurtWidget';
 import { InfoWidget } from './InfoWidget';
+import { PalaceRadar } from './PalaceRadar';
 import { PetPanelWidget } from './PetPanelWidget';
 import { PromptWidget } from './PromptWidget';
 import { ReactionTipsWidget } from './ReactionTipsWidget';
@@ -37,6 +38,7 @@ export const WIDGETS: (() => HudWidget)[] = [
   () => new ScopeOverlay(),
   () => new CrosshairWidget(),
   () => new CompassStrip(),
+  () => new PalaceRadar(),
   () => new ScrollProcPop(),
   () => new VitalsWidget(),
   () => new WeaponWidget(),

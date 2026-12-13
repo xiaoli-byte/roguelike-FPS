@@ -14,7 +14,8 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(6, 5, 8, 0.72);
+    background: radial-gradient(ellipse at 50% 28%,#08161933,#031113db);
+    backdrop-filter: blur(12px) saturate(.65);
 }
 
 .sf-stagecard__glow {
@@ -26,95 +27,94 @@
 }
 
 .sf-stagecard__panel {
-    width: 820px;
+    width: 1120px;
     align-items: center;
-    padding: 26px 34px 24px;
-    border-top-width: 1px;
-    border-bottom-width: 1px;
-    border-color: var(--line);
-    background-color: rgba(10, 8, 12, 0.86);
+    padding: 46px 64px 40px;
 }
 
 .sf-stagecard__chapter {
-    font-size: 14px;
-    letter-spacing: 6px;
-    color: var(--paper-3);
+    font-size: 21px;
+    letter-spacing: 7px;
+    color: var(--gold);
 }
 
+.sf-stagecard__heading { flex-direction: row; align-items: center; gap: 22px; margin-top: 10px; }
+.sf-stagecard__stat:first-child { border-left: 0; }
 .sf-stagecard__title {
-    margin-top: 6px;
-    font-size: 44px;
-    letter-spacing: 4px;
-    color: #f3dcae;
+    font-size: 68px;
+    letter-spacing: 6px;
+    color: var(--paper);
     text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85);
 }
 
 .sf-stagecard__done {
-    margin-top: 2px;
-    font-size: 16px;
-    letter-spacing: 12px;
-    padding-left: 12px;
-    color: var(--gold-hi);
+    font-size: 23px;
+    letter-spacing: 3px;
+    color: var(--paper);
+    padding: 6px 9px 6px 12px;
+    rotate: -7deg;
+    box-shadow: 0 4px 15px #0003;
 }
 
 .sf-stagecard__stats {
     flex-direction: row;
     width: 100%;
-    margin-top: 20px;
+    margin-top: 32px;
     border-top-width: 1px;
     border-bottom-width: 1px;
     border-color: var(--line-soft);
+    background-color: #96bbb009;
 }
 
 .sf-stagecard__stat {
     flex-grow: 1;
     flex-basis: 0;
     align-items: center;
-    padding: 12px 6px;
+    padding: 22px 6px;
     border-left-width: 1px;
     border-color: var(--line-soft);
 }
 
 .sf-stagecard__stat > .sf-icon {
-    width: 18px;
-    height: 18px;
+    width: 26px;
+    height: 26px;
 }
 
 .sf-stagecard__slabel {
-    margin-top: 4px;
-    font-size: 12px;
+    margin-top: 6px;
+    font-size: 17px;
     letter-spacing: 3px;
-    color: var(--paper-3);
+    color: var(--paper-2);
 }
 
 .sf-stagecard__sval {
-    margin-top: 2px;
-    font-size: 24px;
+    margin-top: 6px;
+    font-size: 36px;
     color: var(--paper);
 }
 
 .sf-stagecard__ssub {
-    font-size: 11px;
-    color: var(--paper-3);
+    font-size: 16px;
+    color: var(--paper-2);
 }
 
 .sf-stagecard__next {
     width: 100%;
     align-items: center;
-    margin-top: 18px;
+    margin-top: 32px;
 }
 
 .sf-stagecard__nextlabel {
-    font-size: 13px;
-    letter-spacing: 8px;
+    font-size: 18px;
+    letter-spacing: 5px;
     padding-left: 8px;
-    color: var(--paper-3);
+    color: var(--gold);
 }
 
 .sf-stagecard__nexttitle {
-    margin-top: 4px;
-    font-size: 28px;
-    letter-spacing: 3px;
+    margin-top: 7px;
+    font-size: 38px;
+    letter-spacing: 4px;
     color: var(--paper);
 }
 
@@ -126,7 +126,7 @@
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    margin-top: 10px;
+    margin-top: 14px;
 }
 
 .sf-stagecard__tags > .sf-chip {
@@ -151,15 +151,19 @@
 .sf-stagecard__foot {
     flex-direction: row;
     justify-content: center;
-    margin-top: 20px;
+    margin-top: 34px;
 }
 
 .sf-stagecard__foot > .sf-btn {
-    margin: 0 8px;
+    margin: 0 12px;
+    min-width: 265px;
+    min-height: 60px;
+    font-size: 22px;
 }
 
 .sf-stagecard__hint {
-    margin-top: 10px;
-    font-size: 12px;
-    color: var(--paper-3);
+    margin-top: 20px;
+    font-size: 17px;
+    color: var(--paper-2);
+    letter-spacing: 1px;
 }

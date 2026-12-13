@@ -331,7 +331,7 @@ export interface GameEvents {
   'skill:used': { slot: 'primary' | 'secondary'; skillId: string };
   /** 按了技能但放不出来（Unity HeroSkills.Denied：没有充能 / 持续中 / 技能自己拒绝），0.35 s 内最多一次；HUD 技能格闪红 */
   'skill:denied': { slot: 'primary' | 'secondary'; skillId: string; reason: 'cooldown' | 'busy' | 'failed' };
-  'stage:loaded': { stage: StageNode };
+  'stage:loaded': { stage: StageNode; checkpoint?: boolean };
   'stage:cleared': { stage: StageNode };
   'wave:started': { index: number; total: number };
   /** 一处据点开战（Unity GameEvents.EncounterStarted ← EncounterSite.Activate）：一场遭遇只报一次（第一波开始时），首领战不报。id = 遭遇 id，整关一场的旧关卡为 null */
@@ -621,8 +621,12 @@ export interface EnemyDef {
   charger?: boolean;
   /** 遭遇编排的站位角色（Unity placementRole）：WaveRunner 给没写角色的条目（Unity Auto）用它 */
   placement?: EnemyPlacement;
+  /** 主职远程的留守距离下限、上限和起手距离（米）。选位和战斗共用，不改变近战的副招。 */
+  standoff?: readonly [near: number, far: number, reach: number];
   /** 只站地面、不占高台站位（Unity groundOnly）：WaveRunner 选点时跳过高台锚点（elevated） */
   groundOnly?: boolean;
+  /** 有大敌专用开阔场时，必须在开阔场内落地。 */
+  needsCourt?: boolean;
   /** 出手名额类别（Unity AttackTokens.Kind）。// Unity 字段，运行时待 M5 接入（现在各敌人类在代码里写死） */
   role?: 'melee' | 'ranged' | 'heavy';
   /** 攻击元素（Unity element：占位体 / 发光色）。// Unity 字段，运行时待 M11b 接入 */
@@ -690,6 +694,12 @@ export interface IEnemy {
   readonly statuses: Map<StatusId, StatusInstance>;
   /** 眩晕剩余秒数（>0 时不行动） */
   stunTime: number;
+  /** 撞墙等招式内的晕眩。独立于外部施加的状态。 */
+  readonly dazedRemaining?: number;
+  /** 招式蓄力、破防等短时提示。 */
+  readonly combatCue?: string;
+  /** 头冠等装饰物在碰撞高度之外需要留出的血条间距（世界米）。 */
+  readonly barHeadroom?: number;
   /** 由状态系统每帧写入的移速倍率（1 = 正常） */
   slowMult: number;
   /** 受到伤害倍率（蚀化等写入），1 = 正常 */
@@ -705,6 +715,9 @@ export interface IEnemy {
   readonly stunImmune?: boolean;
   /** 被灵宠讙嘲讽中（Unity EnemyAI.Taunted；M9）：直接命中打在灵体诱饵上无效，由各招式自己判断。缺省 false */
   readonly taunted?: boolean;
+  taunt?(decoy:{readonly position:THREE.Vector3;readonly alive:boolean}, seconds:number, eyeHeight?:number):void;
+  /** 仅照夜祭台的将军提供，机关和场景读取同一场战斗。 */
+  readonly palaceRite?: import('../world/prologue/devices').Rite;
   /** 诱饵挡下一击，冒「格挡」（Unity EnemyAI.DecoyBlocked，全场节流）；缺省不冒 */
   decoyBlocked?(): void;
   getHeadCenter(out: THREE.Vector3): THREE.Vector3;
@@ -819,7 +832,7 @@ export interface ICombat extends System {
 }
 
 /** 'glaive' = 回雪环刃的旋转月牙环（网页原创枪，Unity 没有） */
-export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame' | 'glaive' | 'firebird';
+export type ProjectileVisual = 'orb' | 'bolt' | 'rocket' | 'arrow' | 'grenade' | 'shard' | 'flame' | 'glaive' | 'firebird' | 'windPearl';
 
 export interface ProjectileSpec {
   owner: 'player' | 'enemy';
@@ -987,8 +1000,12 @@ export interface AdventureInfo {
   phase: 'explore' | 'battle' | 'cleared';
   title?: string;
   routeHint?: string;
+  /** 赤沙古道的泉印和当前可用的泉眼 / 支路。 */
+  desert?: { seals: number; detail: string; target?: string };
   /** Unity LevelMeta map image and its world XZ bounds [minX, maxX, minZ, maxZ]. */
   mapImage?: { url: string; area: [number, number, number, number] };
+  /** 行旅图打开时，场景可按当前进度给出一张局部路线图。 */
+  mapGuide?(): string | undefined;
   /** Whitebox room-entry fights do not require activating an altar. */
   automaticEncounters?: boolean;
   /** An arrival is waiting for an unoccupied safe station, excluding normal telegraphs. */
@@ -996,6 +1013,13 @@ export interface AdventureInfo {
   objectiveLabel?: string;
   /** Safe shop before an authored boss room. Buying supplies never starts the encounter. */
   preparation?: { room: string; label: string; position: THREE.Vector3 };
+  /** 已开启且仍可进入的秘室入口。 */
+  challengePortal?: THREE.Vector3;
+  /** 序章所在房间内可阅读的纸鹤。只在脱战且尚未读过时显示。 */
+  unreadCrane?: THREE.Vector3;
+  palaceSignal?: { label:string; points:THREE.Vector3[]; progress:number; active:boolean };
+  palaceTrial?: { title:string; detail:string; pending:number; count:number };
+  palaceAscent?: { x:number; z:number; dx:number; dz:number };
   floorRects?: { minX: number; minZ: number; maxX: number; maxZ: number }[];
   encounters?: {
     id: string; label: string; kind: 'approach' | 'cache';
@@ -1015,6 +1039,9 @@ export interface AdventureInfo {
 }
 
 export interface IStageDirector extends System {
+  /** 房间间的存档点。恢复点上的进关奖励已经领过。 */
+  readonly atCheckpoint?: boolean;
+  canCheckpoint?(): boolean;
   readonly stage: StageNode | null;
   readonly arena: ArenaInfo | null;
   readonly cleared: boolean;
@@ -1077,6 +1104,7 @@ export interface Interactable {
 }
 
 export interface InteractPrompt {
+  reading?: boolean;
   title: string;
   subtitle?: string;
   lines?: string[];
@@ -1222,6 +1250,7 @@ export type SfxId =
 export type MusicId = 'none' | 'menu' | 'calm' | 'combat' | 'boss';
 
 export interface IAudio extends System {
+  ambiencePort?(): import('../audio/AmbienceBed').AmbiencePort;
   /** 必须在用户手势中调用一次以解锁 AudioContext */
   unlock(): void;
   play(id: SfxId, opts?: { position?: THREE.Vector3; volume?: number; pitch?: number }): void;
@@ -1232,19 +1261,46 @@ export interface IAudio extends System {
   uiHover?(button: HTMLElement): void;
 }
 
+/** 地宫面对面交易。返回字符串表示留在原页并重算价格，返回空值表示成交后离开。 */
+export interface PalaceAction {
+  label:string;
+  price?:number;
+  disabled?:string;
+  commit():string|void;
+}
+export interface PalaceOption {
+  name:string;
+  source:string;
+  emblem?:string;
+  color?:string;
+  level?:number;
+  lines:string[];
+  actions:PalaceAction[];
+}
+export interface PalaceVisit {
+  title:string;
+  kind:'kindle'|'lot'|'pledge'|'forge'|'market';
+  caption:string;
+  hint:string;
+  options():PalaceOption[];
+  after?():void;
+}
 export interface IUI extends System {
+  showPalace?(visit:PalaceVisit):boolean;
+  recordJournal?(id: string): boolean;
   showMainMenu(): void;
   showPause(visible: boolean): void;
   showSummary(summary: RunSummary): void;
   /** 三选一秘卷；UI 在点击处理函数里同步调用 onPick，然后调用 ctx.game.closeModal() */
   showScrollChoice(options: ScrollDef[], onPick: (s: ScrollDef) => void): void;
   showHUD(visible: boolean): void;
-  toast(text: string, color?: string): void;
+  toast(text: string, color?: string, seconds?: number): void;
   banner(title: string, subtitle?: string, duration?: number): void;
   setBoss(enemy: IEnemy | null): void;
   setInteractPrompt(p: InteractPrompt | null): void;
   /** 全屏黑幕淡入淡出（0 透明 → 1 全黑） */
   fade(to: number, duration: number): Promise<void>;
+  journey?(next:StageNode, toWell?:boolean): Promise<void>|undefined;
   /** 关间结算卡（Unity StageCardScreen）：出口进门（Portal.enter）换关前问 UI，检视页直接 game.advance 不问；返回 true = UI 弹了卡片，玩家按「继续」后回调 proceed */
   stageCard?(next: StageNode, proceed: () => void): boolean;
   /** 伤害数字（Unity 的伤害数字是 HUD 部件）：有就由 UI 画，combat/Feedback 不再走 fx.damageNumber */
@@ -1254,13 +1310,16 @@ export interface IUI extends System {
 // ───────────────────────────── 流程控制 ─────────────────────────────
 
 export interface IGame {
+  saveCheckpoint?(): boolean;
   readonly state: GameState;
   readonly debug: boolean;
   /** 最近 0.5 秒的平均帧率 */
   readonly fps: number;
-  startRun(heroId: string): void;
+  startRun(heroId: string, opening?: 'primary' | 'secondary' | 'passive'): void;
   /** 进入下一关（传送门调用），带淡入淡出 */
   advance(next: StageNode): void;
+  /** 祭台红门。只切换同一场景内的区域，抵达本身不存档。 */
+  crossPass?(arrive:()=>void):void;
   endRun(victory: boolean): void;
   toMenu(): void;
   pause(): void;

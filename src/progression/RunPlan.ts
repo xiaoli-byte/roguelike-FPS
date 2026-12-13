@@ -3,7 +3,7 @@ import { RunRng } from './RunRng';
 import { RunRoute } from './RunRoute';
 import { stageTitleFor } from '../world/desert/ch1Boss';
 import {
-  STAGES, StageSpec, canonical, canonicalFinal, canonicalForScene, canonicalLastReady, getDemoEnd, ready, setStageCatalog,
+  PROLOGUE, STAGES, StageSpec, canonical, canonicalFinal, canonicalForScene, canonicalLastReady, getDemoEnd, ready, setStageCatalog,
   stageCatalogVersion, type StageCatalogEntry,
 } from './StagePlan';
 
@@ -24,6 +24,12 @@ import {
 // ───────────── 当前局（Unity RunState.Current）─────────────
 
 let current: RunState | null = null;
+
+/** 主菜单与开局共用同一目的地。备选图在清单到达后重新判断，未知或未导出的关卡不直进。 */
+export function debugStartStage(search = typeof location === 'undefined' ? '' : location.search): StageSpec | null {
+  const s = canonical(new URLSearchParams(search).get('debugStage'));
+  return s && ready(s) ? s : null;
+}
 
 /** 设当前局（RunPlanner 开局时设；测试手动设，用完设回 null） */
 export function setCurrentRun(run: RunState | null): void {
@@ -46,9 +52,10 @@ export function lastReady(): StageSpec {
   return currentRoute()?.last ?? canonicalLastReady();
 }
 
-/** 第一关：当前局路线的第一个槽位；没有路线时是规划表的 1-1 */
+/** 新征程始于序章。无序章记录的旧档仍从主线 1-1 起算。 */
 export function first(): StageSpec {
-  return currentRoute()?.first ?? STAGES[0];
+  const withPrologue = current?.stage.map === PROLOGUE.code || current?.flags?.prologueStep !== undefined;
+  return currentRoute()?.first ?? (withPrologue ? PROLOGUE : STAGES[0]);
 }
 
 /** 试玩开关开着（DemoEnd 指向表里的一关，而且在完整版的最后一关之前） */
@@ -70,6 +77,7 @@ export function playable(): readonly StageSpec[] {
   if (r) return r.playable;
   const end = final().order;
   const list: StageSpec[] = [];
+  if (first() === PROLOGUE) list.push(PROLOGUE);
   for (let i = 0; i <= end && i < STAGES.length; i++) if (i === end || ready(STAGES[i])) list.push(STAGES[i]);
   return list;
 }
@@ -250,9 +258,9 @@ export class RunPlanner implements IRunPlan {
       heroId, seed: seed >>> 0, chapter: 0, stageIndex: 0, stage: toNode(STAGES[0]),
       coins: 0, kills: 0, damageDealt: 0, time: 0, stagesCleared: 0, essence: 0, difficulty: 1, flags: {},
     };
-    const debug = this.debugStage();
+    const debug = debugStartStage();
     if (debug) return beginRun(run, debug, null, true);
-    beginRun(run, null, this.shuffleRoute() ? RunRoute.build(run.seed) : null);
+    beginRun(run, PROLOGUE, this.shuffleRoute() ? RunRoute.newJourney(run.seed) : null);
     this.routeVersion.set(run, stageCatalogVersion());
     return run;
   }
@@ -261,7 +269,7 @@ export class RunPlanner implements IRunPlan {
     await this.ensureCatalog();
     if (run.stagesCleared > 0) return;
     // ?debugStage=1-A：备选图要等清单才知道导出了没有
-    const debug = this.debugStage();
+    const debug = debugStartStage();
     if (debug) {
       if (!run.dev || specOf(run, run.stage)?.map !== debug.map) beginRun(run, debug, null, true);
       return;
@@ -271,7 +279,7 @@ export class RunPlanner implements IRunPlan {
     // Unity MenuFlow.StartRun 先 Forfeit 再 Begin，ShuffleRoute 读的是放弃之后的局数
     if (run.dev || run.stagesCleared > 0) return;
     if (run.route ? this.routeVersion.get(run) === stageCatalogVersion() : !this.shuffleRoute()) return;
-    beginRun(run, null, RunRoute.build(run.seed));
+    beginRun(run, PROLOGUE, RunRoute.newJourney(run.seed));
     this.routeVersion.set(run, stageCatalogVersion());
   }
 
@@ -313,6 +321,7 @@ export class RunPlanner implements IRunPlan {
   stageLabel(node: StageNode): string {
     const s = specOf(this.ctx.run ?? current, node);
     const code = s?.code ?? `${node.chapter + 1}-${node.index + 1}`;
+    if (s?.chapter === 0) return s.label;
     // 第一章关底三选一：标题里的首领名换成这一局抽到的那只（world/desert/ch1Boss.ts）
     const title = s ? stageTitleFor(s.map?.code ?? s.code, s.title) : '未知关卡';
     return `${code} · ${title} · ${STAGE_TYPE_NAMES[node.type] ?? node.type}`;

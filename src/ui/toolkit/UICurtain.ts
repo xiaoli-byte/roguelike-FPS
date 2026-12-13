@@ -13,6 +13,9 @@ export class UICurtain {
 
   constructor(parent: HTMLElement, private readonly clock: () => number) {
     this.el = el('sf-curtain', parent, 'curtain');
+    this.el.setAttribute('role', 'status');
+    const loading = el('sf-curtain__status', this.el);
+    loading.textContent = '正在载入';
     this.set(0);
   }
 

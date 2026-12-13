@@ -13,7 +13,7 @@ export const KEYBINDS_KEY = 'gunflame.keybinds.v1';
 
 export type BindId =
   | 'jump' | 'dash' | 'fire' | 'aim' | 'reload' | 'interact' | 'skillPrimary' | 'skillSecondary' | 'weaponSkill'
-  | 'weapon1' | 'weapon2' | 'swapWeapon' | 'petSkill' | 'inventory' | 'map' | 'pause';
+  | 'weapon1' | 'weapon2' | 'swapWeapon' | 'petSkill' | 'inventory' | 'trade' | 'map' | 'pause';
 
 export interface BindDef {
   id: BindId;
@@ -45,6 +45,7 @@ export const BIND_DEFS: readonly BindDef[] = [
   { id: 'swapWeapon', label: '切换武器', action: 'swapWeapon', defaults: ['KeyX'] },
   { id: 'petSkill', label: '灵技', action: null, defaults: ['KeyG'] },
   { id: 'inventory', label: '行囊', action: 'inventory', defaults: ['Tab'] },
+  { id: 'trade', label: '行当手艺', action: null, defaults: ['KeyJ'] },
   { id: 'map', label: '地图', action: null, defaults: ['KeyM'] },
   { id: 'pause', label: '暂停', action: 'pause', defaults: ['Escape', 'KeyP'], fixed: true },
 ];
@@ -74,6 +75,7 @@ interface InputLike {
 
 export class KeyBinds {
   private readonly over = new Map<BindId, string>();
+  private tradeKey='KeyJ';
   private readonly listeners: (() => void)[] = [];
 
   /** storage / input 可以为 null（测试、没有 localStorage）；构造时读存档并套到 input.bindings 上 */
@@ -101,6 +103,7 @@ export class KeyBinds {
 
   /** 这个动作现在的键盘绑定（第一个是能改的那个） */
   codes(id: BindId): string[] {
+    if(id==='trade')return [this.tradeKey];
     const d = KeyBinds.def(id);
     const list = d.defaults.slice();
     const o = this.over.get(id);
@@ -172,6 +175,10 @@ export class KeyBinds {
 
   /** 套到 core/Input 的动作表上 */
   private apply(): void {
+    // Older saves could bind J to a skill. Never let the new shortcut swallow it.
+    const occupied=new Set(BIND_DEFS.flatMap(d=>d.id==='trade'?[]:this.codes(d.id)));
+    const preferred=this.over.get('trade')??'KeyJ';
+    this.tradeKey=[preferred,...Array.from('JBNUKYILOHZTCVGXEQRPMF',c=>'Key'+c)].find(k=>!occupied.has(k))??'KeyJ';
     const b = this.input?.bindings;
     if (!b) return;
     for (const d of BIND_DEFS) if (d.action && !d.fixed) b[d.action] = this.codes(d.id);
@@ -216,6 +223,7 @@ export const CONTROL_ROWS: readonly { id: BindId | null; label: string; fixedKb?
   { id: 'petSkill', label: '灵技（结契灵宠后）' },
   { id: 'interact', label: '交互：拾取武器、开宝箱、购买、结契、进入出口' },
   { id: 'inventory', label: '行囊：秘卷、属性、武器、灵宠' },
+  { id: 'trade', label: '手艺：挑选新招、查看本局绝活' },
   { id: 'map', label: '行旅图：全图、已发现的地点与目标' },
   { id: 'pause', label: '暂停' },
 ];

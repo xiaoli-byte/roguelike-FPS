@@ -137,9 +137,11 @@ export class PauseScreen extends UIScreen {
   refresh(): void {
     const ctx = this.ctx;
     const run = ctx.run;
-    this.hintLabel.textContent = this.canSuspend
-      ? '放弃本局：结算已获得的魂晶并显示结算。\n返回主菜单：本局保留，下次从本关开头「继续征程」（本关内的进度不保留）。'
-      : '放弃本局：结算已获得的魂晶并显示结算。\n返回主菜单：同样结算，直接回到主菜单。';
+    this.hintLabel.textContent = this.canSuspend && ctx.stage?.atCheckpoint
+      ? '返回主菜单后，可以从序章的古井继续。正在进行的战斗会重置。\n放弃本局将结算魂晶并结束征程。'
+      : this.canSuspend
+      ? '放弃本局会结算魂晶并结束征程。\n返回主菜单可保留本局，下次从本关起点继续。'
+      : '放弃本局可查看结算。\n返回主菜单会结算魂晶并直接离开。';
     const hero = ctx.player?.hero ?? ctx.heroes.find((x) => x.id === run?.heroId) ?? null;
     setCrest(this.crestEl, hero);
     this.heroName.textContent = hero ? `${hero.name} · ${hero.title}` : '无名侠客';

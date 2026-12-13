@@ -11,6 +11,8 @@ import { bindButton, fillStacks } from '../dom';
 import { DOWNSIDE_PREFIX, splitDownside } from '../ScreenData';
 import { heroGlyph, fmtStat } from '../labels';
 import { addClasses, el, formatNum, text } from '../toolkit/el';
+import { usePortrait } from '../toolkit/Marks';
+import { scrollEmblem } from '../toolkit/ScrollEmblems';
 import { UIFontRole } from '../toolkit/UIFonts';
 import { UIIcon, makeIcon } from '../toolkit/UIIcons';
 import { Gold, css, lerpColor, rarityColor, rgb } from '../toolkit/UITheme';
@@ -80,7 +82,11 @@ export function setCrest(c: HTMLElement, hero: HeroDef | null): void {
   c.style.borderColor = css(col);
   c.style.backgroundColor = css(lerpColor([0.04, 0.03, 0.05, 1], col, 0.32));
   const g = c.querySelector<HTMLElement>('[data-name="glyph"]');
-  if (g) g.textContent = heroGlyph(hero);
+  const portrait = usePortrait(c, hero?.id ?? '');
+  if (g) {
+    g.textContent = heroGlyph(hero);
+    g.hidden = portrait;
+  }
 }
 
 // ───────────── 属性网格（StatGrid）─────────────
@@ -144,10 +150,15 @@ export function renderScrollList(ctx: GameContext, parent: HTMLElement, detailed
     const rc = rarityColor(def.rarity);
     const row = el(detailed ? 'sf-owned sf-owned--detailed' : 'sf-owned', parent);
     row.style.borderLeftColor = css(rc);
+    if (detailed) {
+      const art = el('sf-owned__art', row);
+      scrollPainting(art, def.rarity);
+      scrollEmblem(art, def.id);
+    }
     const head = el('sf-owned__head', row);
     const name = text('sf-owned__name', head, def.name, detailed ? UIFontRole.Title : UIFontRole.Body);
     name.style.color = css(lerpColor(rc, [1, 1, 1, 1], 0.25));
-    text('sf-owned__stacks', head, def.maxStacks > 1 ? `${stacks} / ${def.maxStacks} 层` : RARITY_NAMES[def.rarity] ?? '', UIFontRole.Number);
+    text('sf-owned__stacks', head, def.maxStacks > 1 ? `${detailed ? RARITY_NAMES[def.rarity] + ' · ' : ''}${stacks} / ${def.maxStacks} 层` : RARITY_NAMES[def.rarity] ?? '', UIFontRole.Number);
     if (!detailed) {
       row.title = fillStacks(def.description, stacks);
       continue;
@@ -158,6 +169,13 @@ export function renderScrollList(ctx: GameContext, parent: HTMLElement, detailed
     if (downside) text('sf-owned__down', row, DOWNSIDE_PREFIX + downside);
   }
   return owned.length;
+}
+
+/** 五档秘卷共用一张五等分画轴。图鉴复用格子时传 null 清除上一项。 */
+export function scrollPainting(target: HTMLElement, rarity: number | null): void {
+  target.classList.toggle('sf-scroll-paint', rarity !== null);
+  if (rarity !== null) target.style.setProperty('--painting', Math.min(4, Math.max(0, rarity)) * 25 + '%');
+  else target.style.removeProperty('--painting');
 }
 
 // ───────────── 第二期界面共用 ─────────────

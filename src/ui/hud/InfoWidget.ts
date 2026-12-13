@@ -10,7 +10,6 @@ import type { GameContext, IEnemy } from '../../core/types';
 import { el, formatNum, setOpacity, setScale, setText, setTranslate, show, text, toggle } from '../toolkit/el';
 import { UIFontRole } from '../toolkit/UIFonts';
 import { UIIcon, makeIcon } from '../toolkit/UIIcons';
-import { fadeLeft, paint } from '../toolkit/UITheme';
 import { type HudFrame, HudWidget } from './HudWidget';
 
 const FloatTime = 0.9, PopTime = 0.2;
@@ -29,7 +28,9 @@ export function deriveObjective(ctx: GameContext, boss: IEnemy | null): string {
     const wave = count > 1 ? `第 ${idx}/${count} 波` : '';
     return [site, wave, `剩余敌人 ${alive}`].filter(Boolean).join(' · ');
   }
+  if (st.stage.map === '0-1') return st.exploration?.routeHint ?? '';
   if (st.cleared) return '前往出口祭坛';
+  if (st.exploration?.desert?.target) return st.exploration.desert.target;
   return '';
 }
 
@@ -43,6 +44,9 @@ export class InfoWidget extends HudWidget {
   private essence!: HTMLDivElement;
   private coinFloat!: HTMLDivElement;
   private objectiveRow!: HTMLDivElement;
+  private springRow!: HTMLDivElement;
+  private springDetail!: HTMLDivElement;
+  private springCount!: HTMLDivElement;
   private coinsWrap!: HTMLDivElement;
   private fps!: HTMLDivElement;
   private stageText = '';
@@ -68,8 +72,7 @@ export class InfoWidget extends HudWidget {
 
   protected build(): HTMLElement {
     const root = el('sf-info');
-    paint(root, fadeLeft([0.027, 0.024, 0.04, 0.6]));
-    this.fps = text('sf-info__objective', root, '', UIFontRole.Number);
+    this.fps = text('sf-info__fps', root, '', UIFontRole.Number);
     show(this.fps, false);
     this.stage = text('sf-info__stage', root, '', UIFontRole.Title);
     show(this.stage, false);
@@ -77,6 +80,11 @@ export class InfoWidget extends HudWidget {
     this.objectiveRow.appendChild(makeIcon(UIIcon.Blades, 'sf-info__icon'));
     this.objective = text('sf-info__objective', this.objectiveRow);
     show(this.objectiveRow, false);
+
+    this.springRow = el('sf-info__springs', root);
+    this.springDetail = text('sf-info__spring-detail', this.springRow, '');
+    this.springCount = text('sf-info__spring-count', this.springRow, '');
+    show(this.springRow, false);
 
     const purse = el('sf-info__purse', root);
     this.coinsWrap = el('sf-info__coins', purse);
@@ -145,6 +153,16 @@ export class InfoWidget extends HudWidget {
       }
     }
     if (obj !== this.objectiveText) this.setObjective(obj);
+    const spring = ctx.stage?.exploration?.desert;
+    const trial = ctx.stage?.exploration?.palaceTrial;
+    show(this.springRow, !!spring||!!trial);
+    if (spring) {
+      setText(this.springDetail, spring.detail);
+      setText(this.springCount, '泉印 × ' + spring.seals);
+    } else if(trial) {
+      setText(this.springDetail,trial.title+' · '+trial.detail);
+      setText(this.springCount,trial.pending?'预警 × '+trial.pending:'已触发 '+trial.count);
+    }
     // 帧率（调试）
     show(this.fps, ctx.game.debug);
     if (ctx.game.debug) {

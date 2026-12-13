@@ -14,6 +14,9 @@ import type { SceneVolumeData, VolumesDocument } from './UrpVolume';
 export const LEVEL_VOLUMES: VolumesDocument = {
   pipeline: { colorGradingMode: 'LowDynamicRange', lutSize: 32, hdr: true, msaa: 4 },
   profiles: {
+    'palace': {
+      Tonemapping: { active: true, mode: 1 },
+    },
     // 1-1、1-2、1-3、1-4、1-A
     'desert': {
       Tonemapping: { active: true, mode: 1 },
@@ -78,6 +81,7 @@ export const LEVEL_VOLUMES: VolumesDocument = {
     },
   },
   scenes: {
+    '0-1': { volumes: [{ name: '照夜地宫', profile: 'palace', global: true, priority: 0, weight: 1, blendDistance: 0 }] },
     '1-1': { volumes: [{ name: 'Global Volume', profile: 'desert', global: true, priority: 0, weight: 1, blendDistance: 0 }] },
     '1-2': { volumes: [{ name: 'Global Volume', profile: 'desert', global: true, priority: 0, weight: 1, blendDistance: 0 }] },
     '1-3': { volumes: [{ name: 'Global Volume', profile: 'desert', global: true, priority: 0, weight: 1, blendDistance: 0 }] },

@@ -26,6 +26,10 @@ export interface WhiteboxFight {
 
 /** Unity 据点的场地级参数（UnityEncounterSpecFields + 清场奖励 / 路遇身份），缺省按 Unity EncounterSpec */
 export interface FightSite {
+  /** 明确编排了双线进场的房间。按编制的方向选口，只有不安全时换口。 */
+  authoredLanes?: boolean;
+  /** 大型地面敌人的净空区（世界坐标）。null 表示该室不接纳，未提供则沿用原关卡的选点。 */
+  largeGround?: { x:number; z:number; w:number; d:number } | null;
   /** 来自关卡场景文档（level.json，原 Unity 场景）：站位选点不查场地半径、不把场地中心当候选（Unity SpawnStations.Safe 不查） */
   source: 'scene';
   /** 场地中心高度（场景文档的 position[1]） */

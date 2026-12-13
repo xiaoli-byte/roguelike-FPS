@@ -36,6 +36,7 @@ const levelObjectivesUrl = await ts('../src/world/objectives/LevelObjectives.ts'
 // 关卡库打桩：按图号读 public/assets/levels 里的场景文档（导出成变量：「没有场景文档」那一条要换掉 scene）
 const libraryUrl = data(`import {readFile} from 'node:fs/promises'; export const UnityLevelLibrary={scene:async id=>JSON.parse(await readFile(process.cwd()+'/public/assets/levels/'+id+'/level.json','utf8'))}; export function unityHeights(){return new Float32Array();} export function unityPoint(v){return {x:v[0],y:v[1],z:v[2]};} export async function prepareUnityScene(){}`);
 const directorUrl = await ts('../src/world/StageDirector.ts', {
+  '../player/skills/trades': await ts('../src/player/skills/trades.ts'),
   './CombatDirector': combatDirectorUrl,
   './LevelLayout': levelLayoutUrl,
   './objectives/LevelObjectives': levelObjectivesUrl,

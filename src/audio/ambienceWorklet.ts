@@ -1,19 +1,3 @@
-/**
- * 环境声床的 AudioWorklet 处理器（docs/art/reference-tingyuyuan.md 第四节第 9 项，做法照《听雨园》的颗粒雨声 / 风声）。
- * 源码以字符串导出：AmbienceBed 用 Blob URL 载入；tests/ambience-bed.test.mjs 直接求值、离线跑。
- *
- * 全部现场合成、永远不重复：
- *  - 风：两路去相关的棕噪声低通（风身，截止频率跟着阵风走）+ 两个带通的呜咽 + 阵风大时一根细哨音；阵风是处理器里自己的慢随机。
- *  - 雨：远处的雨嘶（粉噪声带通，左右去相关）+ 近处一颗颗雨滴的「颗粒」，按泊松随机到达，按周围表面分池：
- *      软（草 / 土：低通噪声短促的「噗」）、硬（岩、石、木：短的共振「嗒」）、水（多数是「啪」，四分之一是上滑的气泡音「叮」）、
- *      雪（几乎不出声）、头顶（雨打屋顶 / 桥面：密的低一点的共振「嗒」，在头上）、檐口滴水（稀疏的大水滴「咚」，偏向檐口那边）。
- *  - 水：大江大河的轰鸣（棕噪声低通 + 浪花嘶声，慢慢起伏）、溪流潺潺（一串串高低不同的气泡音 + 水嘶）、静水拍岸（带通噪声一下一下 + 小水声）。
- *  - 雷：近雷先一声炸裂（高通白噪声）再滚雷；远雷只有低沉的滚雷（棕噪声两级低通，几段错开的起伏），越远越低越长越轻。
- *  - 屋里 / 檐下：外面的声音整体低通（indoor），头顶的雨和滴水不低通。
- *
- * 主线程每 0.08 s 发一次参数（{type:'p', p}），处理器每 128 帧按 0.35 s 的时间常数平滑过去；雷是 {type:'thunder', dist, pan}。
- */
-
 /** 声床参数（AmbienceSense 每帧填，AmbienceBed 发给处理器）；没特别说明的都是 0..1 */
 export interface AmbienceParams {
   /** 总音量 */
@@ -47,351 +31,236 @@ export interface AmbienceParams {
   /** 静水拍岸与声像 */
   lap: number;
   lapPan: number;
+  /** 海若宫与冰下的远声。音高按 0–1 控制，其他区域的两种声源默认静音。 */
+  chime: number;
+  whale: number;
+  whalePitch: number;
 }
 
 export const AMBIENCE_DEFAULTS: AmbienceParams = {
   volume: 1, wind: 0.3, exposure: 1, windPan: 0, rain: 0, soft: 1, hard: 0, water: 0, snow: 0, roof: 0, indoor: 0,
-  drip: 0, dripPan: 0, roar: 0, roarPan: 0, stream: 0, streamPan: 0, lap: 0, lapPan: 0,
+  drip: 0, dripPan: 0, roar: 0, roarPan: 0, stream: 0, streamPan: 0, lap: 0, lapPan: 0, chime: 0, whale: 0, whalePitch: 0,
 };
 
-/** AudioWorkletProcessor 的源码（注册名 'ambience-bed'） */
+/** 每个场景一个处理器。每块平滑一次环境参数，逐样本运行连续声场，再叠加有位置的短声。 */
 export const AMBIENCE_WORKLET_SRC = /* js */ `
-const DEFAULTS = ${JSON.stringify(AMBIENCE_DEFAULTS)};
-const MAXG = 160;
-const RES_GAIN = 30;
-// 颗粒种类
-const T_NOISE = 0, T_RES = 1, T_BUB = 2;
-// 颗粒池
-const P_SOFT = 0, P_HARD = 1, P_WATER = 2, P_SNOW = 3, P_ROOF = 4, P_DRIP = 5, P_BABBLE = 6, P_LAP = 7, POOLS = 8;
-// 状态变量滤波器（Zavalishin TPT）：每个滤波器占 4 个系数（a1, a2, a3, k）、2 个状态
-const F_WBL = 0, F_WBR = 1, F_H1 = 2, F_H2 = 3, F_WH = 4, F_RWL = 5, F_RWR = 6, F_ROL = 7, F_ROR = 8, F_RS = 9, F_ST = 10, F_LAP = 11, NF = 12;
+const INITIAL = ${JSON.stringify(AMBIENCE_DEFAULTS)};
+const SR = sampleRate, TAU = Math.PI*2;
+const constrain = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const pole = hz => 1-Math.exp(-TAU*hz/SR);
 
-function svfSet(cf, f, sr, fc, q) {
-  const g = Math.tan(Math.PI * Math.min(fc, sr * 0.45) / sr), k = 1 / q, a1 = 1 / (1 + g * (g + k));
-  const o = f * 4;
-  cf[o] = a1; cf[o + 1] = g * a1; cf[o + 2] = g * g * a1; cf[o + 3] = k;
-}
-function svfLow(st, cf, f, x) {
-  const i = f * 2, o = f * 4, ic1 = st[i], ic2 = st[i + 1];
-  const v3 = x - ic2, v1 = cf[o] * ic1 + cf[o + 1] * v3, v2 = ic2 + cf[o + 1] * ic1 + cf[o + 2] * v3;
-  st[i] = 2 * v1 - ic1; st[i + 1] = 2 * v2 - ic2;
-  return v2;
-}
-function svfBand(st, cf, f, x) {
-  const i = f * 2, o = f * 4, ic1 = st[i], ic2 = st[i + 1];
-  const v3 = x - ic2, v1 = cf[o] * ic1 + cf[o + 1] * v3, v2 = ic2 + cf[o + 1] * ic1 + cf[o + 2] * v3;
-  st[i] = 2 * v1 - ic1; st[i + 1] = 2 * v2 - ic2;
-  return v1;
-}
-function panL(p) { return Math.cos((Math.max(-1, Math.min(1, p)) + 1) * Math.PI / 4) * Math.SQRT2; }
-function panR(p) { return Math.sin((Math.max(-1, Math.min(1, p)) + 1) * Math.PI / 4) * Math.SQRT2; }
-function clip(x) {
-  const a = Math.abs(x);
-  if (a < 0.6) return x;
-  const y = 0.6 + 0.4 * Math.tanh((a - 0.6) / 0.4);
-  return x < 0 ? -y : y;
+class Air {
+  constructor() {
+    this.bass = this.body = this.mid = this.dust = this.inside = 0;
+    this.a = pole(86);
+    this.b = pole(370);
+    this.c = pole(1430);
+    this.d = pole(6200);
+    this.e = pole(510);
+  }
+  tick(n, m, wind, rain, water, river, roof, inside) {
+    this.bass += this.a*(n-this.bass);
+    this.body += this.b*(n-this.body);
+    this.mid += this.c*(n-this.mid);
+    this.dust += this.d*(m-this.dust);
+    const air = (this.body-this.bass)*11.2 + this.bass*6.4;
+    const spray = (this.dust-.44*m)*4.3;
+    const surf = this.bass*16 + (this.mid-this.body)*2.14;
+    const outside = air*wind + spray*rain + (this.mid*3.19+this.dust*.8)*water + surf*river;
+    this.inside += this.e*(outside-this.inside);
+    return outside + (this.inside*.68-outside)*inside + (this.dust*1.13+this.mid*2.56)*roof;
+  }
 }
 
-class AmbienceBedProcessor extends AudioWorkletProcessor {
+class Landscape extends AudioWorkletProcessor {
   constructor(options) {
     super();
-    this.sr = sampleRate;
-    this.tg = Object.assign({}, DEFAULTS, options && options.processorOptions && options.processorOptions.params || {});
-    this.c = Object.assign({}, DEFAULTS);
-    this.c.wind = 0; this.c.volume = 0;
-    this.u = (Math.random() * 2147483647) | 0 || 1234567;
-    this.cf = new Float32Array(NF * 4);
-    this.st = new Float32Array(NF * 2);
-    // 噪声状态：粉噪声 4 路（风呜咽、雨嘶左、雨嘶右、水）× 3；棕噪声 4 路（风左、风右、江左、江右）
-    this.pk = new Float32Array(12);
-    this.bn = new Float32Array(4);
-    this.op = new Float32Array(8);   // 一阶滤波状态：雨嘶高通左右、拍岸低通、屋里低通左右
-    this.gust = 0.4; this.gustTarget = 0.4; this.gustT = 0;
-    this.time = 0;
-    this.gk = new Int8Array(MAXG).fill(-1);
-    this.gdl = new Int32Array(MAXG);
-    this.ge = new Float32Array(MAXG);
-    this.gdec = new Float32Array(MAXG);
-    this.ga = new Float32Array(MAXG);
-    this.gb = new Float32Array(MAXG);
-    this.gy1 = new Float32Array(MAXG);
-    this.gy2 = new Float32Array(MAXG);
-    this.gw = new Float32Array(MAXG);
-    this.gph = new Float32Array(MAXG);
-    this.gx = new Float32Array(MAXG);
-    this.gxd = new Float32Array(MAXG);
-    this.gn = new Float32Array(MAXG);
-    this.gl = new Float32Array(MAXG);
-    this.gr = new Float32Array(MAXG);
-    this.gin = new Uint8Array(MAXG);
-    this.gfree = 0;
-    this.next = new Float64Array(POOLS).fill(-1);
-    this.th = [];
-    this.port.onmessage = (e) => {
-      const d = e.data;
-      if (!d) return;
-      if (d.type === 'p') Object.assign(this.tg, d.p);
-      else if (d.type === 'thunder') this.thunder(+d.dist || 1000, +d.pan || 0);
+    this.alive = true;
+    this.seed = 1+(Math.random()*2147483646|0);
+    this.t = 0;
+    const initial = options && options.processorOptions && options.processorOptions.params;
+    this.p = {...INITIAL, ...initial};
+    this.target = {...this.p};
+    this.keys = Object.keys(this.p);
+    this.l = new Air();
+    this.r = new Air();
+    this.song = 0;
+    this.lastChime = 0;
+    this.pool = Array.from({length:112}, () => ({left:0}));
+    this.cursor = 0;
+    this.port.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'p') Object.assign(this.target, m.p);
+      if (m.type === 'stop') this.alive = false;
+      if (m.type === 'ice') this.ice(m.phase, m.gain, m.pan);
+      if (m.type === 'bronze') this.bronze(m.sound, m.gain, m.pan);
+      if (m.type === 'thunder') this.storm(m.dist, m.pan);
     };
   }
-
-  rnd() { let s = this.u; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.u = s; return (s >>> 0) / 4294967296; }
-  logu(a, b) { return a * Math.pow(b / a, this.rnd()); }
-
-  /** 起一颗颗粒；返回槽位（满了 = −1） */
-  grain(kind, delay, amp, pan, inside) {
-    let i = -1;
-    for (let n = 0; n < MAXG; n++) {
-      const j = (this.gfree + n) % MAXG;
-      if (this.gk[j] < 0) { i = j; break; }
+  random() {
+    let x = this.seed;
+    x ^= x<<13; x ^= x>>>17; x ^= x<<5;
+    this.seed = x;
+    return (x>>>0)/4294967296;
+  }
+  // 一次短声由若干阻尼模态或空气脉冲拼成。所有活动项复用固定大小的池。
+  grain(delay, amp, pan, frequency, decay, air=0, glide=0) {
+    if (!(amp>0)) return;
+    let v;
+    for (let j=0; j<this.pool.length; j++) {
+      this.cursor = (this.cursor+1)%this.pool.length;
+      v = this.pool[this.cursor];
+      if (v.left <= 0) break;
     }
-    if (i < 0) return -1;
-    this.gfree = (i + 1) % MAXG;
-    this.gk[i] = kind; this.gdl[i] = delay; this.ge[i] = amp;
-    this.gy1[i] = 0; this.gy2[i] = 0; this.gph[i] = 0; this.gx[i] = 0; this.gxd[i] = 0;
-    this.gl[i] = panL(pan); this.gr[i] = panR(pan); this.gin[i] = inside ? 1 : 0;
-    return i;
+    if (v.left>0) return;
+    v.delay = Math.round(delay*SR);
+    v.left = Math.round(decay*7.2*SR);
+    v.damp = Math.exp(-1/(decay*SR));
+    v.volume = amp;
+    v.panL = Math.sqrt(.5-.5*constrain(pan,-1,1));
+    v.panR = Math.sqrt(.5+.5*constrain(pan,-1,1));
+    v.phase = 0;
+    v.speed = TAU*frequency/SR;
+    v.slide = TAU*glide/(decay*SR*SR);
+    v.filter = air ? pole(air) : 0;
+    v.sample = 0;
+    v.fade = 0;
+    v.attack = 1/Math.max(3,SR*Math.min(.009,decay*.077));
   }
-  noiseGrain(delay, amp, pan, fc, tau, inside) {
-    const i = this.grain(T_NOISE, delay, amp, pan, inside);
-    if (i < 0) return;
-    this.ga[i] = 1 - Math.exp(-2 * Math.PI * fc / this.sr);
-    this.gdec[i] = Math.exp(-1 / (tau * this.sr));
+  bell(gain, pan, f, dur) {
+    this.grain(0,gain,pan,f,dur);
+    this.grain(.003,gain*.47,pan,1.486*f,dur*.84);
+    this.grain(.009,gain*.39,pan,2.039*f,dur*.61);
+    this.grain(.015,gain*.25,pan,2.699*f,dur*.49);
+    this.grain(.004,gain*.17,pan,4.15*f,dur*.2);
+    this.grain(.012,gain*.23,pan,1.006*f,dur*.76);
   }
-  resGrain(delay, amp, pan, f, tau, inside) {
-    const i = this.grain(T_RES, delay, amp, pan, inside);
-    if (i < 0) return;
-    const r = Math.exp(-1 / (tau * this.sr));
-    this.ga[i] = 2 * r * Math.cos(2 * Math.PI * Math.min(f, this.sr * 0.45) / this.sr);
-    this.gb[i] = r * r;
-    this.gdec[i] = r;
-    this.gn[i] = (1 - r) * RES_GAIN;                  // 共振器的增益归一（短的、高的不会比长的低的响太多）
-    this.gx[i] = 1; this.gxd[i] = Math.exp(-1 / (0.0004 * this.sr));
-  }
-  bubble(delay, amp, pan, f0, tau, rise, inside) {
-    const i = this.grain(T_BUB, delay, amp, pan, inside);
-    if (i < 0) return;
-    this.gw[i] = 2 * Math.PI * f0 / this.sr;
-    this.gb[i] = Math.exp(Math.log(rise) / (tau * 3 * this.sr));   // 音高上滑：三个时间常数里升 rise 倍
-    this.gdec[i] = Math.exp(-1 / (tau * this.sr));
-    this.gx[i] = 0.35; this.gxd[i] = Math.exp(-1 / (0.0006 * this.sr));
-  }
-
-  /** 每个池一颗颗粒的样子 */
-  spawn(pool, delay) {
-    const c = this.c, u = this.rnd();
-    const near = 0.04 + 0.96 * u * u * u * u;          // 大多数很轻，偶尔一颗落在耳边
-    const pan = this.rnd() * 2 - 1;
-    switch (pool) {
-      case P_SOFT: this.noiseGrain(delay, 0.26 * near, pan, this.logu(700, 2600), 0.003 + 0.006 * this.rnd(), false); break;
-      case P_SNOW: this.noiseGrain(delay, 0.06 * near, pan, this.logu(400, 900), 0.004 + 0.006 * this.rnd(), false); break;
-      case P_HARD: this.resGrain(delay, 0.11 * near, pan, this.logu(2200, 7000), 0.0012 + 0.003 * this.rnd(), false); break;
-      case P_WATER:
-        if (this.rnd() < 0.25) this.bubble(delay, 0.16 * near, pan, this.logu(1200, 3800), 0.005 + 0.014 * this.rnd(), 1.25 + 0.3 * this.rnd(), false);
-        else this.noiseGrain(delay, 0.2 * near, pan, this.logu(1800, 4500), 0.002 + 0.003 * this.rnd(), false);
-        break;
-      case P_ROOF: this.resGrain(delay, 0.05 * (0.1 + 0.9 * u * u * u), pan * 0.5, this.logu(600, 2600), 0.002 + 0.004 * this.rnd(), true); break;
-      case P_DRIP:
-        this.bubble(delay, 0.1 + 0.1 * this.rnd(), c.dripPan + pan * 0.25, this.logu(450, 1200), 0.02 + 0.03 * this.rnd(), 1.3, true);
-        if (this.rnd() < 0.5) this.noiseGrain(delay, 0.05, c.dripPan + pan * 0.25, 2200, 0.004, true);
-        break;
-      case P_BABBLE: this.bubble(delay, 0.03 + 0.09 * u * u, c.streamPan + pan * 0.35, this.logu(250, 1400), 0.006 + 0.024 * this.rnd(), 1.2 + 0.6 * this.rnd(), false); break;
-      case P_LAP: this.bubble(delay, 0.03 + 0.04 * u, c.lapPan + pan * 0.4, this.logu(600, 1600), 0.01 + 0.02 * this.rnd(), 1.3, false); break;
-    }
-  }
-
-  rate(pool) {
-    const c = this.c, R = Math.pow(c.rain, 1.2), out = 1 - 0.8 * c.roof;
-    switch (pool) {
-      case P_SOFT: return 480 * R * c.soft * out;
-      case P_HARD: return 600 * R * c.hard * out;
-      case P_WATER: return 420 * R * c.water * out;
-      case P_SNOW: return 150 * R * c.snow * out;
-      case P_ROOF: return 1400 * R * c.roof;
-      case P_DRIP: return 4 * c.drip;
-      case P_BABBLE: return 110 * c.stream;
-      case P_LAP: return 5 * c.lap;
-    }
-    return 0;
-  }
-
-  /** 一声雷：几段错开的起伏组成的滚雷；近的（< 500 m）先炸一声 */
-  thunder(dist, pan) {
-    if (this.th.length >= 4) this.th.shift();
-    const sr = this.sr, dur = 2 + Math.min(5, dist / 900);
-    const bursts = [];
-    const n = 3 + Math.floor(this.rnd() * 5);
-    for (let k = 0; k < n; k++) {
-      bursts.push({
-        at: k === 0 ? 0 : this.rnd() * dur * 0.7,
-        att: (dist < 500 ? 0.02 : 0.12) + this.rnd() * (dist < 500 ? 0.08 : 0.35),
-        dec: 0.4 + this.rnd() * 1.3,
-        amp: k === 0 ? 1 : 0.35 + 0.65 * this.rnd(),
-      });
-    }
-    this.th.push({
-      t: 0, end: (dur + 6) * sr, bursts,
-      crack: dist < 500 ? 1.3 / (1 + dist / 80) : 0, crackTau: 0.03 + dist / 4000,
-      rumble: 1.2 / (1 + dist / 700),
-      a: 1 - Math.exp(-2 * Math.PI * (70 + 700 / (1 + dist / 250)) / sr),
-      y1: 0, y2: 0, b: 0, hp: 0, l: panL(pan * 0.8), r: panR(pan * 0.8),
-    });
-  }
-
-  process(inputs, outputs) {
-    const out = outputs[0];
-    if (!out || !out[0]) return true;
-    const L = out[0], Rr = out[1] || null, n = L.length, sr = this.sr, dts = n / sr;
-    // ── 参数平滑、每块的系数 ──
-    const c = this.c, tg = this.tg, k = 1 - Math.exp(-dts / 0.35);
-    for (const key in tg) c[key] += (tg[key] - c[key]) * k;
-    this.time += dts;
-    this.gustT -= dts;
-    if (this.gustT <= 0) {
-      this.gustTarget = 0.1 + 0.9 * Math.pow(this.rnd(), 0.8) * (0.6 + 0.4 * c.wind);
-      this.gustT = 1 + 4 * this.rnd();
-    }
-    this.gust += (this.gustTarget - this.gust) * (1 - Math.exp(-dts / 1.1));
-    const g = this.gust, cf = this.cf, st = this.st;
-    svfSet(cf, F_WBL, sr, 160 + 520 * g, 0.8); svfSet(cf, F_WBR, sr, 170 + 540 * g, 0.8);
-    svfSet(cf, F_H1, sr, 300 + 520 * g, 5); svfSet(cf, F_H2, sr, (300 + 520 * g) * 1.62, 7);
-    svfSet(cf, F_WH, sr, 1100 + 700 * g, 25);
-    svfSet(cf, F_RWL, sr, 6500 - 5200 * c.indoor, 0.7); svfSet(cf, F_RWR, sr, 6300 - 5000 * c.indoor, 0.7);
-    svfSet(cf, F_ROL, sr, 420, 0.7); svfSet(cf, F_ROR, sr, 440, 0.7);
-    svfSet(cf, F_RS, sr, 1500, 0.6); svfSet(cf, F_ST, sr, 900, 0.8); svfSet(cf, F_LAP, sr, 520, 0.7);
-    const t = this.time;
-    const W = c.wind * (0.25 + 0.75 * c.exposure) * (1 - 0.6 * c.indoor);
-    const wBody = W * (0.5 + 0.7 * g) * 0.6;
-    const wHowl = W * g * g * 0.32 * c.exposure;
-    const wWhis = W * Math.pow(Math.max(0, g - 0.55), 2) * 1.6 * c.exposure;
-    const hl = panL(c.windPan * 0.5), hr = panR(c.windPan * 0.5);
-    const wash = Math.pow(c.rain, 1.3) * 0.11;
-    const roarM = 1 + 0.1 * Math.sin(t * 0.37) + 0.07 * Math.sin(t * 1.13 + 2);
-    const roar = c.roar * 0.5 * roarM, rl = panL(c.roarPan), rrp = panR(c.roarPan);
-    const stream = c.stream * 0.07, sl = panL(c.streamPan), srp = panR(c.streamPan);
-    const wave = Math.max(0, Math.sin(t * 2.3) * 0.6 + Math.sin(t * 1.37 + 1.3) * 0.5 + 0.15);
-    const lap = c.lap * (0.05 + 0.16 * wave) * 1.2, ll = panL(c.lapPan), lr = panR(c.lapPan);
-    const aHp = 1 - Math.exp(-2 * Math.PI * 500 / sr);
-    const aLap = 1 - Math.exp(-2 * Math.PI * 1400 / sr);
-    const aIn = 1 - Math.exp(-2 * Math.PI * (18000 * Math.pow(1200 / 18000, c.indoor)) / sr);
-    const vol = c.volume * 0.9;
-    // ── 这一块里到达的颗粒（泊松）：next 存的是「到下一颗还差多少累计到达率」（单位 1 的指数分布），
-    //    每块减掉 rate × 块长——雨强怎么变都对（存成样本数的话，雨刚起时算出的间隔会长得离谱）
-    for (let p = 0; p < POOLS; p++) {
-      const r = this.rate(p);
-      if (r < 1e-3) continue;
-      const h = r * dts;
-      let e = this.next[p] < 0 ? -Math.log(1 - this.rnd()) : this.next[p], used = 0;
-      while (e <= h - used) {
-        used += e;
-        this.spawn(p, Math.min(n - 1, Math.floor(used / r * sr)));
-        e = -Math.log(1 - this.rnd());
+  bronze(sound,g,pan) {
+    if (sound==='chime') {
+      this.bell(g*.163,pan,879,.293);
+      this.grain(.073,g*.061,pan,1319,.17);
+    } else if (sound==='bell') {
+      this.bell(g*.233,pan,244,.493);
+      this.grain(.001,g*.13,pan,121,.38);
+    } else if (sound==='strike') {
+      this.grain(.001,g*.38,pan,82,.218,0,-12);
+      this.grain(0,g*.81,pan,0,.147,159);
+      this.grain(.018,g*.124,pan,145,.26);
+    } else {
+      for (let j=0;j<7;j++) {
+        const t = j*.041;
+        this.grain(t,g*.225,pan,498+this.random()*620,.028);
+        this.grain(t+.008,g*.25,pan,0,.017,5400);
       }
-      this.next[p] = e - (h - used);
     }
-    const pk = this.pk, bn = this.bn, op = this.op;
-    const gk = this.gk, gdl = this.gdl, ge = this.ge, gdec = this.gdec, ga = this.ga, gb = this.gb, gy1 = this.gy1, gy2 = this.gy2;
-    const gw = this.gw, gph = this.gph, gx = this.gx, gxd = this.gxd, gn = this.gn, gl = this.gl, gr = this.gr, gin = this.gin;
-    // 活着的颗粒（这一块里只遍历它们）
-    const live = [];
-    for (let i = 0; i < MAXG; i++) if (gk[i] >= 0) live.push(i);
-    const th = this.th;
-    let s = this.u;
-    for (let j = 0; j < n; j++) {
-      // 白噪声 → 粉噪声 / 棕噪声
-      let oL = 0, oR = 0, iL = 0, iR = 0;
-      s ^= s << 13; s ^= s >>> 17; s ^= s << 5; const w0 = (s | 0) / 2147483648;
-      s ^= s << 13; s ^= s >>> 17; s ^= s << 5; const w1 = (s | 0) / 2147483648;
-      s ^= s << 13; s ^= s >>> 17; s ^= s << 5; const w2 = (s | 0) / 2147483648;
-      s ^= s << 13; s ^= s >>> 17; s ^= s << 5; const w3 = (s | 0) / 2147483648;
-      s ^= s << 13; s ^= s >>> 17; s ^= s << 5; const w4 = (s | 0) / 2147483648;
-      s ^= s << 13; s ^= s >>> 17; s ^= s << 5; const w5 = (s | 0) / 2147483648;
-      // 风
-      if (W > 1e-4) {
-        bn[0] = (bn[0] + 0.02 * w0) / 1.02; bn[1] = (bn[1] + 0.02 * w1) / 1.02;
-        pk[0] = 0.99765 * pk[0] + w2 * 0.099046; pk[1] = 0.963 * pk[1] + w2 * 0.2965164; pk[2] = 0.57 * pk[2] + w2 * 1.0526913;
-        const pinkH = (pk[0] + pk[1] + pk[2] + w2 * 0.1848) * 0.25;
-        const howl = (svfBand(st, cf, F_H1, pinkH) + 0.7 * svfBand(st, cf, F_H2, pinkH)) * wHowl + svfBand(st, cf, F_WH, w3) * wWhis;
-        oL += svfLow(st, cf, F_WBL, bn[0] * 3.5) * wBody + howl * hl;
-        oR += svfLow(st, cf, F_WBR, bn[1] * 3.5) * wBody + howl * hr;
+  }
+  ice(phase,g,pan) {
+    const freeze = phase==='freeze', thaw = phase==='thaw';
+    const scale = g*(freeze ? 1 : thaw ? .63 : .51);
+    this.grain(0,.25*scale,pan,freeze ? 135 : thaw ? 427 : 731,.104,0,thaw ? 63 : -15);
+    this.grain(.013,.28*scale,pan,0,.069,freeze ? 3760 : 2350);
+    if (freeze) this.grain(.02,.25*g,pan,88,.108);
+    for (let j=0;j<11;j++) {
+      this.grain(.033*j,.11*scale,pan,570+this.random()*1970,.023,0,thaw ? 460 : -70);
+    }
+  }
+  storm(distance,pan) {
+    const g = 1/(1+distance/660);
+    for (let j=0;j<10;j++) {
+      const t = .32*j + this.random()*.22;
+      const a = g*(1-.064*j);
+      this.grain(t,a*1.36,pan,0,.31,91+260*g);
+      this.grain(t,a*.12,pan,38+this.random()*22,.26);
+      this.grain(t+.08,a*.44*g,pan,0,.19,1700+2500*g);
+    }
+  }
+
+  details(p, dt) {
+    if (p.chime>.15 && this.lastChime<=.15) this.bell(.11*p.chime, .22, 734, .39);
+    this.lastChime = p.chime;
+    const inside = 1-.87*p.indoor;
+    if (p.rain>0) {
+      const rate = dt*p.rain;
+      if (this.random() < rate*88) {
+        const pan = this.random()*2-1;
+        if (p.hard>0) this.grain(0,.127*inside*p.hard,pan,970+this.random()*1750,.009);
+        if (p.soft>0) this.grain(0,.131*inside*p.soft,pan,0,.008,2670);
+        if (p.water>0) this.grain(0,.098*inside*p.water,pan,774+this.random()*1160,.011,0,97);
+        if (p.roof>0) this.grain(0,.118*p.roof,pan,422+this.random()*670,.013);
       }
-      // 远处的雨嘶（左右去相关）
-      if (wash > 1e-4) {
-        pk[3] = 0.99765 * pk[3] + w3 * 0.099046; pk[4] = 0.963 * pk[4] + w3 * 0.2965164; pk[5] = 0.57 * pk[5] + w3 * 1.0526913;
-        pk[6] = 0.99765 * pk[6] + w4 * 0.099046; pk[7] = 0.963 * pk[7] + w4 * 0.2965164; pk[8] = 0.57 * pk[8] + w4 * 1.0526913;
-        const xl = (pk[3] + pk[4] + pk[5] + w3 * 0.1848) * 0.25, xr = (pk[6] + pk[7] + pk[8] + w4 * 0.1848) * 0.25;
-        op[0] += aHp * (xl - op[0]); op[1] += aHp * (xr - op[1]);
-        oL += svfLow(st, cf, F_RWL, xl - op[0]) * wash;
-        oR += svfLow(st, cf, F_RWR, xr - op[1]) * wash;
+    }
+    if (p.drip>0 && this.random()<dt*5.7*p.drip) {
+      this.grain(0,.146*p.drip,p.dripPan,510+this.random()*440,.037,0,122);
+      this.grain(.023,.109*p.drip,p.dripPan,0,.021,2960);
+    }
+    if (p.stream>0 && this.random()<dt*38*p.stream)
+      this.grain(0,p.stream*.052,p.streamPan,339+this.random()*1220,.02,0,94);
+    if (p.lap>0 && this.random()<dt*4.2*p.lap)
+      this.grain(.007,.122*p.lap,p.lapPan,0,.11,976);
+  }
+
+  process(_, outputs) {
+    if (!this.alive) return false;
+    const left = outputs[0][0], right = outputs[0][1];
+    const frames = left.length, dt = frames/SR, p = this.p;
+    const alpha = 1-Math.exp(-dt/.17);
+    for (let i=0;i<this.keys.length;i++) {
+      const k = this.keys[i], value = this.target[k];
+      if (Number.isFinite(value)) p[k] += (value-p[k])*alpha;
+    }
+    const t = this.t;
+    this.t += dt;
+    this.details(p,dt);
+    const gust = .884+.20*Math.sin(t*1.35+.65*Math.sin(t*.53))+.119*Math.sin(t*3.61);
+    const wind = p.wind*(.044+.078*p.exposure)*gust;
+    const rain = p.rain*(.025+.023*p.soft+.048*p.hard+.032*p.water);
+    const river = p.roar*.097*(1+.15*Math.sin(t*1.56));
+    const wash = p.lap*.058*(.72+.28*Math.sin(3.19*t));
+    const stream = p.stream*.051;
+    const roof = p.roof*p.rain*.064;
+    const inside = p.indoor;
+    const wL = wind*(1-.76*p.windPan), wR = wind*(1+.76*p.windPan);
+    const sL = stream*(1-.92*p.streamPan)+wash*(1-.92*p.lapPan);
+    const sR = stream*(1+.92*p.streamPan)+wash*(1+.92*p.lapPan);
+    const rL = river*(1-.84*p.roarPan), rR = river*(1+.84*p.roarPan);
+    const pitch = TAU*(88+289*p.whalePitch)*(1+.043*Math.sin(3.76*t)+.004*Math.sin(22*t))/SR;
+    for (let i=0;i<frames;i++) {
+      const a = this.random()*2-1, b = this.random()*2-1;
+      left[i] = this.l.tick(a,this.random()*2-1,wL,rain,sL,rL,roof,inside);
+      right[i] = this.r.tick(b,this.random()*2-1,wR,rain,sR,rR,roof,inside);
+      if (p.whale>.00001) {
+        this.song += pitch;
+        const tone = p.whale*(.083*Math.sin(this.song)+.021*Math.sin(2*this.song)+.014*Math.sin(2.997*this.song));
+        left[i] += tone*(1-.74*p.lapPan);
+        right[i] += tone*(1+.74*p.lapPan);
       }
-      // 水：江的轰鸣、溪的水嘶、拍岸
-      if (roar > 1e-4 || stream > 1e-4 || lap > 1e-4) {
-        pk[9] = 0.99765 * pk[9] + w5 * 0.099046; pk[10] = 0.963 * pk[10] + w5 * 0.2965164; pk[11] = 0.57 * pk[11] + w5 * 1.0526913;
-        const pw = (pk[9] + pk[10] + pk[11] + w5 * 0.1848) * 0.25;
-        if (roar > 1e-4) {
-          bn[2] = (bn[2] + 0.02 * w0) / 1.02; bn[3] = (bn[3] + 0.02 * w1) / 1.02;
-          const spray = svfBand(st, cf, F_RS, pw) * 0.35;
-          oL += (svfLow(st, cf, F_ROL, bn[2] * 3.5) + spray) * roar * rl;
-          oR += (svfLow(st, cf, F_ROR, bn[3] * 3.5) + spray) * roar * rrp;
+    }
+    for (let k=0;k<this.pool.length;k++) {
+      const v = this.pool[k];
+      if (v.left<=0) continue;
+      if (v.delay>=frames) { v.delay -= frames; continue; }
+      for (let i=v.delay;i<frames && v.left>0;i++,v.left--) {
+        if (v.filter) v.sample += v.filter*(this.random()*2-1-v.sample);
+        else {
+          v.phase += v.speed;
+          v.speed += v.slide;
+          v.sample = Math.sin(v.phase);
         }
-        if (stream > 1e-4) { const h = svfBand(st, cf, F_ST, pw) * stream; oL += h * sl; oR += h * srp; }
-        if (lap > 1e-4) { op[2] += aLap * (svfBand(st, cf, F_LAP, pw) - op[2]); oL += op[2] * lap * ll; oR += op[2] * lap * lr; }
+        v.fade = Math.min(1, v.fade+v.attack);
+        const y = v.volume*v.fade*v.sample;
+        left[i] += y*v.panL;
+        right[i] += y*v.panR;
+        v.volume *= v.damp;
       }
-      // 颗粒
-      for (let q = 0; q < live.length; q++) {
-        const i = live[q];
-        if (gk[i] < 0) continue;
-        if (gdl[i] > 0) { gdl[i]--; continue; }
-        s ^= s << 13; s ^= s >>> 17; s ^= s << 5; const wn = (s | 0) / 2147483648;
-        let v;
-        const kind = gk[i];
-        if (kind === T_NOISE) {
-          gy1[i] += ga[i] * (wn - gy1[i]);
-          v = gy1[i] * ge[i];
-        } else if (kind === T_RES) {
-          const x = wn * gx[i];
-          gx[i] *= gxd[i];
-          const y = x + ga[i] * gy1[i] - gb[i] * gy2[i];
-          gy2[i] = gy1[i]; gy1[i] = y;
-          v = y * gn[i] * ge[i];
-        } else {
-          v = (Math.sin(gph[i]) + wn * gx[i]) * ge[i];
-          gph[i] += gw[i]; gw[i] *= gb[i]; gx[i] *= gxd[i];
-        }
-        if (kind !== T_RES) ge[i] *= gdec[i];
-        if (gin[i]) { iL += v * gl[i]; iR += v * gr[i]; } else { oL += v * gl[i]; oR += v * gr[i]; }
-        if (kind === T_RES) { if ((Math.abs(gy1[i]) + Math.abs(gy2[i])) * gn[i] * ge[i] < 3e-5 && gx[i] < 1e-3) gk[i] = -1; }
-        else if (ge[i] < 3e-4) gk[i] = -1;
-      }
-      // 雷
-      for (let q = 0; q < th.length; q++) {
-        const T = th[q], ts = T.t / sr;
-        let env = 0;
-        for (let b = 0; b < T.bursts.length; b++) {
-          const B = T.bursts[b], x = ts - B.at;
-          if (x <= 0) continue;
-          env += B.amp * (x < B.att ? x / B.att : Math.exp(-(x - B.att) / B.dec));
-        }
-        T.b = (T.b + 0.02 * w4) / 1.02;
-        T.y1 += T.a * (T.b * 3.5 - T.y1); T.y2 += T.a * (T.y1 - T.y2);
-        let v = T.y2 * env * T.rumble;
-        if (T.crack > 0) {
-          T.hp += 0.15 * (w5 - T.hp);
-          const ce = ts < 0.002 ? ts / 0.002 : Math.exp(-(ts - 0.002) / T.crackTau);
-          v += (w5 - T.hp) * ce * T.crack;
-        }
-        oL += v * T.l; oR += v * T.r;
-        T.t++;
-      }
-      // 屋里：外面的声音低通；头顶的雨和滴水不过这道
-      op[3] += aIn * (oL - op[3]); op[4] += aIn * (oR - op[4]);
-      L[j] = clip((op[3] + iL) * vol);
-      if (Rr) Rr[j] = clip((op[4] + iR) * vol);
+      v.delay = 0;
     }
-    this.u = s;
-    for (let q = th.length - 1; q >= 0; q--) if (th[q].t > th[q].end) th.splice(q, 1);
+    for (let i=0;i<frames;i++) {
+      const l = left[i]*p.volume, r = right[i]*p.volume;
+      left[i] = l/Math.sqrt(1+l*l);
+      right[i] = r/Math.sqrt(1+r*r);
+    }
     return true;
   }
 }
-registerProcessor('ambience-bed', AmbienceBedProcessor);
+registerProcessor('ambience-bed', Landscape);
 `;

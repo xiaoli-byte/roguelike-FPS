@@ -2,6 +2,7 @@
  * 雷隼 · 天穹猎手：雷暴信标（E）、鹰眼·裁决（Q）、凌空（被动：二段跳 / 空中增伤 / 滑翔）。
  */
 import * as THREE from 'three';
+import { rank } from './illumination';
 import type { DamageRequest, DamageResult, GameContext, HeroDef, IEnemy } from '../../core/types';
 import {
   EffectSession, type HeroSkillDef, SKILL_COLORS, groundYBelow, handOrigin, nearestEnemies, radiusScale, skillHit, throwVelocity, HIDDEN_PROJECTILE, flyProp,
@@ -176,7 +177,7 @@ function buildThrownDrum(): THREE.Group {
 }
 
 function beaconZap(ctx: GameContext, top: THREE.Vector3, radius: number): number {
-  const list = nearestEnemies(ctx, top, radius, BEACON_TARGETS, _targets, true);
+  const list = nearestEnemies(ctx, top, radius, BEACON_TARGETS+(rank(ctx,'secondary')>=2?2:0), _targets, true);
   for (let i = 0; i < list.length; i++) {
     const e = list[i];
     e.getBodyCenter(_b);
@@ -207,7 +208,9 @@ function deployBeacon(ctx: GameContext, point: THREE.Vector3): void {
   const gy = groundYBelow(ctx, point);
   const center = new THREE.Vector3(point.x, gy, point.z);
   const top = new THREE.Vector3(center.x, gy + BEACON_TOP, center.z);
-  const radius = BEACON_RADIUS * radiusScale(ctx);
+  const tier=rank(ctx,'secondary');
+  const radius = (BEACON_RADIUS+Math.min(2,tier)) * radiusScale(ctx);
+  const duration=BEACON_DURATION+(tier===3?2:0);
   const view = buildBeacon();
   view.root.position.copy(center);
   view.area.scale.setScalar(radius);
@@ -239,12 +242,12 @@ function deployBeacon(ctx: GameContext, point: THREE.Vector3): void {
     pulse = Math.max(0, pulse - dt * 4);
     view.orb.scale.setScalar(1 + pulse * 0.9 + Math.sin(t * 20) * 0.05);
     view.area.scale.setScalar(radius * (1 + pulse * 0.025));
-    if (t >= next && next <= BEACON_DURATION) {
+    if (t >= next && next <= duration) {
       next += BEACON_INTERVAL;
       if (beaconZap(ctx, top, radius) > 0) pulse = 1;
       else pulse = Math.max(pulse, 0.35);
     }
-    if (t >= BEACON_DURATION) {
+    if (t >= duration) {
       ctx.fx.burst(top, SKILL_COLORS.shock, 16, 3.5, 0.45, 0.05, 3);
       ctx.fx.burst(center, SKILL_COLORS.shockCore, 8, 2, 0.3, 0.04, 0);
       view.root.removeFromParent();
@@ -314,7 +317,8 @@ function onHawkHit(ctx: GameContext, enemy: IEnemy, result: DamageResult): void 
   else enemy.getBodyCenter(_a);
   _exclude.clear();
   _exclude.add(enemy);
-  const other = ctx.enemies.nearest(_a, HAWK_CHAIN_RANGE, _exclude);
+  const tier=rank(ctx,'primary');
+  const other = ctx.enemies.nearest(_a, HAWK_CHAIN_RANGE+(tier===3?5:0), _exclude);
   _exclude.clear();
   if (!other || !other.alive) return;
   other.getBodyCenter(_b);
@@ -328,7 +332,7 @@ function onHawkHit(ctx: GameContext, enemy: IEnemy, result: DamageResult): void 
   const point = _b.clone();
   const direction = _b.clone().sub(_a).normalize();
   ctx.combat.damageEnemy(other, {
-    base: Math.max(6, result.dealt * HAWK_CHAIN_RATIO),
+    base: Math.max(6, result.dealt * (tier>=2?.7:HAWK_CHAIN_RATIO)),
     element: 'shock',
     source: 'skill',
     elementChance: 0.25,
@@ -348,7 +352,7 @@ const hawkVerdict: HeroSkillDef = {
   activate(ctx) {
     if (!ctx.player.alive) return false;
     hawkSession.begin(ctx);
-    hawkLeft = HAWK_DURATION;
+    hawkLeft = HAWK_DURATION+rank(ctx,'primary');
     hawkSpark = 0;
 
     const flags = ctx.run.flags;
@@ -415,7 +419,7 @@ export const FALCON: HeroDef = {
   name: '鼯',
   title: '雷鼓机关师',
   description:
-    '墨家机关坊里最毛手毛脚的鼯鼠学徒，护腕线圈总在冒火花。二段跳加张膜滑翔让鼯始终占据高处，赤铜左轮弹无虚发；抛下雷鼓信标封锁敌群，开启雷目裁决时一枪连一雷，弹匣永不见底。',
+    '墨家机关坊里最毛手毛脚的鼯鼠学徒，护腕线圈总在冒火花。鼯把雷鼓的引线缠上了梭子，再从屋檐一跃而下。师父还没来得及骂，整条巷子的机关就都亮了。',
   color: 0x6fd8ff,
   base: { maxHp: 90, maxShield: 70, extraJumps: 1 },
   startingWeapon: 'revolver',
@@ -427,7 +431,7 @@ export const FALCON: HeroDef = {
     apply(ctx) {
       const off = ctx.combat.addOutgoingModifier((_enemy, req) =>
         // 灵宠（只吃灵宠伤害加成）不吃凌空（Unity FalconSkills.AirMultiplier）
-        !ctx.player.onGround && req.source !== 'status' && req.source !== 'pet' && !(req.tags?.includes('pet')) ? 1 + AIR_BONUS : 1,
+        !ctx.player.onGround && req.source !== 'status' && req.source !== 'pet' && !(req.tags?.includes('pet')) ? 1 + AIR_BONUS + rank(ctx,'passive')*.08 : 1,
       );
       ctx.run.flags.glide = 1;
       return () => {

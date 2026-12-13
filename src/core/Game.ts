@@ -1,3 +1,4 @@
+import { beginSchool, type OpeningPath } from '../player/skills/illumination';
 import * as THREE from 'three';
 import type { GameContext, GameState, HeroDef, IGame, RunState, RunSummary, StageNode, System, WeaponInstance, WeaponSave } from './types';
 import { EventBus } from './EventBus';
@@ -93,6 +94,7 @@ export class Game implements IGame {
   private inspectionView: (() => THREE.Camera | null) | null = null;
   /** 后处理栈（Unity 场景、画质中 / 高时接管渲染；src/render/PostStack.ts） */
   private readonly post: PostStack;
+  private readonly ui: UIManager;
   /** 灵宠（M9，src/pets）：不在 GameContext 契约里，挂在 ctx.pets 上供调试 */
   private readonly pets: PetSystem;
 
@@ -188,7 +190,8 @@ export class Game implements IGame {
     c.runPlan = new RunPlanner(this.ctx);
     c.audio = new AudioSystem(this.ctx);
     c.fx = new FxSystem(this.ctx);
-    c.ui = new UIManager(this.ctx);
+    this.ui = new UIManager(this.ctx);
+    c.ui = this.ui;
     c.nav = new UnityNavigation(this.ctx);
     c.stage = new StageDirector(this.ctx);
     c.combat = new Combat(this.ctx);
@@ -204,6 +207,11 @@ export class Game implements IGame {
     registerStandardEnemies();
     registerBosses();
 
+    // 先于 UI.init 注册。首次唤醒音频可能很慢，不能把这段时间算作方向键长按。
+    const unlockAudio = () => this.ctx.audio.unlock();
+    window.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+    window.addEventListener('keydown', unlockAudio, { capture: true, passive: true });
+
     const x = this.ctx;
     // 玩法系统（仅 playing 时更新），顺序即更新顺序
     this.updateOrder = [x.player, x.weapons, x.enemies, x.projectiles, x.combat, x.loot, x.interact, this.pets, x.stage, x.scrolls];
@@ -217,8 +225,6 @@ export class Game implements IGame {
       this.ctx.audio.unlock();
       if (this.state === 'playing' && !input.pointerLocked) input.requestLock();
     });
-    window.addEventListener('pointerdown', () => this.ctx.audio.unlock(), { once: true });
-    window.addEventListener('keydown', () => this.ctx.audio.unlock(), { once: true });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing' && !this.debug) this.pause();
     });
@@ -334,6 +340,8 @@ export class Game implements IGame {
     const { renderer, scene, camera, viewScene, viewCamera } = this.ctx;
     const inspectionCamera = this.inspectionView?.() ?? null;
     const state = this.state;
+    // 界面舞台与战斗共享 WebGL 上下文和帧率限制，同一帧只绘制一个世界。
+    if (!inspectionCamera && (state === 'menu' || state === 'summary') && this.ui.renderStage()) return;
     const viewmodel = !inspectionCamera && (state === 'playing' || state === 'paused' || state === 'modal' || state === 'transition');
     if (this.culler.count > 0) {
       const fog = scene.fog as { isFog?: boolean; far?: number } | null;
@@ -390,7 +398,7 @@ export class Game implements IGame {
 
   // ───────────── 流程控制（IGame） ─────────────
 
-  startRun(heroId: string): void {
+  startRun(heroId: string, opening?: OpeningPath): void {
     const ctx = this.ctx;
     const hero = ctx.heroes.find((h) => h.id === heroId) ?? ctx.heroes[0];
     const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
@@ -398,6 +406,7 @@ export class Game implements IGame {
     this.bankCurrent(false);
     ctx.rng.reseed(seed);
     ctx.run = ctx.runPlan.createRun(hero.id, seed);
+    beginSchool(ctx, opening);
     // 开局锁定天赋（Unity TalentHooks.Lock）：整局（含暂离后继续征程）按这份快照生效
     ctx.run.talents = this.metaProgress.talentSnapshot();
     this.resetTime();
@@ -412,6 +421,7 @@ export class Game implements IGame {
     ctx.events.emit('run:started', { run: ctx.run });
 
     this.setState('transition');
+    const artwork=ctx.ui.journey?.(ctx.run.stage);
     ctx.ui.fade(1, 0.01).then(async () => {
       // 每局路线要等场景清单（备选图）：清单晚到时按它重排这一局的路线
       await ctx.runPlan.prepare?.(ctx.run);
@@ -425,6 +435,7 @@ export class Game implements IGame {
       // 手上这几把的枪模（新画风的独立模型按需读）：趁黑屏等到，进场第一眼就是对的枪
       await ctx.weapons.preloadModels?.();
       if (!await this.loadStage(ctx.runPlan.firstStage(ctx.run))) { this.toMenu(false); return; }
+      if(artwork)await artwork;
       ctx.ui.showHUD(true);
       ctx.weapons.setViewmodelVisible(true);
       this.setState('playing');
@@ -500,13 +511,14 @@ export class Game implements IGame {
    * 照 Unity SceneFlow.Arrive：先 `entry = CloneRun(run)`，之后 Announce 才发 StageLoaded——进关时才生效的东西
    * （聚宝盆本金 + 利息、每关补 35% 备弹…）不进快照，继续征程时它们只再发一次，不会越「暂离 → 继续」越多
    */
-  private writeEntrySnapshot(): void {
+  private writeEntrySnapshot(): boolean {
     try {
       const run = this.ctx.run;
-      if (!Suspend.shouldWrite(run)) return;
-      Suspend.write(this.snapshotRun(), Suspend.devFor(run));
+      if (!Suspend.shouldWrite(run)) return false;
+      return Suspend.write(this.snapshotRun(), Suspend.devFor(run));
     } catch (err) {
       console.error('[Game] 写续玩档失败', err);
+      return false;
     }
   }
 
@@ -547,7 +559,8 @@ export class Game implements IGame {
       const s = hasStageCatalog() ? Suspend.peek(dev) : Suspend.read(dev, { scenes: false }).result ?? null;
       const problem = Suspend.takeProblem();
       if (problem) this.ctx.ui.toast(problem, '#ff8a6a');
-      return s ? { heroId: s.run.heroId, stageCode: s.stage.code, stageLabel: s.stage.label, savedAt: s.savedAt, time: s.run.time, coins: s.run.coins } : null;
+      const well=s?.run.stage.map==='0-1'&&s.run.flags['palace.rested']===1;
+      return s ? { heroId: s.run.heroId, stageCode: s.stage.code, stageLabel: well?'序章 · 赤沙古井':s.stage.label, savedAt: s.savedAt, time: s.run.time, coins: s.run.coins } : null;
     } catch (err) {
       console.error('[Game] 读续玩档失败', err);
       return null;
@@ -590,6 +603,7 @@ export class Game implements IGame {
       ctx.run = run;
       setCurrentRun(run);
       Suspend.adopt(s);
+      const artwork=ctx.ui.journey?.(run.stage);
 
       this.disposePassive();
       this.clearStage(true);
@@ -614,6 +628,7 @@ export class Game implements IGame {
         if (saved.shield >= 0) player.shield = Math.max(0, Math.min(player.maxShield(), saved.shield));
       };
       if (!await this.loadStage(run.stage, restoreVitals)) { this.toMenu(false); return; }
+      if(artwork)await artwork;
       ctx.ui.showHUD(true);
       ctx.weapons.setViewmodelVisible(true);
       this.setState('playing');
@@ -637,8 +652,13 @@ export class Game implements IGame {
    */
   suspendRun(): boolean {
     const can = this.canSuspend();
+    if (can) this.saveCheckpoint();
     this.toMenu(!can);
     return can;
+  }
+
+  saveCheckpoint(): boolean {
+    return !!this.ctx.stage.canCheckpoint?.()&&this.writeEntrySnapshot();
   }
 
   /** 做一段不该出提示 / 声音的事（读档时把秘卷装回去） */
@@ -658,14 +678,27 @@ export class Game implements IGame {
   }
 
   advance(next: StageNode): void {
+    this.throughGate(next);
+  }
+
+  crossPass(arrive:()=>void):void {
+    this.throughGate(this.ctx.run.stage,arrive);
+  }
+
+  private throughGate(next:StageNode,arrive?:()=>void):void {
     if (this.state !== 'playing') return;
     const ctx = this.ctx;
     this.setState('transition');
     ctx.input.enabled = false;
-    ctx.audio.play('portal');
+    if (!arrive) ctx.audio.play('portal');
+    const artwork=ctx.ui.journey?.(next,!!arrive);
     ctx.ui.fade(1, 0.35).then(async () => {
+      if (this.state !== 'transition') return;
       // 下一关搭不起来：同开局 / 继续征程，回主菜单不结算——上一关的续玩档留着，还能从上一关接着打
-      if (!await this.loadStage(next)) { this.toMenu(false); return; }
+      if (!arrive && !await this.loadStage(next)) { this.toMenu(false); return; }
+      if(artwork)await artwork;
+      if (this.state !== 'transition') return;
+      arrive?.();
       this.setState('playing');
       ctx.input.enabled = true;
       ctx.input.flushMouse();
@@ -693,7 +726,7 @@ export class Game implements IGame {
       for (const w of ctx.weapons.slots) if (w) weapons.add(w.defId);
       // 房间链的种子在 stage.load 里才设（world/desert/index.ts）；预载要知道这一局 1-4 抽到哪只首领（world/desert/ch1Boss.ts），先设上
       if (Number.isFinite(ctx.run?.seed)) setRoomsSeed(ctx.run.seed);
-      await prepareStageArt(node, [...weapons]);
+      await prepareStageArt(node, [...weapons], run.flags?.prologueStep);
     } catch (err) {
       console.warn('[Game] 本关美术预取失败，敌人先用程序化模型', err);
     }
@@ -719,11 +752,12 @@ export class Game implements IGame {
     }
     // 快照先于 stage:loaded（Unity：Arrive 里 entry = CloneRun(run)，之后 Announce 才发 StageLoaded）
     this.writeEntrySnapshot();
-    ctx.events.emit('stage:loaded', { stage: node });
+    ctx.events.emit('stage:loaded', { stage: node, ...(ctx.stage.atCheckpoint ? { checkpoint:true } : {}) });
     // 各系统的 stage:loaded 预热（后处理切渲染状态、特效 / 弹体预编）之后，黑幕里把整关照实画一帧
     this.warmStage();
-    ctx.ui.banner(ctx.stage.arena?.theme.name ?? '', ctx.runPlan.stageLabel(node), 2.6);
-    ctx.audio.setMusic(node.type === 'boss' ? 'boss' : node.type === 'shop' || node.type === 'treasure' ? 'calm' : 'combat');
+    const atWell=node.map==='0-1'&&ctx.stage.atCheckpoint;
+    ctx.ui.banner(atWell?'赤沙古井':ctx.stage.arena?.theme.name ?? '', atWell?'休整完毕 · 金门通往第一章':ctx.runPlan.stageLabel(node), 2.6);
+    ctx.audio.setMusic(node.type === 'boss' ? 'boss' : node.map === '0-1' || node.type === 'shop' || node.type === 'treasure' ? 'calm' : 'combat');
     return true;
   }
 

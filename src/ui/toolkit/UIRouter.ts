@@ -225,6 +225,10 @@ export class ScreenRouter {
     const layerRoot = this.host.layer(screen.layer);
     // 放到层容器最后 = 画在同层其他界面上面（BringToFront）
     if (layerRoot) layerRoot.appendChild(root);
+    // 原生 Tab 与指针均只应命中栈顶，避免在确认弹窗下触发出征、购买等操作。
+    const covered = this.stack[this.stack.length - 1];
+    if (covered) covered.root.inert = true;
+    root.inert = false;
     root.style.display = '';
     if (screen instanceof UIScreen) screen.router = this;
     this.stack.push({ screen, root, restoreFocus: restore, focusPending: true, focusTries: 0 });
@@ -243,12 +247,15 @@ export class ScreenRouter {
     const entry = this.stack[i];
     const wasTop = i === this.stack.length - 1;
     this.stack.splice(i, 1);
+    // 秘卷等界面可能会在叠层继续播放离场动画。
+    entry.root.inert = true;
     entry.root.style.display = 'none';
     entry.root.remove();
     screen.onClose();
     if (wasTop && this.stack.length > 0) {
       // 焦点回到下面那个界面里打开它之前的元素
       const top = this.stack[this.stack.length - 1];
+      top.root.inert = false;
       const v = entry.restoreFocus;
       if (v && v.isConnected !== false && top.root.contains(v)) v.focus();
       else top.focusPending = true;

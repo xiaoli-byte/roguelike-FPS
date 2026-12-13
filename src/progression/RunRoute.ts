@@ -1,5 +1,5 @@
 import { RunRng } from './RunRng';
-import { POOL, STAGES, StageSpec, canonical, getDemoEnd, ready as planReady } from './StagePlan';
+import { POOL, PROLOGUE, STAGES, StageSpec, canonical, getDemoEnd, ready as planReady } from './StagePlan';
 
 /**
  * 每局路线（Unity RunRoute.cs 一比一；docs/level-design/run-variety.md §1）：这一局每个位置打哪张图。开局时按局种子排好，
@@ -78,6 +78,11 @@ export class RunRoute {
   /** 规划表原顺序（跳过没建好的图） */
   static canonical(ready?: (s: StageSpec) => boolean): RunRoute {
     return RunRoute.build(0, false, ready);
+  }
+
+  /** 只在新征程中插入序章，旧档 fromMaps 严格沿用原路线。 */
+  static newJourney(seed: number): RunRoute {
+    return new RunRoute([PROLOGUE, ...RunRoute.build(seed).all]);
   }
 
   /** 按存档里的地图编号恢复路线（不再检查场景在不在：开局时查过了）。有编号不在规划表里 → null（坏档） */

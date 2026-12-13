@@ -1,3 +1,4 @@
+import { BaihuFx } from './guns/BaihuFx';
 /**
  * 特效系统（IFx 实现）：把粒子、火花拖尾、线状特效、贴地特效、闪光组合成玩法需要的各种反馈（伤害数字转交 UI 的 HUD 部件）。
  *
@@ -145,6 +146,7 @@ export class FxSystem implements IFx {
   readonly stats = { air: 0, kick: 0, wake: 0, after: 0, through: 0, death: 0, souls: 0, arrived: 0 };
   // 网页原创枪的专属特效（src/fx/guns/，约定见 guns/kit.ts）：这里只持有实例并转发
   private readonly arcFx: ArcChainFx;
+  private readonly baihuFx: BaihuFx;
   private readonly glaiveFx: GlaiveFx;
   private readonly gunFx: GunFx[];
 
@@ -160,7 +162,8 @@ export class FxSystem implements IFx {
     };
     this.arcFx = new ArcChainFx(kit);
     this.glaiveFx = new GlaiveFx(kit);
-    this.gunFx = [this.arcFx, this.glaiveFx];
+    this.baihuFx = new BaihuFx(kit);
+    this.gunFx = [this.arcFx, this.glaiveFx, this.baihuFx];
     this.glow.points.renderOrder = ORDER_GLOW;
     this.smoke.points.renderOrder = ORDER_SMOKE;
     this.root.add(this.smoke.points, this.glow.points, this.ribbons.mesh, this.ground.group, this.flashes.group, this.seals.group);
@@ -1274,6 +1277,10 @@ export class FxSystem implements IFx {
 
   chainEnd(pos: THREE.Vector3, color: number): void {
     if (finite3(pos)) this.arcFx.chainEnd(pos, color);
+  }
+
+  baihuRoar(center: THREE.Vector3, radius: number, color: number): void {
+    if (finite3(center)) this.baihuFx.burst(center, radius, color);
   }
 
   glaiveThrow(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void {

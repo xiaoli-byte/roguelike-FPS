@@ -1,7 +1,7 @@
 /**
  * 图鉴（照译 Unity G/UI/Screens/CodexScreen.cs，样式 css/screens/codex.css）：主菜单里打开，不挡游戏；返回回主菜单。
  *   上：标题 + 总收录数；四个页签（武器 / 秘卷 / 敌人 / 灵宠，各带「已收录 / 总数」与新条目红点）；
- *   左：一页 12 格（4 × 3）——缩略图（CodexThumbs 现拍的模型图；秘卷是单字签）+ 名字；未收录的模型图染黑成剪影、名字写「？？？」；
+ *   左：一页 12 格（4 × 3）——缩略图（CodexThumbs 现拍的模型图；秘卷使用独立纹样）+ 名字；未收录的模型图染黑成剪影、名字写「？？？」；
  *       新收录的角上有朱印「新」，选中看过就清掉；
  *   右：选中条目的详情——大图、名字、副标题、标签、描述；武器写基础数值与固有特性，秘卷按 1 层和叠满的描述，敌人写打法要点与基础数值，
  *       灵宠写攻击 / 被动 / 灵技 / 觉醒；未收录的只写怎么收录（敌人另写出没的章）。
@@ -12,16 +12,26 @@ import type { EnemyDef, GameContext, ScrollDef, WeaponInstance } from '../../cor
 import { ELEMENT_NAMES, RARITY_NAMES } from '../../core/types';
 import type { PetDefView } from '../PetData';
 import { chapterTitle, scrollRichText } from '../ScreenData';
+import { PALACE_CARDS } from '../codex/Codex';
 import { type Codex, type CodexCatalog, type CodexEntry, type CodexKind, CODEX_COLUMNS, CODEX_KINDS, CODEX_PER_PAGE, KIND_NAMES, describeEnemy, lockedHint, pageCount, wrapPage } from '../codex/Codex';
 import type { CodexThumbs } from '../codex/CodexThumbs';
+import { ClayStudy } from '../codex/ClayStudy';
+import { isClay } from '../../enemies/palace/ClayBody';
 import { sfx } from '../dom';
 import { el, setText, show, text, toggle } from '../toolkit/el';
+import { mark } from '../toolkit/Marks';
+import { scrollEmblem } from '../toolkit/ScrollEmblems';
 import { UIFontRole, warmup } from '../toolkit/UIFonts';
 import { type BlockState, UIScreen } from '../toolkit/UIRouter';
-import { CinnabarHi, GoldHi, Paper3, type RGBA, css, elementColor, rarityColor, rgb, withAlpha } from '../toolkit/UITheme';
-import { btn, card, easeOut, num, num1, scroll } from './ScreenKit';
+import { CinnabarHi, GoldHi, type RGBA, css, elementColor, lerpColor, rarityColor, rgb, withAlpha } from '../toolkit/UITheme';
+import { btn, card, easeOut, num, num1, scroll, scrollPainting } from './ScreenKit';
 
 export const CODEX_ID = 'codex';
+
+/** 保留品质色，给深色底上的细字补亮度。 */
+function labelColor(color: RGBA): string {
+  return css(lerpColor(color, [1, .97, .91, 1], .33));
+}
 
 interface Cell {
   button: HTMLButtonElement;
@@ -54,6 +64,8 @@ export class CodexScreen extends UIScreen {
   private frame!: HTMLDivElement;
   private heroThumb!: HTMLDivElement;
   private heroFrame!: HTMLDivElement;
+  private study?: ClayStudy;
+  private studyButton!: HTMLButtonElement;
   private chips!: HTMLDivElement;
   private statGrid!: HTMLDivElement;
   private traits!: HTMLDivElement;
@@ -106,7 +118,7 @@ export class CodexScreen extends UIScreen {
     const head = el('sf-panel__head sf-panel__head--split', this.frame);
     const titles = el('sf-panel__titles', head);
     text('sf-panel__title', titles, '图鉴', UIFontRole.Title);
-    text('sf-panel__sub', titles, '首次获得的武器、秘卷、灵宠与首次交手的敌人都会收录在这里，跨局保留。');
+    text('sf-panel__sub', titles, '旅途中遇到的敌人、获得的物品和结契的灵宠都会跨局保留。');
     this.total = text('sf-codex__total', head, '', UIFontRole.Number);
 
     const tabRow = el('sf-codex__tabs', this.frame);
@@ -129,7 +141,9 @@ export class CodexScreen extends UIScreen {
       const thumb = el('sf-codex__thumb', frame);
       const glyph = text('sf-codex__glyph', frame, '', UIFontRole.Title);
       const badge = text('sf-seal sf-codex__new', button, '新', UIFontRole.Title);
-      const name = text('sf-codex__name', button, '', UIFontRole.Title);
+      const label = el('sf-codex__label', button);
+      mark('lock', label);
+      const name = text('sf-codex__name', label, '', UIFontRole.Title);
       this.cells.push({ button, frame, thumb, badge, glyph, name, entry: null });
     }
 
@@ -137,6 +151,13 @@ export class CodexScreen extends UIScreen {
     this.heroFrame = el('sf-codex__heroframe', detail);
     this.heroThumb = el('sf-codex__herothumb', this.heroFrame);
     this.heroGlyph = text('sf-codex__heroglyph', this.heroFrame, '', UIFontRole.Title);
+    this.studyButton = btn(ctx, '旋转查看', 'sf-btn--sm sf-codex__study', this.heroFrame, () => {
+      const e = this.selected;
+      if (!this.thumbs || !e || e.kind !== 'enemy' || !isClay(e.id) || !this.book.isUnlocked(e.kind, e.id)) return;
+      this.study ??= new ClayStudy(ctx, root, this.thumbs, () => this.onBack());
+      this.frame.inert = true;
+      this.study.open(e.id, e.name, PALACE_CARDS[e.id][1]);
+    });
     this.dName = text('sf-codex__dname', detail, '', UIFontRole.Title);
     this.dSub = text('sf-codex__dsub', detail, '');
     this.chips = el('sf-codex__chips', detail);
@@ -168,7 +189,17 @@ export class CodexScreen extends UIScreen {
     this.tick();
   }
 
+  override onBack(): boolean {
+    if (!this.study?.active) return false;
+    this.study.close();
+    this.frame.inert = false;
+    this.studyButton.focus({ preventScroll: true });
+    return true;
+  }
+
   override onClose(): void {
+    this.study?.close();
+    this.frame.inert = false;
     this.book.flush();
     this.thumbs?.releaseRig();
   }
@@ -216,9 +247,11 @@ export class CodexScreen extends UIScreen {
     const book = this.book, cat = this.catalog();
     const list = cat.of(this.kind);
     this.page = Math.min(Math.max(0, this.page), this.pageCount - 1);
+    this.frame.style.setProperty('--progress', book.totalCount / Math.max(1, cat.total) * 100 + '%');
     this.total.textContent = `收录 ${book.totalCount} / ${cat.total}`;
     CODEX_KINDS.forEach((k, i) => {
       toggle(this.tabs[i], 'sf-codex__tab--on', k === this.kind);
+      this.tabs[i].setAttribute('aria-pressed', String(k === this.kind));
       this.tabCounts[i].textContent = `${book.count(k)} / ${cat.of(k).length}`;
       show(this.tabDots[i], book.freshCount(k) > 0);
     });
@@ -249,14 +282,17 @@ export class CodexScreen extends UIScreen {
     if (!e) {
       c.name.textContent = c.glyph.textContent = '';
       c.thumb.style.backgroundImage = '';
+      c.button.removeAttribute('aria-label');
+      scrollPainting(c.frame, null);
       show(c.badge, false);
       return;
     }
     const have = this.book.isUnlocked(e.kind, e.id);
     toggle(c.button, 'sf-codex__cell--locked', !have);
     toggle(c.button, 'sf-codex__cell--boss', e.boss);
-    c.name.textContent = have ? e.name : '？？？';
-    c.name.style.color = css(have ? e.color : Paper3);
+    c.name.textContent = have ? e.name : '未收录';
+    c.name.style.color = have ? labelColor(e.color) : '';
+    c.button.setAttribute('aria-label', have ? e.name : KIND_NAMES[e.kind] + '，未收录');
     show(c.badge, have && this.book.isFresh(e.kind, e.id));
     this.paintThumb(e, have, c.thumb, c.glyph, c.frame);
   }
@@ -264,30 +300,38 @@ export class CodexScreen extends UIScreen {
   /** 缩略图（拍好了用模型图，未收录压黑成剪影）或单字签 */
   private paintThumb(e: CodexEntry, have: boolean, thumb: HTMLElement, glyph: HTMLElement, frame: HTMLElement): void {
     const t = this.thumbs;
+    toggle(frame, 'is-locked', !have);
+    scrollPainting(frame, have && e.kind === 'scroll' ? (e.def as ScrollDef).rarity : null);
     const url = t && t.hasModel(e) ? t.peek(e) : null;
     if (url) {
       frame.style.borderColor = '';
-      thumb.style.backgroundImage = `url(${url})`;
-      // Unity 用图片染色 (0.02, 0.015, 0.03, 0.92)；网页用滤镜压成近黑的剪影
-      thumb.style.filter = have ? '' : 'brightness(0.03)';
-      thumb.style.opacity = have ? '' : '0.92';
+      // SVG 的 transform 和渐变引用会保留括号，必须作为带引号的 CSS 字符串传入。
+      thumb.style.backgroundImage = `url("${url}")`;
       glyph.textContent = '';
       return;
     }
     thumb.style.backgroundImage = '';
-    thumb.style.filter = thumb.style.opacity = '';
     const pending = !!t && t.hasModel(e) && !t.ready(e);
-    glyph.textContent = have ? e.name.charAt(0) : '？';
-    glyph.style.color = css(have ? e.color : Paper3);
+    glyph.replaceChildren();
+    if (!have) glyph.textContent = '？';
+    else if (e.kind !== 'scroll' || !scrollEmblem(glyph, e.id)) glyph.textContent = e.sign ?? e.name.charAt(0);
+    glyph.style.color = have && e.kind !== 'scroll' ? css(e.color) : '';
     glyph.style.opacity = pending ? '0.35' : '1';
-    // 单字签（秘卷）：收录了的框描成稀有度色
+    // 已收录的图签描成稀有度色
     frame.style.borderColor = have && !pending ? css(withAlpha(e.color as RGBA, 0.55)) : '';
   }
 
   // ───────────── 详情 ─────────────
 
   private showDetail(): void {
-    for (const c of this.cells) toggle(c.button, 'sf-codex__cell--on', !!c.entry && c.entry === this.selected);
+    this.onBack();
+    show(this.studyButton, false);
+    if (this.dDesc.parentElement) this.dDesc.parentElement.scrollTop = 0;
+    for (const c of this.cells) {
+      const active = !!c.entry && c.entry === this.selected;
+      toggle(c.button, 'sf-codex__cell--on', active);
+      c.button.setAttribute('aria-pressed', String(active));
+    }
     this.chips.replaceChildren();
     this.statGrid.replaceChildren();
     this.traits.replaceChildren();
@@ -297,6 +341,8 @@ export class CodexScreen extends UIScreen {
       this.setDesc(this.kind === 'pet' ? '灵宠名录还没有条目。' : '这一类还没有条目。');
       this.heroThumb.style.backgroundImage = '';
       this.heroFrame.style.borderColor = '';
+      scrollPainting(this.heroFrame, null);
+      toggle(this.heroFrame, 'is-locked', false);
       return;
     }
     const book = this.book;
@@ -304,15 +350,17 @@ export class CodexScreen extends UIScreen {
     this.paintThumb(e, have, this.heroThumb, this.heroGlyph, this.heroFrame);
     this.dFoot.textContent = '';
     if (!have) {
-      this.dName.textContent = '？？？';
-      this.dName.style.color = css(Paper3);
-      this.dSub.textContent = `${KIND_NAMES[e.kind]} · 未收录`;
+      this.dName.textContent = '尚未收录';
+      this.dName.style.color = '';
+      this.dSub.textContent = KIND_NAMES[e.kind] + '  /  ' + String(this.catalog().of(e.kind).indexOf(e) + 1).padStart(3, '0');
       this.setDesc(lockedHint(e));
-      if (e.kind === 'enemy' && e.chapter > 0) this.chip(`出没 · ${chapterTitle(e.chapter)}`, null);
+      if (e.kind === 'enemy' && PALACE_CARDS[e.id]) this.chip('出没 · 照夜地宫', null);
+      else if (e.kind === 'enemy' && e.chapter > 0) this.chip(`出没 · ${chapterTitle(e.chapter)}`, null);
       return;
     }
+    show(this.studyButton, !!this.thumbs && e.kind === 'enemy' && isClay(e.id));
     this.dName.textContent = e.name;
-    this.dName.style.color = css(e.color);
+    this.dName.style.color = labelColor(e.color);
     this.dSub.textContent = e.subtitle ?? '';
     try {
       if (e.kind === 'weapon') this.describeWeapon(e);
@@ -338,7 +386,7 @@ export class CodexScreen extends UIScreen {
     const chip = el('sf-chip sf-codex__chip', this.chips);
     const l = text('sf-chip__name', chip, label);
     if (color) {
-      l.style.color = css(color);
+      l.style.color = labelColor(color);
       chip.style.borderColor = css(withAlpha(color, 0.5));
     }
   }
@@ -376,7 +424,7 @@ export class CodexScreen extends UIScreen {
       for (const t of desc.traits) this.trait(t);
       if (desc.skill) this.trait(`${desc.skill.description}（冷却 ${num1(desc.skill.cooldown)} 秒）`, `武器技能 · ${desc.skill.name}`);
     }
-    this.dFoot.textContent = '以上为普通品质、未强化的基础数值；品质与强化越高伤害越高，词条随掉落另掷。';
+    this.dFoot.textContent = '以上为未强化的基础数值。品阶和流派固定，锻造品质和词条随掉落变化。';
   }
 
   private describeScroll(s: ScrollDef): void {
@@ -394,7 +442,8 @@ export class CodexScreen extends UIScreen {
 
   private describeEnemy(e: CodexEntry): void {
     const d = e.def as EnemyDef;
-    if (e.chapter > 0) this.chip(chapterTitle(e.chapter), null);
+    if (PALACE_CARDS[e.id]) this.chip('序章 · 照夜地宫', null);
+    else if (e.chapter > 0) this.chip(chapterTitle(e.chapter), null);
     if (e.boss) this.chip('首领', CinnabarHi);
     if (d.element && d.element !== 'none') this.chip(ELEMENT_NAMES[d.element], elementColor(d.element));
     if (d.flying) this.chip('飞行', null);
@@ -422,7 +471,11 @@ export class CodexScreen extends UIScreen {
   // ───────────── 每帧 / 键盘 ─────────────
 
   /** 在最左 / 最右一列再往外按：翻页 */
-  override onNavigate(dx: number, _dy: number): boolean {
+  override onNavigate(dx: number, dy: number): boolean {
+    if (this.study?.active) {
+      this.study.rotate(dx * .21, dy * .068);
+      return true;
+    }
     if (dx === 0) return false;
     const i = this.cells.findIndex((c) => c.button === document.activeElement);
     if (i < 0) return false;
@@ -450,14 +503,24 @@ export class CodexScreen extends UIScreen {
 
   /** Q / E 换页签 */
   onKey(code: string): boolean {
+    if (this.study?.active) {
+      if (code === 'Space') this.study.replay();
+      return code === 'Space' || code === 'KeyQ' || code === 'KeyE';
+    }
     const i = CODEX_KINDS.indexOf(this.kind);
-    if (code === 'KeyQ') this.select(CODEX_KINDS[(i + 3) % 4]);
-    else if (code === 'KeyE') this.select(CODEX_KINDS[(i + 1) % 4]);
+    const n = CODEX_KINDS.length;
+    if (code === 'KeyQ') this.select(CODEX_KINDS[(i+n-1)%n]);
+    else if (code === 'KeyE') this.select(CODEX_KINDS[(i+1)%n]);
     else return false;
+    this.defaultFocus?.focus({ preventScroll: true });
     return true;
   }
 
   override tick(): void {
+    if (this.study?.active) {
+      this.study.tick();
+      return;
+    }
     const k = easeOut((this.now() - this.openedAt) / 0.28);
     this.frame.style.opacity = String(Math.round(k * 1000) / 1000);
     this.frame.style.translate = `0px ${(14 * (1 - k)).toFixed(2)}px`;

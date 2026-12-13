@@ -32,6 +32,7 @@ export interface HandlingProfile {
 
   // ── Unity HandlingProfile ──
   /** 左手伸到送弹口的时刻；弹匣取出 / 装入的区间；弹匣入位（加弹事件）；手去收尾点的区间 */
+  reachArc?: HandPoint;
   reachEnd: number;
   magOutStart: number;
   magOutEnd: number;
@@ -140,6 +141,12 @@ export const WEAPON_HANDLING: Readonly<Record<string, HandlingProfile>> = {
     'cellTop', 'cell', { weight: 1.05 }),
   // 回雪环刃（月轮法器，weapons/styled 的 buildMoon）：单手武器，没有左手（枪模不给 leftHand，这里也不给 support）；
   // load / finish 只在读不到新枪模、退回程序化枪模时用
+  // 左手从底下的提梁移到侧面虎符，回气时跟随风珠，送入后回到提梁。
+  baihu: {
+    ...makeHandling({ right: [0, -0.022, 0.01], rightPitch: -0.05, leftRoll: 0.36, load: [-0.204, 0.063, -0.29], finish: [-0.204, 0.063, -0.29] },
+      'cellBottom', 'cell', { weight: 1.38, swayScale: 0.78 }),
+    reachEnd: 0.32, reachRoll: -0.35, reachArc: [-0.056, -0.01, 0],
+  },
   glaive: makeHandling({ right: [0, -0.004, 0.008], rightPitch: 0.02, leftRoll: -0.1, load: [-0.015, 0.088, -0.05], finish: [0, 0.09, -0.04] },
     'boltClip', 'mag', { weight: 1.1 }),
 };
@@ -196,6 +203,12 @@ export function sampleLoadingHand(profile: HandlingProfile, progress: number, su
   out.x = from[0] + (to[0] - from[0]) * t;
   out.y = from[1] + (to[1] - from[1]) * t;
   out.z = from[2] + (to[2] - from[2]) * t;
+  if (P.reachArc && (p < P.reachEnd || p > P.finishEnd)) {
+    const arc = 4 * t * (1 - t) * (p < P.reachEnd ? 1 : 0.45);
+    out.x += P.reachArc[0] * arc;
+    out.y += P.reachArc[1] * arc;
+    out.z += P.reachArc[2] * arc;
+  }
   const reach = shell ? (firstShell ? smooth(p / 0.22) : 1) : smooth(p / P.reachEnd) * (1 - smooth((p - P.finishEnd) / Math.max(1e-3, 1 - P.finishEnd)));
   out.roll = P.leftRoll + (P.reachRoll - P.leftRoll) * reach;
   out.pitch = P.reachPitch * reach;

@@ -295,6 +295,8 @@ function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}
     const position = { x: site.position[0], z: site.position[2] };
     const facing = { x: position.x, z: position.z + 1 };
     const info = fightSite(site, mirrored);
+    if (document.prologue) info.authoredLanes = true;
+    if (document.prologue) info.largeGround = document.prologue.halls[index].court ?? null;
     // 场地中心候选点带上场地的真实高度（不带的话 StageDirector 会补成关卡 floorY）
     const ground = { ...position, y: info.y };
     const plans: WavePlan[] = site.waves.map(wave => ({
@@ -302,7 +304,7 @@ function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}
       entries: wave.entries.map(waveEntry),
     }));
     // 据点加量（每关新建的编制拷贝，改它不动文档）；奖励倍率 = 摊薄 × 驻守点减半
-    const factor = CombatDirector.densify(plans, !!options.live) * (site.roadside ? ROADSIDE_REWARD_MULT : 1);
+    const factor = document.prologue ? 1 : CombatDirector.densify(plans, !!options.live) * (site.roadside ? ROADSIDE_REWARD_MULT : 1);
     // 精英升格（Unity EncounterSite.Activate：Densify 之后，随机流 "encounter:" + title）：开打用的那一份才做（StageDirector 传 defOf / stream）
     if (info.promote > 0 && options.defOf) promoteSite(plans, info.promote, options.defOf, options.stream?.(`encounter:${site.title}`));
     // 小队词缀（Unity EncounterSite.StartWave → SquadAffixes.Resolve）：升格出来的精英复制的是原条目的词缀（通常为空），吃的是 squadAffix
@@ -338,7 +340,7 @@ function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}
     // 第一章关底三选一（world/desert/ch1Boss.ts）：1-4 文档里写的旱魃换成这一局抽到的那只
     const bossId = resolveStageBoss(document.id, boss.id);
     return {
-      id: `boss:${boss.id}:${index}`, label: bossLabel(bossId), room: `boss:${boss.id}:${index}`,
+      id: `boss:${boss.id}:${index}`, label: document.prologue ? '焚甲将军' : bossLabel(bossId), room: `boss:${boss.id}:${index}`,
       final: !stronghold, optional: false, position, facing: { x: position.x, z: position.z + 1 },
       // 锚点带上 Unity 首领锚点的真实高度：不带的话会被补成关卡 floorY（1-4 是出生台地 16 m），首领要刷在泉床上空
       anchors: [{ ...ground, role: 'assault', lane: 0 }], points: [ground], radius,
@@ -351,7 +353,8 @@ function fightsFor(document: UnitySceneDocument, options: UnityFightOptions = {}
     };
   });
   // 有终点首领就以它清关；目标驱动的关卡（灵火坛 / 据点）没有终点战
-  if (regular.length > 0) regular[regular.length - 1].final = !bosses.some(b => b.final) && !byObjective;
+  // 序章各室只开启传送门，唯一的清关结算在祭台首领倒下之后。
+  if (regular.length > 0 && !document.prologue) regular[regular.length - 1].final = !bosses.some(b => b.final) && !byObjective;
   return [...regular, ...bosses];
 }
 
@@ -386,9 +389,14 @@ export function unityLayout(document: UnitySceneDocument, stage: StageNode, obje
     bossPoint: document.bosses[0] ? { x: document.bosses[0].position[0], z: document.bosses[0].position[2] } : exit,
     center: { x: (document.bounds.min[0] + document.bounds.max[0]) / 2, z: (document.bounds.min[2] + document.bounds.max[2]) / 2 },
     whitebox: metadata,
-    unityHeightfield: document.heightfields.length > 0,
+    unityHeightfield: !!document.prologue || document.heightfields.length > 0,
   };
   layout.adventure = buildWhiteboxAdventure(layout, fights);
+  if (document.prologue) {
+    const p = document.prologue;
+    layout.adventure.paths = p.door ? [{ width: p.door.w, points: p.main.map(r => ({ x:r.x,z:r.z })) }] : [];
+    layout.adventure.routeHint = '';
+  }
   return layout;
 }
 

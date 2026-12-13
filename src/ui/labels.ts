@@ -29,6 +29,7 @@ export const WEAPON_NAMES: Record<string, { name: string; category: string }> = 
   smg: { name: '蜂鸣冲锋枪', category: '冲锋枪' },
   beam: { name: '雷弧发射器', category: '光束' },
   swarm: { name: '蜂群飞弹', category: '发射器' },
+  baihu: { name: '白虎·裂天', category: '虎炮' },
   flamer: { name: '朱雀吐息', category: '火球铳' },
   trinity: { name: '三才转轮', category: '手枪' },
   demon_blade: { name: '碎刃', category: '刀' },
@@ -60,8 +61,8 @@ export interface HeroMeta {
 
 export const HERO_META: Record<string, HeroMeta> = {
   fox: { role: '火焰爆发', difficulty: 2, tags: ['灼烧', '范围', '爆发'], tip: '先用燃爆雷点燃敌群，再借余烬被动收割' },
-  falcon: { role: '雷电机动', difficulty: 3, tags: ['雷殛', '空战', '精准'], tip: '保持滞空：二段跳 + 滑翔时伤害更高' },
-  bear: { role: '近战坦克', difficulty: 1, tags: ['护盾', '控制', '霰弹'], tip: '顶在前线，用磐石壁垒扛住首领大招' },
+  falcon: { role: '雷电机动', difficulty: 3, tags: ['雷殛', '聚敌', '滞空'], tip: '在窄路拉起红线，再把敌人拽回线上。' },
+  bear: { role: '近战坦克', difficulty: 1, tags: ['护盾', '回复', '反震'], tip: '吃下热包子积蓄火候，揭锅盖时追加震荡。' },
 };
 
 const DEFAULT_HERO_META: HeroMeta = { role: '均衡', difficulty: 2, tags: [], tip: '' };

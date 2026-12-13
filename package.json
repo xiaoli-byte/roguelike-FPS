@@ -12,6 +12,9 @@
     "build": "tsc --noEmit && vite build",
     "build:labs": "tsc --noEmit && vite build --mode labs",
     "typecheck": "tsc --noEmit",
+    "test:ui": "node scripts/web/ui-review.mjs",
+    "test:actors": "node scripts/web/ui-review.mjs --actors",
+    "test:trades": "node scripts/web/tingyu-combat-review.mjs",
     "test:scrolls": "node --test tests/scroll-tactics.test.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
     "preview": "vite preview"

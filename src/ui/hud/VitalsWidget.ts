@@ -1,10 +1,11 @@
 /**
  * 左下 生命 / 护盾（照译 Unity G/UI/Widgets/VitalsWidget.cs）：
- *   英雄徽记（圆框 + 单字，英雄色描边，低血量时朱红呼吸）；
+ *   英雄徽记（立绘 + 生命与护盾纹样，英雄色描边，低血量时朱红呼吸）；
  *   护盾细条（青）+ 生命主条（朱红，每 10% 一道刻度），都带「延迟掉血」拖尾（受伤后停 0.42 s / 0.25 s 再以 1.2 / s 追上）；
  *   数值：护盾数、生命「当前 / 上限」；没有护盾上限时护盾条半透明；低于 30% 生命条闪烁、数字变红；
  *   护盾被打碎（player:shieldBroken）：条内斜纹闪过 + 外框青光往外炸开 0.65 s。动画全部用不缩放时间。
  */
+import { mark, usePortrait } from '../toolkit/Marks';
 import { heroGlyph } from '../labels';
 import { el, fill, setFill, setOpacity, setScale, setText, setTranslate, text, toggle } from '../toolkit/el';
 import { UIFontRole } from '../toolkit/UIFonts';
@@ -58,6 +59,7 @@ export class VitalsWidget extends HudWidget {
 
     const bars = el('sf-vitals__bars', root);
     this.shieldBar = el('sf-bar sf-bar--shield', bars);
+    mark('ward', this.shieldBar);
     const sTrack = el('sf-bar__track', this.shieldBar);
     this.shieldTrail = fill(sTrack, 'sf-bar__trail');
     this.shieldTrail.style.backgroundColor = css([0.9, 0.97, 1, 0.75]);
@@ -71,6 +73,7 @@ export class VitalsWidget extends HudWidget {
     setOpacity(this.burst, 0);
 
     this.hpBar = el('sf-bar sf-bar--hp', bars);
+    mark('hp', this.hpBar);
     const hTrack = el('sf-bar__track', this.hpBar);
     this.hpTrail = fill(hTrack, 'sf-bar__trail');
     this.hpTrail.style.backgroundColor = css(withAlpha(HudColors.Trail, 0.9));
@@ -109,6 +112,7 @@ export class VitalsWidget extends HudWidget {
     const id = hero?.id ?? '';
     if (id !== this.heroId) {
       this.heroId = id;
+      this.glyph.hidden = usePortrait(this.crest, id);
       setText(this.glyph, heroGlyph(hero));
       this.heroColor = hero ? rgb(hero.color) : Gold;
       paint(this.crestGlow, glow(withAlpha(this.heroColor, 0.45)));

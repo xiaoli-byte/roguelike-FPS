@@ -57,6 +57,10 @@ export const CAST_TIMELINES: Record<Exclude<CastStyle, 'none'>, readonly CastKey
 /** 技能 id → 动作类型（没登记的技能不播） */
 export function castStyleFor(skillId: string): CastStyle {
   switch (skillId) {
+    case 'falcon_thread': return 'throw';
+    case 'falcon_knot': return 'summon';
+    case 'bear_steam': return 'raise';
+    case 'bear_bun': return 'throw';
     case 'fox_blaze_grenade':
     case 'falcon_storm_beacon': return 'throw';
     case 'fox_nine_tails': return 'summon';

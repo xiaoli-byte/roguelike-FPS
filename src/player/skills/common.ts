@@ -141,6 +141,8 @@ export interface ShockwaveOptions {
   secondaryColor?: number;
   /** 地面裂纹贴花 */
   crack?: boolean;
+  /** 将命中与产生它的招式关联，避免把破盾反震算作蒸汽。 */
+  tags?: string[];
 }
 
 /**
@@ -194,6 +196,7 @@ export function shockwave(ctx: GameContext, center: THREE.Vector3, o: ShockwaveO
     if (o.base > 0) {
       const req = skillHit(o.base * (1 - (1 - falloff) * t), element, o.elementChance ?? 0);
       req.knockback = 0;
+      if (o.tags) req.tags = o.tags;
       req.point = e.getHeadCenter(new THREE.Vector3());
       req.point.y += 0.2;
       req.direction = new THREE.Vector3(dx, 0.35, dz).normalize();

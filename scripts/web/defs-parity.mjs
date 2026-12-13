@@ -402,10 +402,15 @@ export const EXCEPTIONS = [
     table: 'weapons', id, key: '*',
     reason: `2026-11-30 用户删除「${name}」（「这几把枪都是可以保留的，其他的都删除掉」）：定义、持握、枪模、原作枪模资产都已删，网页表里没有这一行`,
   })),
-  ...['startWeapon', 'description'].map((key) => ({
-    table: 'heroes', id: 'bear', key,
-    reason: '磐的初始武器随武器删除改了两次：Unity 表里的「碎岩霰弹」2026-11-30 随 11 把武器一起删了，先改成「爆竹钉铳」；2026-12-01 爆竹钉铳也删了，现在是「朱雀吐息」（flamer），描述里的武器名跟着改',
-  })),
+  {
+    table: 'heroes', id: 'bear', key: 'startWeapon',
+    reason: '自 2026-12-01 改为「朱雀吐息」（flamer），保留该初始装备。',
+  },
+  ...['falcon', 'bear'].flatMap(id =>
+    ['description', 'tip', 'tags'].map(key => ({
+      table: 'heroes', id, key,
+      reason: '鼯和磐沿用原来的身份和形象，介绍、标签和提示适配新技能，在 unity-defs-parity 单独核对。',
+    }))),
   {
     table: 'enemies', id: 'huodou', key: 'WeakHeight',
     reason: 'Unity weakHeight 0.56 是肋下熔火（弱点）中心，只给缺 Prefab 的占位体用；网页 headY 0.92 是头心（视线 / 血条 / 身体胶囊上沿），弱点由 Huodou 的逐骨命中球给出（肋下 r 0.11，同 Unity weakBone chest / weakRadius）',
@@ -434,6 +439,7 @@ export const EXCEPTIONS = [
 export const WEB_ONLY = [
   { table: 'weapons', id: 'arcchain', reason: '网页原创枪「连珠雷铳」（命中后电弧连跳）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/ArcChain.ts' },
   { table: 'weapons', id: 'glaive', reason: '网页原创枪「回雪环刃」（穿透全部、折返飞回、接住返还弹药）：Unity 版已停止开发，不回迁；机制在 src/weapons/arsenal/GlaiveReturn.ts' },
+  { table: 'weapons', id: 'baihu', reason: '网页原创四象虎炮「白虎·裂天」，风珠沿用范围弹体判定，模型与动画在 weapons/styled/Baihu.ts' },
 ];
 
 /** 某张表里登记为网页专有的 id（按登记顺序） */

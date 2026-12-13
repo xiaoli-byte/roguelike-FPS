@@ -9,42 +9,44 @@
 }
 
 .sf-dialog__backdrop {
-    background-color: rgba(6, 5, 8, 0.7);
+    background-color: #020b0eac;
 }
 
 .sf-dialog {
-    width: 640px;
-    padding: 30px 36px 26px;
+    width: 780px;
+    padding: 46px 50px 38px;
     border-color: var(--line);
     border-top-width: 2px;
     border-top-color: var(--cinnabar);
 }
 
 .sf-dialog__title {
-    font-size: 28px;
-    letter-spacing: 8px;
-    color: var(--paper);
-    margin-bottom: 16px;
+    font-size: 38px;
+    letter-spacing: 5px;
+    color: var(--gold-hi);
+    margin-bottom: 20px;
 }
 
 .sf-dialog__message {
-    font-size: 18px;
+    font-size: 22px;
     color: var(--paper);
     text-wrap-mode: wrap;
     margin-bottom: 10px;
+    line-height: 1.6;
 }
 
 .sf-dialog__detail {
-    font-size: 13.5px;
-    color: var(--paper-3);
+    font-size: 18px;
+    color: var(--paper-2);
     text-wrap-mode: wrap;
+    line-height: 1.65;
 }
 
 .sf-dialog__foot {
     flex-direction: row;
     justify-content: flex-end;
-    margin-top: 24px;
-    padding-top: 16px;
+    margin-top: 32px;
+    padding-top: 22px;
     border-top-width: 1px;
     border-color: var(--line-soft);
 }
@@ -56,10 +58,13 @@
 .sf-btn--danger-solid {
     background-color: var(--cinnabar-lo);
     border-color: var(--cinnabar-hi);
+    background: var(--cinnabar-lo);
+    color: var(--paper);
+    box-shadow: none;
 }
 
-.sf-btn--danger-solid:hover,
-.sf-btn--danger-solid:focus {
+.sf-btn.sf-btn--danger-solid:hover,
+.sf-btn.sf-btn--danger-solid:focus {
     background-color: var(--cinnabar);
     border-color: var(--gold-hi);
 }

@@ -45,6 +45,7 @@ export interface IFxExtras {
 
   // 回雪环刃（src/fx/guns/GlaiveFx.ts）
   /** 出手：枪口甩出的几道刃风（pos = 枪口，dir = 出手方向） */
+  baihuRoar?(center: THREE.Vector3, radius: number, color: number): void;
   glaiveThrow?(pos: THREE.Vector3, dir: THREE.Vector3, color: number): void;
   /** 飞行中的刃风残影：pos = 环刃中心，vel = 速度（米 / 秒），radius = 环刃半径（米，缺省 0.34） */
   glaiveWake?(pos: THREE.Vector3, vel: THREE.Vector3, color: number, radius?: number): void;

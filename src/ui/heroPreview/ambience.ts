@@ -107,6 +107,20 @@ function waistY(f: AmbienceFrame): number {
   return Math.min(f.height * 0.52, Math.max(f.height * 0.42, f.cy));
 }
 
+/**
+ * 预览用透明画布叠在场景画上。加性混合也会累加 alpha，只有 RGB 归零的残留线段会盖黑背景。
+ * 把每个顶点的亮度分到透明度里，熄灭的电弧、火花和光晕一律写入透明像素。
+ */
+function publishGlow(rgb: Float32Array, attr: THREE.BufferAttribute): void {
+  for (let j = 0; j < rgb.length; j += 3) {
+    const r = rgb[j], g = rgb[j + 1], b = rgb[j + 2];
+    const peak = Math.min(1, Math.max(0, r, g, b));
+    const scale = peak > 0 ? 1 / peak : 0;
+    attr.setXYZW(j / 3, r * scale, g * scale, b * scale, Math.sqrt(peak));
+  }
+  attr.needsUpdate = true;
+}
+
 /** 加性混合的点云（顶点色控制每个粒子的亮度，黑色 = 不可见） */
 class Cloud {
   readonly points: THREE.Points;
@@ -121,7 +135,7 @@ class Cloud {
     this.pos = new Float32Array(n * 3);
     this.col = new Float32Array(n * 3);
     this.posAttr = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
-    this.colAttr = new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage);
+    this.colAttr = new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.geo.setAttribute('position', this.posAttr);
     this.geo.setAttribute('color', this.colAttr);
     this.mat = new THREE.PointsMaterial({
@@ -135,7 +149,7 @@ class Cloud {
 
   commit(opacity: number): void {
     this.posAttr.needsUpdate = true;
-    this.colAttr.needsUpdate = true;
+    publishGlow(this.col, this.colAttr);
     this.mat.opacity = opacity;
   }
 
@@ -332,7 +346,7 @@ class Arcs implements Ambience {
 
   constructor(o: AmbienceOptions) {
     this.posAttr = new THREE.BufferAttribute(this.lpos, 3).setUsage(THREE.DynamicDrawUsage);
-    this.colAttr = new THREE.BufferAttribute(this.lcol, 3).setUsage(THREE.DynamicDrawUsage);
+    this.colAttr = new THREE.BufferAttribute(new Float32Array(ARC_COUNT * ARC_VERTS * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.geo.setAttribute('position', this.posAttr);
     this.geo.setAttribute('color', this.colAttr);
     this.mat = new THREE.LineBasicMaterial({
@@ -511,7 +525,7 @@ class Arcs implements Ambience {
     }
     this.flash = Math.min(1, active / 2.4) * vis;
     this.posAttr.needsUpdate = true;
-    this.colAttr.needsUpdate = true;
+    publishGlow(this.lcol, this.colAttr);
     this.mat.opacity = vis;
     this.halo.commit(vis);
 

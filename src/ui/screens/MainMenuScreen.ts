@@ -1,17 +1,7 @@
-/**
- * 主菜单（照译 Unity G/UI/Screens/MainMenuScreen.cs，样式 css/screens/menu.css 的 .sf-menu）：
- *   左：导航（[继续征程] / 开始游戏 / 天赋 / 图鉴 / 设置 / 操作说明），悬停或键盘焦点时朱砂笔触从左扫开；
- *   右：书法标题「灵火破晓」逐字落墨 +「烈焰为弹 · 破此轮回」+ 朱印「不熄」盖下；左上魂晶余额，底部生涯统计（出征 / 通关 / 最远 / 最多清关 / 累计斩敌）。
- * 「继续征程」（M11d，Unity I5）：有未完成的征程（续玩档）时排在最前、当主按钮，小字写「关卡 · 英雄 · 用时 · 灵石」；
- *   「开始游戏」退成普通按钮，小字写明会放弃它；出征前弹确认框（{@link startNewRun}，Unity MenuFlow.StartRun）。
- * 其余页（选英雄、天赋、图鉴、设置、操作说明）叠在上面，主菜单本体淡出；回来时淡入、刷新余额、未完成的征程与统计。
- * 不挡游戏、不停时间；返回键在主菜单上什么都不做。
- * 网页差异：Unity 叠在主菜单场景的 3D 远景上（MenuDirector），网页没有菜单场景——背景是 MenuBackdrop 的 CSS 远景（旧主菜单的那套）；
- *   场景清单（备选图在不在）可能比主菜单晚到：没到时宽松读续玩档（不查备选图、不动盘上的档，「继续征程」和出征前的确认框照样有），
- *   清单一到就重看一次（严格校验，坏档这时才挪开）；浏览器不能退出，「退出游戏」不列。
- */
+/** 主菜单。保留续玩状态与开局确认，背景由下层 MenuBackdrop 绘制。 */
+import type { OpeningPath } from '../../player/skills/illumination';
 import type { GameContext } from '../../core/types';
-import { isDemo, final as finalStage, playable } from '../../progression/RunPlan';
+import { debugStartStage, isDemo, final as finalStage, playable } from '../../progression/RunPlan';
 import { stageCatalogVersion } from '../../progression/StagePlan';
 import { careerItems, firstRunText, forfeitConfirmText, menuHints } from '../ScreenData';
 import type { Codex, CodexCatalog } from '../codex/Codex';
@@ -19,11 +9,11 @@ import { el, show, text, toggle } from '../toolkit/el';
 import { UIFontRole, warmup } from '../toolkit/UIFonts';
 import { UIIcon } from '../toolkit/UIIcons';
 import { type BlockState, type IScreen, type ScreenRouter, UIScreen } from '../toolkit/UIRouter';
-import { fadeRight, paint } from '../toolkit/UITheme';
+import { mark, type Mark } from '../toolkit/Marks';
 import { CODEX_ID } from './CodexScreen';
 import { ConfirmScreen } from './ConfirmScreen';
 import { CONTROLS_ID } from './ControlsScreen';
-import { card, easeBack, easeOut, icon, num } from './ScreenKit';
+import { card, icon, num } from './ScreenKit';
 import { SETTINGS_ID } from './SettingsScreen';
 
 export const MAIN_MENU_ID = 'main-menu';
@@ -46,13 +36,13 @@ function suspendedOf(ctx: GameContext): Suspended | null {
  * 出征（Unity MenuFlow.StartRun）：有未完成的征程时先弹确认框（不可撤销：旧局按败北结算），确认后才开新局；
  * 没有确认框界面时直接开（ConfirmScreen.ask 当作确认）。返回这次有没有直接开局
  */
-export function startNewRun(ctx: GameContext, router: ScreenRouter | null, heroId: string): boolean {
+export function startNewRun(ctx: GameContext, router: ScreenRouter | null, heroId: string, path?: OpeningPath): boolean {
   const s = suspendedOf(ctx);
   if (s && router) {
-    ConfirmScreen.ask(router, { ...forfeitConfirmText(s.stageCode), onConfirm: () => ctx.game.startRun(heroId) });
+    ConfirmScreen.ask(router, { ...forfeitConfirmText(s.stageCode), onConfirm: () => ctx.game.startRun(heroId, path) });
     return false;
   }
-  ctx.game.startRun(heroId);
+  ctx.game.startRun(heroId, path);
   return true;
 }
 
@@ -68,12 +58,9 @@ export class MainMenuScreen extends UIScreen {
     return this.suspendedV ? this.continueBtn : this.startBtn;
   }
 
-  private readonly chars: HTMLDivElement[] = [];
   private readonly navItems: HTMLButtonElement[] = [];
   private home!: HTMLDivElement;
-  private seal!: HTMLDivElement;
   private stats!: HTMLDivElement;
-  private sub!: HTMLDivElement;
   private essence!: HTMLDivElement;
   private codexHint!: HTMLDivElement;
   private startBtn: HTMLButtonElement | null = null;
@@ -83,12 +70,11 @@ export class MainMenuScreen extends UIScreen {
   private suspendedV: Suspended | null = null;
   /** 上次看续玩档时的场景清单版本（清单晚到时重看一次） */
   private catalogSeen = -1;
-  private openedAt = 0;
   private offs: (() => void)[] = [];
   /** 被别的页盖住（选英雄、天赋…） */
   covered = false;
 
-  constructor(private readonly ctx: GameContext, private readonly book: Codex | null, private readonly catalog: (() => CodexCatalog) | null, private readonly now: () => number) {
+  constructor(private readonly ctx: GameContext, private readonly book: Codex | null, private readonly catalog: (() => CodexCatalog) | null) {
     super();
   }
 
@@ -96,50 +82,58 @@ export class MainMenuScreen extends UIScreen {
     const root = el('sf-menu', null, 'main-menu');
     root.style.pointerEvents = 'none';
     this.home = el('sf-menu__home', root);
-    paint(el('sf-menu__shade sf-menu__shade--l', this.home), fadeRight([0.02, 0.016, 0.024, 0.92]));
-    paint(el('sf-menu__shade sf-menu__shade--r', this.home), fadeRight([0.02, 0.016, 0.024, 0.8]));
-    el('sf-menu__shade sf-menu__shade--b', this.home).style.backgroundColor = 'rgba(5,4,6,0.55)';
+    const column = el('sf-menu__column', this.home);
+    const brand = el('sf-menu__brand', column);
+    const logo = document.createElement('img');
+    logo.className = 'sf-menu__title';
+    logo.alt = '灵火破晓';
+    logo.src = '/assets/ui/title.webp';
+    logo.draggable = false;
+    logo.addEventListener('error', () => logo.replaceWith(text('sf-menu__fallback', null, logo.alt, UIFontRole.Title)));
+    brand.appendChild(logo);
+    text('sf-menu__seal', brand, '不\n熄', UIFontRole.Title);
+    text('sf-menu__latin', brand, 'SPIRITFIRE  ·  DAWN', UIFontRole.Number);
 
-    const top = el('sf-menu__top', this.home);
-    const wallet = el('sf-wallet sf-wallet--menu', top);
-    icon(UIIcon.Essence, 'sf-icon--essence', wallet);
-    text('sf-wallet__label', wallet, '魂晶');
-    this.essence = text('sf-wallet__num', wallet, '0', UIFontRole.Number);
-    text('sf-menu__latin', top, 'SPIRITFIRE · DAWN', UIFontRole.Number);
-
-    const nav = el('sf-menu__nav', this.home);
+    const nav = el('sf-menu__nav', column);
+    nav.setAttribute('role', 'navigation');
+    nav.setAttribute('aria-label', '主菜单');
     const open = (id: string) => () => this.router?.open(id);
-    const cont = this.navItem(nav, '继续征程', '', () => this.continueRun(), true);
+    const cont = this.navItem(nav, 'resume', '继续征程', '', () => this.continueRun(), true);
     this.continueBtn = cont.b;
     this.continueHint = cont.hint;
     show(cont.b, false);
-    const start = this.navItem(nav, '开始游戏', '选择英雄，踏入第一章', () => this.startGame(), true);
+    const start = this.navItem(nav, 'flame', '开始游戏', menuHints(null).startHint, () => this.startGame(), true);
     this.startBtn = start.b;
     this.startHint = start.hint;
-    this.navItem(nav, '天赋', '用魂晶强化之后的每一局', open(TALENTS_ID));
-    this.codexHint = this.navItem(nav, '图鉴', '武器、秘卷、敌人与灵宠', open(CODEX_ID)).hint;
-    this.navItem(nav, '设置', '画面、声音与按键', open(SETTINGS_ID));
-    this.navItem(nav, '操作说明', '按键一览', open(CONTROLS_ID));
+    this.navItem(nav, 'talent', '天赋', '用魂晶强化之后的每一局', open(TALENTS_ID));
+    this.codexHint = this.navItem(nav, 'book', '图鉴', '武器、秘卷、敌人与灵宠', open(CODEX_ID)).hint;
+    this.navItem(nav, 'settings', '设置', '画面、声音与按键', open(SETTINGS_ID));
+    this.navItem(nav, 'keys', '操作说明', '按键一览', open(CONTROLS_ID));
 
-    const brand = el('sf-menu__brand', this.home);
-    const title = el('sf-menu__title', brand);
-    for (const ch of '灵火破晓') this.chars.push(text('sf-menu__char', title, ch, UIFontRole.Title));
-    this.seal = el('sf-seal sf-menu__seal', title);
-    text('sf-menu__sealchar', this.seal, '不\n熄', UIFontRole.Title);
-    this.sub = text('sf-menu__sub', brand, '烈焰为弹 · 破此轮回');
-    this.stats = el('sf-menu__stats', this.home);
+    const foot = el('sf-menu__foot', this.home);
+    const wallet = el('sf-wallet sf-wallet--menu', foot);
+    icon(UIIcon.Essence, 'sf-icon--essence', wallet);
+    text('sf-wallet__label', wallet, '魂晶');
+    this.essence = text('sf-wallet__num', wallet, '0', UIFontRole.Number);
+    this.stats = el('sf-menu__stats', foot);
+    const hints = el('sf-menu__keys', foot);
+    text('sf-key', hints, '↑ ↓');
+    text('', hints, '选择');
+    text('sf-key', hints, 'Enter');
+    text('', hints, '确认');
     return root;
   }
 
-  private navItem(parent: HTMLElement, label: string, hint: string, onClick: () => void, primary = false): { b: HTMLButtonElement; hint: HTMLDivElement } {
+  private navItem(parent: HTMLElement, glyph: Mark, label: string, hint: string, onClick: () => void, primary = false): { b: HTMLButtonElement; hint: HTMLDivElement } {
     const b = card(this.ctx, primary ? 'sf-nav sf-nav--primary' : 'sf-nav', parent, onClick);
     b.dataset.name = 'nav-' + label;
     b.style.pointerEvents = 'auto';
-    paint(el('sf-nav__brush', b), fadeRight([0.79, 0.22, 0.16, 0.95]));
-    el('sf-nav__mark', b);
+    b.style.setProperty('--order', String(this.navItems.length));
+    mark(glyph, b);
     const col = el('sf-nav__text', b);
     text('sf-nav__label', col, label, UIFontRole.Title);
     const h = text('sf-nav__hint', col, hint);
+    mark('right', b, 'sf-nav__go');
     this.navItems.push(b);
     return { b, hint: h };
   }
@@ -167,7 +161,6 @@ export class MainMenuScreen extends UIScreen {
   }
 
   override onOpen(): void {
-    this.openedAt = this.now();
     this.setCovered(false);
     for (const off of this.offs.splice(0)) off();
     const r = this.router;
@@ -222,7 +215,8 @@ export class MainMenuScreen extends UIScreen {
     if (!items) {
       let line = '尚无出征记录。';
       try {
-        line = firstRunText(playable().length, isDemo(), finalStage().label);
+        const stages = playable();
+        line = firstRunText(stages.length + (stages[0]?.chapter === 0 ? 0 : 1), isDemo(), finalStage().label);
       } catch {
         /* 规划表读不到就只写第一句 */
       }
@@ -249,33 +243,12 @@ export class MainMenuScreen extends UIScreen {
     const hero = s ? this.ctx.heroes.find((h) => h.id === s.heroId) : undefined;
     const hints = menuHints(s ? { stageLabel: s.stageLabel, heroName: hero?.name ?? s.heroId, time: s.time, coins: s.coins } : null);
     this.continueHint.textContent = hints.continueHint;
-    this.startHint.textContent = hints.startHint;
+    const preview = !s && debugStartStage();
+    this.startHint.textContent = preview ? `选择英雄，试玩 ${preview.label}` : hints.startHint;
   }
 
   override tick(): void {
     // 场景清单晚到（备选图在不在要看它）：到了就重看一次有没有可以继续的征程
     if (!this.covered && this.catalogSeen !== stageCatalogVersion()) this.refreshSuspended();
-    const t = this.now() - this.openedAt;
-    // 标题逐字落墨（放大 + 淡入）
-    this.chars.forEach((ch, i) => {
-      const k = easeOut((t - 0.1 - i * 0.12) / 1.1);
-      ch.style.opacity = k.toFixed(3);
-      const s = 1.35 + (1 - 1.35) * k;
-      ch.style.scale = `${s.toFixed(4)} ${s.toFixed(4)}`;
-      ch.style.translate = `0px ${(-14 * (1 - k)).toFixed(2)}px`;
-    });
-    const sk = easeOut((t - 0.8) / 0.9);
-    this.sub.style.opacity = sk.toFixed(3);
-    this.sub.style.translate = `0px ${(10 * (1 - sk)).toFixed(2)}px`;
-    const st = Math.min(1, Math.max(0, (t - 1.05) / 0.45));
-    this.seal.style.opacity = st > 0 ? '1' : '0';
-    const ss = st > 0 ? 1.9 + (1 - 1.9) * easeBack(st, 2.2) : 1.9;
-    this.seal.style.scale = `${ss.toFixed(4)} ${ss.toFixed(4)}`;
-    this.navItems.forEach((b, i) => {
-      const k = easeOut((t - 0.12 - i * 0.08) / 0.5);
-      b.style.opacity = k.toFixed(3);
-      b.style.translate = `${(-26 * (1 - k)).toFixed(2)}px 0px`;
-    });
-    this.stats.style.opacity = easeOut((t - 1.1) / 0.8).toFixed(3);
   }
 }

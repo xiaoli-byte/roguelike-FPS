@@ -66,6 +66,7 @@ export function snapToSurface(parts: THREE.Mesh[], geometry: THREE.BufferGeometr
  */
 export function attachSkinnedBody(host: THREE.Object3D, rig: HumanoidRig, asset: LoadedAsset, lodScale = 1): SkinnedBody | null {
   const joints = new Map<string, THREE.Object3D>(HUMANOID_JOINTS.map((k) => [k, rig[k]]));
+  if (rig.bindExtras) for (const [name, {joint}] of Object.entries(rig.bindExtras)) joints.set(name, joint);
   const jointSet = new Set(joints.values());
 
   // 每级 LOD 的骨骼顺序按 GLB 的 skin.joints；必须能全部映射到游戏关节
@@ -82,7 +83,7 @@ export function attachSkinnedBody(host: THREE.Object3D, rig: HumanoidRig, asset:
   }
 
   // 绑定姿势下求逆绑定矩阵（相对 host，与 host 当前的世界变换无关），然后还原姿势
-  const saved = HUMANOID_JOINTS.map((k) => [rig[k].position.clone(), rig[k].rotation.clone()] as const);
+  const saved = Array.from(jointSet, j => [j, j.position.clone(), j.rotation.clone()] as const);
   const bp = asset.entry.bindPose;
   if (bp) applyBindPose(rig, bp.armSpreadL, bp.armSpreadR);
   else applyBindPose(rig);
@@ -103,10 +104,10 @@ export function attachSkinnedBody(host: THREE.Object3D, rig: HumanoidRig, asset:
   });
   snapToSurface(kept, asset.lods[0].geometry, _inv);
 
-  HUMANOID_JOINTS.forEach((k, i) => {
-    rig[k].position.copy(saved[i][0]);
-    rig[k].rotation.copy(saved[i][1]);
-  });
+  for (const [joint, position, rotation] of saved) {
+    joint.position.copy(position);
+    joint.rotation.copy(rotation);
+  }
 
   const material = ((asset.lods[0].material as THREE.MeshStandardMaterial).clone());
   const b = asset.entry.bounds;
@@ -118,7 +119,8 @@ export function attachSkinnedBody(host: THREE.Object3D, rig: HumanoidRig, asset:
   asset.lods.forEach((src, i) => {
     const bones = order[i];
     const inverses = bones.map((j) => inverseOf.get(j)!.clone());
-    const geometry = articulationGeometry(asset.id, src.geometry, bones.map(b => HUMANOID_JOINTS.find(k => rig[k] === b)!), inverses);
+    const names = (src as THREE.SkinnedMesh).skeleton.bones.map(b => b.name);
+    const geometry = articulationGeometry(asset.id, src.geometry, names, inverses);
     const mesh = new THREE.SkinnedMesh(geometry, material);
     mesh.name = src.name;
     const skeleton = new THREE.Skeleton(bones as unknown as THREE.Bone[], inverses);

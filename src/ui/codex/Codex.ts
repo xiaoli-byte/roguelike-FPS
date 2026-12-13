@@ -165,15 +165,18 @@ export interface CodexEntry<D = unknown> {
   /** 出没的章（敌人；0 = 不分章） */
   chapter: number;
   boss: boolean;
+  note?: string;
+  sign?: string;
   def: D;
 }
 
-export interface WeaponSrc { id: string; name: string; category: string; element: string }
+export interface WeaponSrc { id: string; name: string; category: string; element: string; path?: { tier: string; style: string; color: string } }
 export interface ScrollSrc { id: string; name: string; rarity: number }
 export interface EnemySrc { id: string; name: string; isBoss?: boolean; rank?: string; flying?: boolean; element?: string; placement?: string }
 export interface PetSrc { id: string; name: string; title: string; rarityName: string; rarityColor: number }
 
 export interface CatalogSources {
+  bestiary?: Readonly<Record<string,{order?:number;title?:string;text:string}>>;
   weapons: readonly WeaponSrc[];
   scrolls: readonly ScrollSrc[];
   enemies: readonly EnemySrc[];
@@ -196,6 +199,14 @@ export const ENEMY_ALIAS: Record<string, string> = { tantong_reborn: 'tantong' }
  * marksman、boss_colossus / boss_matriarch，只剩旧白盒关的兜底在用）和首领的附属件（狐巫冰壁、寒霜冰晶、吊鼎锁扣、龙卷风柱）——不在表里的不列
  * （收录记录照样留着，只是不计数，同 Unity 认不出的 id）。
  */
+// 网页序章有自己的编制。章号 0 也用于未分类卡片，地宫守军单独排在第一章之前。
+export const PALACE_CARDS: Readonly<Record<string, readonly [number, string]>> = {
+  clay_guard: [60, '甬道两侧的陶俑每逢换防，裙甲上的青纹便会依次亮起。看见他提剑过肩，就往侧面闪，趁他收剑时还击。'],
+  clay_archer: [70, '守灯人说，望楼上最后消失的总是那顶紫冠。远处的弩手抬弩后，等青线停住再横移躲箭。蓄力时击中头部能打断瞄准。'],
+  clay_hurler: [80, '生前背着朱陶瓮给地宫添灯，成俑后却朝活人泼火。举罐时击中头部可打断投掷。避开落点，等余火熄灭后再靠近。'],
+  clay_bulwark: [90, '最后一班殿卫把守夜灯封进胸甲，盔顶的蓝焰至今未熄。举盾时朝上方露出的头部射击，或绕到侧后。打碎盾牌能令它踉跄。'],
+};
+
 export const ENEMY_ORDER: Readonly<Record<string, number>> = {
   // 第一章 100 起
   jerboa_blade: 100, scorpion_archer: 110, mirage_toad: 120, tomb_beast: 130, apsara: 140, fire_rat: 150, sand_wraith: 160,
@@ -241,7 +252,11 @@ export class CodexCatalog {
 
   constructor(src: CatalogSources) {
     const elemental = (e: string | undefined, fallback: RGBA4) => (e && e !== 'none' ? src.elementColor(e) : fallback);
-    const weapon: CodexEntry[] = src.weapons.map((w) => ({ kind: 'weapon', id: w.id, name: w.name, subtitle: w.category, color: elemental(w.element, PAPER), chapter: 0, boss: false, def: w }));
+    const weapon: CodexEntry[] = src.weapons.map((w) => ({
+      kind: 'weapon', id: w.id, name: w.name,
+      subtitle: w.path ? w.path.tier + ' · ' + w.path.style + '流' : w.category,
+      color: elemental(w.element, PAPER), chapter: 0, boss: false, def: w,
+    }));
     const scroll: CodexEntry[] = src.scrolls
       .map((s, i) => ({ s, i }))
       .sort((a, b) => a.s.rarity - b.s.rarity || a.i - b.i)
@@ -250,17 +265,22 @@ export class CodexCatalog {
     const enemy: CodexEntry[] = [];
     src.enemies.forEach((e) => {
       if (codexEnemyId(e.id) !== e.id) return;
-      const card = BOSS_CARDS[e.id];
-      const order = card ? card[0] : ENEMY_ORDER[e.id];
+      const note = src.bestiary?.[e.id];
+      const card = BOSS_CARDS[e.id] ?? (note?.order ? [note.order,e.name,note.title] as const : undefined);
+      const palace = PALACE_CARDS[e.id];
+      const order = card ? card[0] : palace?.[0] ?? ENEMY_ORDER[e.id];
       if (order === undefined) return;
       const entry: CodexEntry = card
         ? { kind: 'enemy', id: e.id, name: card[1], subtitle: card[2] ? `首领 · ${card[2]}` : '首领', chapter: loreChapter(e.id), boss: true, color: CINNABAR_HI, def: e }
         : { kind: 'enemy', id: e.id, name: e.name, subtitle: roleName(e), chapter: loreChapter(e.id), boss: false, color: elemental(e.element, PAPER2), def: e };
       // 首领排在本章敌人之后
       seqOf.set(entry, (card ? 100000 : 0) + order);
+      if (palace) entry.note = palace[1];
+      else if (note) { entry.note = note.text; entry.chapter = 4; }
       enemy.push(entry);
     });
-    enemy.sort((a, b) => (a.chapter > 0 ? a.chapter : 99) - (b.chapter > 0 ? b.chapter : 99) || seqOf.get(a)! - seqOf.get(b)!);
+    const chapterOrder = (e: CodexEntry) => PALACE_CARDS[e.id] ? 0 : e.chapter || 99;
+    enemy.sort((a, b) => chapterOrder(a) - chapterOrder(b) || seqOf.get(a)! - seqOf.get(b)!);
     const pet: CodexEntry[] = src.pets.map((p) => ({ kind: 'pet', id: p.id, name: p.name, subtitle: `${p.rarityName} · ${p.title}`, color: hex(p.rarityColor), chapter: 0, boss: false, def: p }));
     this.lists = { weapon, scroll, enemy, pet };
   }
@@ -280,14 +300,14 @@ export class CodexCatalog {
 
 /** 敌人 / 首领的描述（没写的按定义拼一句） */
 export function describeEnemy(e: CodexEntry): string {
-  const lore = LORE[e.id]?.[1];
+  const lore = e.note ?? LORE[e.id]?.[1];
   if (lore) return lore;
   return e.boss ? '镇守一方的首领。' : `${roleName(e.def as EnemySrc)}型敌人。`;
 }
 
 export function lockedHint(e: CodexEntry): string {
   switch (e.kind) {
-    case 'weapon': return '尚未收录。在宝箱、补给营或首领奖励里拿到这把武器后收录。';
+    case 'weapon': return '尚未收录。拾取敌人掉落的武器，或在补给营购入后收录。';
     case 'scroll': return '尚未收录。获得一次这卷秘卷后收录。';
     case 'enemy': return e.boss ? '尚未收录。与这位首领交手后收录。' : '尚未收录。第一次与它交手后收录。';
     default: return '尚未收录。与这只灵宠结契后收录。';

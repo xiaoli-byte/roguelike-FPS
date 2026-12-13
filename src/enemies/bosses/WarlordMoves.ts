@@ -48,7 +48,7 @@ export abstract class WarlordMove extends BossMove {
 
   /** 狂怒：熔铜长刃、剑气变多、节奏压缩 */
   protected get fury(): boolean {
-    return this.w.enraged || this.w.phase >= 2;
+    return this.w.palaceRite ? this.w.phase === 1 : this.w.enraged || this.w.phase >= 2;
   }
 
   protected get reach(): number {

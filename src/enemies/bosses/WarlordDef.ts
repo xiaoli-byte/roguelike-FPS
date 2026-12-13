@@ -8,6 +8,7 @@
  *   数值：3-3 的难度 2.92 下定档 18000 生命 + 4600 护盾 + 5000 护甲（I3 按首领浸泡实测秒伤重定；WarlordBalance 约 90 s）。
  * 角度一律世界 yaw（度，0 = +Z，方向 = (sin, 0, cos)）。
  */
+import { EDICT, EDICT_NAME } from '../../world/prologue/edict';
 import { BossDef, bossMove, bossPhase, bossVitals, type BossMoveSpec } from './framework/BossDef';
 
 export interface BossHitZoneDef {
@@ -374,6 +375,43 @@ export class WarlordDef extends BossDef {
     this.intro.firstRest = 1;
     this.defeat.seconds = 3.2;
     this.defeat.toast = '熔心魔将伏诛——熔铜渠归于平静';
+  }
+
+  /** 序章独立配置。只有旧誓的三个阶段，去掉第三章熔铜渠与场外落星。 */
+  asPalaceGuardian(): this {
+    if (this.moves.some(m => m.id === EDICT[0])) return this;
+    this.name = '焚甲将军';
+    this.title = '残月祭台的守陵人';
+    this.damage = 17;
+    this.intro.firstRest = 1.32;
+    this.dropHeight = 19;
+    this.phaseWait = 1.24;
+    this.enrageBelow = 0;
+    this.enrageToast = '';
+    this.defeat.toast = '十二俱安。将军，你守了七年，该回家了。';
+    Object.assign(this.phases[0], {
+      at:.68, seconds:2.53, firstMove:Leap.id, toast:null, restScale:1, shake:.38,
+    });
+    Object.assign(this.phases[1], {
+      at:.33, seconds:2.79, firstMove:EDICT[2], toast:null, restScale:1.12, anim:'crash', sfx:null, shake:.24,
+    });
+    for (let i = this.moves.length - 1; i >= 0; i--) {
+      const m = this.moves[i];
+      if ([ChannelSurge.id,Iai.id,Meteor.id].includes(m.id)) { this.moves.splice(i, 1); continue; }
+      m.recovery += .32;
+      if (m.id === Leap.id) { m.weight = 2.6; m.cooldown = 7; m.minPhase=1; }
+      if (m.id === Thrust.id) m.maxPhase=1;
+      if (m.id === Spin.id) m.maxPhase=1;
+      if (m.id === Sweep.id) m.maxPhase=1;
+      if (m.id === BladeCombo.id) m.minPhase=1;
+    }
+    // 守关先封三道，再用突刺拦截。焚甲跃击之后掀起低潮。归渡时旧誓只剩最后一道。
+    for(const [i,id] of EDICT.entries()) this.moves.push(bossMove({
+      id,name:EDICT_NAME[i], minPhase:i, maxPhase:i,
+      windup:[1.57,1.72,2.55][i],active:[.51,2.84,.59][i],recover:[.59,.28,.6][i],
+      weight:[4.4,6,7][i],cooldown:[8,10.4,8.2][i],recovery:[1.27,1.46,1.74][i],
+    }));
+    return this;
   }
 
   /** 某个阶段熔铜渠高位停多久（越界取两端） */

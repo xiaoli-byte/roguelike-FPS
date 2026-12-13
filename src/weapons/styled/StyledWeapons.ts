@@ -22,6 +22,7 @@ import {
   backOut, blankStyled, clamp01, glowDimOf, maskDimOf, ownMaterial, pulse, ramp, rampIn, registerStyled, toonize, urlNumbers, wobble,
   type StyledAnim,
 } from './styledKit';
+import { buildBaihu, makeBaihu } from './Baihu';
 import { buildCicada, makeCicada } from './JadeCicada';
 import { buildBagua, makeBagua } from './BaguaRevolver';
 
@@ -1030,6 +1031,7 @@ const SPECS: Record<string, StyledSpec> = {
   arcchain: { url: 'assets/weapons/SM_Weapon_ThunderFork.glb', build: buildTesla },
   glaive: { url: 'assets/weapons/SM_Weapon_MoonRack.glb', build: buildMoon, onLoaded: shareMoonRing },
   // 2026-12-09 狐、隼的初始武器：原来用的是《枪火重生》安装包里提取的枪模（不可再分发），换成程序化建的原创枪模（./JadeCicada、./BaguaRevolver）
+  baihu: { make: makeBaihu, build: buildBaihu },
   smg: { make: makeCicada, build: buildCicada },
   revolver: { make: makeBagua, build: buildBagua },
 };

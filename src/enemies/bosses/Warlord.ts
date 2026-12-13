@@ -20,7 +20,8 @@ import { DefeatTimeline } from './framework/DefeatSequence';
 import { BossIntroDirector, introEnabled, type DirectedBoss } from './intro/BossIntroDirector';
 import { EMBERS, FIRE, RAGE, WarlordDef, WarlordPalette as Pal, WarlordSword, SwordWave, BladeCombo } from './WarlordDef';
 import * as Fx from './WarlordFx';
-import { buildWarlordIntro } from './WarlordIntro';
+import { EdictMove, PalaceRite } from './PalaceRite';
+import { buildPalaceIntro, buildWarlordIntro } from './WarlordIntro';
 import { buildWarlord, WarlordAnimator, type WarlordRig } from './WarlordModel';
 import { createWarlordMove, IaiMove, ThrustMove, WaveRunner } from './WarlordMoves';
 import { stageGates } from '../../world/mechanisms/StageGates';
@@ -58,6 +59,13 @@ interface ArenaDoc {
 
 export class Warlord extends BossBrain implements DirectedBoss {
   readonly wdef: WarlordDef;
+  readonly palaceRite?: PalaceRite;
+  get combatCue(){ return this.palaceRite?.caption; }
+  get counterSeconds(): number | undefined {
+    if (!this.palaceRite || !this.alive || !this.introDone) return undefined;
+    if (this.transitioning) return 0;
+    return this.staggered ? this.staggerRemaining : this.palaceRite.opportunityLeft;
+  }
   rig!: WarlordRig;
   animator!: WarlordAnimator;
   readonly waves: WaveRunner;
@@ -119,9 +127,12 @@ export class Warlord extends BossBrain implements DirectedBoss {
 
   constructor(ctx: GameContext, opts: SpawnOptions) {
     const def = new WarlordDef();
-    super(ctx, WARLORD_DEF, def, opts);
+    const palace = ctx.run?.stage?.map === '0-1';
+    if (palace) def.asPalaceGuardian();
+    super(ctx, palace ? { ...WARLORD_DEF, name: def.name + ' · ' + def.title, damage: def.damage } : WARLORD_DEF, def, opts);
     this.wdef = def;
     this.waves = new WaveRunner(this);
+    if (palace) this.palaceRite = new PalaceRite(this);
     this.fitArena(opts.position);
     // 危险物打中玩家计数
     const hz = this.hazards;
@@ -169,6 +180,7 @@ export class Warlord extends BossBrain implements DirectedBoss {
   }
 
   protected override createMove(id: string): BossMove | null {
+    if (id.startsWith('palace_')) return new EdictMove(this.bdef.move(id)!, this);
     return createWarlordMove(this, id);
   }
 
@@ -218,7 +230,7 @@ export class Warlord extends BossBrain implements DirectedBoss {
     this.lastFacing = this.facing;
     if (introEnabled()) {
       const center = this.bossCenter.clone();
-      const script = buildWarlordIntro(center);
+      const script = this.palaceRite ? buildPalaceIntro() : buildWarlordIntro(center);
       if (script.validate().length === 0) {
         this.director = new BossIntroDirector(this.ctx, script, this, this.position.clone());
         this.introHold = this.director;
@@ -310,6 +322,7 @@ export class Warlord extends BossBrain implements DirectedBoss {
     this.postDash();
     if (this.waitingForSpawn) return;
     this.waves.update(dt);
+    this.palaceRite?.update(dt);
     if (this.pendingFx && (!this.alive || (this.now - this.strikeAt > 0.15 && ++this.pendingFrames >= 4))) this.flushRelease(true);
     this.updateHold(dt);
     this.animator.moveSpeed = this.dash ? 0 : Math.hypot(this.velocity.x, this.velocity.z);
@@ -940,7 +953,7 @@ export class Warlord extends BossBrain implements DirectedBoss {
         this.ctx.fx.burst(this.bladeTip(_a), Pal.hotAt(this.fk), 3, 5, 0.25, 0.07, 4);
       }
     }
-    if (this.phase < 2) return;
+    if (this.phase < 2 || this.palaceRite) return;
     this.ambientAcc += dt;
     if (this.ambientAcc < this.wdef.ambientMeteorEvery) return;
     this.ambientAcc = 0;
@@ -969,6 +982,7 @@ export class Warlord extends BossBrain implements DirectedBoss {
 
   /** 收招后的喘息就是破绽窗口：胸口的地火之心烧亮 */
   protected override onMoveEnded(m: BossMove): void {
+    this.palaceRite?.afterMove(m);
     if (!m.cancelled && m.reachedActive && this.alive) this.expose(Math.min(1.2, m.recovery * this.restScale));
   }
 
@@ -1040,19 +1054,27 @@ export class Warlord extends BossBrain implements DirectedBoss {
   protected override onIntroEnd(): void {
     if (!this.landed) this.land();
     this.setDrop(0);
-    this.ctx.ui.toast(this.animator.hasNative ? '熔火深渊的统帅——胸口的地火之心是弱点' : '熔火深渊的统帅——角盔是弱点', '#ff7a2a');
+    if (this.palaceRite) { this.palaceRite.start(); return; }
+    this.ctx.ui.toast(this.wdef.title + (this.animator.hasNative ? '——胸口的地火之心是弱点' : '——角盔是弱点'), '#ff7a2a');
   }
 
   protected override onPhase(phase: number): void {
     const c = this.getBodyCenter(new THREE.Vector3());
     this.ctx.fx.burst(c, Pal.copperAt(this.fk), 40, 10, 1, 0.3, -2);
     this.ctx.fx.ring(this.position.clone().setY(this.position.y + 0.1), 12, Pal.deepAt(this.fk), 0.9);
-    if (phase >= 2) this.fury2();
+    if (this.palaceRite) {
+      this.furyShifted = phase === 1;
+      this.palaceRite.shift();
+    } else if (phase >= 2) this.fury2();
+  }
+
+  protected override onTransitionEnd(): void {
+    this.palaceRite?.transitionEnded();
   }
 
   /** 狂怒换挡的那一下（转阶段咆哮炸开那一帧：roar 事件，时间兜底 0.75 s）：白热冲击环 + 紫褐烟环 + 全身喷铜火星、顿帧、重震 */
   private shiftFury(): void {
-    if (this.furyShifted) return;
+    if (this.furyShifted || this.palaceRite) return;
     this.furyShifted = true;
     Fx.furyShift(this.ctx, this.position, this.getBodyCenter(new THREE.Vector3()).setY(this.getBodyCenter(_a).y + 0.6));
     this.hold(0.1);
@@ -1062,6 +1084,7 @@ export class Warlord extends BossBrain implements DirectedBoss {
   }
 
   protected override transitionTick(t: number, dt: number): void {
+    if (this.palaceRite && this.phase === 2) return;
     if (this.phase >= 2 && t >= 0.75) this.shiftFury();
     if (t < 0.15 || t > 1.8) return;
     this.fxAcc += dt;
@@ -1083,6 +1106,7 @@ export class Warlord extends BossBrain implements DirectedBoss {
   }
 
   protected override onDefeated(_result: DamageResult): void {
+    this.palaceRite?.finish();
     this.holdUntil = -1;
     this.holdDebt = 0;
     this.animator.speed = 1;
@@ -1091,7 +1115,7 @@ export class Warlord extends BossBrain implements DirectedBoss {
     this.glow(0, 0);
     this.waves.clear();
     // 同 Unity WarlordBrain：倒下时熔铜渠退回（3-3 神范台；场上没有渠时为 null）
-    stageGates.foundryChannels?.recede();
+    if (!this.palaceRite) stageGates.foundryChannels?.recede();
     this.act('death', this.wdef.defeat.seconds);
     this.director?.abort('首领倒下');
     this.defeatFx();
@@ -1119,6 +1143,12 @@ export class Warlord extends BossBrain implements DirectedBoss {
     this.defeatKneel = true;
     const feet = this.position.clone();
     const f = this.fwd(this.facing / DEG);
+    if (this.palaceRite) {
+      this.ctx.fx.burst(feet, 0x6dfcdd, 44, 2.6, 2.4, .167, -3.2);
+      this.ctx.fx.ring(feet, 12, 0xffdb84, 1.38);
+      this.ctx.ui.toast('焚甲将军　“……该回家了。”', '#ffdb84');
+      return;
+    }
     Fx.moltenBurst(this.ctx, feet.clone().addScaledVector(f, 0.6).setY(feet.y + 0.3), 1.6);
     Fx.moltenSplash(this.ctx, this.bladeTip().setY(feet.y + 0.2), 1.2, Pal.Copper);
     Fx.smoke(this.ctx, feet, 1.2, 3);

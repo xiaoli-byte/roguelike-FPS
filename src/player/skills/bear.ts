@@ -2,6 +2,7 @@
  * 岩熊 · 镇山守卫：裂地重击（E）、磐石壁垒（Q）、厚皮（被动）。
  */
 import * as THREE from 'three';
+import { rank } from './illumination';
 import type { GameContext, HeroDef } from '../../core/types';
 import { EffectSession, type HeroSkillDef, SKILL_COLORS, cancelDash, radiusScale, shockwave } from './common';
 import { fxExtras } from '../../fx/extras';
@@ -83,14 +84,16 @@ const slamSession = new EffectSession(() => {
 
 function slam(ctx: GameContext): void {
   const p = ctx.player;
+  const tier=rank(ctx,'secondary');
+  const r=(SLAM_RADIUS+tier*.8)*radiusScale(ctx);
   _c.copy(p.position);
   shockwave(ctx, _c, {
-    radius: SLAM_RADIUS * radiusScale(ctx),
+    radius: r,
     base: SLAM_DAMAGE,
     element: 'none',
     knockback: SLAM_KNOCKBACK,
     lift: SLAM_LIFT,
-    stun: SLAM_STUN,
+    stun: SLAM_STUN+Math.max(0,tier-1)*.4,
     falloff: SLAM_FALLOFF,
     color: SKILL_COLORS.earth,
     secondaryColor: SKILL_COLORS.gold,
@@ -99,7 +102,6 @@ function slam(ctx: GameContext): void {
   // 分层（docs/art/fx-style.md 第五节）：碎石往外崩、慢半拍一圈尘团和符点；落点烙一枚四方印，1.4 秒暗下去
   const extras = fxExtras(ctx);
   if (extras) {
-    const r = SLAM_RADIUS * radiusScale(ctx);
     extras.earthBurst(_c, SKILL_COLORS.gold, r);
     _c.y += 0.08;
     extras.seal(_c, null, r * 0.55, SKILL_COLORS.earth, { write: 0.12, hold: 0.3, fade: 1.4, sides: 4, spin: 0.2, gain: 0.8 });
@@ -237,7 +239,8 @@ const bastion: HeroSkillDef = {
     const p = ctx.player;
     if (!p.alive) return false;
     bastionSession.begin(ctx);
-    bastionLeft = BASTION_DURATION;
+    const tier=rank(ctx,'primary');
+    bastionLeft = BASTION_DURATION+tier;
     bastionT = 0;
     bastionFx = 0;
     bastionSession.track(ctx.combat.addIncomingModifier(() => 1 - BASTION_REDUCTION));
@@ -254,6 +257,7 @@ const bastion: HeroSkillDef = {
         center: wardCenter, normal: WARD_UP, radius: BASTION_WARD_RADIUS, shape: 'sphere',
         onBlock: (point) => {
           bastionBlocked++;
+          if(tier>=2&&p.alive)p.addShield(3*(tier-1));
           _c.copy(point);
           ctx.fx.burst(_c, SKILL_COLORS.gold, 8, 2.5, 0.3, 0.05, 0);
           ctx.audio.play('hit_armor', { position: _c, volume: 0.6, pitch: 1.2 });
@@ -321,7 +325,7 @@ export const BEAR: HeroDef = {
   name: '磐',
   title: '工匠武僧',
   description:
-    '修了一辈子山门石阶的穿山甲武僧，慢吞吞、推不动，一身鳞甲就是最好的盾。生命与护盾冠绝众人，并天生减免 10% 伤害；托着朱雀吐息走进人堆，一拳裂地把敌人震上半空，是队伍里那座山。',
+    '修了一辈子山门石阶的穿山甲武僧，慢吞吞、推不动，一身鳞甲就是最好的盾。磐还管着寺里的斋堂。下山那天，他把蒸笼绑在行囊上，说路上要是碰见赶夜路的，起码有口热的。',
   color: 0xc9a36b,
   base: { maxHp: 140, maxShield: 80, moveSpeed: 7.0, damageReduction: 0.1 },
   startingWeapon: 'flamer',
@@ -337,7 +341,8 @@ export const BEAR: HeroDef = {
       let cancelPending: (() => void) | null = null;
       const off = ctx.events.on('player:shieldBroken', () => {
         const now = ctx.time.now;
-        if (now - lastWave < HIDE_WAVE_ICD || !ctx.player.alive) return;
+        const tier=rank(ctx,'passive');
+        if (now - lastWave < (tier?7-tier:HIDE_WAVE_ICD) || !ctx.player.alive) return;
         lastWave = now;
         // 推迟到本帧任务阶段执行，避免在敌人攻击结算途中重入战斗系统
         cancelPending = ctx.tasks.delay(0, () => {
@@ -347,7 +352,7 @@ export const BEAR: HeroDef = {
           _c.copy(p.position);
           shockwave(ctx, _c, {
             radius: HIDE_WAVE_RADIUS * radiusScale(ctx),
-            base: HIDE_WAVE_DAMAGE,
+            base: tier>=2?90:HIDE_WAVE_DAMAGE,
             element: 'none',
             knockback: HIDE_WAVE_KNOCKBACK,
             lift: HIDE_WAVE_LIFT,
@@ -356,6 +361,7 @@ export const BEAR: HeroDef = {
             secondaryColor: SKILL_COLORS.gold,
             crack: true,
           });
+          if(tier===3)p.addShield(12);
           ctx.fx.shake(0.4, 0.25);
           ctx.audio.play('skill_earth', { volume: 0.85, pitch: 0.9 });
         });

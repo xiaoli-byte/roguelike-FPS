@@ -215,6 +215,8 @@ export interface HumanoidRig {
   kneeR: THREE.Group;
   /** 髋部基准高度（下蹲 / 起伏以它为基准） */
   hipY: number;
+  /** 衣摆、脚掌等独立摆动的关节。只登记跟随身体蒙皮的节点，挂件单独保留。 */
+  bindExtras?: Readonly<Record<string, { joint: THREE.Group; rest: THREE.Vector3 }>>;
 }
 
 /**

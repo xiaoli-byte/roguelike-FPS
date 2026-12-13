@@ -10,6 +10,7 @@ import type { AdventureSpawnAnchor, LevelLayout, P3 } from './LevelTypes';
 import { addCollision } from './LevelCollision';
 import { UnityNavigation } from './UnityNavigation';
 import { Portal } from './Portal';
+import { sitePrize } from '../player/skills/trades';
 import { themeDef } from './Themes';
 import { WaveRunner, isBossId, type SiteLava } from './WaveRunner';
 import { ChallengeEntrance } from './ChallengeEntrance';
@@ -143,6 +144,12 @@ export class StageDirector implements IStageDirector {
   waveCount = 0;
   private adventureState: AdventureInfo | null = null;
   /** 探索状态只暴露给 HUD；支路奖励记录随关卡卸载，不会因来回走动重刷。 */
+  get atCheckpoint(): boolean {
+    return !!this.unityDocument?.prologue?.sand && this.ctx.run.flags['palace.rested'] === 1;
+  }
+  canCheckpoint(): boolean {
+    return this.atCheckpoint && this.ctx.player.alive && !this.activeWhiteboxFight && !roomChallengeActive() && this.ctx.game.state !== 'modal';
+  }
   get exploration(): AdventureInfo | null { return this.adventureState; }
   get whitebox(): WhiteboxMetadata | null { return this.layout?.whitebox ?? null; }
 
@@ -214,7 +221,7 @@ export class StageDirector implements IStageDirector {
     // 第一章重做版：场景文档由白盒编出来（不读 Unity 导出的场景文件）
     const redo = desertDocument(mapId, this.ctx.run?.seed);
     if (redo) return redo.then(document => this.loadResolved(stage, mapId, document));
-    const pending = UnityLevelLibrary.scene(mapId) as UnitySceneDocument | Promise<UnitySceneDocument | null> | null;
+    const pending = UnityLevelLibrary.scene(mapId, this.ctx.run?.flags?.prologueStep) as UnitySceneDocument | Promise<UnitySceneDocument | null> | null;
     if (pending && typeof (pending as Promise<UnitySceneDocument | null>).then === 'function') {
       return Promise.resolve(pending).then(document => this.loadResolved(stage, mapId, document));
     }
@@ -240,14 +247,15 @@ export class StageDirector implements IStageDirector {
     unityDocument = patchDesertDocument(unityDocument, desertArt(unityDocument.id));
     this.unityDocument = unityDocument;
     await prepareUnityScene(unityDocument);
-    const objectives = await loadLevelObjectives(unityDocument.id);
+    const objectives = unityDocument.prologue ? null : await loadLevelObjectives(unityDocument.id);
     const L = unityLayout(unityDocument, stage, objectives);
     // 房间链（第一章 1-1 / 1-2 / 1-3 / 1-A）是一间房打一场的封闭关卡：怪只从房间的波次来，不刷游荡怪群
     // （2026-12-12 用户：「这个位置一直在给我刷怪，无限的刷怪」——开放大图那套每 10–22 s 一群在房间链里没有尽头）
     const closedRooms = !!desertArt(unityDocument.id)?.rooms;
     this.director = new CombatDirector(ctx, unityDocument, stage, {
       // 房间链的地窟 / 天井挑战也算交战中：不刷游荡怪
-      siteActive: () => this.activeWhiteboxFight !== null || roomChallengeActive(), completed: () => this.cleared, roaming: () => !closedRooms,
+      siteActive: () => this.activeWhiteboxFight !== null || roomChallengeActive(), completed: () => this.cleared,
+      roaming: () => !closedRooms && !unityDocument.prologue,
     }, layout.allEncounters);
     // 开打用的编制（加量、升精英、小队词缀）。升精英要敌人定义（Unity EnemyRoster.Get）：借战斗导演手里那份查询（缺省 enemies/Registry.getEnemyDef），
     // StageDirector 不另引敌人登记表（测试按模块名打桩；桩里的 CombatDirector 没有 defOf 就不升精英）；随机流按 Unity "encounter:" + 场地名，由 LevelLayout 给这一关的具名流
@@ -255,6 +263,7 @@ export class StageDirector implements IStageDirector {
     if (L.adventure && unityDocument.map) L.adventure.mapImage = { url: unityDocument.map.url, area: unityDocument.map.area };
     this.layout = L;
     const arena = toArena(L, themeDef(stage.theme));
+    if (unityDocument.prologue) arena.theme = { ...arena.theme, name: unityDocument.title };
     arena.killY = Math.min(-60, (unityDocument.navigation?.vertices ?? []).reduce((m, v) => Math.min(m, v[1]), Infinity) - 40);
     // 栖点（Unity PerchPoint）：走法过滤后的文档里、场景里没停用的那些；三青鸟 / 毕方经 ctx.stage.arena.perches 读。据点的局部 arena 是展开出来的，自动带上
     const perches: ArenaPerch[] = (unityDocument.perches ?? []).filter(p => !p.inactive && p.position.every(Number.isFinite))
@@ -273,8 +282,10 @@ export class StageDirector implements IStageDirector {
       if (this.view.ready) await this.view.ready;
       // 氛围摆位是锦上添花：出了错只是这张图没有雾，不能挡住进关
       try {
-        this.dressing = new UnityAtmosphereDressing(unityDocument, desertArt(unityDocument.id)?.layout);
-        this.view.group.add(this.dressing.group);
+        if (!unityDocument.prologue) {
+          this.dressing = new UnityAtmosphereDressing(unityDocument, desertArt(unityDocument.id)?.layout);
+          this.view.group.add(this.dressing.group);
+        }
       } catch (err) {
         console.warn('[StageDirector] 氛围摆位没建起来', err);
         this.dressing = null;
@@ -288,11 +299,16 @@ export class StageDirector implements IStageDirector {
     if (ctx.nav instanceof UnityNavigation) ctx.nav.setUnityDocument(unityDocument);
     ctx.nav.build(arena);
     ctx.player.teleport(arena.playerSpawn.clone(), arena.playerYaw);
+    if (unityDocument.prologue) ctx.player.pitch = unityDocument.prologue.step === 0 ? .07 : 0;
 
     switch (stage.type) {
       case 'combat':
       case 'elite':
         this.setupAdventure(L, arena);
+        if (unityDocument.prologue && unityDocument.camps.length && !this.atCheckpoint) {
+          const camp = unityDocument.camps[0];
+          this.retainShop(ctx.loot.spawnShop(new THREE.Vector3(...camp.position), camp.yaw));
+        }
         break;
       case 'boss':
         this.setupAdventure(L, arena);
@@ -408,6 +424,17 @@ export class StageDirector implements IStageDirector {
       paths: adventure.paths.map(p => ({ width: p.width, points: p.points.map(v) })),
     };
     if (L.whitebox) this.setupChallengeEntrances(L, arena, this.view?.group ?? this.ctx.stageGroup);
+    if(this.unityDocument?.prologue?.sand&&this.atCheckpoint&&this.view?.prologue){
+      // 井边快照已结过首领及全关奖励。只恢复出口，不重新触发清场逻辑。
+      const next=this.ctx.runPlan.nextOptions(this.ctx.run)[0];
+      if(next){
+        this.cleared=true;
+        this.adventureState.phase='cleared';
+        for(const site of this.adventureState.encounters??[])site.phase='cleared';
+        this.view.prologue.enterPass(next,true);
+        return;
+      }
+    }
     if (adventure.routeHint) this.ctx.ui.toast(adventure.routeHint, '#ffda82');
   }
 
@@ -458,11 +485,12 @@ export class StageDirector implements IStageDirector {
     if (this.encounterWaves) {
       this.encounterWaves.update(this.t);
       if (this.encounterWaves.current >= 0) this.waveIndex = this.encounterWaves.current;
-      if (this.encounterWaves.done && this.t - this.encounterWaves.lastActivity > .4 && fightAlive(ctx.enemies) === 0) {
+      if (this.encounterWaves.done && !this.view?.prologue?.trials?.pending && this.t - this.encounterWaves.lastActivity > .4 && fightAlive(ctx.enemies) === 0) {
         const info = state.encounters?.find(e => e.id === this.activeEncounterId);
         const fight = this.activeWhiteboxFight;
         if (info) {
           info.phase = 'cleared';
+          sitePrize(ctx,this.stage);
           // 场景文档的据点：照 Unity 肃清（提示 + 吸取掉落 + 清场宝箱）。
           // 据点首领（4-1 三领主）的结算横幅「X · 平息」由关卡目标在倒下 6.3 s 后打：这里不另报「守卫已清除」
           if (fight?.site && fight.id === info.id) this.onSiteCleared(fight, true);
@@ -667,7 +695,7 @@ export class StageDirector implements IStageDirector {
     if (this.waves && !this.cleared) {
       this.waves.update(t);
       if (this.waves.current >= 0) this.waveIndex = this.waves.current;
-      if (this.waves.done && t - this.waves.lastActivity > 0.4 && t >= this.clearHoldUntil && fightAlive(ctx.enemies) === 0) this.onCleared();
+      if (this.waves.done && !this.view?.prologue?.trials?.pending && t - this.waves.lastActivity > 0.4 && t >= this.clearHoldUntil && fightAlive(ctx.enemies) === 0) this.onCleared();
     }
     if (this.layout?.whitebox && this.adventureState) {
       this.adventureState.spawnBlocked = (this.encounterWaves ?? this.waves)?.waitingForSpace ?? false;
@@ -759,7 +787,7 @@ export class StageDirector implements IStageDirector {
       return;
     }
     // 不调用 setBoss(null)：血条自己显示「已击破」并在 1.8 秒后收起
-    if (this.stage.type === 'boss' && !this.cleared) {
+    if ((this.stage.type === 'boss' || this.unityDocument?.prologue && this.activeWhiteboxFight?.final) && !this.cleared) {
       // 首领倒下：取消剩余波次，残余爪牙随之溃散，等死亡演出接近尾声再结算
       this.waves?.cancel();
       this.cleanupAt = this.t + BOSS_CLEANUP_DELAY;
@@ -774,6 +802,7 @@ export class StageDirector implements IStageDirector {
   /** 清关结算：计数、魂晶、事件（战斗关清场时与宝藏 / 商店关载入后各一次） */
   private settleClear(stage: StageNode): void {
     const ctx = this.ctx;
+    sitePrize(ctx,stage);
     ctx.run.stagesCleared++;
     ctx.run.essence += CLEAR_ESSENCE;
     ctx.events.emit('stage:cleared', { stage });
@@ -807,7 +836,7 @@ export class StageDirector implements IStageDirector {
     if (next.length === 0) {
       this.scheduleVictory();
     } else {
-      const sub = stage.type === 'boss'
+      const sub = this.unityDocument?.prologue ? '将军已渡 · 过门后可在古井休整' : stage.type === 'boss'
         ? '首领伏诛 · 生命已完全恢复'
         : stage.reward !== 'none' ? `奖励：${ctx.runPlan.rewardLabel(stage.reward)}` : '前路已开';
       ctx.ui.banner('区域肃清', sub, 2.8);
@@ -844,6 +873,10 @@ export class StageDirector implements IStageDirector {
       return;
     }
     const pts = arena.portalPoints;
+    if (this.view?.prologue) {
+      this.view.prologue.openExit(opts[0]);
+      return;
+    }
     const parent = this.view?.group ?? ctx.stageGroup;
     const c = arena.center;
     {
